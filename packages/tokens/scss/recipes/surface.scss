@@ -1,0 +1,77 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.surface
+   ========================================================= */
+
+$surface: model.define-recipe((
+  tone: (
+    plain: (
+      state: (
+        default: (
+          background: transparent,
+        ),
+        hover: (
+          background: transparent,
+        ),
+        pressed: (
+          background: transparent,
+        ),
+        disabled: (
+          background: transparent,
+        ),
+      ),
+    ),
+    primary: (
+      state: (
+        default: (
+          background: var(--ds-surface-primary-default),
+        ),
+        hover: (
+          background: var(--ds-surface-primary-hover),
+        ),
+        pressed: (
+          background: var(--ds-surface-primary-pressed),
+        ),
+        disabled: (
+          background: var(--ds-surface-primary-disabled),
+        ),
+      ),
+    ),
+    secondary: (
+      state: (
+        default: (
+          background: var(--ds-surface-secondary-default),
+        ),
+        hover: (
+          background: var(--ds-surface-secondary-hover),
+        ),
+        pressed: (
+          background: var(--ds-surface-secondary-pressed),
+        ),
+        disabled: (
+          background: var(--ds-surface-secondary-disabled),
+        ),
+      ),
+    ),
+    canvas: (
+      state: (
+        default: (
+          background: var(--ds-canvas),
+        ),
+        hover: (
+          background: var(--ds-canvas),
+        ),
+        pressed: (
+          background: var(--ds-canvas),
+        ),
+        disabled: (
+          background: var(--ds-canvas),
+        ),
+      ),
+    ),
+  ),
+));

@@ -1,0 +1,13 @@
+@use "../../foundation/metrics/" as *;
+
+/* =========================================================
+   Semantics.metrics.radius
+   ========================================================= */
+
+$border-radius-2xs: $roundness-1;
+$border-radius-xs: $roundness-2;
+$border-radius-sm: $roundness-3;
+$border-radius-md: $roundness-4;
+$border-radius-lg: $roundness-5;
+$border-radius-xl: $roundness-6;
+$border-radius-2xl: $roundness-7;

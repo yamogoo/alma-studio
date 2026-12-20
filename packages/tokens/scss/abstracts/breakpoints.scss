@@ -1,0 +1,16 @@
+@use "../foundation/metrics/breakpoints.scss" as *;
+
+$breakpoints: (
+  sm: (
+    value: $breakpoint-sm,
+  ),
+  md: (
+    value: $breakpoint-md,
+  ),
+  lg: (
+    value: $breakpoint-lg,
+  ),
+  xl: (
+    value: $breakpoint-xl,
+  ),
+);

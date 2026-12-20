@@ -1,0 +1,30 @@
+export interface ApiRow {
+  name: string;
+  type: string;
+  description?: string;
+  default?: string;
+  required?: boolean;
+  example?: string;
+  deprecated?: boolean;
+}
+
+export interface ApiSection {
+  label?: string;
+  column: string;
+  rows: ApiRow[];
+}
+
+export interface ReferenceDocumentation {
+  title: string;
+  description: string;
+  details?: string[];
+  syntax?: string[];
+  sections: ApiSection[];
+}
+
+export interface ComponentApiMetadata {
+  props: ApiRow[];
+  events: ApiRow[];
+  slots: ApiRow[];
+  exposed: ApiRow[];
+}

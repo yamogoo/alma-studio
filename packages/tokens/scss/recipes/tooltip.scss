@@ -1,0 +1,67 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.ooltip
+   ========================================================= */
+
+$tooltip: model.define-recipe((
+  size: (
+    md: (
+      label: (
+        font-family: $value-size-sm-font-family,
+        font-size: $value-size-sm-font-size,
+        font-weight: $value-size-sm-font-weight,
+        line-height: $value-size-sm-line-height,
+        letter-spacing: $value-size-sm-letter-spacing,
+      ),
+      min-height: calc($spacing-6 + $spacing-1),
+      gap: $spacing-2,
+      padding-x: $spacing-4,
+      padding-y: $spacing-4,
+      border-width: $control-size-lg-border-width,
+      border-radius: $border-radius-sm,
+      icon-size: $icon-size-sm,
+    ),
+    lg: (
+      label: (
+        font-family: $label-size-md-font-family,
+        font-size: $label-size-md-font-size,
+        font-weight: $label-size-md-font-weight,
+        line-height: $label-size-md-line-height,
+        letter-spacing: $label-size-md-letter-spacing,
+      ),
+      min-height: calc($spacing-7 + $spacing-1),
+      gap: $spacing-3,
+      padding-x: $spacing-4,
+      padding-y: $spacing-4,
+      border-width: $control-size-lg-border-width,
+      border-radius: $border-radius-sm,
+      icon-size: $icon-size-sm,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          background: var(--ds-surface-primary-default),
+          label: var(--ds-fg-secondary-default),
+          icon: var(--ds-fg-secondary-default),
+          border: var(--ds-border-secondary-default),
+        ),
+      ),
+    ),
+    inverse: (
+      state: (
+        default: (
+          background: var(--ds-bg-primary-inverse-default),
+          label: var(--ds-fg-primary-inverse-default),
+          icon: var(--ds-fg-primary-inverse-default),
+          border: var(--ds-bg-primary-inverse-default),
+        ),
+      ),
+    ),
+  ),
+));

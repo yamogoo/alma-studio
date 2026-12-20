@@ -1,0 +1,30 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.scrollbar
+   ========================================================= */
+
+$scrollbar: model.define-recipe((
+  base: (
+    track: (
+      background-color: transparent,
+    ),
+    knob: (
+      background-color: var(--ds-fg-primary-muted),
+    ),
+  ),
+  size: (
+    md: (
+      track: (
+        width: $stroke-2,
+        border-radius: $border-width-default,
+      ),
+      knob: (
+        border-radius: $border-width-default,
+      ),
+    ),
+  ),
+));

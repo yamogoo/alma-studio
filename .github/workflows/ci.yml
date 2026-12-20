@@ -1,0 +1,34 @@
+name: Alma Tokens CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Verify generated runtime is up to date
+        run: git diff --exit-code -- packages/tokens/css/alma.css packages/tokens/scss/runtime/vueProfile.scss packages/tokens/prefix.ts
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm verify:generators
+      - run: pnpm storybook:build
+      - run: pnpm --filter @alma-tokens/ds-vue exec playwright install --with-deps chromium
+      - run: pnpm --filter @alma-tokens/ds-vue test:runtime
+      - run: pnpm storybook:test

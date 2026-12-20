@@ -1,0 +1,9 @@
+@use "../../../packages/tokens/scss/prefix" as *;
+
+:root {
+ --app-color-bg:var(--#{$prefix}-color-canvas-bg); --app-color-bg-secondary:var(--#{$prefix}-color-sidebar-default-bg);
+ --app-color-text:var(--#{$prefix}-color-text-primary-fg); --app-color-text-secondary:var(--#{$prefix}-color-text-secondary-fg); --app-color-text-tertiary:var(--#{$prefix}-color-text-tertiary-fg);
+ --app-color-border:var(--#{$prefix}-color-separator-default-border); --app-color-border-danger:var(--#{$prefix}-color-text-error-fg); --app-color-border-success:var(--#{$prefix}-color-text-success-fg);
+ --app-color-text-danger:var(--#{$prefix}-color-text-error-fg); --app-color-text-success:var(--#{$prefix}-color-text-success-fg); --app-color-text-warning:var(--#{$prefix}-color-surface-warning-transparent-low-default-fg);
+ --app-color-bg-danger-tertiary:color-mix(in srgb,var(--#{$prefix}-color-text-error-fg) 10%,transparent); --app-color-bg-success-tertiary:color-mix(in srgb,var(--#{$prefix}-color-text-success-fg) 10%,transparent);
+}

@@ -1,0 +1,69 @@
+@use "../../../tokens/scss/prefix" as *;
+
+.#{$prefix}-sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.#{$prefix}-field {display:grid;gap:6px;min-width:0;width:100%}
+.#{$prefix}-field__label {color:var(--#{$prefix}-color-text-secondary-fg);font:500 12px/1.4 var(--#{$prefix}-typography-label-md-fontfamily)}
+.#{$prefix}-field__control {min-width:0;position:relative}
+.#{$prefix}-section {min-width:0;display:grid;gap:16px}
+.#{$prefix}-section[data-layout='content'] {padding:0}
+.#{$prefix}-inline {display:flex;align-items:center;gap:8px;min-width:0}
+.#{$prefix}-list {display:grid;gap:12px;min-width:0}
+.#{$prefix}-list-item {display:flex;flex-direction:column;gap:12px;padding:12px 0;min-width:0}
+.#{$prefix}-list-item[data-orientation='horizontal'] {flex-direction:row;align-items:center}
+.#{$prefix}-list-item[data-divider='true'] {border-bottom:1px solid var(--#{$prefix}-color-separator-default-border)}
+.#{$prefix}-section-header {display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.#{$prefix}-section-header__title {display:flex;align-items:center;gap:8px;min-width:0}
+.#{$prefix}-section-header h3 {font:500 14px/1.5 var(--#{$prefix}-typography-label-md-fontfamily);margin:0}
+.#{$prefix}-section-header p {font-size:12px;color:var(--#{$prefix}-color-text-secondary-fg)}
+.#{$prefix}-accordion-section__header {display:flex;align-items:center;gap:12px}
+.#{$prefix}-accordion-section__header>h3 {flex:1;min-width:0}
+.#{$prefix}-sidebar {display:flex;flex-direction:column;gap:12px;padding:8px;min-width:0;min-height:0;background:var(--#{$prefix}-color-sidebar-default-bg)}
+.#{$prefix}-sidebar[data-divider='true'] {border-right:1px solid var(--#{$prefix}-color-separator-default-border)}
+.#{$prefix}-sidebar__main {flex:1;min-height:0;overflow:auto}
+.#{$prefix}-sidebar__bottom {flex:none}
+.#{$prefix}-main-menu {display:grid;align-content:start;gap:4px;min-width:0}
+.#{$prefix}-main-menu__item {width:100%;justify-content:flex-start;min-width:0}
+.#{$prefix}-main-menu__item .#{$prefix}-button__label {white-space:normal;overflow-wrap:anywhere;text-align:start}
+.#{$prefix}-text {font:inherit;color:inherit}
+.#{$prefix}-text[data-size='sm'] {font-size:12px}
+.#{$prefix}-text[data-disabled='true'],.#{$prefix}-icon[data-disabled='true'],.#{$prefix}-meta-info {color:var(--#{$prefix}-color-text-disabled-fg)}
+.#{$prefix}-icon>svg {width:100%;height:100%}
+.#{$prefix}-tag[data-disabled='true'] {color:var(--#{$prefix}-color-text-disabled-fg)}
+.#{$prefix}-tag {display:inline-flex;padding:2px 6px;border-radius:6px;background:var(--#{$prefix}-color-sidebar-default-bg);font-size:11px}
+.#{$prefix}-labeled-checkbox {display:inline-flex;gap:8px;align-items:center;cursor:pointer;font:400 13px/1.5 var(--#{$prefix}-typography-label-md-fontfamily)}
+.#{$prefix}-labeled-checkbox[data-disabled='true'] {cursor:not-allowed;color:var(--#{$prefix}-color-text-disabled-fg)}
+.#{$prefix}-swatch {display:inline-block;position:relative;width:24px;height:24px;flex:none;overflow:hidden;border:1px solid var(--#{$prefix}-color-separator-default-border);border-radius:var(--#{$prefix}-sizing-radius-1);background:transparent;vertical-align:middle;padding:0}
+.#{$prefix}-swatch[data-size='sm'] {width:18px;height:18px;border-radius:4px}
+.#{$prefix}-swatch[data-size='lg'] {width:32px;height:32px}
+.#{$prefix}-swatch>span {position:absolute;inset:0}
+button.#{$prefix}-swatch {cursor:pointer}
+button.#{$prefix}-swatch:disabled {cursor:not-allowed}
+.#{$prefix}-palette {display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.#{$prefix}-palette[data-layout='grid'] {display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:12px}
+.#{$prefix}-palette__item {appearance:none;display:grid;justify-items:center;gap:4px;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:400 11px/1.4 var(--#{$prefix}-typography-label-md-fontfamily);cursor:pointer}
+.#{$prefix}-palette__item>.#{$prefix}-swatch {width:var(--#{$prefix}-palette-swatch-size);height:var(--#{$prefix}-palette-swatch-size);max-width:var(--#{$prefix}-palette-swatch-max,100%)}
+.#{$prefix}-meter {position:relative;width:100%;height:16px;min-width:0}
+.#{$prefix}-meter__track {position:absolute;inset:6px 0;border-radius:2px;background:var(--#{$prefix}-color-separator-default-border)}
+.#{$prefix}-meter__fill {position:absolute;inset-block:2px;border-inline:1px solid var(--#{$prefix}-color-focus-border);background:color-mix(in srgb,var(--#{$prefix}-color-focus-border) 30%,transparent)}
+.#{$prefix}-input {width:100%;min-width:0}
+.#{$prefix}-input input {width:100%;min-width:0}
+.#{$prefix}-select__positioner {z-index:2100}
+.#{$prefix}-select__leading {display:inline-flex;align-items:center;flex:none}
+.#{$prefix}-select__leading svg {width:16px;height:16px}
+.#{$prefix}-select__search {display:flex;gap:8px;padding:4px}
+.#{$prefix}-select__menu-top {padding:4px}
+.#{$prefix}-select__search-input {width:100%;min-width:0;border:0;background:transparent;color:inherit;outline:0;font:inherit}
+.#{$prefix}-select__trigger>button {border:0;background:transparent;color:inherit;cursor:pointer}
+
+.#{$prefix}-stack {display:flex;flex-direction:column;min-width:0}
+.#{$prefix}-surface[data-disabled='true'] {color:var(--#{$prefix}-color-text-disabled-fg)}
+.#{$prefix}-link {color:var(--#{$prefix}-color-text-accent-fg);text-underline-offset:3px}
+.#{$prefix}-link[aria-disabled='true'] {color:var(--#{$prefix}-color-text-disabled-fg);cursor:not-allowed}
+.#{$prefix}-slider {width:100%;min-width:0;accent-color:var(--#{$prefix}-color-focus-border)}
+.#{$prefix}-switch {display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px}
+.#{$prefix}-switch__control {display:inline-flex;align-items:center;width:32px;height:20px;padding:2px;border-radius:99px;background:var(--#{$prefix}-color-separator-strong-border)}
+.#{$prefix}-switch__thumb {display:block;width:16px;height:16px;border-radius:50%;background:var(--#{$prefix}-color-canvas-bg);transition:transform .15s}
+.#{$prefix}-switch__control[data-state='checked'] {background:var(--#{$prefix}-color-focus-border)}
+.#{$prefix}-switch__thumb[data-state='checked'] {transform:translateX(12px)}
+.#{$prefix}-switch__control[data-focus-visible] {outline:2px solid var(--#{$prefix}-color-focus-border);outline-offset:3px}
+.#{$prefix}-switch[data-disabled] {cursor:not-allowed;color:var(--#{$prefix}-color-text-disabled-fg)}

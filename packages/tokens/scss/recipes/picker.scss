@@ -1,0 +1,117 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.picker
+   ========================================================= */
+
+$picker: model.define-recipe((
+  base: (
+    popover: (
+      border: var(--ds-modal-primary-border),
+      background: var(--ds-modal-primary-background),
+      shadow: var(--ds-modal-primary-shadow),
+    ),
+    thumb: (
+      shadow: (
+      0 0 0 $stroke-2 rgba($color-black, $opacity-20),
+      0 $stroke-2 calc($spacing-1 + $stroke-2) rgba($color-black, $opacity-20)
+    ),
+    ),
+    title: (
+      color: var(--ds-fg-primary-default),
+    ),
+  ),
+  variant: (
+    default: (
+      size: (
+        md: (
+          orientation: (
+            vertical: (
+              popover: (
+                width: calc(5 * $spacing-10 + $spacing-7),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    advanced: (
+      size: (
+        md: (
+          orientation: (
+            vertical: (
+              popover: (
+                width: calc(5 * $spacing-11),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+  size: (
+    md: (
+      popover: (
+        padding: $spacing-2,
+        radius: $border-radius-2xl,
+      ),
+      header: (
+        gap: $spacing-2,
+      ),
+      panel: (
+        height: calc(3 * $spacing-12 + $spacing-6),
+        radius: $roundness-5,
+      ),
+      thumb: (
+        size: calc($spacing-6 + $spacing-1),
+        border: calc($stroke-3 + $stroke-2) solid #{$color-white},
+      ),
+      inputs: (
+        gap: $spacing-4,
+        height: $spacing-9,
+      ),
+      advanced-value-width: calc($spacing-11 + $spacing-4),
+      footer: (
+        mode-width: calc($spacing-11 + $spacing-4),
+        alpha-width: calc($spacing-12 + $spacing-4),
+      ),
+      title: (
+        size: $control-size-md-label-font-size,
+      ),
+      close: (
+        size: $spacing-9,
+        icon-size: $icon-size-md,
+      ),
+      slider: (
+        hit-height: $spacing-7,
+        track-height: calc($spacing-7 - $stroke-2),
+        gap: $spacing-0,
+        value-gap: $spacing-4,
+      ),
+      swatch-preview: (
+        width: 100%,
+        height: $spacing-6,
+        border-radius: $border-radius-2xs,
+      ),
+      orientation: (
+        horizontal: (
+          popover: (
+            width: calc(5 * $spacing-12 + $spacing-7),
+          ),
+          surface-size: calc(2 * $spacing-12 + $spacing-7),
+        ),
+      ),
+    ),
+    sm: (
+      slider: (
+        hit-height: $spacing-7,
+        track-height: calc($spacing-4 + $spacing-1),
+        gap: $spacing-0,
+        value-gap: $spacing-4,
+      ),
+    ),
+  ),
+));

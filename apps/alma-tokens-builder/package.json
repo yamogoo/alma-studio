@@ -1,0 +1,39 @@
+{
+  "name": "alma-tokens-builder",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "vitest run",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@alma-tokens/ds-vue": "workspace:*",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.48",
+    "@alma-tokens/colors": "workspace:*",
+    "@alma-tokens/foundations": "workspace:*",
+    "@alma-tokens/typography": "workspace:*",
+    "@alma-tokens/md3": "workspace:*",
+    "ajv": "8.20.0",
+    "alma-icons": "^3.3.0",
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "alma-brands": "1.4.1",
+    "@alma-tokens/core-tokens": "workspace:*",
+    "@alma-tokens/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "@vitejs/plugin-vue": "^6.0.6",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12",
+    "sass": "^1.99.0",
+    "vue-component-meta": "3.4.1",
+    "vue-tsc": "^3.4.1"
+  }
+}

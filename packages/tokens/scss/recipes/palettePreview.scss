@@ -1,0 +1,33 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.palettePreview
+   ========================================================= */
+
+$palette-preview: model.define-recipe((
+  variant: (
+    default: (
+      size: (
+        md: (
+          swatch-width: 100%,
+          swatch-min-width: calc($spacing-12 + $spacing-2 + $stroke-1),
+          swatch-max-width: calc($spacing-12 + $spacing-2 + $stroke-1),
+          swatch-gap: calc($spacing-1 / 2),
+        ),
+      ),
+    ),
+    inline: (
+      size: (
+        md: (
+          swatch-width: 100%,
+          swatch-min-width: calc($spacing-9 + $spacing-2),
+          swatch-max-width: calc($spacing-9 + $spacing-2),
+          swatch-gap: calc($spacing-1 / 2),
+        ),
+      ),
+    ),
+  ),
+));

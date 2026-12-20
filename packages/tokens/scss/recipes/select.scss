@@ -1,0 +1,17 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.select
+   ========================================================= */
+
+$select: model.define-recipe((
+  size: (
+    md: (
+      padding: $control-size-md-container-padding,
+      content-gap: $control-size-md-content-gap,
+    ),
+  ),
+));

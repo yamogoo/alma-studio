@@ -1,0 +1,18 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.colorSwatch
+   ========================================================= */
+
+$color-swatch: model.define-recipe((
+  size: (
+    md: (
+      width: calc(#{$control-size-md-height} - #{$spacing-5}),
+      height: calc(#{$control-size-md-height} - #{$spacing-5}),
+      border-radius: $stroke-3,
+    ),
+  ),
+));

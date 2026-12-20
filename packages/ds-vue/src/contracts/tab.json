@@ -1,0 +1,37 @@
+{
+  "states": [
+    "default",
+    "hover"
+  ],
+  "selection": [
+    false,
+    true
+  ],
+  "padding": {
+    "block": 8,
+    "inline": 0
+  },
+  "iconGap": 12,
+  "inactiveOpacity": 0.9,
+  "activeOpacity": 1,
+  "sizes": {
+    "md": {
+      "fontSize": 15,
+      "lineHeight": 23,
+      "fontWeight": 400,
+      "iconSize": 14
+    },
+    "lg": {
+      "fontSize": 17,
+      "lineHeight": 25,
+      "fontWeight": 400,
+      "iconSize": 18
+    },
+    "xl": {
+      "fontSize": 24,
+      "lineHeight": 36,
+      "fontWeight": 500,
+      "iconSize": 18
+    }
+  }
+}

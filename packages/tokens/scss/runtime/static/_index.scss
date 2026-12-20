@@ -1,0 +1,24 @@
+/* =========================================================
+   Foundation.color.static
+   ========================================================= */
+
+@use "../../foundation/" as *;
+
+$surface-dark: $color-neutral-950;
+
+$color-text-1: var(--ds-fg-primary-default);
+$color-text-2: var(--ds-fg-secondary-default);
+$color-text-3: var(--ds-fg-tertiary-default);
+
+$text-tone-primary-color: $color-text-1;
+$text-tone-secondary-color: $color-text-2;
+$text-tone-tertiary-color: $color-text-3;
+
+$text-tone-accent-color: var(--ds-bg-accent-default);
+$text-tone-info-color: var(--ds-bg-accent-default);
+$text-tone-error-color: var(--ds-text-error);
+$text-tone-error-inverse-color: var(--ds-text-error-inverse);
+$text-tone-warning-color: var(--ds-text-warning);
+$text-tone-success-color: var(--ds-text-success);
+$text-disabled-color: var(--ds-fg-primary-muted);
+$text-tone-inverse-color: var(--ds-fg-primary-inverse-default);

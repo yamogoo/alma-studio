@@ -1,0 +1,30 @@
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+.dist/
+.plugin-build/
+.test-dist/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+graphify-out/
+/.codex/hooks.json
+/.codex/skills/graphify/
+.docs/
+.tasks/
+# Component previews and browser test artifacts
+storybook-static/
+playwright-report/
+test-results/
+.ds-vue-legacy/
+.SHADCN-COVERAGE.md
+# Locally generated audit reports; keep the runtime migration reference.
+/reports/*
+!/reports/runtime-token-migration.json

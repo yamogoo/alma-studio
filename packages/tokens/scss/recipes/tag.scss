@@ -1,0 +1,82 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.tag
+   ========================================================= */
+
+$tag: model.define-recipe((
+  size: (
+    sm: (
+      gap: $spacing-3,
+      padding-x: $spacing-4,
+      padding-y: $spacing-2,
+      border-radius: $border-radius-sm,
+      label: (
+        font-family: $value-size-sm-font-family,
+        font-size: $value-size-sm-font-size,
+        font-weight: $value-size-sm-font-weight,
+        line-height: $value-size-sm-line-height,
+        letter-spacing: $value-size-sm-letter-spacing,
+      ),
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          background-color: var(--ds-bg-primary-default),
+          label-color: var(--ds-fg-primary-default),
+          icon-color: var(--ds-fg-primary-default),
+        ),
+      ),
+    ),
+    primary-inverse: (
+      state: (
+        default: (
+          background-color: var(--ds-bg-primary-inverse-default),
+          label-color: var(--ds-fg-primary-inverse-default),
+          icon-color: var(--ds-fg-primary-inverse-default),
+        ),
+      ),
+    ),
+    secondary: (
+      state: (
+        default: (
+          background-color: var(--ds-bg-secondary-default),
+          label-color: var(--ds-fg-secondary-default),
+          icon-color: var(--ds-fg-secondary-default),
+        ),
+      ),
+    ),
+    secondary-inverse: (
+      state: (
+        default: (
+          background-color: var(--ds-bg-secondary-inverse-default),
+          label-color: var(--ds-fg-secondary-inverse-default),
+          icon-color: var(--ds-fg-secondary-inverse-default),
+        ),
+      ),
+    ),
+    error-inverse: (
+      state: (
+        default: (
+          background-color: var(--ds-bg-error-inverse-default),
+          label-color: var(--ds-fg-error-inverse-default),
+          icon-color: var(--ds-fg-error-inverse-default),
+        ),
+      ),
+    ),
+    success-inverse: (
+      state: (
+        default: (
+          background-color: var(--ds-bg-success-inverse-default),
+          label-color: var(--ds-fg-success-inverse-default),
+          icon-color: var(--ds-fg-success-inverse-default),
+        ),
+      ),
+    ),
+  ),
+));

@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { ark } from '@ark-ui/vue/factory'
+import { dsPrefix } from '@alma-tokens/tokens/prefix'
+
+defineProps<{ caption?: string; striped?: boolean }>()
+</script>
+
+<template>
+  <ark.div :class="`${dsPrefix}-table-scroll`">
+    <table :class="`${dsPrefix}-table`" :data-striped="striped">
+      <caption v-if="caption || $slots.caption"><slot name="caption">{{ caption }}</slot></caption>
+      <slot />
+    </table>
+  </ark.div>
+</template>
+
+<style scoped lang="scss">
+@use "../../../../../tokens/scss/prefix" as *;
+
+.#{$prefix}-table-scroll { min-inline-size: 0; overflow: auto; }
+.#{$prefix}-table { inline-size: 100%; border-collapse: collapse; text-align: start; }
+.#{$prefix}-table caption { padding: var(--#{$prefix}-sizing-spacing-4); text-align: start; color: var(--#{$prefix}-color-text-secondary-fg); }
+.#{$prefix}-table :deep(:is(th, td)) { padding: var(--#{$prefix}-sizing-spacing-4) var(--#{$prefix}-sizing-spacing-5); text-align: start; border-block-end: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--#{$prefix}-color-separator-subtle-border); }
+.#{$prefix}-table :deep(th) { font-weight: var(--#{$prefix}-typography-label-md-fontweight); }
+.#{$prefix}-table[data-striped='true'] :deep(tbody tr:nth-child(even)) { background: var(--#{$prefix}-color-panel-bg); }
+</style>

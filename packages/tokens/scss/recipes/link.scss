@@ -1,0 +1,59 @@
+@use "./model" as model;
+@use "../runtime/" as *;
+
+/* =========================================================
+   Recipes.link
+   ========================================================= */
+
+$link: model.define-recipe((
+  tone: (
+    accent: (
+      state: (
+        default: (
+          fg: $text-tone-accent-color,
+        ),
+        hover: (
+          fg: var(--ds-bg-accent-hover),
+        ),
+        pressed: (
+          fg: var(--ds-bg-accent-pressed),
+        ),
+        disabled: (
+          fg: $text-disabled-color,
+        ),
+      ),
+    ),
+    primary: (
+      state: (
+        default: (
+          fg: $text-tone-primary-color,
+        ),
+        hover: (
+          fg: var(--ds-fg-primary-hover),
+        ),
+        pressed: (
+          fg: var(--ds-fg-primary-pressed),
+        ),
+        disabled: (
+          fg: $text-disabled-color,
+        ),
+      ),
+    ),
+    inherit: (
+      state: (
+        default: (
+          fg: inherit,
+        ),
+        hover: (
+          fg: inherit,
+        ),
+        pressed: (
+          fg: inherit,
+        ),
+        disabled: (
+          fg: $text-disabled-color,
+        ),
+      ),
+    ),
+  ),
+));

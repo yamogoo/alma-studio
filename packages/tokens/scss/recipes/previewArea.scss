@@ -1,0 +1,32 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.previewArea
+   ========================================================= */
+
+$preview-area: model.define-recipe((
+  size: (
+    none: (
+      padding: 0,
+      border-width: $border-width-hairline,
+      border-radius: $border-radius-sm,
+    ),
+    md: (
+      padding: $spacing-4,
+      border-width: $border-width-hairline,
+      border-radius: $border-radius-sm,
+    ),
+  ),
+  tone: (
+    subtle: (
+      state: (
+        default: (
+          border-color: var(--ds-border-primary-default),
+        ),
+      ),
+    ),
+  ),
+));

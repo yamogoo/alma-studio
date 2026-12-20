@@ -1,0 +1,231 @@
+@use "./model" as model;
+@use "../core/" as *;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+@use "./button.scss" as *;
+
+/* =========================================================
+   Recipes.segmentedControl
+   ========================================================= */
+
+$segmented-control: model.define-recipe((
+  size: (
+    md: (
+      padding-x: $spacing-2,
+      padding-y: $spacing-2,
+      gap: $spacing-0,
+      thumb-border-radius: $border-radius-sm,
+      border-radius: $border-radius-sm + calc($spacing-2 / 2),
+      item-border-radius: $control-size-md-border-radius,
+      height: get($button, "size.md.geometry.square-height"),
+      item-min-width: $control-size-md-height,
+      border-width: $control-size-md-border-width,
+      label: (
+        font-size: $control-size-md-value-font-size,
+        font-weight: $control-size-md-value-font-weight,
+        line-height: $control-size-md-value-line-height,
+        letter-spacing: $control-size-md-value-letter-spacing,
+      ),
+      content-gap: $spacing-4,
+      item-padding-inline: $spacing-5,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          bg: var(--ds-bg-primary-default),
+        ),
+      ),
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              item: (
+                bg: transparent,
+                border: transparent,
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: transparent,
+                border: transparent,
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-bg-tertiary-pressed),
+                border: transparent,
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              item: (
+                bg: var(--ds-bg-accent-default),
+                border: var(--ds-border-accent-default),
+                fg: var(--ds-fg-accent-default),
+                icon: var(--ds-fg-accent-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: var(--ds-bg-accent-hover),
+                border: var(--ds-border-accent-hover),
+                fg: var(--ds-fg-accent-default),
+                icon: var(--ds-fg-accent-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-bg-accent-pressed),
+                border: var(--ds-border-accent-pressed),
+                fg: var(--ds-fg-accent-default),
+                icon: var(--ds-fg-accent-default),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    secondary: (
+      state: (
+        default: (
+          bg: var(--ds-bg-secondary-default),
+        ),
+      ),
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              item: (
+                bg: transparent,
+                border: transparent,
+                fg: var(--ds-fg-secondary-default),
+                icon: var(--ds-fg-secondary-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: transparent,
+                border: transparent,
+                fg: var(--ds-fg-secondary-default),
+                icon: var(--ds-fg-secondary-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-bg-tertiary-pressed),
+                border: transparent,
+                fg: var(--ds-fg-secondary-default),
+                icon: var(--ds-fg-secondary-default),
+              ),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              item: (
+                bg: var(--ds-bg-primary-default),
+                border: var(--ds-border-primary-default),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: var(--ds-bg-primary-hover),
+                border: var(--ds-border-primary-hover),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-bg-primary-pressed),
+                border: var(--ds-border-primary-pressed),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    plain: (
+      state: (
+        default: (
+          bg: var(--ds-bg-secondary-default),
+        ),
+      ),
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              item: (
+                bg: var(--ds-bg-secondary-default),
+                border: var(--ds-bg-secondary-default),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: var(--ds-bg-primary-hover),
+                border: var(--ds-bg-primary-hover),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-bg-primary-pressed),
+                border: var(--ds-bg-primary-pressed),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              item: (
+                bg: var(--ds-canvas),
+                border: var(--ds-border-primary-default),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: var(--ds-canvas),
+                border: var(--ds-border-primary-default),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-canvas),
+                border: var(--ds-border-primary-default),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+));

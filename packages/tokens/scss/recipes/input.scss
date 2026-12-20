@@ -1,0 +1,207 @@
+@use "./model" as model;
+@use "../core/" as *;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.input
+   ========================================================= */
+
+$input: model.define-recipe((
+  size: (
+    sm: (
+      height: $control-size-md-height,
+      border-width: $border-width-hairline,
+      border-radius: $border-radius-sm,
+      gap: $spacing-4,
+      padding: $control-size-sm-container-padding,
+      icon-size: $control-size-sm-icon-size,
+      group-overlap: $border-width-hairline,
+      label: (
+        font-size: $control-size-sm-value-font-size,
+        font-weight: $control-size-sm-value-font-weight,
+        line-height: $control-size-sm-value-line-height,
+        letter-spacing: $control-size-sm-value-letter-spacing,
+      ),
+      state: (
+        focus: (
+          border-width: $control-ring-width,
+        ),
+      ),
+    ),
+    md: (
+      height: $control-size-md-height,
+      border-width: $border-width-hairline,
+      border-radius: $border-radius-sm,
+      gap: $spacing-4,
+      padding: $control-size-md-container-padding,
+      icon-size: $control-size-md-icon-size,
+      group-overlap: $border-width-hairline,
+      label: (
+        font-size: $control-size-lg-value-font-size,
+        font-weight: $control-size-lg-value-font-weight,
+        line-height: $control-size-lg-value-line-height,
+        letter-spacing: $control-size-lg-value-letter-spacing,
+      ),
+      state: (
+        focus: (
+          border-width: $control-ring-width,
+        ),
+      ),
+    ),
+    lg: (
+      height: $control-size-lg-height,
+      border-width: $border-width-hairline,
+      border-radius: $border-radius-sm,
+      gap: $spacing-4,
+      padding: $control-size-lg-container-padding,
+      icon-size: $control-size-lg-icon-size,
+      group-overlap: $border-width-hairline,
+      label: (
+        font-size: $control-size-lg-value-font-size,
+        font-weight: $control-size-lg-value-font-weight,
+        line-height: $control-size-lg-value-line-height,
+        letter-spacing: $control-size-lg-value-letter-spacing,
+      ),
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          bg: $control-surface-primary-default,
+          border: $control-border-primary-default,
+          fg: $control-on-surface-primary-default,
+          leading-icon: $control-icon-primary-default,
+        ),
+        hover: (
+          bg: $control-surface-primary-hover,
+          border: $control-border-primary-hover,
+          fg: $control-on-surface-primary-hover,
+          leading-icon: $control-icon-primary-hover,
+        ),
+        disabled: (
+          bg: $control-surface-primary-disabled,
+          border: $control-border-primary-disabled,
+          fg: $control-on-surface-primary-disabled,
+          leading-icon: $control-icon-primary-disabled,
+        ),
+        pressed: (
+          border: $control-border-primary-pressed,
+          leading-icon: $control-icon-primary-pressed,
+        ),
+      ),
+    ),
+    primary-inverse: (
+      state: (
+        default: (
+          bg: $control-surface-primary-inverse-default,
+          border: $control-border-primary-inverse-default,
+          fg: $control-on-surface-primary-inverse-default,
+          leading-icon: $control-icon-primary-inverse-default,
+        ),
+        hover: (
+          bg: $control-surface-primary-inverse-hover,
+          border: $control-border-primary-inverse-hover,
+          fg: $control-on-surface-primary-inverse-hover,
+          leading-icon: $control-icon-primary-inverse-hover,
+        ),
+        disabled: (
+          bg: $control-surface-primary-inverse-disabled,
+          border: $control-border-primary-inverse-disabled,
+          fg: $control-on-surface-primary-inverse-disabled,
+          leading-icon: $control-icon-primary-inverse-disabled,
+        ),
+        pressed: (
+          border: $control-border-primary-inverse-pressed,
+          leading-icon: $control-icon-primary-inverse-pressed,
+        ),
+      ),
+    ),
+    secondary: (
+      state: (
+        default: (
+          bg: transparent,
+          border: $control-border-secondary-default,
+          fg: $control-on-surface-secondary-default,
+          leading-icon: $control-icon-secondary-default,
+        ),
+        hover: (
+          bg: $control-surface-secondary-hover,
+          border: $control-border-secondary-hover,
+          fg: $control-on-surface-secondary-hover,
+          leading-icon: $control-icon-secondary-hover,
+        ),
+        disabled: (
+          bg: $control-surface-secondary-disabled,
+          border: $control-border-secondary-disabled,
+          fg: $control-on-surface-secondary-disabled,
+          leading-icon: $control-icon-secondary-disabled,
+        ),
+        pressed: (
+          border: $control-border-secondary-pressed,
+          leading-icon: $control-icon-secondary-pressed,
+        ),
+      ),
+    ),
+    secondary-inverse: (
+      state: (
+        default: (
+          bg: transparent,
+          border: $control-border-secondary-inverse-default,
+          fg: $control-on-surface-secondary-inverse-default,
+          leading-icon: $control-icon-secondary-inverse-default,
+        ),
+        hover: (
+          bg: $control-surface-secondary-inverse-hover,
+          border: $control-border-secondary-inverse-hover,
+          fg: $control-on-surface-secondary-inverse-hover,
+          leading-icon: $control-icon-secondary-inverse-hover,
+        ),
+        disabled: (
+          bg: $control-surface-secondary-inverse-disabled,
+          border: $control-border-secondary-inverse-disabled,
+          fg: $control-on-surface-secondary-inverse-disabled,
+          leading-icon: $control-icon-secondary-inverse-disabled,
+        ),
+        pressed: (
+          border: $control-border-secondary-inverse-pressed,
+          leading-icon: $control-icon-secondary-inverse-pressed,
+        ),
+      ),
+    ),
+    plain: (
+      state: (
+        default: (
+          bg: transparent,
+          border: $control-border-secondary-default,
+          fg: var(--ds-fg-primary-default),
+          leading-icon: $control-icon-primary-default,
+        ),
+        hover: (
+          bg: var(--ds-surface-secondary-default),
+          border: var(--ds-bg-accent-default),
+          fg: var(--ds-fg-primary-default),
+          leading-icon: $control-icon-primary-hover,
+        ),
+        disabled: (
+          bg: transparent,
+          border: transparent,
+          fg: var(--ds-fg-primary-muted),
+          leading-icon: $control-icon-primary-disabled,
+        ),
+        pressed: (
+          border: var(--ds-bg-accent-default),
+          leading-icon: $control-icon-primary-pressed,
+        ),
+      ),
+    ),
+  ),
+  state: (
+    focus: (
+      ring-color: var(--ds-bg-accent-default),
+      background: var(--ds-surface-secondary-default),
+    ),
+  ),
+));

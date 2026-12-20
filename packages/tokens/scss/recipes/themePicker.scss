@@ -1,0 +1,155 @@
+@use "./model" as model;
+@use "../core/" as *;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+@use "./segmentedControl.scss" as *;
+
+/* =========================================================
+   Recipes.themePicker
+   ========================================================= */
+
+$theme-picker: model.define-recipe((
+  size: (
+    md: (
+      padding-x: get($segmented-control, "size.md.padding-x"),
+      padding-y: get($segmented-control, "size.md.padding-y"),
+      gap: get($segmented-control, "size.md.gap"),
+      border-radius: get($segmented-control, "size.md.border-radius"),
+      item-border-radius: get($segmented-control, "size.md.item-border-radius"),
+      border-width: get($segmented-control, "size.md.border-width"),
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          bg: get($segmented-control, "tone.primary.state.default.bg"),
+        ),
+      ),
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              item: (
+                bg: get($segmented-control, "tone.primary.state.default.bg"),
+                border: get($segmented-control, "tone.primary.state.default.bg"),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: var(--ds-surface-primary-hover),
+                border: var(--ds-surface-primary-hover),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-surface-primary-pressed),
+                border: var(--ds-surface-primary-pressed),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              item: (
+                bg: var(--ds-bg-accent-default),
+                border: var(--ds-border-accent-default),
+                fg: var(--ds-fg-accent-default),
+                icon: var(--ds-fg-accent-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: var(--ds-bg-accent-hover),
+                border: var(--ds-border-accent-hover),
+                fg: var(--ds-fg-accent-default),
+                icon: var(--ds-fg-accent-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-bg-accent-pressed),
+                border: var(--ds-border-accent-pressed),
+                fg: var(--ds-fg-accent-default),
+                icon: var(--ds-fg-accent-default),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    plain: (
+      state: (
+        default: (
+          bg: get($segmented-control, "tone.primary.state.default.bg"),
+        ),
+      ),
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              item: (
+                bg: transparent,
+                border: transparent,
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: var(--ds-surface-primary-hover),
+                border: var(--ds-surface-primary-hover),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-surface-primary-pressed),
+                border: var(--ds-surface-primary-pressed),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              item: (
+                bg: var(--ds-surface-primary-default),
+                border: var(--ds-border-primary-default),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            hover: (
+              item: (
+                bg: var(--ds-surface-primary-default),
+                border: var(--ds-border-primary-hover),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+            pressed: (
+              item: (
+                bg: var(--ds-surface-primary-hover),
+                border: var(--ds-border-primary-hover),
+                fg: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-default),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+));

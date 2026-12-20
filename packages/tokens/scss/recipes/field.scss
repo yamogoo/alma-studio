@@ -1,0 +1,37 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.field
+   ========================================================= */
+
+$field: model.define-recipe((
+  size: (
+    md: (
+      container: (
+        gap: $spacing-4,
+      ),
+      label: (
+        font-size: $control-size-md-label-font-size,
+        font-weight: $control-size-md-label-font-weight,
+        line-height: $control-size-md-label-line-height,
+        letter-spacing: $control-size-md-label-letter-spacing,
+      ),
+      value: (
+        font-size: $control-size-md-value-font-size,
+        font-weight: $control-size-md-value-font-weight,
+        line-height: $control-size-md-value-line-height,
+        letter-spacing: $control-size-md-value-letter-spacing,
+      ),
+    ),
+  ),
+  state: (
+    default: (
+      label: (
+        color: var(--ds-fg-tertiary-default),
+      ),
+    ),
+  ),
+));

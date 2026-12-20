@@ -1,0 +1,115 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.actionSheet
+   ========================================================= */
+
+$action-sheet: model.define-recipe((
+  variant: (
+    page: (
+      size: (
+        md: (
+          padding-x: 0,
+          padding-y: 0,
+          border-radius: $roundness-0,
+        ),
+      ),
+    ),
+    action: (
+      size: (
+        md: (
+          padding-x: 0,
+          padding-y: 0,
+          border-radius: $border-radius-2xl $border-radius-2xl $roundness-0 $roundness-0,
+          border-top-width: $border-width-default,
+        ),
+      ),
+      elevation: (
+        offset-x: $elevation-variant-modal-offset-x,
+        offset-y: $elevation-variant-modal-offset-y,
+        blur: $elevation-variant-modal-blur,
+        color: $elevation-variant-modal-color,
+      ),
+    ),
+  ),
+  size: (
+    md: (
+      min-height: calc($spacing-12 + $spacing-8),
+      width: auto,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          title-color: var(--ds-fg-primary-default),
+          icon-color: var(--ds-fg-primary-muted),
+          action-color: var(--ds-fg-primary-default),
+          border-color: var(--ds-divider-primary),
+          background-color: var(--ds-modal-primary-background),
+          label-color: var(--ds-fg-primary-default),
+          content-icon-color: var(--ds-fg-primary-default),
+          content-border-color: var(--ds-border-primary-default),
+          elevation: (
+            offset-y: $spacing-3,
+            blur: $spacing-6,
+            color: var(--ds-elevation-shadow-color),
+          ),
+        ),
+      ),
+    ),
+    secondary: (
+      state: (
+        default: (
+          title-color: var(--ds-fg-secondary-default),
+          icon-color: var(--ds-fg-secondary-muted),
+          action-color: var(--ds-fg-secondary-default),
+          border-color: var(--ds-divider-secondary),
+        ),
+      ),
+    ),
+    accent: (
+      state: (
+        default: (
+          title-color: var(--ds-fg-accent-default),
+          icon-color: var(--ds-fg-accent-muted),
+          action-color: var(--ds-fg-accent-default),
+          border-color: var(--ds-divider-accent),
+        ),
+      ),
+    ),
+    error: (
+      state: (
+        default: (
+          title-color: var(--ds-fg-error-default),
+          icon-color: var(--ds-fg-error-muted),
+          action-color: var(--ds-fg-error-default),
+          border-color: var(--ds-divider-error),
+        ),
+      ),
+    ),
+    success: (
+      state: (
+        default: (
+          title-color: var(--ds-fg-success-default),
+          icon-color: var(--ds-fg-success-muted),
+          action-color: var(--ds-fg-success-default),
+          border-color: var(--ds-divider-success),
+        ),
+      ),
+    ),
+    warning: (
+      state: (
+        default: (
+          title-color: var(--ds-fg-warning-default),
+          icon-color: var(--ds-fg-warning-muted),
+          action-color: var(--ds-fg-warning-default),
+          border-color: var(--ds-divider-warning),
+        ),
+      ),
+    ),
+  ),
+));

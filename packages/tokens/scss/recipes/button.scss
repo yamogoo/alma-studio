@@ -1,0 +1,412 @@
+@use "./model" as model;
+@use "../core/" as *;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.button
+   ========================================================= */
+
+$button: model.define-recipe((
+  size: (
+    sm: (
+      geometry: (
+        square-width: $control-size-sm-height,
+        square-height: $control-size-sm-height,
+        auto-height: $control-size-sm-height,
+      ),
+      shape: (
+        border-radius: $control-size-sm-border-radius,
+      ),
+      label: (
+        font-size: $control-size-sm-value-font-size,
+        font-weight: $control-size-sm-value-font-weight,
+        line-height: $control-size-sm-value-line-height,
+        letter-spacing: $control-size-sm-value-letter-spacing,
+      ),
+      content-gap: $spacing-5,
+      border-width: $control-size-sm-border-width,
+      group-overlap: $border-width-hairline,
+      icon-size: $icon-size-sm,
+    ),
+    md: (
+      geometry: (
+        square-width: $control-size-md-height,
+        square-height: $control-size-md-height,
+        auto-height: $control-size-md-height,
+      ),
+      shape: (
+        border-radius: $control-size-md-border-radius,
+      ),
+      label: (
+        font-size: $control-size-md-value-font-size,
+        font-weight: $control-size-md-value-font-weight,
+        line-height: $control-size-md-value-line-height,
+        letter-spacing: $control-size-md-value-letter-spacing,
+      ),
+      content-gap: $spacing-5,
+      border-width: $control-size-md-border-width,
+      group-overlap: $border-width-hairline,
+      icon-size: $icon-size-lg,
+    ),
+    lg: (
+      geometry: (
+        square-width: $control-size-lg-height,
+        square-height: $control-size-lg-height,
+        auto-height: calc($spacing-9 + $spacing-2),
+      ),
+      shape: (
+        border-radius: $control-size-lg-border-radius,
+      ),
+      label: (
+        font-size: $control-size-lg-value-font-size,
+        font-weight: $control-size-lg-value-font-weight,
+        line-height: $control-size-lg-value-line-height,
+        letter-spacing: $control-size-lg-value-letter-spacing,
+      ),
+      content-gap: $spacing-5,
+      border-width: $control-size-lg-border-width,
+      group-overlap: $border-width-hairline,
+      icon-size: $control-size-lg-icon-size,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          bg: var(--ds-bg-primary-default),
+          border: var(--ds-bg-primary-default),
+          fg: var(--ds-fg-primary-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-primary-hover),
+          border: var(--ds-bg-primary-hover),
+          fg: var(--ds-fg-primary-default),
+        ),
+        pressed: (
+          bg: var(--ds-bg-primary-pressed),
+          border: var(--ds-bg-primary-pressed),
+          fg: var(--ds-fg-primary-default),
+        ),
+        disabled: (
+          bg: var(--ds-bg-primary-default),
+          border: var(--ds-bg-primary-default),
+          fg: var(--ds-fg-primary-muted),
+        ),
+      ),
+    ),
+    accent: (
+      state: (
+        default: (
+          bg: var(--ds-bg-accent-default),
+          border: var(--ds-border-accent-default),
+          fg: var(--ds-fg-accent-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-accent-hover),
+          border: var(--ds-border-accent-hover),
+          fg: var(--ds-fg-accent-default),
+        ),
+        pressed: (
+          bg: var(--ds-bg-accent-pressed),
+          border: var(--ds-border-accent-pressed),
+          fg: var(--ds-fg-accent-default),
+        ),
+        disabled: (
+          bg: var(--ds-bg-accent-muted),
+          border: var(--ds-border-accent-muted),
+          fg: var(--ds-fg-accent-muted),
+        ),
+      ),
+    ),
+    inverse: (
+      state: (
+        default: (
+          bg: var(--ds-bg-primary-inverse-default),
+          border: var(--ds-bg-primary-inverse-default),
+          fg: var(--ds-fg-primary-inverse-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-primary-inverse-hover),
+          border: var(--ds-bg-primary-inverse-hover),
+          fg: var(--ds-fg-primary-inverse-hover),
+        ),
+        pressed: (
+          bg: var(--ds-bg-primary-inverse-pressed),
+          border: var(--ds-bg-primary-inverse-pressed),
+          fg: var(--ds-fg-primary-inverse-hover),
+        ),
+        disabled: (
+          bg: var(--ds-bg-primary-inverse-default),
+          border: var(--ds-bg-primary-inverse-default),
+          fg: var(--ds-fg-primary-inverse-muted),
+        ),
+      ),
+    ),
+    light: (
+      state: (
+        default: (
+          bg: var(--ds-bg-light-default),
+          border: var(--ds-bg-light-default),
+          fg: var(--ds-fg-light-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-light-hover),
+          border: var(--ds-bg-light-hover),
+          fg: var(--ds-fg-light-hover),
+        ),
+        pressed: (
+          bg: var(--ds-bg-light-pressed),
+          border: var(--ds-bg-light-pressed),
+          fg: var(--ds-fg-light-hover),
+        ),
+        disabled: (
+          bg: var(--ds-bg-light-default),
+          border: var(--ds-bg-light-default),
+          fg: var(--ds-fg-light-muted),
+        ),
+      ),
+    ),
+    light-transparent: (
+      state: (
+        default: (
+          bg: transparent,
+          border: transparent,
+          fg: var(--ds-fg-light-default),
+        ),
+        hover: (
+          bg: transparent,
+          border: transparent,
+          fg: var(--ds-fg-light-hover),
+        ),
+        pressed: (
+          bg: transparent,
+          border: transparent,
+          fg: var(--ds-fg-light-hover),
+        ),
+        disabled: (
+          bg: transparent,
+          border: transparent,
+          fg: var(--ds-fg-light-muted),
+        ),
+      ),
+    ),
+    ghost: (
+      state: (
+        default: (
+          bg: transparent,
+          border: transparent,
+          fg: var(--ds-fg-primary-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-secondary-default),
+          border: var(--ds-bg-secondary-default),
+          fg: var(--ds-fg-primary-default),
+        ),
+        pressed: (
+          bg: var(--ds-bg-primary-hover),
+          border: var(--ds-bg-primary-hover),
+          fg: var(--ds-fg-primary-default),
+        ),
+        disabled: (
+          bg: transparent,
+          border: transparent,
+          fg: var(--ds-fg-primary-muted),
+        ),
+      ),
+    ),
+    ghost-transparent: (
+      state: (
+        default: (
+          bg: transparent,
+          border: transparent,
+          fg: var(--ds-fg-primary-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-tertiary-hover),
+          border: transparent,
+          fg: var(--ds-fg-primary-default),
+        ),
+        pressed: (
+          bg: var(--ds-bg-tertiary-pressed),
+          border: transparent,
+          fg: var(--ds-fg-primary-default),
+        ),
+        disabled: (
+          bg: transparent,
+          border: transparent,
+          fg: var(--ds-fg-primary-muted),
+        ),
+      ),
+    ),
+    error: (
+      state: (
+        default: (
+          bg: var(--ds-bg-error-default),
+          border: var(--ds-border-error-default),
+          fg: var(--ds-fg-error-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-error-hover),
+          border: var(--ds-border-error-hover),
+          fg: var(--ds-fg-error-default),
+        ),
+        pressed: (
+          bg: var(--ds-bg-error-pressed),
+          border: var(--ds-border-error-pressed),
+          fg: var(--ds-fg-error-default),
+        ),
+        disabled: (
+          bg: var(--ds-bg-error-muted),
+          border: var(--ds-border-error-muted),
+          fg: var(--ds-fg-error-muted),
+        ),
+      ),
+    ),
+    success: (
+      state: (
+        default: (
+          bg: var(--ds-bg-success-default),
+          border: var(--ds-border-success-default),
+          fg: var(--ds-fg-success-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-success-hover),
+          border: var(--ds-border-success-hover),
+          fg: var(--ds-fg-success-default),
+        ),
+        pressed: (
+          bg: var(--ds-bg-success-pressed),
+          border: var(--ds-border-success-pressed),
+          fg: var(--ds-fg-success-default),
+        ),
+        disabled: (
+          bg: var(--ds-bg-success-muted),
+          border: var(--ds-border-success-muted),
+          fg: var(--ds-fg-success-muted),
+        ),
+      ),
+    ),
+    error-inverse: (
+      state: (
+        default: (
+          bg: var(--ds-bg-error-inverse-default),
+          border: var(--ds-bg-error-inverse-default),
+          fg: var(--ds-fg-error-inverse-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-error-inverse-hover),
+          border: var(--ds-bg-error-inverse-hover),
+          fg: var(--ds-fg-error-inverse-hover),
+        ),
+        pressed: (
+          bg: var(--ds-bg-tertiary-pressed),
+          border: var(--ds-bg-error-inverse-pressed),
+          fg: var(--ds-fg-error-inverse-pressed),
+        ),
+        disabled: (
+          bg: var(--ds-bg-error-inverse-muted),
+          border: var(--ds-bg-error-inverse-muted),
+          fg: var(--ds-fg-error-inverse-muted),
+        ),
+      ),
+    ),
+    accent-inverse: (
+      state: (
+        default: (
+          bg: var(--ds-bg-accent-inverse-default),
+          border: var(--ds-bg-accent-inverse-default),
+          fg: var(--ds-fg-accent-inverse-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-accent-inverse-hover),
+          border: var(--ds-bg-accent-inverse-hover),
+          fg: var(--ds-fg-accent-inverse-hover),
+        ),
+        pressed: (
+          bg: var(--ds-bg-tertiary-pressed),
+          border: var(--ds-bg-accent-inverse-pressed),
+          fg: var(--ds-fg-accent-inverse-pressed),
+        ),
+        disabled: (
+          bg: var(--ds-bg-accent-inverse-muted),
+          border: var(--ds-bg-accent-inverse-muted),
+          fg: var(--ds-fg-accent-inverse-muted),
+        ),
+      ),
+    ),
+    success-inverse: (
+      state: (
+        default: (
+          bg: var(--ds-bg-success-inverse-default),
+          border: var(--ds-bg-success-inverse-default),
+          fg: var(--ds-fg-success-inverse-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-success-inverse-hover),
+          border: var(--ds-bg-success-inverse-hover),
+          fg: var(--ds-fg-success-inverse-hover),
+        ),
+        pressed: (
+          bg: var(--ds-bg-tertiary-pressed),
+          border: var(--ds-bg-success-inverse-pressed),
+          fg: var(--ds-fg-success-inverse-pressed),
+        ),
+        disabled: (
+          bg: var(--ds-bg-success-inverse-muted),
+          border: var(--ds-bg-success-inverse-muted),
+          fg: var(--ds-fg-success-inverse-muted),
+        ),
+      ),
+    ),
+    primary-inverse: (
+      state: (
+        default: (
+          bg: var(--ds-bg-secondary-inverse-default),
+          border: var(--ds-bg-secondary-inverse-default),
+          fg: var(--ds-fg-secondary-inverse-default),
+        ),
+        hover: (
+          bg: var(--ds-bg-secondary-inverse-hover),
+          border: var(--ds-bg-secondary-inverse-hover),
+          fg: var(--ds-fg-secondary-inverse-hover),
+        ),
+        pressed: (
+          bg: var(--ds-bg-tertiary-pressed),
+          border: var(--ds-bg-secondary-inverse-pressed),
+          fg: var(--ds-fg-secondary-inverse-pressed),
+        ),
+        disabled: (
+          bg: var(--ds-bg-secondary-inverse-muted),
+          border: var(--ds-bg-secondary-inverse-muted),
+          fg: var(--ds-fg-secondary-inverse-muted),
+        ),
+      ),
+    ),
+    outline: (
+      state: (
+        default: (
+          bg: transparent,
+          border: $control-on-surface-primary-default,
+          fg: $control-on-surface-primary-default,
+        ),
+        hover: (
+          bg: $control-surface-primary-hover,
+          border: $control-border-primary-hover,
+          fg: $control-on-surface-primary-hover,
+        ),
+        pressed: (
+          bg: $control-surface-primary-pressed,
+          border: $control-border-primary-pressed,
+          fg: $control-on-surface-primary-pressed,
+        ),
+        disabled: (
+          bg: var(--ds-bg-primary-default),
+          border: var(--ds-bg-primary-default),
+          fg: var(--ds-fg-primary-muted),
+        ),
+      ),
+    ),
+  ),
+));

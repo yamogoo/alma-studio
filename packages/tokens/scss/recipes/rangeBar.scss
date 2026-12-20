@@ -1,0 +1,61 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.rangeBar
+   ========================================================= */
+
+$rangebar: model.define-recipe((
+  size: (
+    md: (
+      progress-start-line-height: $spacing-5,
+      progress-end-line-height: $spacing-5,
+      hatch-height: $spacing-7,
+      track-height: $spacing-1,
+      line-width: $stroke-2,
+      hatch-pattern-size: calc($spacing-5 * 14 / 15),
+    ),
+  ),
+  hatch: (
+    xs: (
+      mask-image: "patterns-hatch-1.svg",
+    ),
+    sm: (
+      mask-image: "patterns-hatch-2.svg",
+    ),
+    md: (
+      mask-image: "patterns-hatch-3.svg",
+    ),
+    lg: (
+      mask-image: "patterns-hatch-4.svg",
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          track-bg: var(--ds-bg-primary-hover),
+          progress-bg: var(--ds-fg-primary-default),
+        ),
+      ),
+    ),
+    accent: (
+      state: (
+        default: (
+          track-bg: var(--ds-bg-primary-hover),
+          progress-bg: var(--ds-bg-accent-default),
+        ),
+      ),
+    ),
+    info: (
+      state: (
+        default: (
+          track-bg: var(--ds-bg-primary-hover),
+          progress-bg: var(--ds-bg-info-default),
+        ),
+      ),
+    ),
+  ),
+));

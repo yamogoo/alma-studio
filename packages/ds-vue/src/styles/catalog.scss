@@ -1,0 +1,64 @@
+@use "../../../tokens/scss/prefix" as *;
+
+.#{$prefix}-native-field {
+  --field-height: var(--#{$prefix}-sizing-archetype-control-md-height);
+  --field-padding: var(--#{$prefix}-sizing-input-md-paddingleft);
+  --field-radius: var(--#{$prefix}-sizing-input-md-radius);
+  --field-background: var(--#{$prefix}-color-surface-neutral-solid-low-default-bg);
+  --field-border: var(--#{$prefix}-color-surface-neutral-solid-low-hover-border);
+
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--field-height);
+  padding: var(--#{$prefix}-sizing-spacing-3) var(--field-padding);
+  border: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--field-border);
+  border-radius: var(--field-radius);
+  background: var(--field-background);
+  color: var(--#{$prefix}-color-text-primary-fg);
+}
+
+.#{$prefix}-native-field[data-size='lg'] {
+  --field-height: var(--#{$prefix}-sizing-archetype-control-lg-height);
+  --field-padding: var(--#{$prefix}-sizing-input-lg-paddingleft);
+  --field-radius: var(--#{$prefix}-sizing-input-lg-radius);
+}
+
+.#{$prefix}-native-field[data-treatment='solid'] { border-color: var(--field-background); }
+.#{$prefix}-native-field[data-treatment='subtle'] { background: transparent; }
+.#{$prefix}-native-field[aria-invalid='true'] { border-color: var(--#{$prefix}-color-message-danger-border); }
+.#{$prefix}-native-field:disabled { color: var(--#{$prefix}-color-text-disabled-fg); cursor: not-allowed; }
+.#{$prefix}-form-label { font: var(--#{$prefix}-typography-label-md-fontweight) var(--#{$prefix}-typography-label-md-fontsize)/var(--#{$prefix}-typography-label-md-lineheight) var(--#{$prefix}-typography-label-md-fontfamily); }
+
+.#{$prefix}-catalog-positioner { z-index: 2100; }
+.#{$prefix}-catalog-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--#{$prefix}-sizing-spacing-5);
+  inline-size: 100%;
+  padding: var(--#{$prefix}-sizing-spacing-4) var(--#{$prefix}-sizing-spacing-5);
+  border: 0;
+  border-radius: var(--#{$prefix}-sizing-radius-2);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+.#{$prefix}-catalog-option:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--#{$prefix}-color-surface-neutral-transparent-low-hover-bg);
+}
+.#{$prefix}-catalog-option:disabled { color: var(--#{$prefix}-color-text-disabled-fg); }
+.#{$prefix}-floating-panel__title { font-weight: var(--#{$prefix}-typography-title-md-fontweight); }
+.#{$prefix}-floating-panel__description { color: var(--#{$prefix}-color-text-secondary-fg); }
+
+.#{$prefix}-dialog__positioner[data-side] { padding: 0; }
+.#{$prefix}-dialog__positioner[data-side='start'] { place-items: stretch start; }
+.#{$prefix}-dialog__positioner[data-side='end'] { place-items: stretch end; }
+.#{$prefix}-dialog__positioner[data-side='top'] { place-items: start stretch; }
+.#{$prefix}-dialog__positioner[data-side='bottom'] { place-items: end stretch; }
+.#{$prefix}-dialog__positioner[data-side] > .#{$prefix}-dialog__content {
+  max-width: 100%;
+  background: var(--#{$prefix}-color-popover-default-bg);
+  border-color: var(--#{$prefix}-color-popover-default-border);
+}
+.#{$prefix}-dialog__positioner:is([data-side='start'], [data-side='end']) > .#{$prefix}-dialog__content { max-height: 100dvh; }
+.#{$prefix}-dialog__positioner:is([data-side='top'], [data-side='bottom']) > .#{$prefix}-dialog__content { width: 100%; }

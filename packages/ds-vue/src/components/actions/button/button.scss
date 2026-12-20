@@ -1,0 +1,199 @@
+@use "../../../../../tokens/scss/prefix" as *;
+@use "./buttonTokens";
+
+.#{$prefix}-button {
+  &[data-button-contract='surface'] {
+    --#{$prefix}-button-surface-background: var(--#{$prefix}-button-surface-default-background);
+    --#{$prefix}-button-surface-foreground: var(--#{$prefix}-button-surface-default-foreground);
+    --#{$prefix}-button-surface-border: var(--#{$prefix}-button-surface-default-border);
+    --#{$prefix}-button-surface-height: var(--#{$prefix}-sizing-archetype-control-lg-height);
+    --#{$prefix}-button-surface-gap: var(--#{$prefix}-sizing-archetype-control-lg-gap);
+    --#{$prefix}-button-surface-padding-inline: var(
+      --#{$prefix}-sizing-archetype-control-lg-paddinginline
+    );
+    --#{$prefix}-button-surface-padding-block: var(
+      --#{$prefix}-sizing-archetype-control-lg-paddingblock
+    );
+    --#{$prefix}-button-surface-radius: var(--#{$prefix}-sizing-archetype-control-lg-radius);
+
+    box-sizing: border-box;
+    height: var(--#{$prefix}-button-surface-height);
+    min-height: var(--#{$prefix}-button-surface-height);
+    gap: var(--#{$prefix}-button-surface-gap);
+    padding: var(--#{$prefix}-button-surface-padding-block) var(--#{$prefix}-button-surface-padding-inline);
+    border: 0;
+    border-radius: var(--#{$prefix}-button-surface-radius);
+    background: var(--#{$prefix}-button-surface-background);
+    color: var(--#{$prefix}-button-surface-foreground);
+    box-shadow: inset 0 0 0 var(--#{$prefix}-button-surface-stroke) var(--#{$prefix}-button-surface-border);
+    font-weight: var(--#{$prefix}-typography-label-md-fontweight);
+  }
+
+  &--sm[data-button-contract='surface'] {
+    --#{$prefix}-button-surface-height: var(--#{$prefix}-sizing-archetype-control-sm-height);
+    --#{$prefix}-button-surface-gap: var(--#{$prefix}-sizing-archetype-control-sm-gap);
+    --#{$prefix}-button-surface-padding-inline: var(
+      --#{$prefix}-sizing-archetype-control-sm-paddinginline
+    );
+    --#{$prefix}-button-surface-padding-block: var(
+      --#{$prefix}-sizing-archetype-control-sm-paddingblock
+    );
+    --#{$prefix}-button-surface-radius: var(--#{$prefix}-sizing-archetype-control-sm-radius);
+  }
+
+  /* Keep the surface model above the legacy variant pseudo-class rules. */
+  &[data-button-contract='surface'][data-button-intent] {
+    background: var(--#{$prefix}-button-surface-background);
+    color: var(--#{$prefix}-button-surface-foreground);
+  }
+
+  &--md[data-button-contract='surface'] {
+    --#{$prefix}-button-surface-height: var(--#{$prefix}-sizing-archetype-control-md-height);
+    --#{$prefix}-button-surface-gap: var(--#{$prefix}-sizing-archetype-control-md-gap);
+    --#{$prefix}-button-surface-padding-inline: var(
+      --#{$prefix}-sizing-archetype-control-md-paddinginline
+    );
+    --#{$prefix}-button-surface-padding-block: var(
+      --#{$prefix}-sizing-archetype-control-md-paddingblock
+    );
+
+    /* Figma's md variant deliberately binds lg radius. */
+    --#{$prefix}-button-surface-radius: var(--#{$prefix}-sizing-archetype-control-lg-radius);
+  }
+
+  &--xl[data-button-contract='surface'] {
+    --#{$prefix}-button-surface-height: var(--#{$prefix}-button-xl-height);
+    --#{$prefix}-button-surface-gap: var(--#{$prefix}-button-xl-gap);
+    --#{$prefix}-button-surface-padding-inline: var(--#{$prefix}-button-xl-padding-inline);
+    --#{$prefix}-button-surface-padding-block: var(--#{$prefix}-button-xl-padding-block);
+    --#{$prefix}-button-surface-radius: var(--#{$prefix}-button-xl-radius);
+
+    font-size: var(--#{$prefix}-typography-label-lg-fontsize);
+    line-height: var(--#{$prefix}-typography-label-lg-lineheight);
+  }
+
+  &[data-button-contract='surface'] {
+    &[data-button-radius='full'] {
+      border-radius: var(--#{$prefix}-sizing-radius-full);
+    }
+
+    &:not([data-button-state])[aria-pressed='true'],
+    &:not([data-button-state])[aria-checked='true'],
+    &[data-button-state='selected'] {
+      --#{$prefix}-button-surface-background: var(--#{$prefix}-button-surface-selected-background);
+      --#{$prefix}-button-surface-foreground: var(--#{$prefix}-button-surface-selected-foreground);
+      --#{$prefix}-button-surface-border: var(--#{$prefix}-button-surface-selected-border);
+    }
+
+    &:not([data-button-state]):hover,
+    &[data-button-state='hover'] {
+      --#{$prefix}-button-surface-background: var(--#{$prefix}-button-surface-hover-background);
+      --#{$prefix}-button-surface-foreground: var(--#{$prefix}-button-surface-hover-foreground);
+      --#{$prefix}-button-surface-border: var(--#{$prefix}-button-surface-hover-border);
+    }
+
+    &:not([data-button-state]):focus-visible,
+    &[data-button-state='focused'] {
+      --#{$prefix}-button-surface-background: var(--#{$prefix}-button-surface-focused-background);
+      --#{$prefix}-button-surface-foreground: var(--#{$prefix}-button-surface-focused-foreground);
+      --#{$prefix}-button-surface-border: var(--#{$prefix}-button-surface-focused-border);
+    }
+
+    &:not([data-button-state]):active,
+    &[data-button-state='pressed'] {
+      --#{$prefix}-button-surface-background: var(--#{$prefix}-button-surface-pressed-background);
+      --#{$prefix}-button-surface-foreground: var(--#{$prefix}-button-surface-pressed-foreground);
+      --#{$prefix}-button-surface-border: var(--#{$prefix}-button-surface-pressed-border);
+    }
+
+    &:disabled {
+      --#{$prefix}-button-surface-background: var(--#{$prefix}-button-surface-disabled-background);
+      --#{$prefix}-button-surface-foreground: var(--#{$prefix}-button-surface-disabled-foreground);
+      --#{$prefix}-button-surface-border: var(--#{$prefix}-button-surface-disabled-border);
+
+      cursor: not-allowed;
+    }
+  }
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: inherit;
+    min-width: 0;
+  }
+
+  &__slot {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: inherit;
+
+    > :is(svg, .#{$prefix}-icon) {
+      width: var(--#{$prefix}-button-icon-size);
+      height: var(--#{$prefix}-button-icon-size);
+    }
+  }
+}
+
+/* Base geometry and legacy appearance variants. */
+.#{$prefix}-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--#{$prefix}-sizing-archetype-control-lg-gap);
+  min-height: var(--#{$prefix}-sizing-archetype-control-lg-height);
+  padding: var(--#{$prefix}-sizing-archetype-control-lg-paddingblock)
+    var(--#{$prefix}-sizing-archetype-control-lg-paddinginline);
+  border: 1px solid transparent;
+  border-radius: var(--#{$prefix}-sizing-button-radius);
+  background: var(--#{$prefix}-color-button-bg);
+  color: var(--#{$prefix}-color-button-fg);
+  font-family: var(--#{$prefix}-typography-label-md-fontfamily);
+  font-size: var(--#{$prefix}-typography-label-md-fontsize);
+  font-weight: var(--#{$prefix}-typography-label-md-fontweight);
+  line-height: var(--#{$prefix}-typography-label-md-lineheight);
+  letter-spacing: var(--#{$prefix}-typography-label-md-letterspacing);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--#{$prefix}-color-button-hover-bg);
+    color: var(--#{$prefix}-button-foreground-hover, var(--#{$prefix}-color-surface-accent-solid-low-hover-fg));
+  }
+
+  &:active {
+    background: var(--#{$prefix}-color-button-pressed-bg);
+    color: var(
+      --#{$prefix}-button-foreground-active,
+      var(--#{$prefix}-color-surface-accent-solid-low-pressed-fg)
+    );
+  }
+
+  &:disabled {
+    background: var(--#{$prefix}-color-button-disabled-bg);
+    color: var(--#{$prefix}-color-button-disabled-fg);
+    cursor: not-allowed;
+  }
+
+  &--sm {
+    min-height: var(--#{$prefix}-sizing-archetype-control-sm-height);
+    padding-inline: var(--#{$prefix}-sizing-archetype-control-sm-paddinginline);
+  }
+
+  &--md {
+    min-height: var(--#{$prefix}-sizing-archetype-control-md-height);
+    padding-inline: var(--#{$prefix}-sizing-archetype-control-md-paddinginline);
+  }
+
+  &--transparent {
+    --#{$prefix}-button-foreground-hover: var(--#{$prefix}-color-text-primary-fg);
+    --#{$prefix}-button-foreground-active: var(--#{$prefix}-color-text-primary-fg);
+
+    background: transparent;
+    color: var(--#{$prefix}-color-text-primary-fg);
+
+    &:hover {
+      background: var(--#{$prefix}-color-panel-bg);
+    }
+  }
+}

@@ -1,0 +1,78 @@
+@use "../../../../../tokens/scss/prefix" as *;
+
+.#{$prefix}-checkbox {
+  --#{$prefix}-checkbox-size: var(--#{$prefix}-sizing-checkbox-sm-size);
+
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: var(--#{$prefix}-checkbox-size);
+  height: var(--#{$prefix}-checkbox-size);
+  vertical-align: middle;
+}
+
+.#{$prefix}-checkbox[data-size='md'] {
+  --#{$prefix}-checkbox-size: var(--#{$prefix}-sizing-checkbox-md-size);
+}
+
+.#{$prefix}-checkbox[data-size='lg'] {
+  --#{$prefix}-checkbox-size: var(--#{$prefix}-sizing-checkbox-lg-size);
+}
+
+.#{$prefix}-checkbox > input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.#{$prefix}-checkbox__control {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: var(--#{$prefix}-sizing-checkbox-borderwidth) solid var(--#{$prefix}-color-checkbox-border);
+  border-radius: var(--#{$prefix}-sizing-checkbox-radius);
+  background: var(--#{$prefix}-color-checkbox-primary-bg);
+  pointer-events: none;
+}
+
+.#{$prefix}-checkbox[data-tone='secondary'] > .#{$prefix}-checkbox__control {
+  background: var(--#{$prefix}-color-checkbox-secondary-bg);
+}
+
+.#{$prefix}-checkbox__control > img {
+  display: block;
+  flex: none;
+}
+
+.#{$prefix}-checkbox > input:focus-visible + .#{$prefix}-checkbox__control {
+  outline: 2px solid var(--#{$prefix}-color-focus-border);
+  outline-offset: 3px;
+}
+
+.#{$prefix}-checkbox > input:disabled {
+  cursor: not-allowed;
+}
+
+.#{$prefix}-checkbox > input:disabled + .#{$prefix}-checkbox__control {
+  opacity: 0.5;
+}
+
+@media (forced-colors: active) {
+  .#{$prefix}-checkbox > input {
+    position: static;
+    opacity: 1;
+    accent-color: auto;
+  }
+
+  .#{$prefix}-checkbox__control {
+    display: none;
+  }
+}

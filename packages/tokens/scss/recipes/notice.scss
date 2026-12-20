@@ -1,0 +1,51 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.notice
+   ========================================================= */
+
+$notice: model.define-recipe((
+  size: (
+    md: (
+      height: auto,
+      min-height: calc($spacing-9 + $spacing-2),
+      width: auto,
+      gap: $spacing-6,
+      padding-x: $spacing-6,
+      padding-y: $spacing-4,
+      border-radius: $border-radius-sm,
+      border-width: $control-size-md-border-width,
+      label: (
+        font-size: $control-size-md-value-font-size,
+        font-weight: $control-size-md-value-font-weight,
+        line-height: $control-size-md-value-line-height,
+        letter-spacing: $control-size-md-value-letter-spacing,
+      ),
+    ),
+  ),
+  tone: (
+    error: (
+      state: (
+        default: (
+          border-color: var(--ds-border-error-default),
+          background-color: var(--ds-bg-error-default),
+          label-color: var(--ds-fg-error-default),
+          icon-color: var(--ds-fg-error-default),
+        ),
+      ),
+    ),
+    inverse: (
+      state: (
+        default: (
+          border-color: var(--ds-bg-primary-inverse-default),
+          background-color: var(--ds-bg-primary-inverse-default),
+          label-color: var(--ds-fg-primary-inverse-default),
+          icon-color: var(--ds-fg-primary-inverse-default),
+        ),
+      ),
+    ),
+  ),
+));

@@ -1,0 +1,35 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.skeleton
+   ========================================================= */
+
+$skeleton: model.define-recipe((
+  base: (
+    duration: $motion-duration-loop,
+  ),
+  radius: (
+    sm: (
+      border-radius: $border-radius-sm,
+    ),
+    md: (
+      border-radius: $border-radius-sm,
+    ),
+    lg: (
+      border-radius: $border-radius-sm,
+    ),
+  ),
+  tone: (
+    default: (
+      state: (
+        default: (
+          background-color-in: var(--ds-surface-primary-default),
+          background-color-out: var(--ds-surface-primary-pressed),
+        ),
+      ),
+    ),
+  ),
+));

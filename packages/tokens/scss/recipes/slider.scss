@@ -1,0 +1,75 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.slider
+   ========================================================= */
+
+$slider: model.define-recipe((
+  size: (
+    md: (
+      label: (
+        font-size: $control-size-md-value-font-size,
+        font-weight: $control-size-md-value-font-weight,
+        line-height: $control-size-md-value-line-height,
+        letter-spacing: $control-size-md-value-letter-spacing,
+        padding-bottom: $spacing-5,
+      ),
+      icon-size: $icon-size-lg,
+      content-gap: $spacing-7,
+      state: (
+        default: (
+          knob: (
+            size: calc($spacing-5 + $stroke-2),
+          ),
+        ),
+        hover: (
+          knob: (
+            size: calc($spacing-6 + $stroke-2),
+          ),
+        ),
+        pressed: (
+          knob: (
+            size: calc($spacing-6 + $stroke-2),
+          ),
+        ),
+      ),
+      knob: (
+        border-width: $border-width-default,
+      ),
+      track: (
+        width: $border-width-default,
+        border-radius: $border-width-default,
+      ),
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          track-background-color: var(--ds-border-primary-default),
+          progress-track-background-color: var(--ds-fg-primary-default),
+          knob-border-color: var(--ds-fg-primary-default),
+          knob-background-color: var(--ds-surface-primary-default),
+          label-color: var(--ds-fg-primary-default),
+        ),
+        hover: (
+          track-background-color: var(--ds-border-primary-default),
+          progress-track-background-color: var(--ds-bg-accent-default),
+          knob-border-color: var(--ds-bg-accent-default),
+          knob-background-color: var(--ds-surface-primary-default),
+          label-color: var(--ds-fg-primary-default),
+        ),
+        pressed: (
+          track-background-color: var(--ds-border-primary-default),
+          progress-track-background-color: var(--ds-bg-accent-default),
+          knob-border-color: var(--ds-bg-accent-default),
+          knob-background-color: var(--ds-surface-primary-default),
+          label-color: var(--ds-fg-primary-default),
+        ),
+      ),
+    ),
+  ),
+));

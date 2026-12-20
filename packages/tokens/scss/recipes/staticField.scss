@@ -1,0 +1,17 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.staticField
+   ========================================================= */
+
+$static-field: model.define-recipe((
+  size: (
+    md: (
+      min-height: $control-size-md-height,
+      padding: $spacing-3,
+    ),
+  ),
+));

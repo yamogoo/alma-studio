@@ -1,0 +1,35 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.list
+   ========================================================= */
+
+$list: model.define-recipe((
+  size: (
+    md: (
+      gap: $spacing-0,
+      item: (
+        padding-left: $section-spacing-horizontal-padding-left,
+        padding-right: $section-spacing-horizontal-padding-right,
+        min-height: $spacing-8,
+      ),
+    ),
+    sm: (
+      item: (
+        padding-left: $spacing-4,
+        padding-right: $spacing-4,
+        min-height: $spacing-8,
+      ),
+    ),
+    lg: (
+      item: (
+        padding-left: $section-spacing-horizontal-padding-left,
+        padding-right: $section-spacing-horizontal-padding-right,
+        min-height: calc($spacing-11 + $spacing-4),
+      ),
+    ),
+  ),
+));

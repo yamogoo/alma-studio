@@ -1,0 +1,89 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.switch
+   ========================================================= */
+
+$_switch-knob-state-color: var(--ds-fg-primary-inverse-default);
+
+$switch: model.define-recipe((
+  size: (
+    md: (
+      root-height: $control-size-md-height,
+      width: calc($spacing-10 + $spacing-3),
+      height: $spacing-7,
+      border-radius: $roundness-full,
+      border-width: $control-size-md-border-width,
+      padding: $spacing-1,
+      knob: (
+        width: calc($spacing-7 + $spacing-1),
+        height: $spacing-6,
+        border-radius: $roundness-full,
+        border-width: $control-size-md-border-width,
+      ),
+    ),
+  ),
+  tone: (
+    primary: (
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              background: var(--ds-border-secondary-default),
+              border: var(--ds-divider-primary),
+              knob-background: $_switch-knob-state-color,
+              knob-border: $_switch-knob-state-color,
+            ),
+            hover: (
+              background: var(--ds-divider-primary),
+              border: var(--ds-border-primary-default),
+              knob-background: $_switch-knob-state-color,
+              knob-border: $_switch-knob-state-color,
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              background: var(--ds-bg-accent-default),
+              border: var(--ds-bg-accent-hover),
+              knob-background: $_switch-knob-state-color,
+              knob-border: $_switch-knob-state-color,
+            ),
+            hover: (
+              background: var(--ds-bg-accent-hover),
+              border: var(--ds-bg-accent-pressed),
+              knob-background: $_switch-knob-state-color,
+              knob-border: $_switch-knob-state-color,
+            ),
+          ),
+        ),
+      ),
+      state: (
+        disabled: (
+          background: var(--ds-surface-secondary-default),
+          border: var(--ds-surface-secondary-default),
+          knob-background: var(--ds-surface-primary-default),
+          knob-border: var(--ds-surface-secondary-default),
+        ),
+      ),
+    ),
+    secondary: (
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              background: var(--ds-border-secondary-default),
+              border: var(--ds-divider-primary),
+              knob-background: $_switch-knob-state-color,
+              knob-border: $_switch-knob-state-color,
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+));

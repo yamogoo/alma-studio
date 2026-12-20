@@ -1,0 +1,12 @@
+/* Core */
+
+// @forward "./abstracts/";
+// @forward "./core/";
+
+/* Deprecated compatibility wrapper.
+   Canonical token source lives in tokensRuntime.scss. */
+
+@forward "./foundation/";
+@forward "./runtime/";
+@forward "./semantic/";
+@forward "./recipes/";

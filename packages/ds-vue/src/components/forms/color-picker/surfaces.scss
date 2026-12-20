@@ -1,0 +1,5 @@
+.cp-surface, .cp-wheel { position:relative; width:100%; height:180px; border-radius:8px; overflow:hidden; cursor:crosshair; touch-action:none }
+.cp-wheel { height:auto; aspect-ratio:1 }
+.cp-surface__canvas, .cp-wheel__canvas { display:block; width:100%; height:100% }
+.cp-surface__thumb, .cp-wheel__marker { position:absolute; width:12px; height:12px; border-radius:50%; border:2px solid white; box-shadow:0 0 0 1px #0008; transform:translate(-50%,-50%); pointer-events:none }
+.cp-surface_state-disabled, .cp-wheel_state-disabled { cursor:not-allowed; opacity:.5 }

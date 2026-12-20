@@ -1,0 +1,20 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.swatchChecker
+   ========================================================= */
+
+$swatch-checker: model.define-recipe((
+  base: (
+    light: var(--ds-swatch-checker-light),
+    dark: var(--ds-swatch-checker-dark),
+  ),
+  size: (
+    md: (
+      size: $spacing-3,
+    ),
+  ),
+));

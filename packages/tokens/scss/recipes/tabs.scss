@@ -1,0 +1,226 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.tabs
+   ========================================================= */
+
+$tabs: model.define-recipe((
+  size: (
+    sm: (
+      height: $control-size-sm-height,
+      gap: $spacing-5,
+      border-radius: $control-size-sm-border-radius,
+    ),
+    md: (
+      height: $control-size-lg-height,
+      gap: $spacing-5,
+      border-radius: $control-size-md-border-radius,
+    ),
+    lg: (
+      height: $control-size-md-height,
+      gap: $spacing-4,
+      border-radius: $control-size-lg-border-radius,
+    ),
+  ),
+  tone: (
+    plain: (
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              background: transparent,
+              label-color: var(--ds-fg-primary-muted),
+            ),
+            hover: (
+              background: transparent,
+              label-color: var(--ds-fg-primary-hover),
+            ),
+            pressed: (
+              background: transparent,
+              label-color: var(--ds-fg-primary-pressed),
+            ),
+            disabled: (
+              background: transparent,
+              label-color: var(--ds-fg-primary-muted),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              background: transparent,
+              label-color: var(--ds-fg-primary-default),
+            ),
+            hover: (
+              background: transparent,
+              label-color: var(--ds-fg-primary-hover),
+            ),
+            pressed: (
+              background: transparent,
+              label-color: var(--ds-fg-primary-pressed),
+            ),
+            disabled: (
+              background: transparent,
+              label-color: var(--ds-fg-primary-muted),
+            ),
+          ),
+        ),
+      ),
+      state: (
+        focus: (
+          ring-color: var(--ds-focus-ring),
+        ),
+      ),
+    ),
+    primary: (
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              background: var(--ds-bg-primary-default),
+              label-color: var(--ds-fg-primary-muted),
+            ),
+            hover: (
+              background: var(--ds-bg-primary-hover),
+              label-color: var(--ds-fg-primary-hover),
+            ),
+            pressed: (
+              background: var(--ds-bg-primary-pressed),
+              label-color: var(--ds-fg-primary-pressed),
+            ),
+            disabled: (
+              background: var(--ds-bg-primary-muted),
+              label-color: var(--ds-fg-primary-muted),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              background: var(--ds-bg-primary-default),
+              label-color: var(--ds-fg-primary-default),
+            ),
+            hover: (
+              background: var(--ds-bg-primary-hover),
+              label-color: var(--ds-fg-primary-hover),
+            ),
+            pressed: (
+              background: var(--ds-bg-primary-pressed),
+              label-color: var(--ds-fg-primary-pressed),
+            ),
+            disabled: (
+              background: var(--ds-bg-primary-muted),
+              label-color: var(--ds-fg-primary-muted),
+            ),
+          ),
+        ),
+      ),
+      state: (
+        focus: (
+          ring-color: var(--ds-focus-ring),
+        ),
+      ),
+    ),
+    secondary: (
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              background: var(--ds-bg-secondary-default),
+              label-color: var(--ds-fg-secondary-muted),
+            ),
+            hover: (
+              background: var(--ds-bg-secondary-hover),
+              label-color: var(--ds-fg-secondary-hover),
+            ),
+            pressed: (
+              background: var(--ds-bg-secondary-pressed),
+              label-color: var(--ds-fg-secondary-pressed),
+            ),
+            disabled: (
+              background: var(--ds-bg-secondary-muted),
+              label-color: var(--ds-fg-secondary-muted),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              background: var(--ds-bg-secondary-default),
+              label-color: var(--ds-fg-secondary-default),
+            ),
+            hover: (
+              background: var(--ds-bg-secondary-hover),
+              label-color: var(--ds-fg-secondary-hover),
+            ),
+            pressed: (
+              background: var(--ds-bg-secondary-pressed),
+              label-color: var(--ds-fg-secondary-pressed),
+            ),
+            disabled: (
+              background: var(--ds-bg-secondary-muted),
+              label-color: var(--ds-fg-secondary-muted),
+            ),
+          ),
+        ),
+      ),
+      state: (
+        focus: (
+          ring-color: var(--ds-focus-ring),
+        ),
+      ),
+    ),
+    accent: (
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              background: var(--ds-bg-primary-default),
+              label-color: var(--ds-fg-primary-muted),
+            ),
+            hover: (
+              background: var(--ds-bg-primary-hover),
+              label-color: var(--ds-fg-primary-hover),
+            ),
+            pressed: (
+              background: var(--ds-bg-primary-pressed),
+              label-color: var(--ds-fg-primary-pressed),
+            ),
+            disabled: (
+              background: var(--ds-bg-primary-muted),
+              label-color: var(--ds-fg-primary-muted),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              background: var(--ds-bg-accent-default),
+              label-color: var(--ds-fg-accent-default),
+            ),
+            hover: (
+              background: var(--ds-bg-accent-hover),
+              label-color: var(--ds-fg-accent-hover),
+            ),
+            pressed: (
+              background: var(--ds-bg-accent-pressed),
+              label-color: var(--ds-fg-accent-pressed),
+            ),
+            disabled: (
+              background: var(--ds-bg-accent-muted),
+              label-color: var(--ds-fg-accent-muted),
+            ),
+          ),
+        ),
+      ),
+      state: (
+        focus: (
+          ring-color: var(--ds-focus-ring),
+        ),
+      ),
+    ),
+  ),
+));

@@ -1,0 +1,9 @@
+@use "../../foundation/typography/metrics.scss" as *;
+
+@function px2rem($px, $base: $font-size-root) {
+  @return calc($px / $base) * 1rem;
+}
+
+@function px2em($px, $base: $font-size-root) {
+  @return calc($px / $base) * 1em;
+}

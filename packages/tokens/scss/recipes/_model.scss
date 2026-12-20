@@ -1,0 +1,99 @@
+@use "sass:list";
+@use "sass:map";
+@use "sass:meta";
+@use "sass:string";
+
+// Axes precede component parts and properties, in this order. Only axes used by
+// a recipe are declared; intersecting axes are nested in the same order.
+$recipe-axes: (
+  variant, size, radius, spacing, height-mode, width-mode, position, orientation,
+  animation, phase, hatch, tone, selection, state
+);
+$recipe-states: (default, hover, pressed, focus, disabled);
+$recipe-selections: (inactive, active);
+
+@function _size-property($property) {
+  @if list.index((size, width, height, radius, roundness, gap, padding,
+    font-family, font-size, font-weight, line-height, letter-spacing), $property) {
+    @return true;
+  }
+  @if string.index($property, "padding-") == 1 {
+    @return true;
+  }
+  @each $suffix in ("-width", "-height", "-size", "-gap", "-radius", "-overlap", "-padding", "-padding-x", "-padding-y") {
+    @if string.slice($property, -1 * string.length($suffix)) == $suffix {
+      @return true;
+    }
+  }
+  @return false;
+}
+
+@function _properties($properties, $path, $require-size: false) {
+  @if meta.type-of($properties) != "map" or list.length(map.keys($properties)) == 0 {
+    @error "Recipe '#{$path}' must contain properties.";
+  }
+  @each $key, $value in $properties {
+    @if $require-size and _size-property($key) {
+      @error "Recipe '#{$path}.#{$key}': reserve size.md for geometry, even with one size.";
+    }
+    @if list.index($recipe-states, $key) or list.index($recipe-selections, $key) or $key == muted {
+      @error "Recipe '#{$path}.#{$key}': use an explicit state or selection axis.";
+    }
+    @if meta.type-of($value) == "map" {
+      @if list.index($recipe-axes, $key) {
+        @error "Recipe '#{$path}.#{$key}': axes must precede parts and properties.";
+      }
+      $checked: _properties($value, "#{$path}.#{$key}", $require-size);
+    } @else if $value == null {
+      @error "Recipe '#{$path}.#{$key}' must not be null.";
+    }
+  }
+  @return $properties;
+}
+
+@function _selectors($node, $rank, $path, $root: false, $tone: false, $state: false, $sized: false) {
+  @if meta.type-of($node) != "map" or list.length(map.keys($node)) == 0 {
+    @error "Recipe '#{$path}' must be a non-empty map.";
+  }
+  @each $key, $value in $node {
+    $next-rank: list.index($recipe-axes, $key);
+    @if $root and $key == base {
+      $checked: _properties($value, "#{$path}.base", true);
+    } @else if $next-rank and meta.type-of($value) == "map" {
+      @if $next-rank <= $rank {
+        @error "Recipe '#{$path}.#{$key}' violates canonical axis order.";
+      }
+      @if list.length(map.keys($value)) == 0 {
+        @error "Recipe '#{$path}.#{$key}' must declare axis values.";
+      }
+      @each $name, $branch in $value {
+        @if $key == state and not list.index($recipe-states, $name) {
+          @error "Recipe '#{$path}': unsupported state '#{$name}'.";
+        }
+        @if $key == selection and not list.index($recipe-selections, $name) {
+          @error "Recipe '#{$path}': unsupported selection '#{$name}'.";
+        }
+        $checked: _selectors(
+          $branch, $next-rank, "#{$path}.#{$key}.#{$name}", false,
+          $tone or $key == tone, $state or $key == state,
+          $sized or list.index((size, radius, height-mode, width-mode), $key) != null
+        );
+      }
+    } @else if $root {
+      @error "Recipe '#{$path}.#{$key}': unconditional properties belong in base.";
+    } @else {
+      @if $key == base {
+        @error "Recipe '#{$path}.base': base is only valid at the recipe root.";
+      }
+      @if $tone and not $state {
+        @error "Recipe '#{$path}.#{$key}': tone properties require an explicit state axis.";
+      }
+      $checked: _properties(($key: $value), $path, not $sized);
+    }
+  }
+  @return $node;
+}
+
+@function define-recipe($recipe) {
+  @return _selectors($recipe, 0, "recipe", true);
+}

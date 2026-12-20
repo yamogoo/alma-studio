@@ -1,0 +1,198 @@
+/* =========================================================
+   Semantics.control
+   ========================================================= */
+
+@use "../foundation/" as *;
+@use "../semantic/metrics/" as *;
+@use "../semantic/typography/" as *;
+
+$control-size-sm-height: $spacing-8;
+$control-size-sm-container-padding: $spacing-3 $spacing-3 $spacing-3 $spacing-4;
+$control-size-sm-content-gap: $spacing-2;
+$control-size-sm-border-radius: $border-radius-sm;
+$control-size-sm-border-width: $border-width-hairline;
+$control-size-sm-label-font-size: $label-size-sm-font-size;
+$control-size-sm-label-font-weight: $label-size-sm-font-weight;
+$control-size-sm-label-line-height: $label-size-sm-line-height;
+$control-size-sm-label-letter-spacing: $label-size-sm-letter-spacing;
+$control-size-sm-value-font-size: $value-font-size;
+$control-size-sm-value-font-weight: $value-font-weight;
+$control-size-sm-value-line-height: $value-line-height;
+$control-size-sm-value-letter-spacing: $value-letter-spacing;
+$control-size-sm-icon-size: $icon-size-md;
+
+$control-size-md-height: calc($spacing-8 + $spacing-3);
+$control-size-md-container-padding: $spacing-3 $spacing-3 $spacing-3 $spacing-4;
+$control-size-md-content-gap: $spacing-2;
+$control-size-md-border-radius: $border-radius-sm;
+$control-size-md-border-width: $border-width-hairline;
+$control-size-md-label-font-size: $label-size-sm-font-size;
+$control-size-md-label-font-weight: $label-size-sm-font-weight;
+$control-size-md-label-line-height: $label-size-sm-line-height;
+$control-size-md-label-letter-spacing: $label-size-sm-letter-spacing;
+$control-size-md-value-font-size: $value-font-size;
+$control-size-md-value-font-weight: $value-font-weight;
+$control-size-md-value-line-height: $value-line-height;
+$control-size-md-value-letter-spacing: $value-letter-spacing;
+$control-size-md-icon-size: $icon-size-md;
+
+$control-size-lg-height: $spacing-10;
+$control-size-lg-container-padding: $spacing-3 $spacing-3 $spacing-3 $spacing-4;
+$control-size-lg-border-radius: $border-radius-sm;
+$control-size-lg-border-width: $border-width-hairline;
+
+$control-size-lg-value-font-size: $value-font-size;
+$control-size-lg-value-font-weight: $value-font-weight;
+$control-size-lg-value-line-height: $value-line-height;
+$control-size-lg-value-letter-spacing: $value-letter-spacing;
+$control-size-lg-icon-size: $icon-size-md;
+
+$control-ring-width: $border-width-hairline;
+
+// primary
+
+$control-surface-primary-default: var(--ds-bg-primary-default);
+$control-on-surface-primary-default: var(--ds-fg-primary-default);
+$control-border-primary-default: var(--ds-border-primary-default);
+$control-surface-primary-disabled: var(--ds-bg-primary-muted);
+$control-on-surface-primary-disabled: var(--ds-fg-primary-muted);
+$control-border-primary-disabled: var(--ds-border-secondary-default);
+$control-surface-primary-hover: var(--ds-bg-primary-hover);
+$control-on-surface-primary-hover: var(--ds-fg-primary-default);
+$control-border-primary-hover: var(--ds-border-accent-hover);
+$control-surface-primary-pressed: var(--ds-bg-primary-pressed);
+$control-on-surface-primary-pressed: var(--ds-fg-primary-default);
+$control-border-primary-pressed: var(--ds-border-accent-pressed);
+
+$control-icon-primary-default: var(--ds-fg-primary-muted);
+$control-icon-primary-hover: var(--ds-fg-primary-muted);
+$control-icon-primary-pressed: var(--ds-fg-primary-muted);
+$control-icon-primary-disabled: var(--ds-fg-primary-muted);
+
+// primary-inverse
+
+$control-surface-primary-inverse-default: var(--ds-bg-primary-inverse-default);
+$control-on-surface-primary-inverse-default: var(
+  --ds-fg-primary-inverse-default
+);
+$control-border-primary-inverse-default: var(
+  --ds-divider-primary-inverse
+); // var(--ds-border-secondary-default);
+$control-surface-primary-inverse-disabled: var(
+  --ds-surface-secondary-inverse-default
+);
+$control-on-surface-primary-inverse-disabled: var(--ds-fg-primary-inverse-muted);
+$control-border-primary-inverse-disabled: var(
+  --ds-border-secondary-inverse-default
+);
+$control-surface-primary-inverse-hover: var(--ds-bg-primary-inverse-hover);
+$control-on-surface-primary-inverse-hover: var(--ds-fg-primary-inverse-hover);
+$control-border-primary-inverse-hover: var(--ds-border-accent-hover);
+$control-surface-primary-inverse-pressed: var(--ds-bg-primary-inverse-pressed);
+$control-on-surface-primary-inverse-pressed: var(
+  --ds-fg-primary-inverse-pressed
+);
+$control-border-primary-inverse-pressed: var(
+  --ds-border-accent-inverse-pressed
+);
+
+$control-icon-primary-inverse-default: var(--ds-fg-primary-inverse-muted);
+$control-icon-primary-inverse-hover: var(--ds-fg-primary-inverse-muted);
+$control-icon-primary-inverse-pressed: var(--ds-fg-primary-inverse-muted);
+$control-icon-primary-inverse-disabled: var(--ds-fg-primary-inverse-muted);
+
+// secondary
+
+$control-surface-secondary-default: var(--ds-surface-secondary-default);
+$control-on-surface-secondary-default: var(--ds-fg-secondary-default);
+$control-border-secondary-default: var(--ds-border-secondary-default);
+$control-surface-secondary-disabled: var(--ds-surface-secondary-default);
+$control-on-surface-secondary-disabled: var(--ds-fg-secondary-muted);
+$control-border-secondary-disabled: var(--ds-border-secondary-default);
+$control-surface-secondary-hover: var(--ds-bg-secondary-hover);
+$control-on-surface-secondary-hover: var(--ds-fg-secondary-default);
+$control-border-secondary-hover: var(--ds-border-accent-hover);
+$control-surface-secondary-pressed: var(--ds-bg-secondary-pressed);
+$control-on-surface-secondary-pressed: var(--ds-fg-secondary-default);
+$control-border-secondary-pressed: var(--ds-border-accent-pressed);
+
+$control-icon-secondary-default: var(--ds-fg-secondary-muted);
+$control-icon-secondary-hover: var(--ds-fg-secondary-muted);
+$control-icon-secondary-pressed: var(--ds-fg-secondary-muted);
+$control-icon-secondary-disabled: var(--ds-fg-secondary-muted);
+
+// secondary-inverse
+
+$control-surface-secondary-inverse-default: var(
+  --ds-surface-secondary-inverse-default
+);
+$control-on-surface-secondary-inverse-default: var(
+  --ds-fg-secondary-inverse-default
+);
+$control-border-secondary-inverse-default: var(
+  --ds-border-secondary-inverse-default
+);
+$control-surface-secondary-inverse-disabled: var(
+  --ds-surface-secondary-inverse-default
+);
+$control-on-surface-secondary-inverse-disabled: var(--ds-fg-primary-inverse-muted);
+$control-border-secondary-inverse-disabled: var(
+  --ds-border-secondary-inverse-default
+);
+$control-surface-secondary-inverse-hover: var(--ds-bg-secondary-inverse-hover);
+$control-on-surface-secondary-inverse-hover: var(
+  --ds-fg-secondary-inverse-default
+);
+$control-border-secondary-inverse-hover: var(--ds-border-accent-hover);
+$control-surface-secondary-inverse-pressed: var(--ds-bg-secondary-inverse-pressed);
+$control-on-surface-secondary-inverse-pressed: var(
+  --ds-fg-secondary-inverse-default
+);
+$control-border-secondary-inverse-pressed: var(
+  --ds-border-accent-inverse-pressed
+);
+
+$control-icon-secondary-inverse-default: var(--ds-fg-secondary-inverse-muted);
+$control-icon-secondary-inverse-hover: var(--ds-fg-secondary-inverse-muted);
+$control-icon-secondary-inverse-pressed: var(--ds-fg-secondary-inverse-muted);
+$control-icon-secondary-inverse-disabled: var(--ds-fg-secondary-inverse-muted);
+
+// info
+
+$control-surface-info-default: var(--ds-bg-info-default);
+$control-on-surface-info-default: var(--ds-fg-info-default);
+$control-border-info-default: var(--ds-border-info-default);
+$control-surface-info-disabled: var(--ds-bg-info-default);
+$control-on-surface-info-disabled: var(--ds-fg-info-muted);
+$control-border-info-disabled: var(--ds-border-info-default);
+$control-surface-info-hover: var(--ds-bg-bg-accent-hover);
+$control-on-surface-info-hover: var(--ds-fg-info-default);
+$control-border-info-hover: var(--ds-border-accent-hover);
+$control-surface-info-pressed: var(--ds-bg-bg-accent-pressed);
+$control-on-surface-info-pressed: var(--ds-fg-info-default);
+$control-border-info-pressed: var(--ds-border-accent-pressed);
+
+$control-icon-info-default: var(--ds-fg-info-muted);
+$control-icon-info-hover: var(--ds-fg-info-muted);
+$control-icon-info-pressed: var(--ds-fg-info-muted);
+$control-icon-info-disabled: var(--ds-fg-info-muted);
+
+// info-inverse
+
+$control-surface-info-inverse-default: var(--ds-bg-info-default);
+$control-on-surface-info-inverse-default: var(--ds-fg-info-default);
+$control-border-info-inverse-default: var(--ds-border-info-default);
+$control-surface-info-inverse-disabled: var(--ds-bg-info-default);
+$control-on-surface-info-inverse-disabled: var(--ds-fg-info-muted);
+$control-border-info-inverse-disabled: var(--ds-border-info-default);
+$control-surface-info-inverse-hover: var(--ds-bg-bg-accent-hover);
+$control-on-surface-info-inverse-hover: var(--ds-fg-info-default);
+$control-border-info-inverse-hover: var(--ds-border-accent-hover);
+$control-surface-info-inverse-pressed: var(--ds-bg-bg-accent-pressed);
+$control-on-surface-info-inverse-pressed: var(--ds-fg-info-default);
+$control-border-info-inverse-pressed: var(--ds-border-accent-pressed);
+
+$control-icon-info-inverse-default: var(--ds-fg-info-muted);
+$control-icon-info-inverse-hover: var(--ds-fg-info-muted);
+$control-icon-info-inverse-pressed: var(--ds-fg-info-muted);
+$control-icon-info-inverse-disabled: var(--ds-fg-info-muted);

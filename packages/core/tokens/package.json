@@ -1,0 +1,22 @@
+{
+  "name": "@alma-tokens/core-tokens",
+  "version": "1.0.0",
+  "description": "Framework-agnostic shared token model utilities.",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./public-naming": "./src/publicNaming.ts",
+    "./css-scopes": "./src/cssScopes.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

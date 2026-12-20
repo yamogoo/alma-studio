@@ -1,0 +1,39 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.logoThumbnail
+   ========================================================= */
+
+$logo-thumbnail: model.define-recipe((
+  size: (
+    md: (
+      size: calc($spacing-10 + $spacing-2),
+      border-radius: $border-radius-lg,
+      border-width: $stroke-2,
+    ),
+  ),
+  tone: (
+    primary-inverse: (
+      state: (
+        default: (
+          background: var(--ds-bg-secondary-inverse-default),
+          color: var(--ds-fg-primary-inverse-default),
+          border: var(--ds-border-primary-inverse-default),
+        ),
+        hover: (
+          background: var(--ds-bg-secondary-inverse-hover),
+          color: var(--ds-fg-primary-inverse-hover),
+          border: var(--ds-border-primary-inverse-hover),
+        ),
+        pressed: (
+          background: var(--ds-bg-secondary-inverse-pressed),
+          color: var(--ds-fg-primary-inverse-pressed),
+          border: var(--ds-border-primary-inverse-pressed),
+        ),
+      ),
+    ),
+  ),
+));

@@ -1,0 +1,90 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.actionMessageProvider
+   ========================================================= */
+
+$action-message-provider: model.define-recipe((
+  size: (
+    md: (
+      height: calc($spacing-11 + $spacing-1),
+      position: (
+        top: (
+          padding-top: $spacing-5,
+          padding-bottom: $spacing-0,
+          padding-x: $spacing-6,
+        ),
+        bottom: (
+          padding-top: $spacing-0,
+          padding-bottom: $spacing-5,
+          padding-x: $spacing-6,
+        ),
+      ),
+    ),
+  ),
+  animation: (
+    default: (
+      phase: (
+        enter: (
+          duration: $motion-duration-normal,
+          easing: $motion-easing-decelerate,
+          opacity-easing: $motion-easing-ease,
+          translate-y: $spacing-4,
+          opacity-from: $opacity-0,
+          opacity-to: $opacity-100,
+        ),
+        leave: (
+          duration: $motion-duration-short,
+          easing: $motion-easing-ease,
+          opacity-easing: $motion-easing-ease,
+          translate-y: -$spacing-3,
+          opacity-from: $opacity-100,
+          opacity-to: $opacity-0,
+        ),
+      ),
+    ),
+    scale-fade: (
+      phase: (
+        enter: (
+          duration: $motion-duration-normal,
+          easing: $motion-easing-decelerate,
+          opacity-easing: $motion-easing-ease,
+          scale-from: $motion-scale-reduced,
+          scale-to: $motion-scale-full,
+          opacity-from: $opacity-0,
+          opacity-to: $opacity-100,
+        ),
+        leave: (
+          duration: $motion-duration-short,
+          easing: $motion-easing-ease,
+          opacity-easing: $motion-easing-ease,
+          scale-from: $motion-scale-full,
+          scale-to: $motion-scale-reduced,
+          opacity-from: $opacity-100,
+          opacity-to: $opacity-0,
+        ),
+      ),
+    ),
+    move: (
+      duration: $motion-duration-long,
+      easing: $motion-easing-decelerate,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          background-gradient: (
+            color-in: var(--ds-surface-primary-default),
+            color-position-in: 50%,
+            color-out: color-mix(in srgb, var(--ds-surface-primary-default) #{$opacity-90 * 100%}, transparent),
+            color-position-out: 100%,
+          ),
+        ),
+      ),
+    ),
+  ),
+));

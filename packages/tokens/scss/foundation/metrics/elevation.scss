@@ -1,0 +1,7 @@
+@use "../color/base.scss" as *;
+@use "../color/opacity.scss" as *;
+
+$elevation-variant-modal-offset-x: 0px;
+$elevation-variant-modal-offset-y: 25px;
+$elevation-variant-modal-blur: 50px;
+$elevation-variant-modal-color: rgba($color-black, $opacity-30);

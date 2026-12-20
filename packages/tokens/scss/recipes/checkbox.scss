@@ -1,0 +1,44 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.checkbox
+   ========================================================= */
+
+$checkbox: model.define-recipe((
+  size: (
+    md: (
+      size: $spacing-8,
+      border-width: $control-size-md-border-width,
+      border-radius: $control-size-md-border-radius,
+    ),
+    lg: (
+      size: $spacing-9,
+      border-width: $control-size-lg-border-width,
+      border-radius: $control-size-lg-border-radius,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          bg: $control-surface-primary-default,
+          border: $control-border-primary-default,
+          icon: $control-on-surface-primary-default,
+        ),
+        hover: (
+          bg: $control-surface-primary-hover,
+          border: $control-border-primary-hover,
+          icon: $control-on-surface-primary-hover,
+        ),
+        pressed: (
+          bg: $control-surface-primary-pressed,
+          border: $control-border-primary-pressed,
+          icon: $control-on-surface-primary-pressed,
+        ),
+      ),
+    ),
+  ),
+));

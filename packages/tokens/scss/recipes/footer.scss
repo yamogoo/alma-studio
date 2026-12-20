@@ -1,0 +1,34 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.footer
+   ========================================================= */
+
+$footer: model.define-recipe((
+  size: (
+    md: (
+      border-width: $border-width-default,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          background-color: var(--ds-surface-primary-default),
+          border-color: var(--ds-divider-primary),
+        ),
+      ),
+    ),
+    plain: (
+      state: (
+        default: (
+          background-color: transparent,
+          border-color: var(--ds-divider-primary),
+        ),
+      ),
+    ),
+  ),
+));

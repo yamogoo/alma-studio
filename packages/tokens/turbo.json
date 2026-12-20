@@ -1,0 +1,22 @@
+{
+  "extends": [
+    "//"
+  ],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/.ds-vue-legacy/src/**",
+        "$TURBO_ROOT$/packages/ds-vue/src/**"
+      ]
+    },
+    "build": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/core/tokens/src/cssScopes.ts"],
+      "outputs": [
+        "css/alma.css",
+        "prefix.ts",
+        "scss/runtime/vueProfile.scss"
+      ]
+    }
+  }
+}

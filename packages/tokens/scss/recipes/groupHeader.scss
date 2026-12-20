@@ -1,0 +1,34 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.sectionHeader
+   ========================================================= */
+
+$group-header: model.define-recipe((
+  size: (
+    md: (
+      title: (
+        font-family: $label-size-md-font-family,
+        font-size: $label-size-md-font-size,
+        font-weight: $font-weight-medium,
+        line-height: $label-size-md-line-height,
+        letter-spacing: $label-size-md-letter-spacing,
+      ),
+      gap: $spacing-4,
+      padding-x: $spacing-0,
+      padding-y: $spacing-4,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          title-color: var(--ds-fg-primary-default),
+        ),
+      ),
+    ),
+  ),
+));

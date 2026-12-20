@@ -1,0 +1,23 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.message
+   ========================================================= */
+
+$message: model.define-recipe((
+  size: (
+    md: (
+      label: (
+        font-size: $control-size-md-value-font-size,
+        font-weight: $control-size-md-value-font-weight,
+        line-height: $control-size-md-value-line-height,
+        letter-spacing: $control-size-md-value-letter-spacing,
+      ),
+      icon-size: $icon-size-lg,
+      content-gap: $spacing-5,
+    ),
+  ),
+));

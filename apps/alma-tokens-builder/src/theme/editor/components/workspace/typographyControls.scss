@@ -1,0 +1,31 @@
+@use "../../../../../../../packages/tokens/scss/prefix" as *;
+@use "../../../../../../../packages/tokens/scss/foundation/metrics/spacing.scss" as *;
+@use "../../../../../../../packages/tokens/scss/foundation/typography/metrics.scss" as type;
+
+@mixin compact-controls {
+  :deep(.#{$prefix}-field__label) {
+    color: var(--workspace-muted);
+    font-size: type.$font-size-2;
+    line-height: type.$line-height-2;
+    font-weight: 400;
+  }
+  :deep(.#{$prefix}-field__control),
+  :deep(.#{$prefix}-select), :deep(.#{$prefix}-select__trigger),
+  :deep(.token-numeric-cell), :deep(.token-typography-cell) { min-width: 0; width: 100%; }
+  :deep(.#{$prefix}-select__trigger),
+  :deep(.token-numeric-cell .#{$prefix}-input) {
+    height: var(--#{$prefix}-sizing-size-4);
+    min-height: var(--#{$prefix}-sizing-size-4);
+    padding: 0 $spacing-4;
+    border-radius: $spacing-4;
+    box-shadow: none;
+    font-size: type.$font-size-2;
+    line-height: type.$line-height-2;
+    font-weight: 400;
+  }
+  :deep(.#{$prefix}-select__trigger) { border: 0; background: var(--workspace-hover); color: var(--workspace-text); }
+  :deep(.#{$prefix}-select__trigger [data-part='value-text']) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :deep(.#{$prefix}-select__search-input),
+  :deep(.token-numeric-cell .#{$prefix}-input input) { font: inherit; min-width: 0; padding: 0; }
+  :deep(.#{$prefix}-input__trailing-slot) { color: inherit; font: inherit; }
+}

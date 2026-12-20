@@ -1,0 +1,29 @@
+/* =========================================================
+   Semantics.general
+   ========================================================= */
+
+@use "../foundation/" as *;
+
+$app-background-color: var(--ds-canvas);
+$page-padding-x: $spacing-6;
+$page-padding-y: $spacing-6;
+
+$section-spacing-horizontal-padding-x-none: 0;
+$section-spacing-vertical-padding-y-none: 0;
+
+$section-spacing-horizontal-padding-x-sm: $spacing-4;
+$section-spacing-vertical-padding-y-sm: $spacing-4;
+
+$section-spacing-horizontal-padding-x-md: $spacing-5;
+$section-spacing-vertical-padding-y-md: $spacing-5;
+
+$section-spacing-horizontal-padding-x-lg: $page-padding-x;
+$section-spacing-vertical-padding-y-lg: $page-padding-y;
+
+$section-spacing-horizontal-padding-left: $section-spacing-horizontal-padding-x-lg;
+$section-spacing-horizontal-padding-right: $section-spacing-horizontal-padding-x-lg;
+$section-spacing-vertical-padding-top: $section-spacing-vertical-padding-y-lg;
+$section-spacing-vertical-padding-bottom: $section-spacing-vertical-padding-y-lg;
+
+$section-spacing-horizontal-padding-x: $section-spacing-horizontal-padding-x-lg;
+$section-spacing-vertical-padding-y: $section-spacing-vertical-padding-y-lg;

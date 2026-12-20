@@ -1,0 +1,17 @@
+/* =========================================================
+   Foundation.motion
+   ========================================================= */
+
+$motion-duration-super-fast: 75ms;
+$motion-duration-extra-fast: 125ms;
+$motion-duration-short: 140ms;
+$motion-duration-fast: 175ms;
+$motion-duration-normal: 180ms;
+$motion-duration-long: 220ms;
+$motion-duration-loop: 1.25s;
+$motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+$motion-easing-decelerate: cubic-bezier(0.22, 1, 0.36, 1);
+$motion-easing-ease: ease;
+$motion-scale-reduced: 0.9;
+$motion-scale-full: 1;
+$motion-rotation-half-turn: 180deg;

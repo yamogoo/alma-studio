@@ -1,0 +1,174 @@
+<template><section class="theme-mapping-matrix token-editor-layout" :class="{'has-archetype-navigation':!componentId||editorStyle==='tree','is-tree-layout':editorStyle==='tree'}" @focusin="focusToken" @click="focusToken">
+ <div class="appearance-toolbar token-editor-toolbar">
+  <div class="appearance-search token-editor-search">
+   <Input v-model="query" type="search" intent="plain" placeholder="Search" :aria-label="appearanceEditor?'Search appearance colors':'Search tokens'"><template #leading-slot><SearchIcon/></template><template #trailing-slot><kbd title="Global search shortcut" aria-hidden="true">⌘K</kbd></template></Input>
+  </div>
+  <div class="appearance-switches token-editor-switches">
+   <WcagStrictControl/>
+   <SegmentedControl :model-value="editorStyle" :items="layoutOptions" size="md" label="Appearance editor layout" @update:model-value="setLayout"/>
+   <Select v-model="modeSelection" :items="modeOptions" class="appearance-mode-select" label="Theme appearance mode"/>
+  </div>
+ </div>
+ <TokenGroupNavigation class="token-editor-navigation" v-if="editorStyle==='tree'" v-model="treeGroup" :nodes="collectionTree" :collection="componentId?humanize(componentId):'Theme'"/>
+ <nav v-else-if="!componentId" class="appearance-archetypes token-editor-archetypes token-editor-navigation" aria-label="Appearance archetypes">
+  <h2>Archetypes</h2>
+  <Button v-for="item in ownerOptions" :key="item.value" class="appearance-archetype token-editor-archetype" size="sm" intent="action" treatment="transparent" :aria-current="owner===item.value?'page':undefined" @click="selectOwner(item.value)">{{item.label}}</Button>
+ </nav>
+ <div ref="body" class="appearance-editor-content token-editor-content">
+ <Tabs v-if="ownerDocs" v-model="editorSection" :items="editorSections" label="Appearance editor sections" size="md" list-only :panel-id="sectionPanelId" :ids="sectionTabIds" class="appearance-section-tabs"/>
+ <div :id="ownerDocs?sectionPanelId:undefined" :role="ownerDocs?'tabpanel':undefined" :aria-labelledby="ownerDocs?sectionTabIds.trigger(editorSection):undefined" class="appearance-section-panel">
+ <ApiDocumentation v-if="ownerDocs&&editorSection==='api'" :key="owner" :documentation="ownerDocs"/>
+ <p v-if="editorSection!=='api'&&store.isContrastAppearance" class="matrix-context">Generated from {{activeMode==='light'?'Light':'Dark'}} with WCAG AAA. Edit the source appearance to update this variant.</p>
+ <KeepAlive :max="6"><SurfaceStateMatrix v-if="appearanceEditor&&editorSection!=='api'" :key="owner" :owner-path="`theme/${namespace}/${owner}`" :mode="activeMode" :query="query" :filter="filter" :reference-options="fieldOptions" :settings-only="editorSection==='global'" @selection="activate"/></KeepAlive>
+ <template v-if="!appearanceEditor&&editorSection==='setup'">
+ <TokenAxisSlice v-if="editorStyle!=='tree'&&(componentId||owner!=='all')" v-model="slice" :paths="ownerTokens.map(path)" :exclude="[]" label="Component appearance"/>
+ <div v-if="!store.isContrastAppearance&&selectedPaths.size" class="token-bulk-toolbar"><b>{{selectedPaths.size}} selected · {{activeMode}}</b><ReferenceTokenCell model-value="" :candidates="bulkCandidates" label="Reassign selected references" @update:model-value="bulkWrite"/><Button size="sm" intent="action" treatment="transparent" :disabled="!selectedResettable" @click="bulkReset">Reset selected mode</Button><Button size="sm" intent="action" treatment="transparent" @click="selectedPaths.clear()">Clear selection</Button></div>
+ <div v-if="editorStyle==='tree'&&treeGroup" class="variable-group-actions"><span :title="treeGroup">{{treeGroup.split('/').join(' / ')}}</span><div><Button v-if="!store.isContrastAppearance&&baseBranches.has(treeGroup)&&namespace==='default'" size="sm" intent="action" treatment="transparent" @click="baseSelection=treeGroup">Base</Button><AxisReferenceAction v-if="!store.isContrastAppearance" :target-path="treeGroup"/></div></div>
+ <section v-if="!store.isContrastAppearance&&baseSelection&&namespace==='default'" class="matrix-base-mapping"><div class="matrix-tools"><code>{{baseSelection}}</code><Button size="sm" intent="action" treatment="transparent" @click="baseSelection=''">Close base</Button></div><InteractiveBaseControl :path="baseSelection" :options="paletteOptions" :modes="view==='compare'?['light','dark']:[activeMode]"/><small>{{baseCounts.inherited}} descendant mappings inherit · {{baseCounts.overridden}} overridden in {{activeMode}}. Child overrides are retained.</small></section>
+
+ <div class="token-comparison-head" :class="{'is-focus':view==='focus'}"><span>{{editorStyle==='tree'?'Name':'Canonical role'}}</span><span>{{view==='compare'?'Light':activeMode}}</span><span v-if="view==='compare'">Dark</span><span>{{editorStyle==='tree'?'':'Status / actions'}}</span></div>
+ <TokenTreeTable :scroll-target="body??null" :measurement-key="view" :estimated-leaf-size="editorStyle==='tree'?74:88" :nodes="nodes" :selected="selected" :searching="!!query||filter!=='all'" :grouped="editorStyle==='tree'" @activate="activate">
+  <template #actions="{node}"><Button v-if="!store.isContrastAppearance&&baseBranches.has(node.id)&&namespace==='default'" size="sm" intent="action" treatment="transparent" @click="baseSelection=node.id">Base</Button><AxisReferenceAction v-if="!store.isContrastAppearance" :target-path="node.id"/></template>
+  <template #leaf="{node}"><TokenRow v-if="node.token" :key="node.id" :compact="editorStyle==='tree'" :path="node.id" :name="node.label" type="color" :comparison="view==='compare'" :resolved="catalog.resolved(node.id,activeMode)" :selectable="!store.isContrastAppearance" :selected="selectedPaths.has(node.id)" @select="select(node.id,$event)" @inspect="inspector={path:node.id,mode:activeMode}">
+   <AppearanceColorField :model-value="node.token[view==='compare'?'light':activeMode]" :options="fieldOptions" :path="node.id" :mode="view==='compare'?'light':activeMode" :status="status(node.token,view==='compare'?'light':activeMode)" :readonly="store.isContrastAppearance" :resettable="!store.isContrastAppearance&&colorOverridden(node.id,view==='compare'?'light':activeMode)" :label="`${view==='compare'?'light':activeMode} reference for ${node.id}`" @update:model-value="write(node.token,view==='compare'?'light':activeMode,$event)" @reset="resetColor(node.id,view==='compare'?'light':activeMode)">
+    <small v-for="pair in contrastFor(node.id,view==='compare'?'light':activeMode).filter(pair=>pair.status==='fail'||pair.status==='unchecked')" :key="pair.id" class="matrix-contrast-status">{{pair.status}} · {{pair.ratio===null?'—':pair.ratio.toFixed(2)+':1'}} / {{pair.minimum}}:1</small>
+    <small v-if="node.token[`${view==='compare'?'light':activeMode}A11yAdjusted`]">Strict A11y adjusted · generated policy</small>
+   </AppearanceColorField>
+   <template v-if="view==='compare'" #dark>
+    <AppearanceColorField :model-value="node.token.dark" :options="fieldOptions" :path="node.id" mode="dark" :status="status(node.token,'dark')" :readonly="store.isContrastAppearance" :resettable="!store.isContrastAppearance&&colorOverridden(node.id,'dark')" :label="`dark reference for ${node.id}`" @update:model-value="write(node.token,'dark',$event)" @reset="resetColor(node.id,'dark')">
+     <small v-for="pair in contrastFor(node.id,'dark').filter(pair=>pair.status==='fail'||pair.status==='unchecked')" :key="pair.id" class="matrix-contrast-status">{{pair.status}} · {{pair.ratio===null?'—':pair.ratio.toFixed(2)+':1'}} / {{pair.minimum}}:1</small>
+     <small v-if="node.token.darkA11yAdjusted">Strict A11y adjusted · generated policy</small>
+    </AppearanceColorField>
+   </template>
+   </TokenRow></template>
+ </TokenTreeTable>
+ <p v-if="!(editorStyle==='tree'?tokens:ownerTokens).length" class="matrix-empty">{{componentId?'No materialized appearance aliases. Enable this contract in Components, or edit its declared source model.':'No color mappings for this archetype.'}}</p>
+ </template>
+ <details v-if="componentId&&editorSection==='setup'" class="appearance-editor-tools">
+  <summary>Editor options</summary>
+  <div class="appearance-editor-options">
+   <Select :model-value="filter" :items="filterOptions" @update:model-value="filter=$event as TokenFilter" aria-label="Filter tokens"/>
+  </div>
+ </details>
+ <DependencyInspector v-if="inspector" :path="inspector.path" :mode="inspector.mode" @close="inspector=undefined" @navigate="reveal($event,inspector?.mode??activeMode)"/>
+ </div>
+ </div>
+ </section></template>
+<script setup lang="ts">
+import {Button,Select,Input,SearchIcon,SegmentedControl,Tabs} from '@alma-tokens/ds-vue';
+import ApiDocumentation from '../../documentation/ApiDocumentation.vue';
+import {ownerDocumentation} from '../../documentation/tokenDocumentation';
+import {recipeDocumentation} from '../../documentation/recipeDocumentation';
+import{computed,reactive,ref,watch,nextTick,useId}from 'vue';import SurfaceStateMatrix from './SurfaceStateMatrix.vue';import AppearanceColorField from './AppearanceColorField.vue';import TokenRow from './TokenRow.vue';import ReferenceTokenCell from './ReferenceTokenCell.vue';import TokenTreeTable from './TokenTreeTable.vue';import TokenGroupNavigation from './TokenGroupNavigation.vue';import WcagStrictControl from './WcagStrictControl.vue';import TokenAxisSlice from './TokenAxisSlice.vue';import DependencyInspector from './DependencyInspector.vue';import InteractiveBaseControl from '../InteractiveBaseControl.vue';import AxisReferenceAction from '../AxisReferenceAction.vue';
+import{semanticAxes}from '../../../semantic-path';
+
+import{useThemeBuilderStore}from '../../store';import{useTokenAuthoring}from '../../use-token-authoring';import{appearancePath,CONCRETE_COMPONENTS,THEME_ARCHETYPES,RECIPES}from '../../token-architecture';import{ALMA_SURFACE_MODEL_ROOT, type ResolvedAlias,type ThemeMode}from '../../domain';import{buildAxisTree}from '../../axis-tree';import{interactiveBaseBranches,resolveBaseColor}from '../../interactive-inheritance';import{filterTokenItems,type TokenFilter}from '../../token-authoring';import{appearanceColorIsOverridden,appearanceIsOverridden,writeAppearanceReference,resetAppearanceReference}from '../../token-authoring-mutations';import{matchesMatrixSlice}from '../../token-matrix';
+const props=defineProps<{namespace:string;view:'compare'|'focus';activeMode:ThemeMode;componentId?:string}>(),emit=defineEmits<{selection:[path:string];'update:view':[value:'compare'|'focus'];'update:activeMode':[value:ThemeMode]}>(),query=defineModel<string>('query',{default:''}),store=useThemeBuilderStore(),catalog=useTokenAuthoring(),filter=ref<TokenFilter>('all'),owner=ref(props.namespace==='default'&&!props.componentId?'models/surface':'all'),editorStyle=ref<'editor'|'tree'>('editor'),treeGroup=ref(''),body=ref<HTMLElement>(),slice=ref<Record<string,string>>({}),selected=ref(''),selectedPaths=reactive(new Set<string>()),baseSelection=ref(''),inspector=ref<{path:string;mode:ThemeMode}>();
+const path=appearancePath,componentIds=new Set(CONCRETE_COMPONENTS.map(component=>component.id)),humanize=(text:string)=>text.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,x=>x.toUpperCase());
+const tokens=computed(()=>store.generated.canonicalTheme.filter(token=>{const parts=path(token).split('/');const concrete=['control','primitive','composed'].includes(parts[2])&&componentIds.has(parts[3]);return parts[1]===props.namespace&&(props.componentId?concrete&&parts[3]===props.componentId:parts[2]!=='composed'&&!concrete)}));
+const appearanceEditor=computed(()=>!props.componentId&&(owner.value.startsWith('archetypes/')||props.namespace==='default'&&owner.value==='models/surface')&&editorStyle.value==='editor'&&props.view==='focus');
+const ownerTokens=computed(()=>tokens.value.filter(token=>owner.value==='all'||ownerOf(token)===owner.value));
+const ownerDocs=computed(()=>{
+ if(editorStyle.value!=='editor')return;
+ if(props.componentId){const recipe=RECIPES.find(recipe=>recipe.id===CONCRETE_COMPONENTS.find(component=>component.id===props.componentId)?.recipe);return recipe?recipeDocumentation(recipe):undefined;}
+ if(owner.value!=='all')return ownerDocumentation(`theme/${props.namespace}/${owner.value}`,ownerTokens.value.map(path),'appearance');
+});
+const editorSection=ref('setup');
+const sectionPanelId=`${useId()}-appearance-panel`;
+const sectionTabIds={trigger:(value:string)=>`${sectionPanelId}-${value}`};
+const editorSections=computed(()=>[
+ ...(appearanceEditor.value&&owner.value==='models/surface'&&!store.isContrastAppearance?[{value:'global',label:'Global Settings'}]:[]),
+ {value:'setup',label:'Setup'},
+ ...(ownerDocs.value?[{value:'api',label:'API'}]:[]),
+]);
+function selectOwner(value:string){owner.value=value;query.value='';filter.value='all';slice.value={};selectedPaths.clear();}
+const layoutOptions=[{value:'editor',label:'Table'},{value:'tree',label:'Tree'}];
+const modeOptions=computed(()=>[...store.appearanceOptions,{value:'compare',label:'Light / Dark'}]);
+const modeSelection=computed({get:()=>props.view==='compare'?'compare':store.previewAppearance,set:(value:string)=>{
+ if(value==='compare'){store.previewAppearance=props.activeMode;emit('update:view','compare');return;}
+ if(store.appearanceOptions.some(option=>option.value===value)){store.previewAppearance=value;emit('update:activeMode',store.previewMode);emit('update:view','focus');}
+}});
+const collectionTree=computed(()=>buildAxisTree(tokens.value,path));
+function setLayout(value:string){
+ if(value!=='editor'&&value!=='tree'||editorStyle.value===value)return;
+ editorSection.value='setup';
+ selectedPaths.clear();baseSelection.value='';slice.value={};
+ if(value==='tree')treeGroup.value=props.componentId||owner.value==='all'?'':`theme/${props.namespace}/${owner.value}`;
+ else if(!props.componentId){
+  const groupOwner=treeGroup.value.split('/').slice(2,4).join('/');
+  if(ownerOptions.value.some(item=>item.value===groupOwner))owner.value=groupOwner;
+  else if(owner.value==='all')owner.value=ownerOptions.value[0]?.value??'all';
+ }
+ editorStyle.value=value;
+ body.value?.scrollTo({top:0});
+}
+watch(treeGroup,async value=>{
+ if(editorStyle.value!=='tree')return;
+ selectedPaths.clear();baseSelection.value='';slice.value={};
+ emit('selection',query.value===selected.value&&selected.value.startsWith(value+'/')?selected.value:value||`theme/${props.namespace}`);
+ await nextTick();body.value?.scrollTo({top:0});
+});
+const tokenMap=computed(()=>new Map(tokens.value.map(token=>[path(token),token]))),ownerOf=(token:ResolvedAlias)=>path(token).split('/').slice(2,4).join('/');
+const ownerOptions=computed(()=>{
+ const known=['models/surface',...THEME_ARCHETYPES.map(value=>'archetypes/'+value)];
+ const actual=[...new Set(tokens.value.map(ownerOf))];
+ const owners=props.namespace==='default'?[...new Set([...known,...actual])]:actual;
+ return owners.map(value=>({value,label:value==='models/surface'?'Surface':humanize(value.split('/').at(-1)!)}));
+});
+const filterOptions=computed(()=>[{value:'all',label:'All'},{value:'modified',label:'Modified'},{value:'overridden',label:'Overridden'},...appearanceEditor.value?[]:[{value:'invalid',label:'Invalid'},{value:'referenced',label:'Referenced'}],{value:'contrast',label:'Contrast failures'}]);
+const paletteOptions=computed(()=>[...new Set([...store.generated.colorRoles,...store.generated.colors].map(token=>token.name))].map(value=>({value,label:value})));
+const fieldOptions=computed(()=>props.componentId||props.namespace!=='default'?[...paletteOptions.value,...store.generated.canonicalTheme.filter(token=>path(token).startsWith('theme/default/')).map(token=>({value:path(token),label:path(token)}))]:paletteOptions.value);
+const baseBranches=computed(()=>interactiveBaseBranches(store.generated.theme,ALMA_SURFACE_MODEL_ROOT));
+const contrastIndex=computed(()=>{const map=new Map<string,typeof store.contrast>();for(const result of store.contrast){const key=result.foreground+'|'+result.mode,list=map.get(key)??[];list.push(result);map.set(key,list)}return map});
+const contrastFor=(id:string,mode:ThemeMode)=>contrastIndex.value.get(id+'|'+mode)??[],overridden=(id:string,mode:ThemeMode)=>appearanceIsOverridden(store.config,id,mode);
+const colorOverridden=(id:string,mode:ThemeMode)=>props.componentId?overridden(id,mode):appearanceColorIsOverridden(store.config,id,mode);
+function status(token:ResolvedAlias,mode:ThemeMode){return !token[`${mode}Hex`]?'invalid':store.isContrastAppearance?(token[`${mode}A11yAdjusted`]?'generated':'inherited'):colorOverridden(path(token),mode)?'overridden':token[mode].startsWith('theme/')||path(token).startsWith(ALMA_SURFACE_MODEL_ROOT+'/')?'inherited':'reference'}
+const filteredTokens=computed(()=>tokens.value.filter(token=>(editorStyle.value==='tree'?(!treeGroup.value||path(token).startsWith(treeGroup.value+'/')):(owner.value==='all'||ownerOf(token)===owner.value)&&matchesMatrixSlice(path(token),slice.value))).filter(token=>filterTokenItems([{path:path(token),label:token.label,statuses:[overridden(path(token),'light')?'overridden':status(token,'light'),overridden(path(token),'dark')?'overridden':status(token,'dark')],modified:overridden(path(token),'light')||overridden(path(token),'dark')||!!resolveBaseColor(store.config.themes.surfaceBases,path(token),props.activeMode),referenced:true,contrastFailure:contrastFor(path(token),props.activeMode).some(pair=>pair.status==='fail')}],query.value,filter.value).length));
+const nodes=computed(()=>editorStyle.value==='editor'&&(owner.value!=='all'||!!props.componentId)?filteredTokens.value.map(token=>({id:path(token),label:path(token).split('/').slice(4).filter(value=>!['intent','treatment','prominence','state'].includes(value)).map(humanize).join(' / '),token,children:[]})):buildAxisTree(filteredTokens.value,path,editorStyle.value==='tree'?key=>key:humanize));
+const baseCounts=computed(()=>{const children=tokens.value.filter(token=>path(token).startsWith(baseSelection.value+'/'));return{overridden:children.filter(token=>overridden(path(token),props.activeMode)).length,inherited:children.filter(token=>!overridden(path(token),props.activeMode)).length}});
+const selectedResettable=computed(()=>[...selectedPaths].some(path=>overridden(path,props.activeMode)));
+function focusToken(event:Event){const path=(event.target as HTMLElement).closest<HTMLElement>('[data-workspace-token]')?.dataset.workspaceToken;if(path)activate(path)}
+function activate(path:string){selected.value=path;emit('selection',path)}function select(path:string,value:boolean){if(value)selectedPaths.add(path);else selectedPaths.delete(path)}
+function write(token:ResolvedAlias,mode:ThemeMode,reference:string){if(store.isContrastAppearance||!fieldOptions.value.some(option=>option.value===reference)||catalog.problem(path(token),reference,mode))return;writeAppearanceReference(store.config,token,mode,reference)}
+function reset(path:string,mode:ThemeMode){if(store.isContrastAppearance)return;resetAppearanceReference(store.config,path,mode)}
+function resetColor(path:string,mode:ThemeMode){if(store.isContrastAppearance)return;resetAppearanceReference(store.config,path,mode,!!props.componentId)}
+function bulkCandidates(){return catalog.candidates(fieldOptions.value,'color',props.activeMode).map(candidate=>{const problem=[...selectedPaths].map(path=>catalog.problem(path,candidate.path,props.activeMode)).find(Boolean);return {...candidate,compatible:candidate.compatible&&!problem,reason:problem??candidate.reason}})}
+function bulkWrite(reference:string){if([...selectedPaths].some(path=>catalog.problem(path,reference,props.activeMode)))return;store.editTokens(()=>{for(const id of selectedPaths){const token=tokenMap.value.get(id);if(token)write(token,props.activeMode,reference)}})}
+function bulkReset(){store.editTokens(()=>{for(const id of selectedPaths)if(overridden(id,props.activeMode))reset(id,props.activeMode)})}
+function reveal(path:string,mode:ThemeMode=props.activeMode){editorSection.value='setup';editorStyle.value='tree';treeGroup.value=path.split('/').slice(0,-1).join('/');selected.value=path;query.value=path;filter.value='all';slice.value={};if(inspector.value)inspector.value={path,mode};emit('selection',path)}
+watch(editorSections,options=>{if(!options.some(option=>option.value===editorSection.value))editorSection.value='setup';});
+watch(editorSection,()=>body.value?.scrollTo({top:0}));
+watch(query,value=>{if(value)editorSection.value='setup';});
+watch(()=>[props.namespace,props.componentId],()=>{editorSection.value='setup';query.value='';treeGroup.value='';owner.value=props.namespace==='default'&&!props.componentId?'models/surface':'all';slice.value={};selected.value='';selectedPaths.clear();baseSelection.value='';inspector.value=undefined});
+watch(()=>props.view,value=>{if(value==='compare'&&owner.value==='models/surface'&&editorStyle.value==='editor'){const axes=semanticAxes(selected.value);slice.value={intent:axes.intent??'action',treatment:axes.treatment??'solid',prominence:axes.prominence??'low'};}});
+watch(()=>store.isContrastAppearance,value=>{if(value){selectedPaths.clear();baseSelection.value='';}});
+watch(owner,value=>{editorSection.value='setup';body.value?.scrollTo({top:0});slice.value={};baseSelection.value='';selectedPaths.clear();emit('selection',value==='all'?`theme/${props.namespace}`:`theme/${props.namespace}/${value}`);});
+defineExpose({reveal});
+</script>
+
+<style scoped lang="scss">
+@use "../../../../../../../packages/tokens/scss/prefix" as *;
+@use "../../../../../../../packages/tokens/scss/foundation/metrics/spacing.scss" as *;
+
+@use "./tokenEditorLayout" as layout;
+
+@include layout.styles;
+
+.appearance-section-tabs {
+  @include layout.section-tabs;
+  position: sticky;
+  top: calc(-1 * var(--token-editor-content-padding-top, 0px));
+  z-index: 3;
+  padding-block: $spacing-4;
+  background: var(--workspace-bg);
+}
+.appearance-section-panel { min-width: 0; }
+
+.appearance-mode-select { width: 152px; min-width: 0; }
+.appearance-editor-tools {
+  margin-top: 24px; color: var(--workspace-muted); font-size: 12px;
+  summary { cursor: pointer; width: fit-content; }
+}
+.appearance-editor-options { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.appearance-editor-options > .#{$prefix}-button { width: auto; }
+</style>

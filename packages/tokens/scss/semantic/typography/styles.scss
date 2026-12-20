@@ -1,0 +1,60 @@
+@use "../../core/" as *;
+@use "../../foundation/typography/" as *;
+
+$display-size-md-font-family: $font-family-primary;
+$display-size-md-font-size: px2rem($font-size-4);
+$display-size-md-font-weight: $font-weight-medium;
+$display-size-md-line-height: px2em($line-height-5);
+$display-size-md-letter-spacing: $letter-spacing-2;
+
+$label-size-sm-font-family: $font-family-primary;
+$label-size-sm-font-size: px2rem($font-size-1);
+$label-size-sm-font-weight: $font-weight-medium;
+$label-size-sm-line-height: px2em($line-height-1);
+$label-size-sm-letter-spacing: $letter-spacing-2;
+
+$label-size-md-font-family: $font-family-primary;
+$label-size-md-font-size: px2rem($font-size-2);
+$label-size-md-font-weight: $font-weight-medium;
+$label-size-md-line-height: px2em($line-height-2);
+$label-size-md-letter-spacing: $letter-spacing-2;
+
+$label-size-lg-font-family: $font-family-primary;
+$label-size-lg-font-size: px2rem($font-size-3);
+$label-size-lg-font-weight: $font-weight-medium;
+$label-size-lg-line-height: px2em($line-height-4);
+$label-size-lg-letter-spacing: $letter-spacing-2;
+
+$__base-text-size-md-font-size: px2rem($font-size-2);
+$__base-text-size-lg-font-size: px2rem($font-size-3);
+
+// interactive (input/button)
+$value-font-family: $font-family-primary;
+$value-font-size: px2rem($font-size-2);
+$value-font-weight: $font-weight-regular;
+$value-line-height: px2rem($line-height-2);
+$value-letter-spacing: $letter-spacing-2;
+
+$title-size-sm-font-family: $font-family-primary;
+$title-size-sm-font-size: px2rem($font-size-2);
+$title-size-sm-font-weight: $font-weight-medium;
+$title-size-sm-line-height: px2rem($line-height-2);
+$title-size-sm-letter-spacing: $letter-spacing-1;
+
+$title-size-md-font-family: $font-family-primary;
+$title-size-md-font-size: px2rem($font-size-3);
+$title-size-md-font-weight: $font-weight-medium;
+$title-size-md-line-height: px2rem($line-height-3);
+$title-size-md-letter-spacing: $letter-spacing-1;
+
+$value-size-sm-font-family: $font-family-primary;
+$value-size-sm-font-size: px2rem($font-size-2);
+$value-size-sm-font-weight: $font-weight-regular;
+$value-size-sm-line-height: px2rem($line-height-2);
+$value-size-sm-letter-spacing: $letter-spacing-1;
+
+$value-size-md-font-family: $font-family-primary;
+$value-size-md-font-size: px2rem($font-size-3);
+$value-size-md-font-weight: $font-weight-regular;
+$value-size-md-line-height: px2rem($line-height-3);
+$value-size-md-letter-spacing: $letter-spacing-1;

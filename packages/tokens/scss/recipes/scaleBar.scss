@@ -1,0 +1,60 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.scaleBar
+   ========================================================= */
+
+$scalebar: model.define-recipe((
+  size: (
+    md: (
+      hatch-height: $spacing-8,
+      line-width: $stroke-2,
+      hatch-pattern-size: $spacing-5,
+    ),
+  ),
+  hatch: (
+    xs: (
+      mask-image: "patterns-hatch-1.svg",
+    ),
+    sm: (
+      mask-image: "patterns-hatch-2.svg",
+    ),
+    md: (
+      mask-image: "patterns-hatch-3.svg",
+    ),
+    lg: (
+      mask-image: "patterns-hatch-4.svg",
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          hatch-bg: var(--ds-fg-primary-muted),
+          progress-bg: var(--ds-bg-primary-hover),
+          line-bg: var(--ds-fg-primary-default),
+        ),
+      ),
+    ),
+    accent: (
+      state: (
+        default: (
+          hatch-bg: var(--ds-bg-accent-default),
+          progress-bg: var(--ds-bg-accent-inverse-hover),
+          line-bg: var(--ds-bg-accent-default),
+        ),
+      ),
+    ),
+    info: (
+      state: (
+        default: (
+          hatch-bg: var(--ds-bg-info-default),
+          progress-bg: var(--ds-bg-info-inverse-hover),
+          line-bg: var(--ds-bg-info-default),
+        ),
+      ),
+    ),
+  ),
+));

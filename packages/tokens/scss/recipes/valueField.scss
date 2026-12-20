@@ -1,0 +1,36 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.valueField
+   ========================================================= */
+
+$value-field: model.define-recipe((
+  size: (
+    md: (
+      gap: $spacing-4,
+      label-font-family: $value-size-md-font-family,
+      label-font-size: $value-size-md-font-size,
+      label-font-weight: $value-size-md-font-weight,
+      label-line-height: $value-size-md-line-height,
+      label-letter-spacing: $value-size-md-letter-spacing,
+      value-font-family: $value-size-md-font-family,
+      value-font-size: $control-size-md-value-font-size,
+      value-font-weight: $control-size-md-value-font-weight,
+      value-line-height: $control-size-md-value-line-height,
+      value-letter-spacing: $control-size-md-value-letter-spacing,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          label-color: var(--ds-fg-tertiary-default),
+          value-color: var(--ds-fg-primary-default),
+        ),
+      ),
+    ),
+  ),
+));

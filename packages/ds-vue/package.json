@@ -1,0 +1,57 @@
+{
+  "name": "@alma-tokens/ds-vue",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./dist/styles.css",
+    "./contracts/button": "./src/contracts/button.json",
+    "./contracts/tab": "./src/contracts/tab.json",
+    "./styles.scss": "./src/styles/bundle.scss"
+  },
+  "dependencies": {
+    "@alma-tokens/tokens": "workspace:*",
+    "@ark-ui/vue": "5.39.3",
+    "alma-icons": "3.12.0",
+    "gsap": "^3.15.0",
+    "prismjs": "^1.30.0"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "@storybook/addon-a11y": "11.0.5",
+    "@storybook/addon-docs": "11.0.5",
+    "@storybook/addon-vitest": "11.0.5",
+    "@storybook/vue3-vite": "11.0.5",
+    "@types/node": "^25.6.0",
+    "@vitejs/plugin-vue": "^6.0.6",
+    "@vitest/browser-playwright": "4.1.12",
+    "@vue/test-utils": "^2.4.6",
+    "alma-brands": "1.4.1",
+    "jsdom": "27.4.0",
+    "playwright": "^1.58.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sass": "^1.99.0",
+    "storybook": "11.0.5",
+    "vite": "^6.4.6",
+    "vitest": "4.1.12",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.1"
+  },
+  "scripts": {
+    "build": "sass --no-source-map src/styles/bundle.scss dist/styles.css",
+    "storybook": "storybook dev --port 6006 --host 127.0.0.1 --disable-telemetry",
+    "build:storybook": "storybook build --disable-telemetry",
+    "test:storybook": "vitest run --config vitest.config.mts",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --config vitest.unit.config.ts",
+    "test:runtime": "node tests/runtime-profile.browser.mjs"
+  },
+  "description": "Alma design system for Vue with token editor and color tools"
+}

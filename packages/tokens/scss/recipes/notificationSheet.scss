@@ -1,0 +1,87 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.notificationSheet
+   ========================================================= */
+
+$notification-sheet: model.define-recipe((
+  variant: (
+    banner: (
+      size: (
+        md: (
+          padding-x: $spacing-0,
+          padding-y: $spacing-0,
+          border-radius: $border-radius-lg,
+        ),
+      ),
+      elevation: (
+        offset-x: $elevation-variant-modal-offset-x,
+        offset-y: $elevation-variant-modal-offset-y,
+        blur: $elevation-variant-modal-blur,
+        color: $elevation-variant-modal-color,
+      ),
+    ),
+  ),
+  size: (
+    md: (
+      min-height: calc($spacing-12 + $spacing-8),
+      width: auto,
+      gap: $spacing-5,
+      container-padding-x: $spacing-4,
+      container-padding-y: $spacing-4,
+      border-width: $border-width-hairline,
+      label: (
+        font-size: $control-size-md-value-font-size,
+        font-weight: $control-size-md-value-font-weight,
+        line-height: $control-size-md-value-line-height,
+        letter-spacing: $control-size-md-value-letter-spacing,
+      ),
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          elevation: (
+            offset-y: $spacing-3,
+            blur: $spacing-6,
+            color: var(--ds-elevation-shadow-color),
+          ),
+          background-color: var(--ds-canvas),
+          label-color: var(--ds-fg-primary-default),
+          icon-color: var(--ds-fg-primary-default),
+          border-color: var(--ds-border-primary-default),
+        ),
+      ),
+    ),
+    error: (
+      state: (
+        default: (
+          background-color: var(--ds-bg-error-default),
+          label-color: var(--ds-fg-error-default),
+          icon-color: var(--ds-fg-error-default),
+          border-color: var(--ds-border-error-default),
+          elevation: (
+            color: var(--ds-elevation-shadow-color),
+          ),
+        ),
+      ),
+    ),
+    inverse: (
+      state: (
+        default: (
+          background-color: var(--ds-bg-primary-inverse-default),
+          border-color: var(--ds-divider-primary-inverse),
+          label-color: var(--ds-fg-primary-inverse-default),
+          icon-color: var(--ds-fg-primary-inverse-default),
+          elevation: (
+            color: var(--ds-elevation-shadow-color),
+          ),
+        ),
+      ),
+    ),
+  ),
+));

@@ -1,0 +1,23 @@
+{
+  "name": "@alma-tokens/core-exporters",
+  "version": "1.0.0",
+  "description": "Framework-agnostic token export adapters.",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@alma-tokens/core-tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

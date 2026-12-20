@@ -1,0 +1,125 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.divider
+   ========================================================= */
+
+$divider: model.define-recipe((
+  size: (
+    "2xs": (
+      padding-y: 0,
+    ),
+    xs: (
+      padding-y: $spacing-2,
+    ),
+    sm: (
+      padding-y: $spacing-4,
+    ),
+    md: (
+      border-width: $border-width-default,
+      padding-y: $spacing-5,
+    ),
+    lg: (
+      padding-y: $spacing-6,
+    ),
+    xl: (
+      padding-y: $spacing-5,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          color: var(--ds-divider-primary),
+        ),
+      ),
+    ),
+    secondary: (
+      state: (
+        default: (
+          color: var(--ds-divider-secondary),
+        ),
+      ),
+    ),
+    tertiary: (
+      state: (
+        default: (
+          color: var(--ds-divider-tertiary),
+        ),
+      ),
+    ),
+    accent: (
+      state: (
+        default: (
+          color: var(--ds-divider-accent),
+        ),
+      ),
+    ),
+    error: (
+      state: (
+        default: (
+          color: var(--ds-divider-error),
+        ),
+      ),
+    ),
+    error-inverse: (
+      state: (
+        default: (
+          color: var(--ds-divider-error-inverse),
+        ),
+      ),
+    ),
+    success: (
+      state: (
+        default: (
+          color: var(--ds-divider-success),
+        ),
+      ),
+    ),
+    warning: (
+      state: (
+        default: (
+          color: var(--ds-divider-warning),
+        ),
+      ),
+    ),
+    primary-inverse: (
+      state: (
+        default: (
+          color: var(--ds-divider-primary-inverse),
+        ),
+      ),
+    ),
+    secondary-inverse: (
+      state: (
+        default: (
+          color: var(--ds-divider-secondary-inverse),
+        ),
+      ),
+    ),
+    accent-inverse: (
+      state: (
+        default: (
+          color: var(--ds-divider-accent-inverse),
+        ),
+      ),
+    ),
+    success-inverse: (
+      state: (
+        default: (
+          color: var(--ds-divider-success-inverse),
+        ),
+      ),
+    ),
+    warning-inverse: (
+      state: (
+        default: (
+          color: var(--ds-divider-warning-inverse),
+        ),
+      ),
+    ),
+  ),
+));

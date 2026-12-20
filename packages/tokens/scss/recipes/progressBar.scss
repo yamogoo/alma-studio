@@ -1,0 +1,29 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.progressBar
+   ========================================================= */
+
+$progressbar: model.define-recipe((
+  size: (
+    md: (
+      track: (
+        height: $border-width-default,
+        border-radius: $border-width-default,
+      ),
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          track-background-color: var(--ds-bg-primary-pressed),
+          fill-background-color: var(--ds-fg-primary, var(--ds-fg-primary-default)),
+        ),
+      ),
+    ),
+  ),
+));

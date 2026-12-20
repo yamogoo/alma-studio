@@ -1,0 +1,169 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.mainMenu
+   ========================================================= */
+
+$main-menu: model.define-recipe((
+  size: (
+    sm: (
+      label: (
+        font-size: $control-size-sm-value-font-size,
+        font-weight: $control-size-sm-value-font-weight,
+        line-height: $control-size-sm-value-line-height,
+        letter-spacing: $control-size-sm-value-letter-spacing,
+      ),
+      content-gap: $spacing-5,
+      border-width: $control-size-sm-border-width,
+    ),
+    md: (
+      item: (
+        gap: $spacing-5,
+        padding-x: $spacing-4,
+        padding-y: $spacing-4,
+        roundness: $roundness-4,
+      ),
+    ),
+  ),
+  tone: (
+    primary: (
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              item: (
+                background: transparent,
+                label: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+            hover: (
+              item: (
+                background: var(--ds-bg-secondary-hover),
+                label: var(--ds-fg-primary-hover),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+            pressed: (
+              item: (
+                background: var(--ds-bg-secondary-pressed),
+                label: var(--ds-fg-primary-pressed),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+            disabled: (
+              item: (
+                background: transparent,
+                label: var(--ds-fg-primary-muted),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              item: (
+                background: var(--ds-bg-secondary-default),
+                label: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+            hover: (
+              item: (
+                background: var(--ds-bg-secondary-hover),
+                label: var(--ds-fg-primary-hover),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+            pressed: (
+              item: (
+                background: var(--ds-bg-secondary-pressed),
+                label: var(--ds-fg-primary-pressed),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+            disabled: (
+              item: (
+                background: var(--ds-bg-secondary-muted),
+                label: var(--ds-fg-primary-muted),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    accent: (
+      selection: (
+        inactive: (
+          state: (
+            default: (
+              item: (
+                background: transparent,
+                label: var(--ds-fg-primary-default),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+            hover: (
+              item: (
+                background: var(--ds-bg-secondary-hover),
+                label: var(--ds-fg-primary-hover),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+            pressed: (
+              item: (
+                background: var(--ds-bg-secondary-pressed),
+                label: var(--ds-fg-primary-pressed),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+            disabled: (
+              item: (
+                background: transparent,
+                label: var(--ds-fg-primary-muted),
+                icon: var(--ds-fg-primary-muted),
+              ),
+            ),
+          ),
+        ),
+        active: (
+          state: (
+            default: (
+              item: (
+                background: var(--ds-bg-accent-default),
+                label: var(--ds-fg-accent-default),
+                icon: var(--ds-fg-accent-muted),
+              ),
+            ),
+            hover: (
+              item: (
+                background: var(--ds-bg-accent-hover),
+                label: var(--ds-fg-accent-hover),
+                icon: var(--ds-fg-accent-muted),
+              ),
+            ),
+            pressed: (
+              item: (
+                background: var(--ds-bg-accent-pressed),
+                label: var(--ds-fg-accent-pressed),
+                icon: var(--ds-fg-accent-muted),
+              ),
+            ),
+            disabled: (
+              item: (
+                background: var(--ds-bg-accent-muted),
+                label: var(--ds-fg-accent-muted),
+                icon: var(--ds-fg-accent-muted),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+));

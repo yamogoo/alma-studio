@@ -1,0 +1,26 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.sidebar.main
+   ========================================================= */
+
+$sidebar: model.define-recipe((
+  size: (
+    md: (
+      border-width: $border-width-default,
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          background-color: var(--ds-surface-primary-default),
+          border-color: var(--ds-divider-primary),
+        ),
+      ),
+    ),
+  ),
+));

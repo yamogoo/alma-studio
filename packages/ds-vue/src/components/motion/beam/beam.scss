@@ -1,0 +1,56 @@
+@use '../../../../../tokens/scss/prefix' as *;
+@use '../../../../../tokens/scss/foundation/motion/basic' as *;
+
+@property --#{$prefix}-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0turn;
+}
+
+.#{$prefix}-beam {
+  --#{$prefix}-beam-duration: #{$motion-duration-loop * 3};
+  --#{$prefix}-beam-width: var(--#{$prefix}-sizing-strokewidth-3);
+
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  filter: drop-shadow(0 0 var(--#{$prefix}-sizing-spacing-4) var(--#{$prefix}-beam-color));
+
+  &[data-size='sm'] { --#{$prefix}-beam-width: var(--#{$prefix}-sizing-strokewidth-2); }
+  &[data-size='lg'] { --#{$prefix}-beam-width: var(--#{$prefix}-sizing-strokewidth-4); }
+  &[data-disabled] { display: none; }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: var(--#{$prefix}-beam-width);
+    background: conic-gradient(
+      from var(--#{$prefix}-beam-angle),
+      transparent 0turn .74turn,
+      color-mix(in srgb, var(--#{$prefix}-beam-color) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent) .84turn,
+      color-mix(in srgb, var(--#{$prefix}-beam-color) calc(var(--#{$prefix}-opacity-alpha-64) * 100%), transparent) .93turn,
+      var(--#{$prefix}-beam-color) .97turn,
+      transparent 1turn
+    );
+    mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+    mask-composite: exclude;
+    animation: #{$prefix}-beam-travel var(--#{$prefix}-beam-duration) linear infinite;
+  }
+
+  &[data-paused]::before { animation-play-state: paused; }
+}
+
+@keyframes #{$prefix}-beam-travel {
+  to { --#{$prefix}-beam-angle: 1turn; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .#{$prefix}-beam::before {
+    animation: none;
+    background: var(--#{$prefix}-beam-color);
+  }
+}

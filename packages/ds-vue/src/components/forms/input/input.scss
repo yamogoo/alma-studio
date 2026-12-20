@@ -1,0 +1,225 @@
+@use "../../../../../tokens/scss/prefix" as *;
+
+@mixin input-surface($intent, $treatment, $state) {
+  --input-background: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-low-#{$state}-bg);
+  --input-foreground: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-low-#{$state}-fg);
+  --input-border: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-low-#{$state}-border);
+}
+
+@mixin input-surface-states($intent, $treatment) {
+  @include input-surface($intent, $treatment, default);
+  &:hover { @include input-surface($intent, $treatment, hover); }
+  &:focus-within { @include input-surface($intent, $treatment, focused); }
+  &:active { @include input-surface($intent, $treatment, pressed); }
+  &:has(> input:disabled) { @include input-surface($intent, $treatment, disabled); }
+}
+
+@mixin input-validation-surface($intent, $treatment, $state) {
+  @include input-surface($intent, $treatment, $state);
+  --input-border: var(--#{$prefix}-color-surface-#{$intent}-solid-low-#{$state}-border);
+}
+
+@mixin input-validation-states($intent, $treatment) {
+  @include input-validation-surface($intent, $treatment, default);
+  &:hover { @include input-validation-surface($intent, $treatment, hover); }
+  &:focus-within { @include input-validation-surface($intent, $treatment, focused); }
+  &:active { @include input-validation-surface($intent, $treatment, pressed); }
+}
+
+.#{$prefix}-input {
+  --input-height: var(--#{$prefix}-sizing-archetype-control-md-height);
+  --input-gap: var(--#{$prefix}-sizing-archetype-control-md-gap);
+  --input-radius: var(--#{$prefix}-sizing-input-md-radius);
+  --input-left: var(--#{$prefix}-sizing-input-md-paddingleft);
+  --input-right: var(--#{$prefix}-sizing-input-md-paddingright);
+  @include input-surface-states(neutral, solid);
+
+  display: flex;
+  align-items: center;
+  gap: var(--input-gap);
+  width: 100%;
+  min-width: 0;
+  height: var(--input-height);
+  padding-inline: var(--input-left) var(--input-right);
+  border: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-background);
+  color: var(--input-foreground);
+}
+
+.#{$prefix}-input[data-treatment='solid'] {
+  border-color: var(--input-background);
+}
+
+.#{$prefix}-input[data-treatment='subtle'] {
+  @include input-surface-states(neutral, subtle);
+}
+
+.#{$prefix}-input[data-intent='plain']:where([data-treatment='opaque']) {
+  @include input-surface-states(neutral, transparent);
+}
+
+.#{$prefix}-input[data-size='sm'] {
+  --input-height: var(--#{$prefix}-sizing-input-sm-height);
+  --input-gap: var(--#{$prefix}-sizing-input-sm-gap);
+  --input-radius: var(--#{$prefix}-sizing-input-sm-radius);
+  --input-left: var(--#{$prefix}-sizing-input-sm-paddinginlinestart);
+  --input-right: var(--#{$prefix}-sizing-input-sm-paddinginlineend);
+}
+
+.#{$prefix}-input[data-size='lg'] {
+  --input-height: var(--#{$prefix}-sizing-archetype-control-lg-height);
+  --input-gap: var(--#{$prefix}-sizing-archetype-control-lg-gap);
+  --input-radius: var(--#{$prefix}-sizing-input-lg-radius);
+  --input-left: var(--#{$prefix}-sizing-input-lg-paddingleft);
+  --input-right: var(--#{$prefix}-sizing-input-lg-paddingright);
+}
+
+.#{$prefix}-input > input {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--#{$prefix}-sizing-input-contentinsetend) 0
+    var(--#{$prefix}-sizing-input-contentinsetstart);
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  background: transparent;
+  font-family: var(--#{$prefix}-typography-label-md-fontfamily);
+  font-size: var(--#{$prefix}-typography-label-md-fontsize);
+  font-weight: var(--#{$prefix}-typography-label-md-fontweight);
+  line-height: var(--#{$prefix}-typography-label-md-lineheight);
+  letter-spacing: var(--#{$prefix}-typography-label-md-letterspacing);
+}
+
+.#{$prefix}-input[data-size='sm'] > input {
+  padding-inline: 0;
+  font-size: var(--#{$prefix}-typography-input-sm-fontsize);
+  line-height: var(--#{$prefix}-typography-input-sm-lineheight);
+  letter-spacing: var(--#{$prefix}-typography-input-sm-letterspacing);
+}
+
+/* Keep native autofill/password managers, but clip the browser's forced fill
+   to glyphs so the shared control surface remains visible in every state. */
+.#{$prefix}-input > input:is(:autofill, :-webkit-autofill) {
+  background-clip: text;
+  -webkit-text-fill-color: var(--input-foreground);
+  caret-color: var(--input-foreground);
+}
+
+.#{$prefix}-input > input:focus-visible {
+  outline: none;
+}
+
+.#{$prefix}-input[data-type='number'] {
+  column-gap: var(--#{$prefix}-sizing-spacing-2);
+}
+
+.#{$prefix}-input > input[type='number'] {
+  appearance: textfield;
+  padding-inline-end: 0;
+}
+
+.#{$prefix}-input > input[type='number']::-webkit-inner-spin-button,
+.#{$prefix}-input > input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.#{$prefix}-input__number-stepper {
+  display: grid;
+  flex: none;
+}
+
+.#{$prefix}-input__number-stepper > .#{$prefix}-icon-button {
+  outline-offset: -2px;
+}
+
+.#{$prefix}-input[data-size='sm'] .#{$prefix}-input__number-stepper > .#{$prefix}-icon-button {
+  --#{$prefix}-button-surface-height: min(
+    var(--#{$prefix}-sizing-size-3),
+    calc(var(--input-height) / 2 - var(--#{$prefix}-sizing-spacing-1))
+  );
+}
+
+.#{$prefix}-input[data-invalid='true']:not(:has(> input:disabled)) {
+  @include input-validation-states(danger, transparent);
+}
+
+.#{$prefix}-input[data-success='true']:not([data-invalid='true'], :has(> input:disabled)) {
+  @include input-validation-states(success, transparent);
+}
+
+.#{$prefix}-input[data-treatment='solid'][data-invalid='true']:not(:has(> input:disabled)) {
+  @include input-validation-states(danger, solid);
+}
+
+.#{$prefix}-input[data-treatment='solid'][data-success='true']:not([data-invalid='true'], :has(> input:disabled)) {
+  @include input-validation-states(success, solid);
+}
+
+.#{$prefix}-input:focus-within {
+  outline: var(--#{$prefix}-sizing-archetype-accessibility-focusring-borderwidth) solid
+    var(--#{$prefix}-color-accessibility-focusring-border);
+  outline-offset: var(--#{$prefix}-sizing-archetype-accessibility-focusring-offset);
+}
+
+.#{$prefix}-input__leading-slot,
+.#{$prefix}-input__trailing-slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: inherit;
+}
+
+.#{$prefix}-input__trailing-slot > .#{$prefix}-button:not(.#{$prefix}-icon-button) {
+  width: var(--#{$prefix}-sizing-archetype-control-sm-height);
+  height: var(--#{$prefix}-sizing-archetype-control-sm-height);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--#{$prefix}-sizing-panel-radius);
+  background: var(
+    --#{$prefix}-color-surface-neutral-solid-low-default-bg
+  );
+  color: var(
+    --#{$prefix}-color-surface-neutral-solid-low-default-fg
+  );
+  border-color: var(
+    --#{$prefix}-color-surface-neutral-solid-low-default-border
+  );
+}
+
+.#{$prefix}-input .#{$prefix}-input__clear {
+  display: none;
+}
+
+.#{$prefix}-input[data-filled='true']:focus-within .#{$prefix}-input__clear {
+  display: inline-flex;
+}
+
+.#{$prefix}-input--color {
+  --input-height: var(--#{$prefix}-sizing-input-colorheight);
+  --input-radius: var(--#{$prefix}-sizing-input-colorradius);
+
+  @include input-surface-states(accent, solid);
+}
+
+.#{$prefix}-input__swatch {
+  position: relative;
+  display: block;
+  width: var(--#{$prefix}-sizing-input-swatchsize);
+  height: var(--#{$prefix}-sizing-input-swatchsize);
+  border-radius: var(--#{$prefix}-sizing-input-colorradius);
+}
+
+.#{$prefix}-input__swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}

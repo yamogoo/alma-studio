@@ -1,0 +1,115 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+/* =========================================================
+   Recipes.sectionHeader
+   ========================================================= */
+
+$section-header: model.define-recipe((
+  size: (
+    md: (
+      min-height: $spacing-9,
+      padding-left: $spacing-6,
+      padding-right: $spacing-5,
+      padding-top: $spacing-4,
+      padding-bottom: $spacing-4,
+      spacing: (
+        md: (
+          title: (
+            font-family: $label-size-md-font-family,
+            font-size: $label-size-md-font-size,
+            font-weight: $font-weight-medium,
+            line-height: $label-size-md-line-height,
+            letter-spacing: $label-size-md-letter-spacing,
+          ),
+          description: (
+            font-family: $value-size-sm-font-family,
+            font-size: $value-size-sm-font-size,
+            font-weight: $font-weight-medium,
+            line-height: $value-size-sm-line-height,
+            letter-spacing: $value-size-sm-letter-spacing,
+          ),
+        ),
+        none: (
+          title: (
+            font-family: $label-size-md-font-family,
+            font-size: $label-size-md-font-size,
+            font-weight: $font-weight-medium,
+            line-height: $label-size-md-line-height,
+            letter-spacing: $label-size-md-letter-spacing,
+          ),
+          description: (
+            font-family: $value-size-sm-font-family,
+            font-size: $value-size-sm-font-size,
+            font-weight: $font-weight-medium,
+            line-height: $value-size-sm-line-height,
+            letter-spacing: $value-size-sm-letter-spacing,
+          ),
+        ),
+      ),
+    ),
+    lg: (
+      min-height: $spacing-9,
+      padding-left: $spacing-6,
+      padding-right: $spacing-5,
+      padding-top: $spacing-5,
+      padding-bottom: $spacing-4,
+      spacing: (
+        md: (
+          title: (
+            font-family: $label-size-lg-font-family,
+            font-size: $label-size-lg-font-size,
+            font-weight: $font-weight-medium,
+            line-height: $label-size-lg-line-height,
+            letter-spacing: $label-size-lg-letter-spacing,
+          ),
+          description: (
+            font-family: $value-size-sm-font-family,
+            font-size: $value-size-sm-font-size,
+            font-weight: $font-weight-medium,
+            line-height: $value-size-sm-line-height,
+            letter-spacing: $value-size-sm-letter-spacing,
+          ),
+        ),
+        none: (
+          title: (
+            font-family: $label-size-lg-font-family,
+            font-size: $label-size-lg-font-size,
+            font-weight: $font-weight-medium,
+            line-height: $label-size-lg-line-height,
+            letter-spacing: $label-size-lg-letter-spacing,
+          ),
+          description: (
+            font-family: $value-size-sm-font-family,
+            font-size: $value-size-sm-font-size,
+            font-weight: $font-weight-medium,
+            line-height: $value-size-sm-line-height,
+            letter-spacing: $value-size-sm-letter-spacing,
+          ),
+        ),
+      ),
+    ),
+  ),
+  tone: (
+    primary: (
+      state: (
+        default: (
+          title-color: var(--ds-fg-primary-default),
+          description-color: var(--ds-fg-tertiary-default),
+          background-color: var(--ds-surface-primary-default),
+        ),
+      ),
+    ),
+    plain: (
+      state: (
+        default: (
+          title-color: var(--ds-fg-primary-default),
+          description-color: var(--ds-fg-tertiary-default),
+          background-color: transparent,
+        ),
+      ),
+    ),
+  ),
+));

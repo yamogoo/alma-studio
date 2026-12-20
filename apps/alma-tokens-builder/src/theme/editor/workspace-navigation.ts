@@ -1,0 +1,32 @@
+import {CONCRETE_COMPONENTS,appearancePath} from './token-architecture';
+import {isUnassignedColorRole} from './color-role';
+import type {StepId,ThemeBuilderConfig} from './domain';
+import type {useThemeBuilderStore} from './store';
+import {catalogEntries} from './workbench/catalog/entries';
+export interface SearchDestination {section:StepId;id:string;label:string;detail:string;contextId?:string;rawVariableId?:string}
+type Generated=ReturnType<typeof useThemeBuilderStore>['generated'];
+/** A view index over existing editor entities, never a second token registry. */
+export function workspaceSearch(generated:Generated,config:ThemeBuilderConfig,query:string,limit=60):{items:SearchDestination[];total:number}{
+ const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean),matches:SearchDestination[]=[];
+ const add=(entry:SearchDestination)=>{if(words.every(word=>(entry.id+' '+entry.label+' '+entry.detail).toLowerCase().includes(word)))matches.push(entry)};
+ for(const token of generated.foundations)add({section:'foundations',id:token.name,label:token.name,detail:'Foundations · '+token.kind});
+ for(const row of generated.typography)add({section:'typography',id:row.id,label:row.id,detail:'Typography · '+row.role});
+ for(const source of config.colors.sources)add({section:'colors',id:source.id,label:(isUnassignedColorRole(source.role)?'None':source.role)+' · '+source.name,detail:'Colors · '+source.hex});
+ for(const token of generated.colors){const source=config.colors.sources.find(source=>token.name.startsWith(source.name+'/'));if(source)add({section:'colors',id:token.name,label:token.name,detail:'Primitive color · '+token.hex})}
+ for(const token of generated.colorRoles){const source=config.colors.sources.find(source=>source.role.toLowerCase()===token.name.split('/')[0].toLowerCase())??config.colors.sources.find(source=>token.sourceRef.startsWith(source.name+'/'));if(source)add({section:'colors',id:source.id,label:token.name,detail:'Color role · '+token.sourceRef})}
+ for(const token of generated.canonicalTheme){const id=appearancePath(token);add({section:'themes',id,label:id,detail:'Themes'})}
+ for(const token of generated.themeGeometry)add({section:'themes',id:token.id,label:token.id,detail:'Themes · Composed geometry'});
+ for(const token of config.opacity)add({section:'themes',id:token.id,label:token.id,detail:'Themes · Opacity'});
+ for(const token of generated.components)add({section:'geometry',id:token.id,label:token.id,detail:'Geometry'});
+ for(const component of CONCRETE_COMPONENTS)add({section:'geometry',id:'',contextId:'contracts:'+component.id,label:component.recipe,detail:'Component contract · '+component.id});
+ for(const entry of catalogEntries)add({section:'components',id:'',contextId:entry.id,label:entry.label,detail:`Components · ${entry.group}${entry.aliases?' · '+entry.aliases:''}`});
+ for(const [contextId,label]of [['environment','Platform environment'],['baseline','Platform baseline'],['presets','System and visual presets']])add({section:'platform',id:'',contextId,label,detail:'Settings'});
+ for(const [contextId,label]of [['export','Export system'],['import','Import system'],['document','Figma snapshot']])add({section:'export',id:'',contextId,label,detail:'Data workflow'});
+ for(const [contextId,label]of [['appearance','Default appearance'],['composed','Composition mappings'],['opacity','Opacity roles'],['relationships','Contrast relationships'],['states','Surface state patterns']])add({section:'themes',id:'',contextId,label,detail:'Theme settings'});
+ for(const variable of config.documentVariables?.variables??[])if(variable.managed!==true)add({section:'export',id:'',rawVariableId:variable.id,contextId:'document',label:variable.name,detail:'Document variable · '+variable.id});
+ return {items:matches.slice(0,limit),total:matches.length};
+}
+export const WORKSPACE_LAYOUT_STORAGE_KEY='alma.workspace.v2';
+export function loadWorkspaceLayout():{collapsed:boolean;preview:boolean;width:number}{
+ try{const saved=localStorage.getItem(WORKSPACE_LAYOUT_STORAGE_KEY),value=JSON.parse(saved??localStorage.getItem('alma.workspace.v1')??'{}');return {collapsed:value.collapsed===true,preview:saved===null||value.preview!==false,width:Number.isFinite(value.width)?Math.max(300,Math.min(720,value.width)):360}}catch{return {collapsed:false,preview:true,width:360}}
+}

@@ -1,0 +1,45 @@
+{
+  "name": "alma-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=alma-tokens-builder",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "build:web": "turbo run build --filter=alma-tokens-builder...",
+    "preview": "pnpm --filter alma-tokens-builder preview",
+    "build:generators": "turbo run build --filter=./generators/*",
+    "graph:update": "graphify update .",
+    "graph:watch": "graphify watch .",
+    "graph:query": "graphify query",
+    "verify:generators": "node scripts/verify-generator-packages.mjs",
+    "storybook": "turbo run storybook --filter=@alma-tokens/ds-vue",
+    "storybook:build": "turbo run build:storybook --filter=@alma-tokens/ds-vue",
+    "storybook:test": "pnpm --filter @alma-tokens/ds-vue test:storybook",
+    "dev:examples": "turbo run dev --filter=alma-examples",
+    "build:examples": "turbo run build --filter=alma-examples..."
+  },
+  "devDependencies": {
+    "turbo": "^2.8.0",
+    "esbuild": "0.25.12",
+    "typescript": "^5.9.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "fast-uri@>=3.0.0 <3.1.9": "^3.1.9",
+      "glob@>=13.0.5 <14.0.6": "^14.0.6",
+      "immutable@>=5.0.0 <5.1.8": "^5.1.8",
+      "minimatch@>=7.0.0 <11.0.10": "^11.0.10",
+      "nanoid@>=3.0.0 <3.3.18": "^3.3.18",
+      "picomatch@>=4.0.0 <4.0.4": "^4.0.4",
+      "postcss@>=8.0.0 <8.5.23": "^8.5.23",
+      "source-map-js@>=1.0.0 <1.2.2": "^1.2.2",
+      "ws@>=8.0.0 <8.23.0": "^8.23.0"
+    }
+  }
+}

@@ -1,0 +1,125 @@
+@use "./model" as model;
+@use "../foundation/" as *;
+@use "../runtime/" as *;
+@use "../semantic/" as *;
+
+@use "./modal.scss" as *;
+
+/* =========================================================
+   Recipes.menu
+   ========================================================= */
+
+$menu: model.define-recipe((
+  size: (
+    md: (
+      padding: $spacing-3,
+      border-radius: $border-radius-lg,
+      container-gap: $spacing-4,
+      item-height: calc(#{$control-size-md-height} + #{$spacing-2}),
+      item-content: $spacing-4,
+      item-border-radius: $border-radius-sm,
+      item-icon-size: $icon-size-md,
+      group-title: (
+        padding-left: calc($spacing-8 + $spacing-2),
+        padding-right: $spacing-5,
+        padding-top: $spacing-5,
+        padding-bottom: $spacing-2,
+      ),
+    ),
+  ),
+  height-mode: (
+    md: (
+      max-height: calc(7 * $spacing-10),
+    ),
+    lg: (
+      max-height: calc(8 * $spacing-10),
+    ),
+    xl: (
+      max-height: calc(9 * $spacing-10),
+    ),
+  ),
+  width-mode: (
+    md: (
+      min-width: calc(5 * $spacing-10 + $spacing-7),
+    ),
+    lg: (
+      min-width: calc(9 * $spacing-10),
+    ),
+    xl: (
+      min-width: calc(9 * $spacing-10),
+    ),
+    "2xl": (
+      min-width: calc(10 * $spacing-11 + $spacing-4 + $spacing-1),
+    ),
+  ),
+  tone: (
+    default: (
+      state: (
+        default: (
+          background-color: var(--ds-surface-primary-default),
+          border-color: var(--ds-modal-primary-border),
+          shadow: var(--ds-modal-primary-shadow),
+          group-title: var(--ds-fg-primary-muted),
+          item: (
+            background-color: transparent,
+            label-color: var(--ds-fg-primary-default),
+            meta-color: var(--ds-fg-primary-muted),
+          ),
+        ),
+        hover: (
+          item: (
+            background-color: var(--ds-surface-secondary-default),
+            label-color: var(--ds-fg-primary-default),
+          ),
+        ),
+      ),
+      selection: (
+        active: (
+          state: (
+            default: (
+              item: (
+                background-color: var(--ds-bg-accent-default),
+                label-color: var(--ds-fg-accent-default),
+                meta-color: var(--ds-fg-accent-default),
+                icon-color: var(--ds-fg-accent-default),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    inverse: (
+      state: (
+        default: (
+          background-color: var(--ds-bg-primary-inverse-default),
+          shadow: 0 #{$spacing-2} #{$spacing-5} rgba($color-black, $opacity-35),
+          divider-color: var(--ds-divider-primary),
+          group-title: var(--ds-fg-primary-inverse-muted),
+          item: (
+            background-color: var(--ds-bg-primary-inverse-default),
+            label-color: var(--ds-fg-primary-inverse-default),
+          ),
+        ),
+        hover: (
+          item: (
+            background-color: var(--ds-bg-primary-inverse-hover),
+            label-color: var(--ds-fg-primary-inverse-hover),
+          ),
+        ),
+      ),
+      selection: (
+        active: (
+          state: (
+            default: (
+              item: (
+                background-color: var(--ds-bg-accent-default),
+                label-color: var(--ds-fg-accent-default),
+                icon-color: var(--ds-fg-accent-default),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+));
