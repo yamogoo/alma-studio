@@ -299,16 +299,13 @@ export function composeOpacity(
       match = relationshipModelPath(path).match(
         /^(?:theme\/default\/models|themes\/extends)\/surface\/.+\/(solid|subtle|transparent)\/(?:high\/|medium\/|low\/)?(background|foreground|border)\/(default|hover|pressed|focused|selected|disabled)$/,
       );
-    if (!match) return { ...token, exportId: path,semantic:resolveSemanticIdentity(path) };
-    const semanticRef = surfaceOpacityRoleId(match[1],match[3],match[2]),
-      raw = byId.get(semanticRef),
-      step = raw ? Number(raw.split("/").at(-1)) : NaN;
     const result = { ...token, exportId: path,semantic:resolveSemanticIdentity(path) };
+    if (!match && token.extension !== "custom") return result;
     for (const mode of ["light", "dark"] as const) {
       const localSelection=overrides.overrides[token.id]?.[mode];
       const authoredValue=localSelection&&localSelection!=="inherit"
         ? token[`${mode}AlphaRef`]??"opacity/100"
-        : token[`${mode}ColorValue`]?.opacityRef??token[`${mode}OpacityRef`];
+        : token[`${mode}ColorValue`]?.opacityRef??token[`${mode}OpacityRef`]??(!match?token[`${mode}AlphaRef`]:undefined);
       const authoredRef=authoredValue?canonicalSemanticPath(authoredValue):undefined;
       if(authoredRef){
         result[`${mode}OpacityRef`]=authoredRef;
@@ -318,6 +315,10 @@ export function composeOpacity(
         result[`${mode}Alpha`]=foundations.includes(authoredStep)&&authoredStep<100?figmaOpacityRatio(authoredStep):undefined;
         continue;
       }
+      if(!match)continue;
+      const semanticRef = surfaceOpacityRoleId(match[1],match[3],match[2]),
+        raw = byId.get(semanticRef),
+        step = raw ? Number(raw.split("/").at(-1)) : NaN;
       // Explicit compatibility overrides keep their visual value. Native Material
       // state layers remain target-owned and do not inherit generic opacity.
       if (

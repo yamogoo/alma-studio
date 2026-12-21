@@ -7,17 +7,18 @@
       <IconButton size="sm" intent="action" treatment="transparent" label="Open settings" @click="settingsOpen=true"><SettingsIcon/></IconButton>
     </WorkspaceHeader></template>
     <WorkspaceSidebar :inert="previewFocused||undefined" :items="sidebarItems" :active="store.step" :selection="editor?.selection" :contexts="contextItems" :collapsed="compactNavigation" @search="searchOpen=true" @select="selectStep" @context="selectSidebarContext" @update:collapsed="sidebarCollapsed=$event"/>
-    <EditorPage :inert="previewFocused||undefined" ref="page" :title="activeStep.label" @home="selectStep('platform')">
+    <EditorPage :inert="previewFocused||undefined" ref="page" :title="activeStep.label" :context="store.step==='themes'?`Alma / ${themeBranch==='extensions'?'extends':'default'}`:undefined" @home="selectStep('platform')">
       <template #toolbar><EditorToolbar :label="activeStep.label+' workspace controls'">
-        <Select v-if="store.step==='themes'&&compactNavigation" class="workspace-theme-section-select" :model-value="editor?.selection??'appearance'" :items="contextItems.map(item=>({value:item.id,label:item.id==='appearance'?'Default':item.label}))" label="Theme section" @update:model-value="selectContext($event)"/>
-        <Button v-if="store.step!=='components'&&!previewOpen" size="sm" intent="action" treatment="transparent" @click="previewOpen=true">{{store.step==='typography'?'Setup':'Preview'}}</Button>
+        <Select v-if="store.step==='themes'&&compactNavigation" class="workspace-theme-section-select" :model-value="themeBranch" :items="themeBranches.map(item=>({value:item.id,label:`Alma / ${item.label}`}))" label="Theme section" @update:model-value="selectContext($event)"/>
+        <Select v-if="store.step==='themes'&&themeBranch==='appearance'" :model-value="editor?.selection??'appearance'" :items="defaultThemeEditors" label="Default token editor" @update:model-value="selectContext($event)"/>
+        <Button v-if="!previewOpen" size="sm" intent="action" treatment="transparent" @click="previewOpen=true">{{store.step==='typography'?'Setup':store.step==='components'?'Code':'Preview'}}</Button>
         <IconButton class="workspace-nav-arrow" size="sm" intent="action" treatment="transparent" label="Previous page" :disabled="historyIndex===0" @click="navigateHistory(-1)"><img :src="backIcon" alt="" class="workspace-navigation-asset"/></IconButton>
         <IconButton class="workspace-nav-arrow" size="sm" intent="action" treatment="transparent" label="Next page" :disabled="historyIndex>=navigationHistory.length-1" @click="navigateHistory(1)"><img :src="forwardIcon" alt="" class="workspace-navigation-asset"/></IconButton>
       </EditorToolbar></template>
       <template #navigation><nav v-if="store.step!=='themes'&&store.step!=='typography'&&contextItems.length>1" class="editor-navigation" :aria-label="activeStep.label+' sections'"><Tabs :model-value="editor?.selection??''" :items="contextItems.map(item=>({value:item.id,label:item.label}))" :label="activeStep.label+' sections'" @update:model-value="selectContext(String($event))" list-only/></nav></template>
       <KeepAlive><component :is="activeView" ref="editor" v-bind="store.step==='components'?{workspace:true,catalogVisible:compactNavigation}:{workspace:true}"/></KeepAlive>
     </EditorPage>
-    <ResizablePreviewPanel v-if="previewOpen&&store.step!=='components'" v-model:width="previewWidth" v-model:focused="previewFocused" :max-width="720" :label="store.step==='themes'&&editor?.preview?.entity==='extensions'&&store.config.themes.extended.code.enabled?'Code preview':'Application preview'" :appearance="store.step==='themes'&&!!appearancePreviewOwner(editor?.preview)" :setup="store.step==='typography'" @close="previewOpen=false" v-slot="{pane}"><ContextualPreview :section="store.step" :selection="editor?.preview" :context="contextLabel" :pane="pane"/></ResizablePreviewPanel>
+    <ResizablePreviewPanel v-if="previewOpen" v-model:width="previewWidth" v-model:focused="previewFocused" :max-width="720" :label="previewTitle" :appearance="store.step==='themes'&&!!appearancePreviewOwner(editor?.preview)" :setup="store.step==='typography'" @close="previewOpen=false" v-slot="{pane}"><ContextualPreview :section="store.step" :selection="editor?.preview" :context="contextLabel" :pane="pane"/></ResizablePreviewPanel>
     <template #status><StatusBar :message="store.validating?'Checking token relationships…':store.message"><Button intent="action" treatment="transparent" size="sm" @click="diagnosticsOpen=true">Diagnostics · {{diagnostics.length}}</Button></StatusBar></template>
     <template #overlays>
       <WorkspaceDialog v-if="searchOpen" title="Go to token or editor" @close="searchOpen=false"><WorkspaceCommandPalette v-model="searchQuery" :entries="commandEntries" :total="commandEntries.length" @activate="activateCommand"/></WorkspaceDialog>
@@ -34,7 +35,7 @@ import {ALMA_EXTENDED_ROOT,almaCodeRoleSchema,type StepId} from './domain';
 import {useTokenAuthoring} from './use-token-authoring';
 import {contractCssName} from './dtcg/css';
 import type {WorkspaceEditor} from './components/workspace/types';
-import {loadWorkspaceLayout,workspaceSearch,WORKSPACE_LAYOUT_STORAGE_KEY,type SearchDestination} from './workspace-navigation';
+import {loadWorkspaceLayout,workspaceSearch,themeBranches,defaultThemeEditors,WORKSPACE_LAYOUT_STORAGE_KEY,type SearchDestination} from './workspace-navigation';
 import {diagnosticInventory,type WorkspaceDiagnostic} from './workspace-diagnostics';
 import PlatformView from './views/PlatformView.vue';
 import FoundationsView from './views/FoundationsView.vue';
@@ -94,6 +95,8 @@ const sidebarItems=computed(()=>steps.flatMap(step=>{
 }));
 const views={platform:PlatformView,foundations:FoundationsView,typography:TypographyView,colors:ColorsView,themes:ThemesView,geometry:GeometryView,components:ComponentWorkbenchView,export:ExportView};
 const activeView=computed(()=>views[store.step]),activeStep=computed(()=>steps.find(step=>step.id===store.step)!),compactNavigation=computed(()=>sidebarCollapsed.value||viewport.value<980),contextItems=computed(()=>editor.value?.navigation??[]),contextLabel=computed(()=>contextItems.value.find(item=>item.id===editor.value?.selection)?.label??'');
+const themeBranch=computed(()=>editor.value?.selection==='extensions'?'extensions':'appearance');
+const previewTitle=computed(()=>store.step==='components'?'Component source':store.step==='themes'&&editor.value?.preview?.entity==='extended-roles'?'Role preview':store.step==='themes'&&editor.value?.preview?.entity==='extensions'&&store.config.themes.extended.code.enabled?'Code preview':'Application preview');
 const navigationHistory=ref<{section:StepId;context?:string}[]>([{section:store.step}]);
 const historyIndex=ref(0);
 function recordNavigation(){
@@ -114,7 +117,7 @@ const searchResults=computed(()=>searchOpen.value&&searchQuery.value.trim()?work
 const commandEntries=computed(()=>[...steps.filter(step=>step.label.toLowerCase().includes(searchQuery.value.toLowerCase())).map(step=>({key:'section:'+step.id,label:step.label,detail:'Editor'})),...searchResults.value.items.map((item,i)=>({key:'token:'+i,label:item.label,detail:item.detail}))]);
 const externalDiagnostics=ref<WorkspaceDiagnostic[]>([]),diagnostics=computed(()=>diagnosticInventory(store.issues,store.contrast,[],externalDiagnostics.value));
 async function selectStep(id:string,record=true){if(!steps.some(step=>step.id===id))return;previewFocused.value=false;store.step=id as StepId;await nextTick();if(page.value?.content)page.value.content.scrollTop=0;if(record)recordNavigation();}
-async function selectContext(id:string,record=true){editor.value?.navigate?.(id);await nextTick();if(page.value?.content)page.value.content.scrollTop=0;if(record)recordNavigation();}
+async function selectContext(id:string,record=true){await editor.value?.navigate?.(id);await nextTick();if(page.value?.content)page.value.content.scrollTop=0;if(record)recordNavigation();}
 async function openDestination(entry:SearchDestination){searchOpen.value=false;diagnosticsOpen.value=false;await selectStep(entry.section,false);if(entry.contextId)await selectContext(entry.contextId,false);if(entry.id)await editor.value?.reveal?.(entry.id);await nextTick();recordNavigation();}
 function activateCommand(key:string){if(key.startsWith('section:'))void selectStep(key.slice(8));else{const entry=searchResults.value.items[Number(key.slice(6))];if(entry)void openDestination(entry);}searchOpen.value=false;}
 function openDiagnostic(item:WorkspaceDiagnostic){const entry=workspaceSearch(store.generated,store.config,item.path,200).items.find(entry=>entry.id===item.path);if(entry)void openDestination(entry);}

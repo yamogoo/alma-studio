@@ -21,15 +21,14 @@
             </section>
           </template>
           <template v-else-if="item.id==='themes'">
-            <Button class="workspace-sidebar__child" size="sm" intent="action" treatment="transparent" :aria-current="active==='themes'&&selection==='appearance' ? 'page' : undefined" @click="$emit('context','themes','appearance')">Default</Button>
-            <template v-if="active==='themes'">
-              <Button class="workspace-sidebar__child workspace-catalog-group__heading" size="sm" intent="action" treatment="transparent" :aria-expanded="themeSectionsOpen" @click="themeSectionsOpen=!themeSectionsOpen">
-                <template #leading-slot><Icon name="arrow-down" :class="{'is-closed':!themeSectionsOpen}"/></template>More
+            <section class="workspace-catalog-group workspace-theme-group">
+              <Button class="workspace-sidebar__child workspace-catalog-group__heading workspace-theme-group__heading" size="sm" intent="action" treatment="transparent" :aria-expanded="almaExpanded" @click="almaExpanded=!almaExpanded">
+                <template #leading-slot><Icon name="arrow-down" :class="{'is-closed':!almaExpanded}"/></template>Alma
               </Button>
-              <div v-if="themeSectionsOpen" class="workspace-catalog-group__entries">
-                <Button v-for="context in contexts.filter(item=>item.id!=='appearance')" :key="context.id" class="workspace-sidebar__child" size="sm" intent="action" treatment="transparent" :aria-current="selection===context.id?'page':undefined" @click="$emit('context','themes',context.id)">{{context.label}}</Button>
+              <div v-if="almaExpanded" class="workspace-theme-group__entries">
+                <Button v-for="context in themeBranches" :key="context.id" class="workspace-sidebar__child" size="sm" intent="action" treatment="transparent" :aria-current="active==='themes'&&(selection==='extensions'?'extensions':'appearance')===context.id?'page':undefined" @click="$emit('context','themes',context.id)">{{context.label}}</Button>
               </div>
-            </template>
+            </section>
           </template>
           <Button v-else-if="item.id==='icons'" class="workspace-sidebar__child" size="sm" intent="action" treatment="transparent" @click="$emit('context','components','icon')">Icon library</Button>
           <template v-else-if="active===item.id">
@@ -50,6 +49,7 @@ import {ref,watch} from 'vue';
 import {Sidebar,Button,Icon} from '@alma-tokens/ds-vue';
 import type {Component} from 'vue';
 import type {ContextItem} from './types';
+import {themeBranches} from '../../workspace-navigation';
 import {catalogEntries,catalogGroups,type CatalogId} from '../../workbench/catalog/entries';
 import chevron from '../../../../assets/navigation/workspaceChevron.svg';
 import colorPicker from '../../../../assets/navigation/colorPicker.svg';
@@ -66,8 +66,8 @@ import WorkspaceSearchButton from './WorkspaceSearchButton.vue';
 const props=defineProps<{items:{id:string;label:string;icon:Component;count:number;asset?:string}[];active:string;collapsed:boolean;contexts:ContextItem[];selection?:string}>();
 const emit=defineEmits<{'select':[id:string];'context':[section:string,id:string];'search':[];'update:collapsed':[value:boolean]}>();
 const expanded=ref<string[]>(['themes','components']);
-const themeSectionsOpen=ref(false);
-watch([()=>props.active,()=>props.selection],([active,selection])=>{if(active==='themes'&&['composed','opacity','contracts','relationships','extensions','states'].includes(selection??''))themeSectionsOpen.value=true;},{immediate:true});
+const almaExpanded=ref(true);
+watch([()=>props.active,()=>props.selection],([active])=>{if(active==='themes')almaExpanded.value=true;},{immediate:true});
 const entryIcons:Partial<Record<CatalogId,string>>={colorPicker,field,input,inputGroup,inputOTP,label,numberInput,passwordInput,questionnaire,textarea};
 const inputIds=new Set<CatalogId>(['colorInput','colorPicker','field','input','inputGroup','inputOTP','label','numberInput','opacityInput','passwordInput','questionnaire','searchField','searchInput','textInput','textarea']);
 const navigationGroups=[

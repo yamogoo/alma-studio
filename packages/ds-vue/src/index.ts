@@ -139,7 +139,7 @@ export { default as CollapseAllICon } from "./icons/glyphs/CollapseAllICon.vue";
 export { default as BookEmpty } from "./icons/glyphs/BookEmpty.vue";
 export { default as PluginIcon } from "./icons/glyphs/PluginIcon.vue";
 export * from "./contracts/button"
-export * from "./composables/useTheme"
+export { useTheme, type ThemeMode, type ResolvedTheme, type SystemModeSource, type UseThemeOptions, type UseThemeReturn } from "./composables/useTheme"
 
 export { default as Field } from './components/layout/field/Field.vue'
 export { default as Section } from './components/layout/section/Section.vue'

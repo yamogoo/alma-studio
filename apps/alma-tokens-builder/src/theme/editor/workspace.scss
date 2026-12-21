@@ -303,6 +303,8 @@
 .workspace-catalog-group__entries { padding-inline-start: 12px; }
 .workspace-catalog-group__entries .workspace-sidebar__child { padding-left: 20px; }
 .workspace-catalog-group__entries .workspace-sidebar__child:not(:has(.#{$prefix}-button__slot)) { padding-left: 44px; }
+.workspace-sidebar__child.workspace-theme-group__heading.#{$prefix}-button { padding-inline-start: $spacing-8; font-weight: 500; }
+.workspace-theme-group__entries .workspace-sidebar__child.#{$prefix}-button { padding-inline-start: $spacing-11; }
 .workspace-sidebar.is-collapsed { padding-inline: 8px; .workspace-sidebar__section { padding-inline: 0; justify-content: center; .#{$prefix}-button__label { display: none; } } }
 .workspace-sidebar__collapse { align-self: flex-start; width: auto; color: var(--workspace-muted); }
 .workspace-breadcrumb { display: flex; gap: 8px; align-items: center; font-size: 14px; line-height: 20px; font-weight: 400; }

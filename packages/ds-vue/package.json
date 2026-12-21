@@ -9,17 +9,23 @@
     "./styles.css": "./dist/styles.css",
     "./contracts/button": "./src/contracts/button.json",
     "./contracts/tab": "./src/contracts/tab.json",
-    "./styles.scss": "./src/styles/bundle.scss"
+    "./styles.scss": "./src/styles/bundle.scss",
+    "./tauri": "./src/tauri.ts",
+    "./runtime": "./src/runtime/index.ts",
+    "./runtime.css": "./dist/runtime.css"
   },
   "dependencies": {
     "@alma-tokens/tokens": "workspace:*",
     "@ark-ui/vue": "5.39.3",
     "alma-icons": "3.12.0",
     "gsap": "^3.15.0",
-    "prismjs": "^1.30.0"
+    "prismjs": "^1.30.0",
+    "@alma-tokens/foundations": "workspace:*"
   },
   "peerDependencies": {
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-os": "^2.0.0"
   },
   "devDependencies": {
     "@fontsource-variable/geist": "5.3.0",
@@ -28,6 +34,8 @@
     "@storybook/addon-docs": "11.0.5",
     "@storybook/addon-vitest": "11.0.5",
     "@storybook/vue3-vite": "11.0.5",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-os": "^2.4.0",
     "@types/node": "^25.6.0",
     "@vitejs/plugin-vue": "^6.0.6",
     "@vitest/browser-playwright": "4.1.12",
@@ -45,13 +53,23 @@
     "vue-tsc": "^3.4.1"
   },
   "scripts": {
-    "build": "sass --no-source-map src/styles/bundle.scss dist/styles.css",
+    "build": "sass --no-source-map src/styles/bundle.scss dist/styles.css && sass --no-source-map src/runtime/platform.scss dist/runtime.css",
     "storybook": "storybook dev --port 6006 --host 127.0.0.1 --disable-telemetry",
     "build:storybook": "storybook build --disable-telemetry",
     "test:storybook": "vitest run --config vitest.config.mts",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.unit.config.ts",
-    "test:runtime": "node tests/runtime-profile.browser.mjs"
+    "test:runtime": "node tests/runtime-profile.browser.mjs",
+    "test:tauri:browser": "node tests/tauri-runtime.browser.mjs",
+    "test:tauri:web-bundle": "node tests/tauri-web-bundle.mjs"
   },
-  "description": "Alma design system for Vue with token editor and color tools"
+  "description": "Alma design system for Vue with token editor and color tools",
+  "peerDependenciesMeta": {
+    "@tauri-apps/api": {
+      "optional": true
+    },
+    "@tauri-apps/plugin-os": {
+      "optional": true
+    }
+  }
 }

@@ -5,6 +5,14 @@ import type {useThemeBuilderStore} from './store';
 import {catalogEntries} from './workbench/catalog/entries';
 export interface SearchDestination {section:StepId;id:string;label:string;detail:string;contextId?:string;rawVariableId?:string}
 type Generated=ReturnType<typeof useThemeBuilderStore>['generated'];
+export const themeBranches=[{id:'appearance',label:'default'},{id:'extensions',label:'extends'}];
+export const defaultThemeEditors=[
+ {value:'appearance',label:'Archetypes'},
+ {value:'composed',label:'Composition mappings'},
+ {value:'opacity',label:'Opacity roles'},
+ {value:'contracts',label:'Component appearance'},
+ {value:'relationships',label:'Relationships'},
+];
 /** A view index over existing editor entities, never a second token registry. */
 export function workspaceSearch(generated:Generated,config:ThemeBuilderConfig,query:string,limit=60):{items:SearchDestination[];total:number}{
  const words=query.toLowerCase().trim().split(/\s+/).filter(Boolean),matches:SearchDestination[]=[];
@@ -22,7 +30,10 @@ export function workspaceSearch(generated:Generated,config:ThemeBuilderConfig,qu
  for(const entry of catalogEntries)add({section:'components',id:'',contextId:entry.id,label:entry.label,detail:`Components · ${entry.group}${entry.aliases?' · '+entry.aliases:''}`});
  for(const [contextId,label]of [['environment','Platform environment'],['baseline','Platform baseline'],['presets','System and visual presets']])add({section:'platform',id:'',contextId,label,detail:'Settings'});
  for(const [contextId,label]of [['export','Export system'],['import','Import system'],['document','Figma snapshot']])add({section:'export',id:'',contextId,label,detail:'Data workflow'});
- for(const [contextId,label]of [['appearance','Default appearance'],['composed','Composition mappings'],['opacity','Opacity roles'],['relationships','Contrast relationships'],['states','Surface state patterns']])add({section:'themes',id:'',contextId,label,detail:'Theme settings'});
+ for(const branch of themeBranches)add({section:'themes',id:'',contextId:branch.id,label:`Alma / ${branch.label}`,detail:branch.id==='extensions'?'Custom roles':'Theme settings'});
+ add({section:'themes',id:'',contextId:'code-colors',label:'Code Colors',detail:'Alma / extends'});
+ for(const editor of defaultThemeEditors)add({section:'themes',id:'',contextId:editor.value,label:editor.label,detail:'Alma / default'});
+ add({section:'themes',id:'',contextId:'states',label:'Surface state patterns',detail:'Alma / default · Surface global settings'});
  for(const variable of config.documentVariables?.variables??[])if(variable.managed!==true)add({section:'export',id:'',rawVariableId:variable.id,contextId:'document',label:variable.name,detail:'Document variable · '+variable.id});
  return {items:matches.slice(0,limit),total:matches.length};
 }

@@ -28,3 +28,10 @@ export interface ComponentApiMetadata {
   slots: ApiRow[];
   exposed: ApiRow[];
 }
+export interface ComponentSource {
+  path: string;
+  label: string;
+  kind: 'component' | 'styles' | 'related';
+  language: string;
+  load: () => Promise<string>;
+}

@@ -15,7 +15,8 @@
   },
   "devDependencies": {
     "sass": "^1.99.0",
-    "@alma-tokens/core-tokens": "workspace:*"
+    "@alma-tokens/core-tokens": "workspace:*",
+    "@alma-tokens/foundations": "workspace:*"
   },
   "exports": {
     "./css": "./css/alma.css",

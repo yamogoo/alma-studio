@@ -1,31 +1,38 @@
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createChecker } from 'vue-component-meta';
 import ts from 'typescript';
 import type { Plugin } from 'vite';
 import type { ApiRow, ComponentApiMetadata } from '../src/theme/editor/documentation/types';
 import { catalogEntries } from '../src/theme/editor/workbench/catalog/entries';
+import { collectComponentSources, readComponentPaths } from './component-source.mts';
 
 const virtualId='virtual:alma-component-api';
 const resolvedId='\0'+virtualId;
+const sourceId='virtual:alma-component-source',resolvedSourceId='\0'+sourceId;
 
 /** The published Vue exports are the source of the catalog API, including inherited props. */
 export function componentApiDocumentation(libraryRoot:string):Plugin {
   const sourceRoot=resolve(libraryRoot,'src');
   const indexPath=resolve(sourceRoot,'index.ts');
-  const componentPaths=()=>{
-    const index=readFileSync(indexPath,'utf8');
-    const paths=new Map([...index.matchAll(/export\s*\{\s*default\s+as\s+(\w+)\s*\}\s*from\s*['"]([^'"]+\.vue)['"]/g)].map(match=>[match[1]!,match[2]!]));
-    const menuItem=index.match(/import\s+MenuItemComponent\s+from\s*['"]([^'"]+\.vue)['"]/);
-    if(menuItem)paths.set('MenuItem',menuItem[1]!);
-    return paths;
-  };
   return {
     name:'alma-component-api',
-    resolveId(id){if(id===virtualId)return resolvedId;},
+    resolveId(id){if(id===virtualId)return resolvedId;if(id===sourceId)return resolvedSourceId;},
     load(id){
+      if(id===resolvedSourceId){
+        this.addWatchFile(indexPath);
+        const sources=collectComponentSources(libraryRoot);
+        const unique=[...new Map(Object.values(sources).flat().map(file=>[file.path,file])).values()];
+        const indexes=new Map(unique.map((file,index)=>[file.path,index]));
+        const files=unique.map(({file,range,...metadata})=>{
+          this.addWatchFile(file);
+          const load=`()=>import(${JSON.stringify(file+'?raw')}).then(module=>module.default${range?`.slice(${range.join(',')})`:''})`;
+          return `{...${JSON.stringify(metadata)},load:${load}}`;
+        });
+        const entries=Object.entries(sources).map(([component,sourceFiles])=>`${JSON.stringify(component)}:[${sourceFiles.map(file=>`files[${indexes.get(file.path)}]`).join(',')}]`);
+        return `const files=[${files.join(',')}];export default {${entries.join(',')}};`;
+      }
       if(id!==resolvedId)return;
-      const paths=componentPaths();
+      const paths=readComponentPaths(indexPath);
       const checker=createChecker(resolve(libraryRoot,'tsconfig.json'),{schema:false});
       const output:Record<string,ComponentApiMetadata>={};
       this.addWatchFile(indexPath);
@@ -50,9 +57,9 @@ export function componentApiDocumentation(libraryRoot:string):Plugin {
     },
     handleHotUpdate(context){
       if(!context.file.startsWith(sourceRoot+'/'))return;
-      const module=context.server.moduleGraph.getModuleById(resolvedId);
-      if(module)context.server.moduleGraph.invalidateModule(module);
-      return module?[...context.modules,module]:context.modules;
+      const modules=[resolvedId,resolvedSourceId].flatMap(id=>{const module=context.server.moduleGraph.getModuleById(id);return module?[module]:[];});
+      for(const module of modules)context.server.moduleGraph.invalidateModule(module);
+      return [...context.modules,...modules];
     },
   };
 }

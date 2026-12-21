@@ -323,7 +323,7 @@ export interface ExtendedSemanticRole {
   interactive: boolean;
   statePattern: "alma-default";
   values: Partial<
-    Record<ThemeApplicabilityChannel, { light: string; dark: string }>
+    Record<ThemeApplicabilityChannel, { light: string; dark: string; lightOpacityRef?: string; darkOpacityRef?: string }>
   >;
 }
 export interface ThemeExtensions {
@@ -1744,6 +1744,13 @@ const cleanRolePath = (value: string) =>
     .replace(/[^a-z0-9/_-]+/g, "-")
     .replace(/\/+|\.+/g, "/")
     .replace(/^\/|\/$/g, "");
+export const normalizeExtendedRolePath = cleanRolePath;
+export function extendedRoleTokenPath(role: ExtendedSemanticRole, channel: ThemeApplicabilityChannel, state?: InteractionState): string {
+  const path = cleanRolePath(role.path);
+  return role.interactive
+    ? `${ALMA_EXTENDED_SURFACE_ROOT}/${path}/solid/${channel}${state ? `/${state}` : ''}`
+    : `${ALMA_EXTENDED_ROOT}/${path}/${channel}`;
+}
 export function extendedThemeAliases(
   extended: ThemeExtensions,
 ): SemanticAlias[] {
@@ -1766,14 +1773,14 @@ export function extendedThemeAliases(
           light: "neutral/500",
           dark: "neutral/500",
         },
-        id = role.interactive
-          ? `${ALMA_EXTENDED_SURFACE_ROOT}/${path}/solid/${channel}`
-          : `${ALMA_EXTENDED_ROOT}/${path}/${channel}`;
+        id = extendedRoleTokenPath(role, channel);
       custom.push({
         id,
         label: `${role.label} / ${role.interactive ? "solid / " : ""}${channel}`,
         light: values.light,
         dark: values.dark,
+        lightOpacityRef: values.lightOpacityRef,
+        darkOpacityRef: values.darkOpacityRef,
         required: false,
         extension: "custom",
         exportId: id,

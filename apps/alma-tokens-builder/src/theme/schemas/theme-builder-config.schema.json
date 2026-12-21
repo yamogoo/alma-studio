@@ -6017,6 +6017,9 @@
             false,
             true
           ]
+        },
+        "overrides": {
+          "$ref": "#/$defs/model128"
         }
       },
       "additionalProperties": false,
@@ -6092,6 +6095,12 @@
           "type": "string"
         },
         "dark": {
+          "type": "string"
+        },
+        "lightOpacityRef": {
+          "type": "string"
+        },
+        "darkOpacityRef": {
           "type": "string"
         }
       },

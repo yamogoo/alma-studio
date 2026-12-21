@@ -5,12 +5,12 @@ import { Clipboard } from '@ark-ui/vue/clipboard'
 import Button from '../../actions/button/Button.vue'
 import Text from '../text/Text.vue'
 import Code from './Code.vue'
-withDefaults(defineProps<{ code: string; language?: string; title?: string; lineNumbers?: boolean; copyLabel?: string; copiedLabel?: string }>(), { lineNumbers: true, copyLabel: 'Copy code', copiedLabel: 'Copied' })
+withDefaults(defineProps<{ code: string; language?: string; title?: string; lineNumbers?: boolean; startLine?: number; copyCode?: string; copyLabel?: string; copiedLabel?: string }>(), { lineNumbers: true, startLine: 1, copyLabel: 'Copy code', copiedLabel: 'Copied' })
 </script>
 
 <template>
   <figure :class="`${dsPrefix}-code-block`">
-    <Clipboard.Root :model-value="code">
+    <Clipboard.Root :model-value="copyCode ?? code">
       <figcaption :class="`${dsPrefix}-code-block__header`">
         <Text v-if="title || language" variant="label-md">{{ title ?? language }}</Text>
         <Clipboard.Context v-slot="api">
@@ -20,7 +20,7 @@ withDefaults(defineProps<{ code: string; language?: string; title?: string; line
         </Clipboard.Context>
       </figcaption>
     </Clipboard.Root>
-    <Code :code="code" :language="language" :line-numbers="lineNumbers" />
+    <Code :code="code" :language="language" :line-numbers="lineNumbers" :start-line="startLine" />
   </figure>
 </template>
 

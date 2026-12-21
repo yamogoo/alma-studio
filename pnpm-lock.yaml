@@ -197,6 +197,9 @@ importers:
 
   packages/ds-vue:
     dependencies:
+      '@alma-tokens/foundations':
+        specifier: workspace:*
+        version: link:../../generators/foundations
       '@alma-tokens/tokens':
         specifier: workspace:*
         version: link:../tokens
@@ -231,6 +234,12 @@ importers:
       '@storybook/vue3-vite':
         specifier: 11.0.5
         version: 11.0.5(storybook@11.0.5(@types/react@19.3.3)(react@19.3.1))(typescript@5.9.3)(vite@6.4.6(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.99.0)(yaml@2.8.4))(vue@3.5.48(typescript@5.9.3))
+      '@tauri-apps/api':
+        specifier: ^2.13.0
+        version: 2.13.0
+      '@tauri-apps/plugin-os':
+        specifier: ^2.4.0
+        version: 2.4.0
       '@types/node':
         specifier: ^25.6.0
         version: 25.6.0
@@ -282,6 +291,9 @@ importers:
       '@alma-tokens/core-tokens':
         specifier: workspace:*
         version: link:../core/tokens
+      '@alma-tokens/foundations':
+        specifier: workspace:*
+        version: link:../../generators/foundations
       sass:
         specifier: ^1.99.0
         version: 1.99.0
@@ -1141,6 +1153,12 @@ packages:
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
+
+  '@tauri-apps/api@2.13.0':
+    resolution: {integrity: sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==}
+
+  '@tauri-apps/plugin-os@2.4.0':
+    resolution: {integrity: sha512-XFQjntNNI3Vlqdy4WUGwiXX8DByzKVvoemAcUVkBm9NJPGmoDtII5i+vfuAzWaJfOE5cUJJLUDqXBnd4reSAIA==}
 
   '@turbo/darwin-64@2.11.14':
     resolution: {integrity: sha512-ti7YYdhZf2RemBVwDAl1fp3GfpnmSX/mT6tfMzAroFhg6r/b4fB+bTUGLCH8sHDe4Bg2uy91mM4ASsrc84NDRg==}
@@ -3197,6 +3215,12 @@ snapshots:
       vue-docgen-api: 4.79.2(vue@3.5.48(typescript@5.9.3))
 
   '@swc/helpers@0.5.24': {}
+
+  '@tauri-apps/api@2.13.0': {}
+
+  '@tauri-apps/plugin-os@2.4.0':
+    dependencies:
+      '@tauri-apps/api': 2.13.0
 
   '@turbo/darwin-64@2.11.14':
     optional: true

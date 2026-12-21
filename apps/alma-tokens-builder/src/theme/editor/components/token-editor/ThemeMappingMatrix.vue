@@ -143,7 +143,13 @@ watch(()=>[props.namespace,props.componentId],()=>{editorSection.value='setup';q
 watch(()=>props.view,value=>{if(value==='compare'&&owner.value==='models/surface'&&editorStyle.value==='editor'){const axes=semanticAxes(selected.value);slice.value={intent:axes.intent??'action',treatment:axes.treatment??'solid',prominence:axes.prominence??'low'};}});
 watch(()=>store.isContrastAppearance,value=>{if(value){selectedPaths.clear();baseSelection.value='';}});
 watch(owner,value=>{editorSection.value='setup';body.value?.scrollTo({top:0});slice.value={};baseSelection.value='';selectedPaths.clear();emit('selection',value==='all'?`theme/${props.namespace}`:`theme/${props.namespace}/${value}`);});
-defineExpose({reveal});
+async function showGlobalSettings(){
+ setLayout('editor');
+ selectOwner('models/surface');
+ await nextTick();
+ editorSection.value='global';
+}
+defineExpose({reveal,showGlobalSettings});
 </script>
 
 <style scoped lang="scss">

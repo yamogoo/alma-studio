@@ -4,10 +4,11 @@ import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { computed, onMounted, shallowRef } from 'vue'
 
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<{ code?: string; language?: string; lineNumbers?: boolean; size?: 'md'; inline?: boolean }>(), {
+const props = withDefaults(defineProps<{ code?: string; language?: string; lineNumbers?: boolean; startLine?: number; size?: 'md'; inline?: boolean }>(), {
   code: '',
   language: '',
   lineNumbers: true,
+  startLine: 1,
   size: 'md',
   inline: false,
 })
@@ -31,7 +32,7 @@ onMounted(async () => {
   </template>
   <ark.div v-else v-bind="$attrs" :class="`${dsPrefix}-code`" :data-size="size" :data-language="language">
     <div v-if="lineNumbers" :class="`${dsPrefix}-code__lines`" aria-hidden="true">
-      <span v-for="line in lines" :key="line">{{ line }}</span>
+      <span v-for="line in lines" :key="line">{{ startLine + line - 1 }}</span>
     </div>
     <pre v-if="html"><code v-html="html" /></pre>
     <pre v-else><code>{{ code }}</code></pre>

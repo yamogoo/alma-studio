@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as sass from 'sass';
 import { buildProfile } from './runtimeProfile.mjs';
+import { buildPlatformProfiles } from './platformProfiles.mjs';
 
 const scss = fileURLToPath(new URL('../scss/', import.meta.url));
 let prefix;
@@ -29,6 +30,10 @@ function writeIfChanged(url, content) {
 }
 
 writeIfChanged(new URL('../css/alma.css', import.meta.url), runtime);
-const scssRuntime = buildProfile('alma').replaceAll('--alma-', '--#{$prefix}-');
+const almaRuntime = prefix === 'alma' ? runtime : buildProfile('alma');
+const scssRuntime = almaRuntime.replaceAll('--alma-', '--#{$prefix}-');
 writeIfChanged(new URL('../scss/runtime/vueProfile.scss', import.meta.url), '@use "../prefix" as *;\n\n' + scssRuntime);
 writeIfChanged(new URL('../prefix.ts', import.meta.url), `// Generated from scss/_prefix.scss.\nexport const dsPrefix = ${JSON.stringify(prefix)};\n`);
+
+const platformProfiles = buildPlatformProfiles(almaRuntime).replaceAll('--alma-', '--#{$prefix}-');
+writeIfChanged(new URL('../scss/runtime/platformProfiles.scss', import.meta.url), '@use "../prefix" as *;\n\n' + platformProfiles);

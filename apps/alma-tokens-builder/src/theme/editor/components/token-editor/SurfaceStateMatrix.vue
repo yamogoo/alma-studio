@@ -21,6 +21,12 @@
    </SurfaceProminenceSettings>
    <small>Low adjusts the base color. Medium and High count from Low. Light: +tone · Dark: −tone. Positive Border offsets move toward the palette center. Manual Border colors and independent opacity are kept.</small>
    <SurfaceStatePatternSettings v-for="patternTreatment in ALMA_COLOR_TREATMENTS" :key="patternTreatment" :treatment="patternTreatment"/>
+   <AccordionSection title="State generation defaults" size="sm" spacing="none" :content-padding="false">
+    <div class="matrix-axis-slice">
+     <Field label="Transparency"><EnumTokenCell v-model="store.config.themes.transparency.preset" :options="transparencyPresets" label="Transparency policy"/></Field>
+     <Field v-for="setting in patternSettings" :key="setting" :label="generatorPatternLabel(setting)"><NumericTokenCell :model-value="store.config.themes.statePattern[setting]" :min="0" :max="setting==='disabledOpacity'||legacyOpacityPattern?100:4" :unit="setting==='disabledOpacity'||legacyOpacityPattern?'%':undefined" :aria-label="setting+' generator parameter'" @update:model-value="setGeneratorPattern(setting,$event)"/></Field>
+    </div>
+   </AccordionSection>
    <div class="surface-opacity-settings">
     <Field label="Opacity scope"><SegmentedControl v-model="opacityScope" :items="opacityScopes" label="Surface opacity scope" size="md"/></Field>
     <small>{{opacityScope==='global'?'Shared across all intents, prominence levels and Light/Dark for each treatment and state.':'Local opacity applies to the selected token and mode. Derived variants inherit it until overridden.'}}</small>
@@ -80,9 +86,10 @@
  </section>
 </template>
 <script setup lang="ts">
-import {Field,Button,Select,SegmentedControl,Tabs,dsPrefix} from '@alma-tokens/ds-vue';
+import {Field,Button,Select,SegmentedControl,Tabs,AccordionSection,dsPrefix} from '@alma-tokens/ds-vue';
 import {computed,ref,watch,onActivated,useId,type CSSProperties} from 'vue';
 import EnumTokenCell from './EnumTokenCell.vue';
+import NumericTokenCell from './NumericTokenCell.vue';
 import TokenAxisSlice from './TokenAxisSlice.vue';
 import AppearanceColorField from './AppearanceColorField.vue';
 import AppearanceOpacityControl from './AppearanceOpacityControl.vue';
@@ -101,6 +108,7 @@ import {appearanceColorIsOverridden,appearanceIsOverridden,writeAppearanceRefere
 import {colorSwatchValue,filterTokenItems,formatTokenValue,type EditorValueStatus,type TokenFilter} from '../../token-authoring';
 import type {ContrastResult} from '../../contrast';
 import {matchesMatrixSlice} from '../../token-matrix';
+import {usesOpacityStateGeneration} from '../../surface-model';
 type ButtonProps=InstanceType<typeof Button>['$props'];
 const emit=defineEmits<{selection:[path:string]}>();
 const props=withDefaults(defineProps<{
@@ -124,6 +132,17 @@ const setupPanelId=`${useId()}-surface-setup-panel`;
 const setupTabIds={trigger:(value:string)=>`${setupPanelId}-${value}`};
 const prominenceScopes=[{value:'global',label:'Surface defaults'},{value:'intent',label:'This intent'},{value:'treatment',label:'This treatment'}];
 const opacityScopes=[{value:'global',label:'Global'},{value:'local',label:'Local'}];
+const patternSettings=['hover','pressed','focused','disabledOpacity'] as const;
+const transparencyPresets=[{value:'opaque',label:'Opaque'},{value:'subtle',label:'Subtle states'},{value:'layered',label:'Layered surfaces'},{value:'glass',label:'Glass'},{value:'custom',label:'Custom rules'}];
+const legacyOpacityPattern=computed(()=>usesOpacityStateGeneration(store.config.themes.statePattern,store.config.themes.transparency));
+function generatorPatternLabel(setting:typeof patternSettings[number]){
+ if(setting==='disabledOpacity')return 'Disabled opacity';
+ return legacyOpacityPattern.value?humanize(setting)+' opacity':'Extended '+setting+' tone';
+}
+function setGeneratorPattern(setting:typeof patternSettings[number],value:number){
+ if(!Number.isFinite(value))return;
+ store.config.themes.statePattern[setting]=Math.max(0,Math.min(setting==='disabledOpacity'||legacyOpacityPattern.value?100:4,Math.round(value)));
+}
 const isSurface=computed(()=>props.ownerPath===ALMA_SURFACE_MODEL_ROOT);
 const isElevation=computed(()=>props.ownerPath.split('/').at(-1)==='elevation');
 const ownerTitle=computed(()=>humanize(props.ownerPath.split('/').at(-1)??''));
@@ -136,9 +155,9 @@ function channelOf(path:string){const last=path.split('/').at(-1)!;return namedC
 function rowKey(path:string){return channelOf(path)==='color'?path:path.slice(0,path.lastIndexOf('/'));}
 const channels=computed(()=>[...namedChannels,'color'].filter(channel=>tokenPaths.value.some(path=>channelOf(path)===channel)));
 const selectionPath=computed(()=>isSurface.value?`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent.value}/treatment/${treatment.value}/prominence/${prominence.value}`:props.ownerPath);
-const baseScopes=[{value:'intent',label:'Whole intent'},{value:'treatment',label:'This treatment'},{value:'prominence',label:'This prominence'}];
-const basePath=computed(()=>baseScope.value==='intent'?`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent.value}`:baseScope.value==='treatment'?`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent.value}/treatment/${treatment.value}`:selectionPath.value);
-const baseScopeDescription=computed(()=>baseScope.value==='intent'?`Applies across ${intent.value} treatments and prominence levels`:baseScope.value==='treatment'?`Applies across ${intent.value} / ${treatment.value} prominence levels`:'Applies to this variant');
+const baseScopes=[{value:'surface',label:'All Surface variants'},{value:'intent',label:'Whole intent'},{value:'treatment',label:'This treatment'},{value:'prominence',label:'This prominence'}];
+const basePath=computed(()=>baseScope.value==='surface'?ALMA_SURFACE_MODEL_ROOT:baseScope.value==='intent'?`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent.value}`:baseScope.value==='treatment'?`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent.value}/treatment/${treatment.value}`:selectionPath.value);
+const baseScopeDescription=computed(()=>baseScope.value==='surface'?'Applies across all intents, treatments and prominence levels':baseScope.value==='intent'?`Applies across ${intent.value} treatments and prominence levels`:baseScope.value==='treatment'?`Applies across ${intent.value} / ${treatment.value} prominence levels`:'Applies to this variant');
 const baseCounts=computed(()=>{const affected=tokens.value.filter(token=>appearancePath(token).startsWith(basePath.value+'/')),overridden=affected.filter(token=>appearanceIsOverridden(store.config,appearancePath(token),props.mode)).length;return{inherited:affected.length-overridden,overridden};});
 const failures=computed(()=>new Set(store.contrast.filter(pair=>pair.status==='fail'&&pair.mode===props.mode).map(pair=>pair.foreground)));
 interface AppearanceRow {
