@@ -1,4 +1,5 @@
 @use "../../../../../tokens/scss/prefix" as *;
+@use '../../../styles/controlRadius' as radius;
 
 .#{$prefix}-checkbox {
   --#{$prefix}-checkbox-size: var(--#{$prefix}-sizing-checkbox-sm-size);
@@ -21,7 +22,7 @@
 
 .#{$prefix}-checkbox > input {
   position: absolute;
-  z-index: 1;
+  z-index: var(--#{$prefix}-zindex-raised);
   inset: 0;
   width: 100%;
   height: 100%;
@@ -38,7 +39,8 @@
   width: 100%;
   height: 100%;
   border: var(--#{$prefix}-sizing-checkbox-borderwidth) solid var(--#{$prefix}-color-checkbox-border);
-  border-radius: var(--#{$prefix}-sizing-checkbox-radius);
+  @include radius.control(var(--#{$prefix}-sizing-checkbox-radius), var(--#{$prefix}-checkbox-size));
+  &[data-radius-strategy="full"] { --#{$prefix}-control-radius-base: var(--#{$prefix}-sizing-radius-full); }
   background: var(--#{$prefix}-color-checkbox-primary-bg);
   pointer-events: none;
 }
@@ -47,14 +49,23 @@
   background: var(--#{$prefix}-color-checkbox-secondary-bg);
 }
 
-.#{$prefix}-checkbox__control > img {
+.#{$prefix}-checkbox > input:checked + .#{$prefix}-checkbox__control {
+  background: var(--#{$prefix}-color-control-primary-bg);
+  border-color: var(--#{$prefix}-color-control-primary-bg);
+  color: var(--#{$prefix}-color-control-primary-fg);
+}
+
+.#{$prefix}-checkbox__control > svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: var(--#{$prefix}-sizing-strokewidth-4);
   display: block;
   flex: none;
 }
 
 .#{$prefix}-checkbox > input:focus-visible + .#{$prefix}-checkbox__control {
-  outline: 2px solid var(--#{$prefix}-color-focus-border);
-  outline-offset: 3px;
+  outline: var(--#{$prefix}-sizing-strokewidth-4) solid var(--#{$prefix}-color-focus-border);
+  outline-offset: var(--#{$prefix}-sizing-spacing-3);
 }
 
 .#{$prefix}-checkbox > input:disabled {
@@ -62,7 +73,7 @@
 }
 
 .#{$prefix}-checkbox > input:disabled + .#{$prefix}-checkbox__control {
-  opacity: 0.5;
+  opacity: var(--#{$prefix}-opacity-disabled);
 }
 
 @media (forced-colors: active) {

@@ -1,21 +1,23 @@
 @use "../../../../../tokens/scss/prefix" as *;
+@use "../../../styles/backgroundEffects" as effects;
 
 /* Authentication controls use the label metrics calibrated in the QCode desktop and mobile profiles. */
 .#{$prefix}-auth-form.#{$prefix}-card {
-  --#{$prefix}-typography-label-md-fontsize: 15px;
-  --#{$prefix}-typography-label-md-fontweight: 500;
+  --#{$prefix}-typography-label-md-fontsize: var(--#{$prefix}-typography-auth-label-fontsize);
+  --#{$prefix}-typography-label-md-fontweight: var(--#{$prefix}-typography-weight-medium);
   --#{$prefix}-typography-label-sm-fontweight: var(--#{$prefix}-typography-body-md-fontweight);
   --#{$prefix}-typography-label-sm-letterspacing: var(--#{$prefix}-typography-body-md-letterspacing);
   --#{$prefix}-typography-caption-md-fontweight: var(--#{$prefix}-typography-body-md-fontweight);
   --#{$prefix}-typography-caption-md-letterspacing: var(--#{$prefix}-typography-body-md-letterspacing);
 
   display: grid;
-  inline-size: min(100%, 24rem);
+  inline-size: min(100%, var(--#{$prefix}-sizing-auth-width));
   margin-inline: auto;
   overflow-wrap: anywhere;
   padding: var(--#{$prefix}-sizing-archetype-card-md-paddingblock) var(--#{$prefix}-sizing-archetype-card-md-paddinginline);
   border: var(--#{$prefix}-sizing-strokewidth-1) solid var(--#{$prefix}-color-modal-border);
-  background: var(--#{$prefix}-color-modal-bg);
+  @include effects.backdrop(modal);
+  background-color: var(--#{$prefix}-color-modal-bg);
   color: var(--#{$prefix}-color-text-primary-fg);
   font-family: var(--#{$prefix}-typography-body-md-fontfamily);
   font-size: var(--#{$prefix}-typography-body-md-fontsize);
@@ -62,7 +64,7 @@
 
 .#{$prefix}-auth-form a {
   color: inherit;
-  text-underline-offset: 2px;
+  text-underline-offset: var(--#{$prefix}-sizing-spacing-2);
 }
 
 .#{$prefix}-auth-form a:focus-visible,

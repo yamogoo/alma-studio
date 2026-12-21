@@ -57,7 +57,7 @@ const breadcrumbs = computed(() => (props.file?.path.split('/').slice(1) ?? []).
       </div>
       <div id="editor-panel" role="tabpanel" :aria-label="fileName(file.path)" class="editor-content">
         <Textarea v-if="editing" v-model="draft" :aria-label="'Edit '+fileName(file.path)" spellcheck="false" class="editor-input" treatment="subtle" />
-        <Code v-else :code="draft" :language="file.language" class="editor-code" />
+        <Code v-else :code="draft" :language="file.language" :title="fileName(file.path)" class="editor-code" />
       </div>
     </template>
     <div v-else class="editor-empty">
@@ -84,7 +84,7 @@ const breadcrumbs = computed(() => (props.file?.path.split('/').slice(1) ?? []).
 .editor-tabs :deep(.#{$prefix}-tab[data-selected]) { background:var(--#{$prefix}-color-page-bg); border-radius:var(--#{$prefix}-sizing-archetype-control-sm-radius) var(--#{$prefix}-sizing-archetype-control-sm-radius) 0 0; }
 .editor-breadcrumb { display:flex; align-items:center; justify-content:space-between; gap:var(--#{$prefix}-sizing-archetype-inline-sm-gap); flex: none; min-width: 0; padding: var(--#{$prefix}-sizing-spacing-2) var(--#{$prefix}-sizing-spacing-8); }
 .editor-content { flex: 1; min-block-size: 0; min-inline-size: 0; display: flex; flex-direction: column; overflow: hidden; }
-.editor-code[data-size] { --#{$prefix}-color-text-accent-fg: var(--#{$prefix}-color-surface-accent-subtle-low-default-fg); flex: 1; min-block-size: 0; border: 0; border-radius: 0; background: var(--#{$prefix}-color-page-bg); padding:0 var(--#{$prefix}-sizing-spacing-9); }
+.editor-code { flex: 1; min-block-size: 0; }
 .editor-input {
   flex: 1; min-inline-size: 0; min-block-size: 0; inline-size: 100%; resize: none;
   background: var(--#{$prefix}-color-page-bg);
@@ -95,8 +95,8 @@ const breadcrumbs = computed(() => (props.file?.path.split('/').slice(1) ?? []).
 }
 .editor-empty { display: grid; place-items: center; flex: 1; padding: var(--#{$prefix}-sizing-spacing-9); }
 .welcome-content { display:grid; justify-items:center; gap:var(--#{$prefix}-sizing-spacing-9); }
-.editor-empty-icon { inline-size: calc(4 * var(--#{$prefix}-sizing-size-8)); block-size: calc(4 * var(--#{$prefix}-sizing-size-8)); color: var(--#{$prefix}-color-text-secondary-fg); opacity: var(--#{$prefix}-opacity-alpha-12); }
-.welcome-commands { display:grid; gap:var(--#{$prefix}-sizing-archetype-stack-sm-gap); inline-size:min(100%,calc(5 * var(--#{$prefix}-sizing-size-8))); }
+.editor-empty-icon { inline-size: calc(4 * var(--#{$prefix}-sizing-size-9)); block-size: calc(4 * var(--#{$prefix}-sizing-size-9)); color: var(--#{$prefix}-color-text-secondary-fg); opacity: var(--#{$prefix}-opacity-alpha-12); }
+.welcome-commands { display:grid; gap:var(--#{$prefix}-sizing-archetype-stack-sm-gap); inline-size:min(100%,calc(5 * var(--#{$prefix}-sizing-size-9))); }
 .welcome-commands :deep(.#{$prefix}-button) { justify-content:space-between; }
 .welcome-commands :deep(.#{$prefix}-button__label) { flex:1; justify-content:space-between; }
 .welcome-commands :deep(kbd) { white-space:nowrap; }

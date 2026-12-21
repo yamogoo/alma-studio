@@ -3,11 +3,13 @@ import { ark } from '@ark-ui/vue/factory'
 import { Field as ArkField } from '@ark-ui/vue/field'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
-import { computed, onMounted, onUpdated, ref, useAttrs, type CSSProperties } from 'vue'
+import { computed, onMounted, onUpdated, ref, useAttrs, type CSSProperties, type ComponentPublicInstance } from 'vue'
+import type { RadiusStrategy } from '../../../contracts/control'
 import IconButton from '../../actions/icon-button/IconButton.vue'
 
-export type InputTreatment = 'solid' | 'subtle' | 'opaque'
-export type InputSize = 'sm' | 'md' | 'lg'
+import { useAlmaTheme } from '../../../composables/useAlmaTheme'
+import type { InputSize, InputTreatment, Visual } from '../../../contracts/visual'
+export type { InputSize, InputTreatment } from '../../../contracts/visual'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
@@ -15,8 +17,11 @@ const props = withDefaults(
     modelValue?: string | number
     defaultValue?: string | number
     type?: string
+    /** Render the same control surface as a native button for activation. */
+    as?: 'input' | 'button'
     size?: InputSize
-    intent?: 'primary' | 'plain' | 'accent'
+    radiusStrategy?: RadiusStrategy
+    intent?: Visual['Input']['intent']
     treatment?: InputTreatment
     disabled?: boolean
     readonly?: boolean
@@ -29,15 +34,14 @@ const props = withDefaults(
     modelValue: undefined,
     defaultValue: undefined,
     type: 'text',
-    size: 'md',
-    intent: 'primary',
-    treatment: 'opaque',
+    as: 'input',
     disabled: false,
     readonly: false,
     incrementLabel: 'Increase value',
     decrementLabel: 'Decrease value',
   },
 )
+const { components } = useAlmaTheme()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 defineSlots<{
   /** Content before the native input, such as a prefix or icon. */
@@ -45,6 +49,7 @@ defineSlots<{
   /** Content after the native input, such as a suffix or action. */
   'trailing-slot'?(): unknown
 }>()
+const surface = ref<ComponentPublicInstance>()
 const input = ref<HTMLInputElement>(),
   local = ref(props.defaultValue ?? '')
 const incrementBlocked = ref(false)
@@ -107,31 +112,48 @@ function stepNumber(direction: 1 | -1) {
   field.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
+function controlElement(): HTMLElement | undefined {
+  return input.value ?? (surface.value?.$el as HTMLElement | undefined)
+}
+
+function controlAttrs() {
+  return Object.fromEntries(Object.entries(attrs).filter(([key]) =>
+    key !== 'class' && key !== 'style' && (props.as !== 'button' || key !== 'placeholder'),
+  ))
+}
+
 defineExpose({
   input,
-  focus: () => input.value?.focus(),
-  blur: () => input.value?.blur(),
+  focus: () => controlElement()?.focus(),
+  blur: () => controlElement()?.blur(),
   select: () => input.value?.select(),
 })
 </script>
 <template>
-  <ark.div
+  <component
+    :is="as === 'button' ? ark.button : ark.div"
+    ref="surface"
+    v-bind="as === 'button' ? controlAttrs() : {}"
+    :type="as === 'button' ? 'button' : undefined"
+    :disabled="as === 'button' ? disabled : undefined"
     :class="[`${dsPrefix}-input`, $attrs.class]"
 
     :style="$attrs.style as CSSProperties"
-    :data-size="size"
+    :data-size="size ?? components.Input.size"
+    :data-radius-strategy="radiusStrategy"
     :data-type="type"
-    :data-intent="intent"
-    :data-treatment="treatment"
+    :data-intent="intent ?? components.Input.intent"
+    :data-treatment="treatment ?? components.Input.treatment"
     :data-filled="String(value).length > 0"
     :data-invalid="!!invalid"
     :data-success="!!success"
   >
     <span v-if="$slots['leading-slot']" :class="`${dsPrefix}-input__leading-slot`"><slot name="leading-slot" /></span>
-    <ArkField.Input as-child :model-value="value">
+    <span v-if="as === 'button'" :class="`${dsPrefix}-input__trigger-label`">{{ String(value).length ? value : $attrs.placeholder }}</span>
+    <ArkField.Input v-else as-child :model-value="value">
       <input
       ref="input"
-      v-bind="Object.fromEntries(Object.entries($attrs).filter(([key]) => key !== 'class' && key !== 'style'))"
+      v-bind="controlAttrs()"
       :type="type"
       :disabled="disabled"
       :readonly="readonly"
@@ -141,7 +163,7 @@ defineExpose({
       @blur="updateStepButtons"
       />
     </ArkField.Input>
-    <span v-if="type === 'number'" :class="`${dsPrefix}-input__number-stepper`">
+    <span v-if="as !== 'button' && type === 'number'" :class="`${dsPrefix}-input__number-stepper`">
       <IconButton
         name="arrow-up"
         :label="incrementLabel"
@@ -162,6 +184,6 @@ defineExpose({
       />
     </span>
     <span v-if="$slots['trailing-slot']" :class="`${dsPrefix}-input__trailing-slot`"><slot name="trailing-slot" /></span>
-  </ark.div>
+  </component>
 </template>
 <style src="./input.scss" lang="scss" />

@@ -2,6 +2,7 @@
 import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
+import { milliseconds, play, useMotionDriver, type Playback } from '../../../composables/motion'
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 
 const props = withDefaults(
@@ -34,8 +35,9 @@ const emit = defineEmits<{
 type Size = { width: number; height: number }
 const root = ref<HTMLElement>(),
   content = ref<HTMLElement>()
+const { driver, reduced } = useMotionDriver(() => props.driver !== 'css' && !props.disabled)
+let playback: Playback | undefined
 const ready = ref(false),
-  reduced = ref(false),
   active = ref(false)
 const contentMotion = computed(
   () =>
@@ -52,7 +54,7 @@ const style = computed(() => ({
       : `${Number.isFinite(props.duration) ? Math.max(0, props.duration) : 0}ms`,
   '--animated-container-easing': props.easing === 'standard' ? undefined : props.easing,
 }))
-let observer: ResizeObserver | undefined, media: MediaQueryList | undefined
+let observer: ResizeObserver | undefined
 let previous: Size | undefined, goal: Size | undefined
 let frame = 0,
   timer: ReturnType<typeof setTimeout> | undefined,
@@ -99,6 +101,8 @@ function restore() {
 }
 function stop(cancelled = true) {
   generation++
+  playback?.cancel()
+  playback = undefined
   if (frame) cancelAnimationFrame(frame)
   frame = 0
   clearTimeout(timer)
@@ -153,9 +157,7 @@ function resize() {
   const el = root.value!
   const css = getComputedStyle(el)
   const durationValue = css.getPropertyValue('--animated-container-duration').trim()
-  const ms = durationValue.endsWith('ms')
-    ? Number.parseFloat(durationValue)
-    : Number.parseFloat(durationValue) * 1000
+  const ms = milliseconds(durationValue)
   if (props.disabled || reduced.value || !Number.isFinite(ms) || ms <= 0) {
     stop()
     previous = to
@@ -174,13 +176,22 @@ function resize() {
   // Commit one measured starting frame; never guess when Vue has rendered.
   void el.offsetHeight
   const easing = css.getPropertyValue('--animated-container-easing').trim() || 'ease'
+  const frames: Record<string, string[]> = {}
+  if (height()) frames.height = [from.height + 'px', to.height + 'px']
+  if (width()) frames.width = [from.width + 'px', to.width + 'px']
+  playback = play(driver.value, el, frames, { ms, easing })
+  emit('transition-start')
+  if (playback) {
+    playback.finished.then(() => finish(id))
+    timer = setTimeout(() => finish(id), ms + 50)
+    return
+  }
   el.style.transition = [
     height() ? `height ${ms}ms ${easing}` : '',
     width() ? `width ${ms}ms ${easing}` : '',
   ]
     .filter(Boolean)
     .join(', ')
-  emit('transition-start')
   frame = requestAnimationFrame(() => {
     frame = 0
     if (id !== generation || disposed) return
@@ -191,7 +202,7 @@ function resize() {
   })
 }
 function transitionEnd(event: TransitionEvent) {
-  if (event.target === root.value && ['height', 'width'].includes(event.propertyName)) finish()
+  if (!playback && event.target === root.value && ['height', 'width'].includes(event.propertyName)) finish()
 }
 function beforeLeave(element: Element) {
   const el = element as HTMLElement,
@@ -217,15 +228,20 @@ function clearLeave(element: Element) {
   for (const key of ['position', 'top', 'left', 'width', 'opacity'] as const) el.style[key] = ''
   leaving.delete(el)
 }
-function preference() {
-  reduced.value = media?.matches ?? false
+watch(reduced, () => {
   if (reduced.value) {
     stop()
     for (const el of leaving) el.style.opacity = '0'
     previous = targetSize()
     goal = previous
   }
-}
+})
+watch(driver, current => {
+  if (!current && playback) {
+    stop()
+    previous = goal = targetSize()
+  }
+})
 onMounted(() => {
   const el = root.value!
   original = {
@@ -234,9 +250,6 @@ onMounted(() => {
     overflow: el.style.overflow,
     transition: el.style.transition,
   }
-  media = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-  reduced.value = media?.matches ?? false
-  media?.addEventListener('change', preference)
   previous = targetSize()
   goal = previous
   ready.value = true
@@ -285,7 +298,6 @@ onUpdated(resize)
 onBeforeUnmount(() => {
   disposed = true
   observer?.disconnect()
-  media?.removeEventListener('change', preference)
   window.removeEventListener('resize', resize)
   stop()
   leaving.clear()
@@ -329,8 +341,8 @@ function bindRoot(element: unknown) {
 @use "../../../../../tokens/scss/prefix" as *;
 
 .#{$prefix}-animated-container {
-  --animated-container-duration: var(--#{$prefix}-motion-duration-resize);
-  --animated-container-easing: var(--#{$prefix}-motion-easing-standard);
+  --animated-container-duration: var(--#{$prefix}-motion-pattern-layout-resize-duration);
+  --animated-container-easing: var(--#{$prefix}-motion-pattern-layout-resize-easing);
 
   position: relative;
   box-sizing: border-box;
@@ -354,7 +366,7 @@ function bindRoot(element: unknown) {
 
 .#{$prefix}-container-content-enter-active,
 .#{$prefix}-container-content-leave-active {
-  transition: opacity min(var(--#{$prefix}-motion-duration-content), var(--animated-container-duration))
+  transition: opacity min(var(--#{$prefix}-motion-pattern-content-change-duration), var(--animated-container-duration))
     var(--animated-container-easing);
 }
 

@@ -3,7 +3,7 @@ import { computed, ref, type CSSProperties } from 'vue';
 import { Button, Surface, Text, dsPrefix } from '@alma-tokens/ds-vue';
 import { ALMA_INTERACTION_STATES, extendedRoleTokenPath, type ExtendedSemanticRole, type InteractionState, type ThemeApplicabilityChannel } from '../../domain';
 import { useThemeBuilderStore } from '../../store';
-import { useTokenAuthoring } from '../../use-token-authoring';
+import { useTokenAuthoring } from '../../useTokenAuthoring';
 
 const store=useThemeBuilderStore(),catalog=useTokenAuthoring();
 const selected=ref(new Set<string>());

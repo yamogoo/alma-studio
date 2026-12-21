@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RadiusStrategy } from '../../../contracts/control'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import { computed, useId } from 'vue'
@@ -6,7 +7,7 @@ import { DatePicker } from '@ark-ui/vue/date-picker'
 import Button from '../../actions/button/Button.vue'
 import CalendarGrid from '../calendar/CalendarGrid.vue'
 import { parseCalendarDate, parseCalendarDates, type CalendarSelection } from '../calendar/calendarDates'
-const props = withDefaults(defineProps<{ label: string; locale?: string; min?: string; max?: string; selection?: CalendarSelection; disabled?: boolean; previousLabel?: string; nextLabel?: string }>(), { selection: 'single' })
+const props = withDefaults(defineProps<{ label: string; radiusStrategy?: RadiusStrategy; locale?: string; min?: string; max?: string; selection?: CalendarSelection; disabled?: boolean; previousLabel?: string; nextLabel?: string }>(), { selection: 'single' })
 const model = defineModel<string[]>({ default: () => [] })
 const open = defineModel<boolean>('open', { default: false })
 const dates = computed(() => parseCalendarDates(model.value))
@@ -22,7 +23,7 @@ const valueId = useId()
   >
     <DatePicker.Control>
       <DatePicker.Trigger as-child>
-        <Button size="md" intent="action" treatment="subtle" :aria-describedby="dates.length ? valueId : undefined">
+        <Button size="md" :radius-strategy="radiusStrategy" intent="neutral" treatment="solid" :class="dsPrefix + '-date-trigger'" :data-empty="!dates.length || undefined" :aria-describedby="dates.length ? valueId : undefined">
           <DatePicker.ValueText :id="valueId" :placeholder="label" :separator="selection === 'range' ? ' – ' : ', '" />
         </Button>
       </DatePicker.Trigger>

@@ -13,3 +13,15 @@ declare module 'virtual:alma-component-source' {
   const sources: Record<string, import('./theme/editor/documentation/types').ComponentSource[]>;
   export default sources;
 }
+declare module 'virtual:alma-icon-library' {
+  const loaders: Record<string, () => Promise<Record<string, string>>>;
+  export default loaders;
+}
+declare module 'virtual:vue-icons' {
+  export interface IconPage {
+    names: string[];
+    load: () => Promise<Record<string, string>>;
+  }
+  const loaders: Record<string, () => Promise<IconPage[]>>;
+  export default loaders;
+}

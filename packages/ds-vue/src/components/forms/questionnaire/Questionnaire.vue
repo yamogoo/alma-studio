@@ -85,7 +85,8 @@ function advance(skip = false) {
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
 
-.#{$prefix}-questionnaire, .#{$prefix}-questionnaire__options { display: grid; gap: var(--#{$prefix}-sizing-spacing-5); }
+.#{$prefix}-questionnaire { display: grid; gap: var(--#{$prefix}-sizing-spacing-8); }
+.#{$prefix}-questionnaire__options { display: grid; gap: var(--#{$prefix}-sizing-spacing-6); }
 .#{$prefix}-questionnaire__heading, .#{$prefix}-questionnaire__description { margin: 0; }
 .#{$prefix}-questionnaire__options label, .#{$prefix}-questionnaire__actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--#{$prefix}-sizing-spacing-4); }
 .#{$prefix}-questionnaire__actions { justify-content: end; }

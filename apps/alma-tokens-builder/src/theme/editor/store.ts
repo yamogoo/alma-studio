@@ -1,264 +1,436 @@
-import {assertSafeEditableConfig} from './import-safety';
-import {repairRecoveredAlphaReferences} from './document-color-recovery';
-import {createDraftStorage} from '../../draft-storage';
-import {defaultSurfaceModel,assertSurfaceModel,effectiveSurfaceStateTones,effectiveSurfaceBorderToneOffset} from './surface-model';
-import {initializeCardGeometry} from './card-geometry';
-import {sameValue} from '../value-equality';
-import {migrateSurfaceConfig} from "./surface-migration";
-import {planAxisReference,applyAxisReference} from "./axis-relink";
-import {migrateLayoutGeometry} from "./layout-migration";
-import {compositionGeometry,defaultCompositionConfig,validateCompositions} from "./composition";
-import {migrateSidebar,migrateSidebarPath} from "./sidebar-migration";
-import {canonicalSemanticPath,relationshipModelPath,migrateSemanticGraph,assertSemanticPaths,serializeTokenPath,semanticPathCollisions,COLOR_TREATMENTS} from "../semantic-path";
-import {resolveSemanticForegrounds,deriveContrastAppearance,evaluateContrast,contrastIssues,getStrictContrastMode,contrastLevelFor} from "./contrast";
-import {CONCRETE_COMPONENTS,canonicalTokenPath,createSemanticOpacity,productAppearancePath,generateComponentContracts,generateConcreteTheme,validateArchitecture} from "./token-architecture";
-import {computed,reactive,ref,watch,onScopeDispose,nextTick} from "vue";
-import{defineStore}from"pinia";
-import{createThemeAxes,densityContractTokens,migrateThemeAxesDimensions,remapFoundationReference,resolveThemeAxes,contrastSourceMode,withContrastAppearances}from"./theme-axes";
-import{createArchetypeRelationships}from"./archetype-relationships";
-import{ALMA_SURFACE_MODEL_ROOT,ALMA_EXTENDED_SURFACE_ROOT,ALMA_INTERACTION_STATES,ALMA_TREATMENT_ROLES,allThemeAliases,applyAlmaBorderRelationships,applyAlmaCarrierPreset,applyFrameworkPreset,applyInteractiveRoleBase,applySystemPreset as applySystemPresetConfig,canonicalAlmaColorSources,canonicalThemeAliases,initializeControlGeometry,defaultConfig,defaultThemeDimensions,extendedThemeAliases,generateAlphaColors,generateColorRoles,generateColors,generateFoundations,generateThemeContract,generateTypography,legacySemanticOpacity,migrateLegacyColorReference,resolveBrandThemes,resolveTheme,validate,validateColorIntegrity,validatePaletteReferences,validateTokenGraph,type GeometryReference,type ThemeMode,type StepId,type SystemPresetId,type ThemeBuilderConfig,type ValidationIssue}from"./domain";
+import type { Brand, StoredBrand } from './workbench/product/brand';
+import { type ProjectSettings, createDraftStorage, projectId, projectDocument } from '../../draftStorage';
+import { planAxisReference, applyAxisReference } from './axisRelink';
+import { serializeTokenPath } from '../semanticPath';
+import { getStrictContrastMode, contrastLevelFor } from './contrast';
+import { shallowRef, computed, ref, watch, onScopeDispose, nextTick } from 'vue';
+import { defineStore } from 'pinia';
+import { type ThemeMode, type StepId, type SystemPresetId, type ThemeBuilderConfig } from './domain';
 
-/** Vue state contains Proxy-wrapped arrays that structuredClone cannot clone in Figma's iframe. */
-const snapshot=<T>(value:T):T=>JSON.parse(JSON.stringify(value)) as T;
-const shiftFoundationReference=(reference:string,delta:-1|1)=>reference.replace(/\/(\d+)$/,(_,slot)=>`/${Math.max(0,Math.min(reference.startsWith("radius/")?5:9,Number(slot)+delta))}`) as GeometryReference;
-function migratePopoverRecipe(value:unknown,fallback:ThemeBuilderConfig["components"]["dimensions"]["popover"]):ThemeBuilderConfig["components"]["dimensions"]["popover"]{const tiered=value as Partial<Record<"sm"|"md"|"lg",{padding?:string;paddingInline?:string;paddingBlock?:string;radius?:string}>>|undefined;if(tiered?.sm&&tiered.md&&tiered.lg)return Object.fromEntries((["sm","md","lg"]as const).map(size=>{const tier=tiered[size]!;return[size,{paddingInline:(tier.paddingInline??tier.padding??fallback[size].paddingInline)as GeometryReference,paddingBlock:(tier.paddingBlock??tier.padding??fallback[size].paddingBlock)as GeometryReference,radius:(tier.radius??fallback[size].radius)as GeometryReference}]}))as ThemeBuilderConfig["components"]["dimensions"]["popover"];const legacy=value as{padding?:string;radius?:string}|undefined;if(!legacy?.padding||!legacy.radius)return snapshot(fallback);return{sm:{paddingInline:shiftFoundationReference(legacy.padding,-1),paddingBlock:shiftFoundationReference(legacy.padding,-1),radius:shiftFoundationReference(legacy.radius,-1)},md:{paddingInline:legacy.padding as GeometryReference,paddingBlock:legacy.padding as GeometryReference,radius:legacy.radius as GeometryReference},lg:{paddingInline:shiftFoundationReference(legacy.padding,1),paddingBlock:shiftFoundationReference(legacy.padding,1),radius:shiftFoundationReference(legacy.radius,1)}}}
-function migrateV30Dimensions(value:ThemeBuilderConfig["components"]["dimensions"],fallback:ThemeBuilderConfig["components"]["dimensions"]):void{const current=value as ThemeBuilderConfig["components"]["dimensions"]&Partial<Pick<ThemeBuilderConfig["components"]["dimensions"],"inlineLabel"|"indicator"|"thumb"|"thumbnail"|"scrollbar">>;for(const size of["sm","md","lg"]as const){const control=current.control[size]as Partial<typeof current.control[typeof size]>;control.minHeight??=control.height!;control.paddingBlock??=fallback.control[size].paddingBlock}const message=current.message as Partial<typeof current.message>;message.paddingBlock??=fallback.message.paddingBlock;current.inlineLabel??=snapshot(fallback.inlineLabel);current.indicator??=snapshot(fallback.indicator);current.thumb??=snapshot(fallback.thumb);current.thumbnail??=snapshot(fallback.thumbnail);current.scrollbar??=snapshot(fallback.scrollbar)}
-function systemPresetSlice(config:ThemeBuilderConfig):string{const{previewMode:_,starter:__,...platform}=config.platform;return JSON.stringify({platform,foundations:config.foundations,typography:config.typography,colors:config.colors,themes:config.themes,components:config.components,opacity:config.opacity,axes:config.axes,relationships:config.relationships,composition:config.composition})}
-
-export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFoundationProfile?:boolean}={}):ThemeBuilderConfig{
- assertSafeEditableConfig(value);
- if(value.schemaVersion>46)throw new Error('Project config is newer than this Theme Builder; original config is preserved.');
- const input=snapshot(value);migrateSurfaceConfig(input);const preservedCompatibility=input.compatibility;delete input.compatibility;const documentVariables=input.documentVariables,recoveredColors=input.colors.recovery,surfaceBases=input.themes.surfaceBases;delete input.themes.surfaceBases;delete input.documentVariables;delete input.colors.recovery;
- const xlPresent={base:!!input.components?.dimensions?.control?.xl,density:Object.fromEntries(Object.entries(input.axes?.density??{}).map(([key,d])=>[key,!!d.control?.xl]))};
- const legacy=input.themes as ThemeBuilderConfig["themes"]&{dimensions?:ThemeBuilderConfig["components"]["dimensions"];axes?:ThemeBuilderConfig["axes"];brands?:ThemeBuilderConfig["products"];relationships?:ThemeBuilderConfig["relationships"]};
- input.foundations.alphaSteps??=[0,4,8,12,16,24,32,38,40,48,64,72,80,88,92,96,100];
- input.components??={dimensions:legacy.dimensions??defaultThemeDimensions(input.foundations.profile),enabled:[],overrides:[]};input.components.enabled??=[];input.components.overrides??=[];input.products??=legacy.brands??[];input.axes??=legacy.axes;input.relationships??=legacy.relationships;input.opacity??=input.schemaVersion<34?legacySemanticOpacity(input):createSemanticOpacity();
- // Repair only untouched placeholders created by the former document-prefix inference.
- // Raw document variables do not declare a Product or request generated compositions.
- input.products=input.products.filter(product=>!(product.id===`document-${product.slug}`&&product.name===product.slug&&!product.tokens.length&&!product.components?.length&&!Object.keys(input.composition?.themes?.[product.slug]??{}).length));
- migrateSidebar(input);
- // Canonical exports carry only active calibration. Hydrate retired private input fields
- // for the existing profile resolver, without adding them to the generated schema.
- const hydrate=(fallback:unknown,current:unknown):unknown=>fallback&&typeof fallback==="object"&&!Array.isArray(fallback)?Object.fromEntries(Object.entries({...fallback as object,...current&&typeof current==="object"?current:{}}).map(([key,nested])=>[key,Object.hasOwn(fallback as object,key)?hydrate((fallback as Record<string,unknown>)[key],current&&typeof current==="object"?(current as Record<string,unknown>)[key]:undefined):nested])):current??fallback;
- if(input.schemaVersion>=39){
- const fallbackDimensions=defaultThemeDimensions(input.foundations.profile);
- input.components.dimensions=hydrate(fallbackDimensions,input.components.dimensions) as typeof input.components.dimensions;
- if(input.axes){const fallbackAxes=createThemeAxes(fallbackDimensions);for(const density of ["default","compact","comfortable"]as const)input.axes.density[density]=hydrate(fallbackAxes.density[density],input.axes.density[density]) as typeof input.components.dimensions}
- if(input.relationships&&!input.relationships.layout)input.relationships.layout=createArchetypeRelationships(input.axes?.density??createThemeAxes(input.components.dimensions).density).layout;
- }
- initializeControlGeometry(input);
- initializeCardGeometry(input,defaultThemeDimensions(input.foundations.profile));
- if(input.themes.surfaceModel)assertSurfaceModel(input.themes.surfaceModel);
- input.themes.surfaceModel??=defaultSurfaceModel();
- const legacySurface=input.themes as typeof input.themes&{interactiveBases?:typeof input.themes.surfaceBases};
- if(legacySurface.interactiveBases){if(input.themes.surfaceBases&&!sameValue(input.themes.surfaceBases,legacySurface.interactiveBases))throw new Error('Conflicting Surface base settings during migration');input.themes.surfaceBases??=legacySurface.interactiveBases;delete legacySurface.interactiveBases;}
-
- const projectModel=(value:unknown):unknown=>typeof value==="string"?relationshipModelPath(value):Array.isArray(value)?value.map(projectModel):value&&typeof value==="object"?Object.fromEntries(Object.entries(value).map(([key,nested])=>[relationshipModelPath(key),projectModel(nested)])):value;
- input.themes=projectModel(input.themes) as typeof input.themes;
- if(input.axes)input.axes.appearance=projectModel(input.axes.appearance) as typeof input.axes.appearance;
-
- const migratePaths=(object:unknown):unknown=>typeof object==="string"?migrateSidebarPath(object):Array.isArray(object)?object.map(migratePaths):object&&typeof object==="object"?Object.fromEntries(Object.entries(object).map(([key,nested])=>[migrateSidebarPath(key),migratePaths(nested)])):object;
- input.themes=migratePaths(input.themes) as ThemeBuilderConfig["themes"];
- if(input.axes)input.axes.appearance=migratePaths(input.axes.appearance) as typeof input.axes.appearance;
- input.components.overrides=migratePaths(input.components.overrides) as typeof input.components.overrides;
- input.products=migratePaths(input.products) as typeof input.products;
- const migrateObject=(object:unknown):unknown=>typeof object==="string"?canonicalTokenPath(object):Array.isArray(object)?object.map(migrateObject):object&&typeof object==="object"?Object.fromEntries(Object.entries(object).map(([key,nested])=>[key==="listItem"?"item":key==="media"?"thumbnail":canonicalTokenPath(key),migrateObject(nested)])):object;
- const migrated=migrateObject(input) as ThemeBuilderConfig;migrated.components.dimensions.view??=defaultThemeDimensions(migrated.foundations.profile).view;if(migrated.axes)for(const density of Object.values(migrated.axes.density))density.view??=snapshot(migrated.components.dimensions.view);
- delete legacy.dimensions;delete legacy.axes;delete legacy.brands;delete legacy.relationships;
- const next=migrated,legacySheet=next.components.dimensions.sheet,legacySheetDensity=next.axes?Object.fromEntries(Object.entries(next.axes.density).map(([mode,dimensions])=>[mode,dimensions.sheet])):undefined;delete(next.themes as typeof legacy).dimensions;delete(next.themes as typeof legacy).axes;delete(next.themes as typeof legacy).brands;delete(next.themes as typeof legacy).relationships;
- for(const product of next.products){if(!product.id||product.id.startsWith("brand-"))product.id=`product-${product.slug}`;product.components??=[];for(const token of product.tokens){const original=token.path;token.path=productAppearancePath(original);if(!/^(archetypes|primitive|control|composed)\//.test(token.path)){next.migrationIssues??=[];if(!next.migrationIssues.some(issue=>issue.id===`product-classification-${product.id}-${token.id}`))next.migrationIssues.push({id:`product-classification-${product.id}-${token.id}`,severity:"warning",path:`theme/${product.slug}/${token.path}`,message:"Product category requires review; its custom semantics were preserved without inferring a component."})}}}
- if(next.schemaVersion<34){
-  next.themes.transparency??={preset:"opaque",categoryRules:{},overrides:{}};next.themes.transparency.overrides??={};next.migrationIssues??=[];
-  const decompose=(reference:string,id:string,mode:"light"|"dark")=>{const match=reference.match(/^generated\/alpha\/(.+)\/(\d+)$/);if(!match)return reference;const step=Number(match[2]);if(!next.foundations.alphaSteps.includes(step))next.foundations.alphaSteps.push(step);const parts=id.match(/\/(solid|subtle|transparent)\/(background|foreground|border)\/(default|hover|pressed|focused|selected|disabled)$/),role=parts?`opacity/surface/${parts[1]}/${parts[2]}/${parts[3]}`:undefined;
-   if(!role||next.opacity.find(token=>token.id===canonicalSemanticPath(role))?.reference!==`opacity/${step}`){next.themes.transparency.overrides[id]??={};next.themes.transparency.overrides[id][mode]=`alpha/${step}`;(next.migrationIssues??=[]).push({id:`legacy-opacity-${id}-${mode}`,severity:"warning",path:id,message:`Preserved legacy ${reference} with raw opacity/${step}; semantic opacity could not be inferred without changing its appearance.`})}return match[1]!};
-  next.themes.stateOverrides??={};next.themes.stateApplications??={};
-  for(const alias of next.themes.aliases){for(const mode of["light","dark"]as const)alias[mode]=decompose(alias[mode],alias.id,mode);if(/^theme\/default\/models\/surface\/.+\/(default|hover|pressed|focused|selected|disabled)$/.test(alias.id)){next.themes.stateOverrides[alias.id]={light:alias.light,dark:alias.dark};next.themes.stateApplications[alias.id.slice(0,alias.id.lastIndexOf("/"))]="custom"}}
-  for(const [id,override]of Object.entries(next.themes.stateOverrides??{}))for(const mode of["light","dark"]as const)override[mode]=decompose(override[mode],id,mode);
- }
- if(next.schemaVersion<34){next.foundations.alphaSteps.sort((a,b)=>a-b);next.systemPresetId="custom"}
- const sourceSchema=next.schemaVersion,legacyAdapter=next.platform.adapter,externalProfile=legacyAdapter==="material3"||legacyAdapter==="apple-hig"?{foundations:snapshot(next.foundations),platform:snapshot(next.platform),dimensions:snapshot(next.components.dimensions),axes:next.axes?snapshot(next.axes):undefined,aliases:snapshot(next.themes.aliases),colors:snapshot(next.colors),typography:snapshot(next.typography),statePattern:snapshot(next.themes.statePattern),transparency:snapshot(next.themes.transparency)}:undefined;
- if(legacyAdapter==="alma"){if(!recoveredColors)next.colors.sources=canonicalAlmaColorSources(next.colors.sources);const migrateRef=(reference:string)=>reference.replace(/^primary\//,"accent/").replace(/^secondary\//,"action/").replace(/^tertiary\//,"action/").replace(/^error\//,"danger/");for(const alias of next.themes.aliases){alias.light=migrateRef(alias.light);alias.dark=migrateRef(alias.dark)}for(const appearance of Object.values(next.axes?.appearance??{}))appearance.colorOverrides=Object.fromEntries(Object.entries(appearance.colorOverrides).map(([id,reference])=>[id,migrateRef(reference)]))}
- next.settings??={persistLocalConfig:true,syncStyles:true};next.settings.persistLocalConfig??=true;next.settings.syncStyles??=true;next.settings.includeSemanticAxis??=true;
- const legacyAliases=next.themes.aliases??[],legacyCodeEnabled=legacyAliases.some(alias=>alias.id.startsWith("code/"));
- next.components.dimensions??=defaultThemeDimensions(next.foundations.profile);
- migrateV30Dimensions(next.components.dimensions,defaultThemeDimensions(next.foundations.profile));
- if(!next.components.dimensions.message)next.components.dimensions.message=defaultThemeDimensions(next.foundations.profile).message;
- if(!next.components.dimensions.icon)next.components.dimensions.icon=defaultThemeDimensions(next.foundations.profile).icon;
- if(!next.components.dimensions.track)next.components.dimensions.track=defaultThemeDimensions(next.foundations.profile).track;
- if(!next.components.dimensions.separator)next.components.dimensions.separator=defaultThemeDimensions(next.foundations.profile).separator;
- if(!next.components.dimensions.accessibility)next.components.dimensions.accessibility=defaultThemeDimensions(next.foundations.profile).accessibility;
- if(!next.components.dimensions.stack)next.components.dimensions.stack=defaultThemeDimensions(next.foundations.profile).stack;
- if(!next.components.dimensions.inline)next.components.dimensions.inline=defaultThemeDimensions(next.foundations.profile).inline;
- next.components.dimensions.popover=migratePopoverRecipe(next.components.dimensions.popover,defaultThemeDimensions(next.foundations.profile).popover);
- delete (next.components.dimensions as ThemeBuilderConfig["components"]["dimensions"]&{list?:unknown}).list;
- next.components.dimensions.accessibility.focusRing.offset??="spacing/2";
- for(const size of["sm","md","lg"]as const)next.components.dimensions.panel[size].paddingBlock??=next.components.dimensions.panel[size].paddingInlineStart;
- const legacyDimensions=next.components.dimensions as ThemeBuilderConfig["components"]["dimensions"]&{container?:ThemeBuilderConfig["components"]["dimensions"]["card"]};if(!legacyDimensions.card){const replacement=defaultThemeDimensions(next.foundations.profile);replacement.control=legacyDimensions.control??replacement.control;if(legacyDimensions.container)replacement.card=legacyDimensions.container;next.components.dimensions=replacement}
- next.axes??=createThemeAxes(next.components.dimensions);
- for(const densityId of["compact","default","comfortable"]as const){const fallback=createThemeAxes(defaultThemeDimensions(next.foundations.profile)).density[densityId].popover;next.axes.density[densityId].popover=migratePopoverRecipe(next.axes.density[densityId].popover,fallback)}
- for(const density of Object.values(next.axes.density))delete (density as ThemeBuilderConfig["components"]["dimensions"]&{list?:unknown}).list;
- migrateThemeAxesDimensions(next.axes,next.components.dimensions);
- for(const densityId of["compact","default","comfortable"]as const)migrateV30Dimensions(next.axes.density[densityId],createThemeAxes(defaultThemeDimensions(next.foundations.profile)).density[densityId]);
- for(const densityId of["compact","default","comfortable"]as const){const defaults=createThemeAxes(defaultThemeDimensions(next.foundations.profile)).density[densityId];next.axes.density[densityId].stack??=snapshot(defaults.stack);next.axes.density[densityId].inline??=snapshot(defaults.inline);next.axes.density[densityId].track??=snapshot(defaults.track)}
- for(const densityId of["compact","default","comfortable"]as const)for(const size of["sm","md","lg"]as const)next.axes.density[densityId].panel[size].paddingBlock??=next.axes.density[densityId].panel[size].paddingInlineStart;
- // Panel and ListItem expose different semantic properties, but intentionally
- // share the same inline-spacing anchor at each local tier and Density mode.
- for(const size of["sm","md","lg"]as const){next.components.dimensions.panel[size].paddingInlineStart=next.components.dimensions.item[size].paddingInline;next.components.dimensions.panel[size].paddingInlineEnd=next.components.dimensions.item[size].paddingInline}
- for(const densityId of["compact","default","comfortable"]as const)for(const size of["sm","md","lg"]as const){const shared=next.axes.density[densityId].item[size].paddingInline;next.axes.density[densityId].panel[size].paddingInlineStart=shared;next.axes.density[densityId].panel[size].paddingInlineEnd=shared}
- for(const densityId of["compact","default","comfortable"]as const)next.axes.density[densityId].accessibility.focusRing.offset??=densityId==="compact"?"spacing/1":densityId==="comfortable"?"spacing/3":"spacing/2";
- next.relationships??=createArchetypeRelationships(next.axes.density,next.platform.cardContrast??-1,next.platform.cardBorderContrast??0);
- next.relationships.content.card.contentNeutralBase??={light:"neutral/500",dark:"neutral/500"};
- next.relationships.content.popover??=createArchetypeRelationships(next.axes.density,next.platform.cardContrast??-1,next.platform.cardBorderContrast??0).content.popover;
- next.relationships.content.popover.panelToneOffset??=1;
- if(!next.relationships.layout.default.composition){const defaults=createArchetypeRelationships(next.axes.density,next.platform.cardContrast??-1,next.platform.cardBorderContrast??0);for(const densityId of["compact","default","comfortable"]as const)next.relationships.layout[densityId].composition=defaults.layout[densityId].composition}
- for(const densityId of["compact","default","comfortable"]as const)for(const size of["sm","md","lg"]as const){next.relationships.layout[densityId].panel[size].paddingInlineOffset=0;next.relationships.layout[densityId].panel[size].paddingInlineEndOffset=0}
- if(sourceSchema<17){const sidebar=defaultThemeDimensions(next.foundations.profile).sidebar,shift=(value:unknown,delta:-1|1):unknown=>typeof value==="string"?value.replace(/\/(\d+)$/,(_,slot)=>`/${Math.max(0,Math.min(9,Number(slot)+delta))}`):value&&typeof value==="object"?Object.fromEntries(Object.entries(value).map(([key,nested])=>[key,shift(nested,delta)])):value;next.components.dimensions.sidebar=snapshot(sidebar);next.axes.density.default.sidebar=snapshot(sidebar);next.axes.density.compact.sidebar=shift(sidebar,-1)as ThemeBuilderConfig["components"]["dimensions"]["sidebar"];next.axes.density.comfortable.sidebar=shift(sidebar,1)as ThemeBuilderConfig["components"]["dimensions"]["sidebar"]}
- if(sourceSchema<19){const panel=defaultThemeDimensions(next.foundations.profile).panel,shift=(value:unknown,delta:-1|1):unknown=>typeof value==="string"?value.replace(/\/(\d+)$/,(_,slot)=>`/${Math.max(0,Math.min(9,Number(slot)+delta))}`):value&&typeof value==="object"?Object.fromEntries(Object.entries(value).map(([key,nested])=>[key,shift(nested,delta)])):value;next.components.dimensions.panel=snapshot(panel);next.axes.density.default.panel=snapshot(panel);next.axes.density.compact.panel=shift(panel,-1)as ThemeBuilderConfig["components"]["dimensions"]["panel"];next.axes.density.comfortable.panel=shift(panel,1)as ThemeBuilderConfig["components"]["dimensions"]["panel"]}
- const legacyFoundations=next.foundations as ThemeBuilderConfig["foundations"]&{minimumControlSize?:number;iconBaseSize?:number;readabilityScale?:number};
- next.platform.interaction??={minTargetSize:legacyFoundations.minimumControlSize??(next.platform.carrier==="mobile"?44:next.platform.carrier==="hmi"?48:32)};
- delete legacyFoundations.minimumControlSize;delete legacyFoundations.iconBaseSize;delete legacyFoundations.readabilityScale;
- next.themes.extended??={code:{enabled:legacyCodeEnabled},roles:[]};next.themes.extended.roles??=[];next.themes.extended.roles=next.themes.extended.roles.filter(role=>!(role.interactive&&role.path.trim().toLowerCase().replace(/\.+/g,"/").split("/")[0]==="card"));for(const role of next.themes.extended.roles){if(role.channels.includes("stroke" as never)){role.channels=role.channels.map(channel=>channel===("stroke" as never)?"border":channel);if((role.values as Record<string,unknown>).stroke&&!role.values.border)role.values.border=(role.values as Record<string,typeof role.values.border>).stroke;delete (role.values as Record<string,unknown>).stroke}}
- next.themes.extended??={code:{enabled:legacyCodeEnabled},roles:[]};next.themes.extended.code??={enabled:true};next.themes.extended.roles??=[];next.typography.sansFont??=next.typography.font??next.typography.headingFont??"Inter";next.typography.displayFont??=next.typography.headingFont??next.typography.sansFont;next.typography.headingFont??=next.typography.sansFont;next.typography.monoFont??="IBM Plex Mono";next.typography.presetId??="alma";next.typography.calibration??={};const hadStateApplications=Boolean(next.themes.stateApplications);next.themes.stateOverrides??={};next.themes.stateApplications??={};next.themes.strictContrast=getStrictContrastMode(next.themes);delete next.themes.enforceWcagAA;next.themes.states=[...ALMA_INTERACTION_STATES];
- const legacyPattern=next.themes.statePattern as ThemeBuilderConfig["themes"]["statePattern"]&{focus?:number};legacyPattern.strategy??="auto";legacyPattern.focused??=legacyPattern.focus??8;const isCurrentInteractiveId=(id:string)=>id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)||id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/`),currentOverrides:Record<string,{light:string;dark:string}>={};for(const[id,override]of Object.entries(next.themes.stateOverrides??{}))if(isCurrentInteractiveId(id)){const currentId=id.replace(/\/focus$/,"/focused");currentOverrides[currentId]=override;if(!hadStateApplications&&!currentId.endsWith("/default"))next.themes.stateApplications[currentId.slice(0,currentId.lastIndexOf("/"))]="custom"}next.themes.stateOverrides=currentOverrides;next.themes.stateApplications=Object.fromEntries(Object.entries(next.themes.stateApplications??{}).filter(([id])=>isCurrentInteractiveId(id)));next.platform.carrier??=next.platform.target==="desktop"?"desktop":["android","ios"].includes(next.platform.target)?"mobile":"desktop";next.platform.deviceType??="kiosk";next.platform.viewingDistance??="30-50cm";next.platform.customViewingDistanceCm??=100;next.platform.target=next.platform.carrier==="desktop"?"desktop":"web";next.platform.adapter="alma";next.platform.widthClass??="expanded";next.platform.heightClass??="expanded";next.platform.contrast??="standard";next.platform.dynamicType??="large";next.platform.controlsBorderContrast??=0;next.platform.layoutBorderContrast??=next.platform.useBorderStyles===false?0:1;
- if(sourceSchema<44&&!options.preserveFoundationProfile)next.foundations.profile=next.foundations.profile==="desktop-modern-ide"&&next.platform.carrier==="desktop"?"desktop-modern-ide":next.platform.carrier==="hmi"?"hmi":next.platform.carrier==="mobile"?"ios":"desktop";next.foundations.alphaPreset??="full";next.foundations.alphaSteps??=[0,4,8,12,16,24,32,40,48,64,72,80,88,92,96,100];next.themes.transparency??={preset:"opaque",categoryRules:{},overrides:{}};next.themes.transparency.categoryRules??={};const rules=next.themes.transparency.categoryRules;if(rules.interactive){if(rules.surface&&!sameValue(rules.surface,rules.interactive))throw new Error('Conflicting Surface transparency settings during migration');rules.surface??=rules.interactive;delete rules.interactive;}next.themes.transparency.overrides??={};next.typography.model="advanced-ds";if(next.platform.starter==="shadcn"&&next.typography.sansFont==="Geist")next.typography.sansFont="Inter";
- if(next.platform.carrier==="hmi"){const hmiDimensions=defaultThemeDimensions("hmi"),shift=(value:unknown,delta:-1|1):unknown=>typeof value==="string"?remapFoundationReference(value,delta):value&&typeof value==="object"?Object.fromEntries(Object.entries(value).map(([key,nested])=>[key,shift(nested,delta)])):value,legacyControlProfiles=["desktop","web","ios","android-material3"]as const,isLegacyControl=legacyControlProfiles.some(profile=>JSON.stringify(next.axes!.density.default.control)===JSON.stringify(defaultThemeDimensions(profile).control))||JSON.stringify(next.axes!.density.default.control)===JSON.stringify((shift(hmiDimensions,1)as ThemeBuilderConfig["components"]["dimensions"]).control);if(isLegacyControl){next.components.dimensions=hmiDimensions;next.axes!.density.default=snapshot(hmiDimensions);next.axes!.density.compact=shift(hmiDimensions,-1)as ThemeBuilderConfig["components"]["dimensions"];next.axes!.density.comfortable=shift(hmiDimensions,1)as ThemeBuilderConfig["components"]["dimensions"]}}
- const migrateTreatmentId=(id:string)=>{const root=id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)?ALMA_SURFACE_MODEL_ROOT:id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/`)?ALMA_EXTENDED_SURFACE_ROOT:"",parts=root?id.slice(root.length+1).split("/"):[];if(parts[0]==="primary")parts[0]="accent";if(parts[0]==="secondary"||parts[0]==="tertiary")parts[0]="action";for(let index=0;index<parts.length;index++)if(parts[index]==="stroke")parts[index]="border";const channel=parts.at(-2),baseChannel=parts.at(-1);if(parts.length===3)return`${root}/${parts[0]}/solid/${channel}/${parts[2]}`;if(parts.length===2)return`${root}/${parts[0]}/solid/${baseChannel}`;return root?`${root}/${parts.join("/")}`:id};next.themes.stateOverrides=Object.fromEntries(Object.entries(next.themes.stateOverrides??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/card/`)&&!id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/card/`)).map(([id,value])=>[migrateTreatmentId(id),value]));next.themes.stateApplications=Object.fromEntries(Object.entries(next.themes.stateApplications??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/card/`)&&!id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/card/`)).map(([id,value])=>[migrateTreatmentId(id),value]));
- next.platform.cardContrast??=-1;next.platform.cardBorderContrast??=0;
- if(!recoveredColors&&!next.colors.sources.some(source=>source.id==="info"||source.name.toLowerCase()==="info"))next.colors.sources.push({id:"info",name:"info",hex:"#2E90FA",role:"Info",scale:"standard"});
- for(const source of next.colors.sources)source.scale??=source.role.trim().toLowerCase()==="neutral"?"extended":"standard";
- next.products??=[];
- if(sourceSchema<33){const legacyTypographyPreset=(next.typography as ThemeBuilderConfig["typography"]&{presetId?:string}).presetId;if(String(legacyTypographyPreset)==="quarks")next.typography.presetId="modern-ide";next.systemPresetId="custom"}
- initializeControlGeometry(next);next.systemPresetId??="custom";next.schemaVersion=46;
- if(externalProfile){applyFrameworkPreset(next,legacyAdapter==="material3"?"android":"ios",legacyAdapter);next.foundations=externalProfile.foundations;next.platform=externalProfile.platform;next.components.dimensions=externalProfile.dimensions;next.axes=externalProfile.axes??createThemeAxes(externalProfile.dimensions);next.themes.aliases=externalProfile.aliases;next.colors=externalProfile.colors;next.typography=externalProfile.typography;next.themes.statePattern=externalProfile.statePattern;next.themes.transparency=externalProfile.transparency;next.relationships=createArchetypeRelationships(next.axes.density,next.platform.cardContrast??-1,next.platform.cardBorderContrast??0)}else if(legacyAdapter!=="alma")applyAlmaCarrierPreset(next,next.platform.carrier,next.platform.deviceType,next.platform.viewingDistance);
- next.typography.headingFont??=next.typography.sansFont;next.typography.presetId??="alma";next.typography.calibration??={};
- for(const source of next.colors.sources)source.scale??=source.role.trim().toLowerCase()==="neutral"?"extended":"standard";
- if(sourceSchema<31){const migrate=(input:unknown):unknown=>typeof input==="string"?migrateLegacyColorReference(input,next.colors):Array.isArray(input)?input.map(migrate):input&&typeof input==="object"?Object.fromEntries(Object.entries(input).map(([key,nested])=>[key,migrate(nested)])):input;next.themes=migrate(next.themes) as ThemeBuilderConfig["themes"];delete(next.colors as ThemeBuilderConfig["colors"]&{step?:number}).step}
- if(next.platform.adapter==="alma"&&next.colors.profile==="perceptual")next.colors.profile="oklch";
- const surfaceRename:Record<string,string>={overlay:"overlay/background",elevation:"elevation/medium/background","elevation/background":"elevation/medium/background","accessibility/focus-ring":"accessibility/focus-ring/border",canvas:"canvas/background",page:"page/background",panel:"panel/background",popover:"popover/default/background","popover/background":"popover/default/background","popover/border":"popover/default/border",card:"card/neutral/subtle/background","card/background":"card/neutral/subtle/background","card/foreground":"card/neutral/subtle/foreground","card/tone-1/background":"card/neutral/subtle/background","card/tone-1/border":"card/neutral/subtle/border","card/tone-2/background":"card/accent/subtle/background","card/tone-2/border":"card/accent/subtle/border",modal:"modal/background",tooltip:"tooltip/background"};
- Object.assign(surfaceRename,{"text/primary":"text/primary/foreground","text/secondary":"text/secondary/foreground","text/tertiary":"text/tertiary/foreground","text/disabled":"text/disabled/foreground","text/inverse":"text/inverse/foreground"});
- for(const appearance of Object.values(next.axes!.appearance)){const overrides:Record<string,string>={};for(const[id,reference]of Object.entries(appearance.colorOverrides)){if(id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/card/`)||id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/card/`)||id.startsWith("card/action/")||id==="canvas/border"||id==="page/border"||id==="popover/foreground")continue;const migratedId=migrateTreatmentId(surfaceRename[id]??id);overrides[migratedId]=reference;if(id==="card/foreground")overrides["card/accent/subtle/foreground"]=reference}appearance.colorOverrides=overrides}
- if(next.platform.adapter==="alma"){const migratedTransparency:typeof next.themes.transparency.overrides={};for(const[id,value]of Object.entries(next.themes.transparency.overrides))if(!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/card/`)&&!id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/card/`))migratedTransparency[migrateTreatmentId(surfaceRename[id]??id)]=value;next.themes.transparency.overrides=migratedTransparency}
- for(const alias of next.themes.aliases){if(next.platform.adapter==="alma")alias.id=surfaceRename[alias.id]??alias.id}
- if(next.platform.adapter==="alma"){next.themes.aliases=canonicalThemeAliases(next.themes.aliases);if(sourceSchema<16){next.themes.statePattern.hover=1;next.themes.statePattern.focused=1;next.themes.statePattern.pressed=1;for(const role of ALMA_TREATMENT_ROLES){const roleId=`${ALMA_SURFACE_MODEL_ROOT}/${role}`;for(const mode of["light","dark"]as const){const current=next.themes.aliases.find(alias=>alias.id===`${roleId}/solid/background`)?.[mode]??`${role}/500`;applyInteractiveRoleBase(next.themes.aliases,roleId,mode,current)}}next.themes.stateOverrides=Object.fromEntries(Object.entries(next.themes.stateOverrides??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));next.themes.stateApplications=Object.fromEntries(Object.entries(next.themes.stateApplications??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));for(const appearance of Object.values(next.axes!.appearance))appearance.colorOverrides=Object.fromEntries(Object.entries(appearance.colorOverrides).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)))}const allowedAliases=new Set(allThemeAliases(next).map(alias=>alias.id));next.themes.transparency.overrides=Object.fromEntries(Object.entries(next.themes.transparency.overrides).filter(([id])=>allowedAliases.has(canonicalSemanticPath(id))||isCurrentInteractiveId(id)));applyAlmaBorderRelationships(next)}if(legacySheet){for(const property of ["padding","radius"]as const){const id=`component/default/composed/sheet/${property}`;if(!next.components.overrides.some(token=>token.id===id))next.components.overrides.push({id,reference:legacySheet[property],density:Object.fromEntries((["default","compact","comfortable"]as const).map(mode=>[mode,legacySheetDensity?.[mode]?.[property]??legacySheet[property]]))})}next.migrationIssues??=[];if(!next.migrationIssues.some(issue=>issue.id==="legacy-sheet"))next.migrationIssues.push({id:"legacy-sheet",severity:"warning",path:"component/default/composed/sheet",message:"Legacy compatibility owner: sheet. Visual geometry preserved; not a canonical archetype."})}
- delete next.components.dimensions.sheet;for(const dimensions of Object.values(next.axes!.density))delete dimensions.sheet;
- if(sourceSchema<36){const references=JSON.stringify({products:next.products,overrides:next.themes.componentOverrides,aliases:next.themes.aliases});for(const id of next.components.enabled)if(id!=="button"&&references.includes(`theme/default/${CONCRETE_COMPONENTS.find(component=>component.id===id)?.category??"control"}/${id}/`)){next.components.materialization??={};next.components.materialization[id]="contract"}}
- next.components.overrides=next.components.overrides.map(token=>({...token,id:canonicalSemanticPath(token.id),reference:token.reference?canonicalSemanticPath(token.reference):undefined}));
- for(const product of next.products)for(const token of product.components??[])if(token.reference)token.reference=canonicalSemanticPath(token.reference);
- next.composition??=defaultCompositionConfig(next);
- next.composition.mappings??={};next.composition.themes??={};next.composition.view??=defaultCompositionConfig(next).view;
- if(next.composition.profile&&next.composition.profile!==next.foundations.profile){const defaults=defaultCompositionConfig(next);next.composition.view=defaults.view;next.composition.profile=defaults.profile}
-
- migrateLayoutGeometry(next);
- const archive={...preservedCompatibility,...next.compatibility};delete next.compatibility;
- const canonical=migrateSemanticGraph(next);canonical.compatibility=archive;
- if(surfaceBases)canonical.themes.surfaceBases={...surfaceBases,branches:Object.fromEntries(Object.entries(surfaceBases.branches).map(([path,modes])=>[canonicalSemanticPath(path),modes]))};
- if(recoveredColors)canonical.colors.recovery=recoveredColors;
- if(documentVariables){canonical.documentVariables=documentVariables;repairRecoveredAlphaReferences(canonical,documentVariables);}
- if(!xlPresent.base)delete (canonical.components.dimensions.control as Partial<typeof canonical.components.dimensions.control>).xl;
- for(const mode of ["default","compact","comfortable"] as const)if(!xlPresent.density[mode])delete (canonical.axes!.density[mode].control as Partial<typeof canonical.components.dimensions.control>).xl;
- initializeControlGeometry(canonical);
- canonical.axes=withContrastAppearances(canonical.axes!);
- canonical.themes.statePattern.toneOffsets=effectiveSurfaceStateTones(canonical.themes.statePattern,canonical.themes.transparency);
- effectiveSurfaceStateTones(canonical.themes.statePattern,canonical.themes.transparency,'foreground');
- effectiveSurfaceStateTones(canonical.themes.statePattern,canonical.themes.transparency,'border');
- for(const treatment of COLOR_TREATMENTS){
-  effectiveSurfaceBorderToneOffset(canonical.themes.surfaceModel,canonical.themes.statePattern,treatment);
-  for(const channel of ['background','foreground','border'] as const)effectiveSurfaceStateTones(canonical.themes.statePattern,canonical.themes.transparency,channel,treatment);
- }
- return canonical;
-
+export { normalizeConfig, normalizeEditorConfig } from './normalizeConfig';
+import {
+  requestService,
+  serviceMessage,
+  type ThemeResult,
+  type ProjectInfo,
+  type ProjectEdit,
+} from './services';
+type HistoryEntry = { config: string } | { brand: StoredBrand | undefined; config?: string };
+const snapshot = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+function systemPresetSlice(config: ThemeBuilderConfig): string {
+  const { previewMode: _, starter: __, ...platform } = config.platform;
+  return JSON.stringify({
+    platform,
+    foundations: config.foundations,
+    typography: config.typography,
+    colors: config.colors,
+    themes: config.themes,
+    components: config.components,
+    opacity: config.opacity,
+    axes: config.axes,
+    relationships: config.relationships,
+    composition: config.composition,
+  });
 }
-/** The editor generates Default only. Document namespaces remain opaque Figma data. */
-export function normalizeEditorConfig(value:ThemeBuilderConfig):ThemeBuilderConfig {
- const config=normalizeConfig(value);
- config.products=[];
- if(config.composition)config.composition.themes={};
- config.themes.componentOverrides=config.themes.componentOverrides?.filter(token=>token.id.startsWith('theme/default/'));
- config.components.overrides=config.components.overrides.filter(token=>token.id.startsWith('component/default/'));
- return config;
-}
-export const useThemeBuilderStore=defineStore("theme-builder",()=>{
- const storage=createDraftStorage();
- const initial=defaultConfig();applySystemPresetConfig(initial,"alma-default");
- const step=ref<StepId>("platform"),config=ref<ThemeBuilderConfig>(normalizeEditorConfig(initial)),previewAppearance=ref(initialPreviewAppearance(config.value)),history=ref<string[]>([]),future=ref<string[]>([]),message=ref("Draft is ready"),fontFamilies=ref<string[]>(["Inter","Roboto","Arial","Geist","Geist Mono"]);
- let restoring=false,systemPresetBaseline=config.value.systemPresetId&&config.value.systemPresetId!=="custom"?systemPresetSlice(config.value):"";
- watch(()=>config.value.foundations.profile,()=>{if(config.value.composition?.profile===config.value.foundations.profile)return;const defaults=defaultCompositionConfig(config.value);config.value.composition!.view=defaults.view;config.value.composition!.profile=defaults.profile});
- function initialPreviewAppearance(value:ThemeBuilderConfig){
-  const selected=value.axes?.selection.appearance;
-  return selected&&selected!=="light"&&selected!=="dark"&&value.axes?.appearance[selected]?selected:value.platform.previewMode;
- }
- const appearanceOptions=computed(()=>Object.values(withContrastAppearances(config.value.axes!).appearance).map(mode=>({value:mode.id,label:mode.label})));
- const contrastSource=computed(()=>contrastSourceMode(previewAppearance.value));
- const isContrastAppearance=computed(()=>!!contrastSource.value);
- const previewMode=computed<ThemeMode>({get:()=>withContrastAppearances(config.value.axes!).appearance[previewAppearance.value]?.colorMode??config.value.platform.previewMode,set:mode=>{if(withContrastAppearances(config.value.axes!).appearance[previewAppearance.value]?.colorMode===mode)return;previewAppearance.value=contrastSource.value?`${mode}-contrast`:mode;}});
- const sourceStrictMode=computed(()=>getStrictContrastMode(config.value.themes)),strictMode=computed(()=>isContrastAppearance.value?'AAA':sourceStrictMode.value),contrastLevel=computed(()=>contrastLevelFor(strictMode.value)),strictPolicy=computed(()=>sourceStrictMode.value==='off'?false:sourceStrictMode.value);
- const foundations=computed(()=>generateFoundations(config.value.foundations)),colors=computed(()=>generateColors(config.value.colors)),colorRoles=computed(()=>generateColorRoles(config.value.colors,colors.value)),resolvedColors=computed(()=>[...colors.value,...colorRoles.value]),effectiveAliases=computed(()=>{const {settings:_settings,documentVariables:_documentVariables,...semanticConfig}=config.value;const derived=snapshot(semanticConfig) as ThemeBuilderConfig;derived.themes.aliases=canonicalThemeAliases(derived.themes.aliases);applyAlmaBorderRelationships(derived);return[...derived.themes.aliases,...extendedThemeAliases(snapshot(config.value.themes.extended))]}),axisResolution=computed(()=>{const axes=withContrastAppearances(config.value.axes!);return resolveThemeAxes(config.value,{...axes,selection:{...axes.selection,appearance:previewAppearance.value}},effectiveAliases.value);}),typography=computed(()=>generateTypography(axisResolution.value.typography)),theme=computed(()=>{const defaultTheme=resolveTheme(axisResolution.value.aliases,resolvedColors.value,config.value.themes.statePattern,config.value.themes.stateOverrides,config.value.themes.states,config.value.themes.transparency,config.value.foundations.alphaSteps,config.value.platform.controlsBorderContrast,config.value.themes.stateApplications,config.value.opacity,{strict:strictPolicy.value,contrast:config.value.themes.contrast,foundations:foundations.value,baseColors:config.value.themes.surfaceBases,surfaceModel:config.value.themes.surfaceModel});return[...defaultTheme,...resolveBrandThemes(config.value.products,resolvedColors.value,defaultTheme,config.value.foundations.alphaSteps,config.value.opacity)]}),alphaColors=computed(()=>generateAlphaColors(theme.value,resolvedColors.value,config.value.colors.sources,config.value.foundations.alphaSteps,colors.value)),contract=computed(()=>densityContractTokens(generateThemeContract(config.value),axisResolution.value.dimensions)),components=computed(()=>generateComponentContracts(config.value,contract.value)),sourceCanonicalTheme=computed(()=>resolveSemanticForegrounds({theme:generateConcreteTheme(config.value,theme.value,resolvedColors.value),colors:resolvedColors.value,foundations:foundations.value,opacity:config.value.opacity},{strict:strictPolicy.value,contrast:config.value.themes.contrast,automatic:false})),canonicalTheme=computed(()=>contrastSource.value?deriveContrastAppearance({theme:sourceCanonicalTheme.value,colors:resolvedColors.value,foundations:foundations.value,opacity:config.value.opacity},contrastSource.value,config.value.themes.contrast):sourceCanonicalTheme.value),themeGeometry=computed(()=>compositionGeometry(config.value)),platform=computed(()=>axisResolution.value.platform);
- // Lazy, read-only comparison through the same generator pipeline. No automatic correction is persisted.
- const strictPolicyBaseline=computed(()=>{if(contrastSource.value)return sourceCanonicalTheme.value;const defaults=resolveTheme(axisResolution.value.aliases,resolvedColors.value,config.value.themes.statePattern,config.value.themes.stateOverrides,config.value.themes.states,config.value.themes.transparency,config.value.foundations.alphaSteps,config.value.platform.controlsBorderContrast,config.value.themes.stateApplications,config.value.opacity,{strict:false,contrast:config.value.themes.contrast,foundations:foundations.value,baseColors:config.value.themes.surfaceBases,surfaceModel:config.value.themes.surfaceModel});const full=[...defaults,...resolveBrandThemes(config.value.products,resolvedColors.value,defaults,config.value.foundations.alphaSteps,config.value.opacity)];return resolveSemanticForegrounds({theme:generateConcreteTheme(config.value,full,resolvedColors.value),colors:resolvedColors.value,foundations:foundations.value,opacity:config.value.opacity},{strict:false,contrast:config.value.themes.contrast,automatic:false})});
- /** Stable slice container: changing dimensions no longer invalidates color/typography consumers. */
- const contrast=computed(()=>{const results=evaluateContrast({theme:canonicalTheme.value,colors:resolvedColors.value,foundations:foundations.value,opacity:config.value.opacity},config.value.themes.contrast,contrastLevel.value);return contrastSource.value?results.filter(result=>result.mode===contrastSource.value):results;});
- const generated=reactive({foundations:foundations.value,typography:typography.value,colors:colors.value,colorRoles:colorRoles.value,theme:theme.value,canonicalTheme:canonicalTheme.value,themeGeometry:themeGeometry.value,components:components.value,opacity:config.value.opacity,contract:contract.value,platform:platform.value,context:axisResolution.value.context});
- watch(foundations,value=>generated.foundations=value);watch(colors,value=>generated.colors=value);watch(colorRoles,value=>generated.colorRoles=value);watch(typography,value=>generated.typography=value);watch(theme,value=>generated.theme=value);watch(canonicalTheme,value=>generated.canonicalTheme=value);watch(components,value=>generated.components=value);watch(themeGeometry,value=>generated.themeGeometry=value);watch(()=>config.value.opacity,value=>generated.opacity=value,{deep:true});watch(contract,value=>generated.contract=value);watch(platform,value=>generated.platform=value);watch(()=>axisResolution.value.context,value=>generated.context=value);
- const issues=ref<ValidationIssue[]>([]),validating=ref(false);let validationTimer:number|undefined,validationIdle:number|undefined,validationRevision=0;
- function cancelValidationJob(){if(validationTimer!==undefined){window.clearTimeout(validationTimer);validationTimer=undefined}if(validationIdle!==undefined&&"cancelIdleCallback"in window){window.cancelIdleCallback(validationIdle);validationIdle=undefined}}
- function runValidation(revision:number){if(revision!==validationRevision)return;validationTimer=undefined;validationIdle=undefined;issues.value=[...validateCompositions(config.value,generated.components,generated.canonicalTheme),...validate(config.value,generated),...validateColorIntegrity(config.value,generated),...validateTokenGraph(config.value,{...generated,alphaColors:alphaColors.value}),...validatePaletteReferences(config.value,generated),...contrastIssues(contrast.value),...validateArchitecture(config.value,generated.canonicalTheme,generated.components,generated.foundations,alphaColors.value,resolvedColors.value),...(config.value.migrationIssues??[])];validating.value=false}
- function scheduleValidation(){validating.value=true;cancelValidationJob();const revision=++validationRevision;validationTimer=window.setTimeout(()=>{validationTimer=undefined;if("requestIdleCallback"in window)validationIdle=window.requestIdleCallback(()=>runValidation(revision),{timeout:500});else runValidation(revision)},120)}
- watch([theme,colors,colorRoles,foundations,typography,contract,components,canonicalTheme,themeGeometry,contrastLevel,()=>config.value.settings?.includeSemanticAxis],scheduleValidation,{immediate:true,flush:"post"});
+export const useThemeBuilderStore = defineStore('theme-builder', () => {
+  const storage = createDraftStorage();
+  const projectName = ref('');
+  const projectSettings = ref<ProjectSettings>({});
+  const saveError = ref('');
+  let revision = 0;
+  const config = ref<ThemeBuilderConfig>() as import('vue').Ref<ThemeBuilderConfig>;
+  const systemPresets = shallowRef<ProjectInfo['presets']>([]);
+  const step = ref<StepId>('platform'),
+    previewAppearance = ref('light'),
+    history = ref<HistoryEntry[]>([]),
+    future = ref<HistoryEntry[]>([]),
+    message = ref('Draft is ready');
+  let restoring = false,
+    systemPresetBaseline = '';
+  function initialPreviewAppearance(value: ThemeBuilderConfig) {
+    const selected = value.axes?.selection.appearance;
+    return selected && selected !== 'light' && selected !== 'dark' && value.axes?.appearance[selected]
+      ? selected
+      : value.platform.previewMode;
+  }
+  const appearanceOptions = computed(() =>
+    Object.values(config.value.axes!.appearance).map((mode) => ({ value: mode.id, label: mode.label })),
+  );
+  const previewMode = computed<ThemeMode>({
+    get: () =>
+      config.value.axes!.appearance[previewAppearance.value]?.colorMode ?? config.value.platform.previewMode,
+    set: (mode) => {
+      if (config.value.axes!.appearance[previewAppearance.value]?.colorMode !== mode)
+        previewAppearance.value = previewAppearance.value.startsWith('alma-frost-')
+          ? `alma-frost-${mode}`
+          : mode;
+    },
+  });
+  const strictMode = computed(() => getStrictContrastMode(config.value.themes)),
+    contrastLevel = computed(() => contrastLevelFor(strictMode.value));
+  const result = shallowRef<ThemeResult>();
+  const generated = computed(() => result.value!.generated);
+  const issues = computed(() => result.value?.issues ?? []);
+  const validationErrors = computed(() => result.value?.validationErrors ?? []);
+  const strictPolicyBaseline = computed(() => result.value!.strictPolicyBaseline);
+  const typographyBaseline = computed(() => result.value!.typographyBaseline);
+  const contrast = computed(() => result.value!.contrast);
+  const ready = computed(() => !!result.value);
+  const resetCount = computed(() => result.value!.resetCount);
+  const defaults = computed(() => result.value!.defaults);
+  const shapeWarnings = computed(() => result.value!.shapeWarnings);
+  const validating = ref(true);
+  const buildError = ref('');
+  const retry = ref(0);
+  function retryBuild() {
+    if (!config.value) void restore();
+    else retry.value++;
+  }
 
- let previous=JSON.stringify(config.value),persistTimer:ReturnType<typeof setTimeout>|undefined;
- let pending=Promise.resolve();
- function persistSnapshot(){const value=snapshot(config.value);pending=pending.then(()=>value.settings?.persistLocalConfig?storage.write(value):storage.clear()).then(()=>{message.value=value.settings?.persistLocalConfig?"Draft saved on this device":"Automatic saving is off"}).catch(error=>{message.value=`Could not save draft: ${error instanceof Error?error.message:String(error)}`});}
- function resetSystemPresetBaseline(){systemPresetBaseline=config.value.systemPresetId&&config.value.systemPresetId!=="custom"?systemPresetSlice(config.value):"";}
- function writePending(){const raw=JSON.stringify(config.value);if(raw===previous)return;history.value.push(previous);if(history.value.length>50)history.value.shift();previous=raw;future.value=[];persistSnapshot();}
- function cancelPersist(){if(persistTimer!==undefined){clearTimeout(persistTimer);persistTimer=undefined;}}
- function commitPending(){const pending=persistTimer!==undefined;cancelPersist();if(pending)writePending();}
- function schedulePersist(){cancelPersist();persistTimer=setTimeout(()=>{persistTimer=undefined;writePending()},400);}
- watch(config,()=>{if(restoring)return;if(config.value.systemPresetId&&config.value.systemPresetId!=="custom"&&systemPresetBaseline&&systemPresetSlice(config.value)!==systemPresetBaseline){config.value.systemPresetId="custom";config.value.platform.starter="custom";systemPresetBaseline=""}schedulePersist()},{deep:true,flush:"post"});
- async function restore(){
-  try{
-   const draft=await storage.read();
-   if(!draft)return;
-   const restored=normalizeEditorConfig(draft.config as ThemeBuilderConfig);
-   const upgradedCodeColors=restored.systemPresetId==='alma-default'&&!restored.themes.extended.code.enabled;
-   if(upgradedCodeColors)restored.themes.extended.code.enabled=true;
-   if(draft.version===1&&restored.foundations.alphaSteps.includes(4)){
-    // Only replace the former global default. Local opacity overrides and other authored values survive.
-    for(const role of restored.opacity){
-     if(role.reference==='opacity/0'&&role.id==='opacity/surface/treatment/transparent/state/default/background')role.reference='opacity/4';
+  watch(
+    [config, previewAppearance, retry],
+    (_, __, onCleanup) => {
+      if (!config.value) return;
+      const controller = new AbortController();
+      validating.value = true;
+      buildError.value = '';
+      const timer = setTimeout(
+        async () => {
+          try {
+            const next = await requestService(
+              'build',
+              {
+                config: config.value,
+                appearance: previewAppearance.value,
+              },
+              controller.signal,
+            );
+            if (!controller.signal.aborted) result.value = next;
+          } catch (cause) {
+            if (!controller.signal.aborted) buildError.value = serviceMessage(cause);
+          } finally {
+            if (!controller.signal.aborted) validating.value = false;
+          }
+        },
+        result.value ? 120 : 0,
+      );
+      onCleanup(() => {
+        clearTimeout(timer);
+        controller.abort();
+      });
+    },
+    { deep: true, immediate: true },
+  );
+  const validationCounts = computed(() => {
+    const failed = validationErrors.value.filter((result) => result.status === 'fail').length;
+    return { failed, unchecked: validationErrors.value.length - failed };
+  });
+  let previous = '',
+    persistTimer: ReturnType<typeof setTimeout> | undefined;
+  let pending = Promise.resolve();
+  let unsaved = false;
+  let settingsChanged = false;
+  function persistSnapshot() {
+    const value = snapshot(config.value);
+    const settings = snapshot(projectSettings.value);
+    settingsChanged = false;
+    unsaved = true;
+    const saving = pending.then(async () => {
+      if (projectId) {
+        revision = await storage.save(projectId, revision, projectDocument(value, settings));
+        message.value = 'Project saved';
+      } else {
+        if (value.settings?.persistLocalConfig) await storage.write(value, settings.brand);
+        else await storage.clear();
+        message.value = value.settings?.persistLocalConfig ? 'Draft saved on this device' : 'Automatic saving is off';
+      }
+      saveError.value = '';
+      if (pending === saving) unsaved = false;
+    }).catch(error => {
+      saveError.value = 'Could not save changes. ' + serviceMessage(error);
+    });
+    pending = saving;
+  }
+  function beforeUnload(event: BeforeUnloadEvent) {
+    if (unsaved || persistTimer !== undefined) event.preventDefault();
+  }
+  if (projectId) {
+    window.addEventListener('beforeunload', beforeUnload);
+    onScopeDispose(() => window.removeEventListener('beforeunload', beforeUnload));
+  }
+  watch(projectId ? projectSettings : () => projectSettings.value.brand, () => {
+    if (restoring) return;
+    settingsChanged = true;
+    schedulePersist();
+  }, { deep: true, flush: 'sync' });
+  async function showProjects() {
+    commitPending();
+    await pending;
+    if (!unsaved) location.assign('?projects');
+  }
+  function resetSystemPresetBaseline() {
+    systemPresetBaseline =
+      config.value.systemPresetId && config.value.systemPresetId !== 'custom'
+        ? systemPresetSlice(config.value)
+        : '';
+  }
+  function writePending() {
+    const raw = JSON.stringify(config.value);
+    if (raw === previous) return settingsChanged ? persistSnapshot() : undefined;
+    history.value.push({ config: previous });
+    if (history.value.length > 50) history.value.shift();
+    previous = raw;
+    future.value = [];
+    persistSnapshot();
+  }
+  function cancelPersist() {
+    if (persistTimer !== undefined) {
+      clearTimeout(persistTimer);
+      persistTimer = undefined;
     }
-   }
-   const transparentBase=restored.opacity.find(role=>role.id==='opacity/surface/treatment/transparent/state/default/background');
-   const upgradedDefaultOpacity=restored.systemPresetId==='alma-default'&&transparentBase?.reference==='opacity/4'&&restored.foundations.alphaSteps.includes(8);
-   if(upgradedDefaultOpacity)transparentBase.reference='opacity/8';
-   const previousBorderSteps={default:4,hover:16,pressed:24,focused:40,selected:24,disabled:0};
-   const transparentBorders=Object.entries(previousBorderSteps).map(([state,step])=>({
-    state,step,role:restored.opacity.find(role=>role.id===`opacity/surface/treatment/transparent/state/${state}/border`),
-   }));
-   // Upgrade the complete former default pattern while retaining custom global and local opacity overrides.
-   const upgradedBorderOpacity=restored.foundations.alphaSteps.includes(100)&&transparentBorders.every(({state,step,role})=>
-    role?.reference===`opacity/${step}`||(state==='default'&&role?.reference==='opacity/0'));
-   if(upgradedBorderOpacity)for(const {role} of transparentBorders)if(role)role.reference='opacity/100';
-   restoring=true;config.value=restored;previewAppearance.value=initialPreviewAppearance(config.value);previous=JSON.stringify(config.value);resetSystemPresetBaseline();await nextTick();restoring=false;message.value="Saved draft restored";
-   if((draft.version===1||upgradedDefaultOpacity||upgradedBorderOpacity||upgradedCodeColors)&&restored.settings?.persistLocalConfig)persistSnapshot();
-  }catch(error){restoring=false;message.value=`Could not restore draft: ${error instanceof Error?error.message:String(error)}`;}
- }
- function apply(raw:string){restoring=true;config.value=normalizeEditorConfig(JSON.parse(raw));previewAppearance.value=initialPreviewAppearance(config.value);previous=JSON.stringify(config.value);resetSystemPresetBaseline();restoring=false;persistSnapshot();}
- function undo(){commitPending();const raw=history.value.pop();if(raw){future.value.push(JSON.stringify(config.value));apply(raw);}}
- function redo(){commitPending();const raw=future.value.pop();if(raw){history.value.push(JSON.stringify(config.value));apply(raw);}}
- function applySystemPreset(presetId:SystemPresetId){commitPending();restoring=true;applySystemPresetConfig(config.value,presetId);config.value=normalizeEditorConfig(config.value);previewAppearance.value=initialPreviewAppearance(config.value);resetSystemPresetBaseline();restoring=false;schedulePersist();}
- function relinkBranch(target:string,source:string,replaceOverrides=false,keyMap:Record<string,string>={}){
-  const plan=planAxisReference(config.value,canonicalTheme.value,components.value,target,source,replaceOverrides,keyMap);
-  if(plan.error||!plan.changes.length)return plan;
-  commitPending();writePending();
-  applyAxisReference(config.value,plan);
-  config.value.systemPresetId="custom";config.value.platform.starter="custom";systemPresetBaseline="";
-  // Commit immediately: the branch operation is isolated from preceding/following edits.
-  writePending();return plan;
- }
- function editTokens(mutate:()=>void){commitPending();writePending();mutate();if(config.value.systemPresetId&&config.value.systemPresetId!=="custom"&&systemPresetBaseline&&systemPresetSlice(config.value)!==systemPresetBaseline){config.value.systemPresetId="custom";config.value.platform.starter="custom";systemPresetBaseline=""}writePending()}
- function replaceEditableConfig(next:ThemeBuilderConfig){commitPending();writePending();const normalized=normalizeEditorConfig(snapshot(next));restoring=true;config.value=normalized;previewMode.value=normalized.platform.previewMode;resetSystemPresetBaseline();restoring=false;writePending()}
+  }
+  function commitPending() {
+    const pending = persistTimer !== undefined;
+    cancelPersist();
+    if (pending) writePending();
+  }
+  function schedulePersist() {
+    cancelPersist();
+    persistTimer = setTimeout(() => {
+      persistTimer = undefined;
+      writePending();
+    }, 400);
+  }
+  watch(
+    config,
+    () => {
+      if (restoring) return;
+      if (
+        config.value.systemPresetId &&
+        config.value.systemPresetId !== 'custom' &&
+        systemPresetBaseline &&
+        systemPresetSlice(config.value) !== systemPresetBaseline
+      ) {
+        config.value.systemPresetId = 'custom';
+        config.value.platform.starter = 'custom';
+        systemPresetBaseline = '';
+      }
+      schedulePersist();
+    },
+    { deep: true, flush: 'post' },
+  );
+  async function readProject(id: string) {
+    const project = await storage.openProject(id);
+    const { document } = project;
+    if (document.format !== 'alma.project' || document.version !== 1)
+      throw new Error('Unsupported project version.');
+    revision = project.revision;
+    projectName.value = project.name;
+    projectSettings.value = document.settings;
+    return { version: 2 as const, config: document.config };
+  }
+  async function restore() {
+    validating.value = true;
+    buildError.value = '';
+    try {
+      restoring = true;
+      const draft = projectId ? await readProject(projectId) : await storage.read().catch((error) => {
+        message.value = 'Could not read the local draft: ' + serviceMessage(error);
+        return undefined;
+      });
+      if (draft && 'brand' in draft) projectSettings.value.brand = draft.brand;
+      const initial = await requestService('initialize', { draft: draft && { version: draft.version, config: draft.config } });
+      config.value = initial.config;
+      systemPresets.value = initial.presets;
+      previewAppearance.value = initialPreviewAppearance(config.value);
+      previous = JSON.stringify(config.value);
+      resetSystemPresetBaseline();
+      await nextTick();
+      if (draft) message.value = projectId ? 'Project loaded' : 'Saved draft restored';
+      if (initial.migrated && (projectId || initial.config.settings?.persistLocalConfig)) persistSnapshot();
+    } catch (error) {
+      buildError.value = serviceMessage(error);
+      validating.value = false;
+    } finally {
+      restoring = false;
+    }
+  }
+  void restore();
+  function apply(raw: string) {
+    restoring = true;
+    config.value = JSON.parse(raw);
+    previewAppearance.value = initialPreviewAppearance(config.value);
+    previous = JSON.stringify(config.value);
+    resetSystemPresetBaseline();
+    restoring = false;
+    persistSnapshot();
+  }
+  // Canvas edits share chronological undo with token edits. They never reset
+  // appearance, invalidate the worker or copy an entire token graph per drag.
+  let typingKey: string | undefined;
+  let typedAt = 0;
+  function editBrand(brand: Brand, field?: string, materials?: import('@alma-tokens/tokens/materials').MaterialConfig) {
+    if (field === undefined || field !== typingKey || Date.now() - typedAt > 900) {
+      if (persistTimer !== undefined && previous !== JSON.stringify(config.value)) commitPending();
+      history.value.push({ brand: projectSettings.value.brand, ...(materials ? { config: JSON.stringify(config.value) } : {}) });
+      if (materials) {
+        config.value.themes.surfaceMaterials = materials;
+        previous = JSON.stringify(config.value);
+      }
+      if (history.value.length > 50) history.value.shift();
+    }
+    typingKey = field;
+    typedAt = Date.now();
+    future.value = [];
+    projectSettings.value.brand = { ...brand, kitRevision: 1 };
+  }
+  function restoreEntry(direction: 'undo' | 'redo') {
+    typingKey = undefined;
+    commitPending();
+    const [from, to] = direction === 'undo' ? [history.value, future.value] : [future.value, history.value];
+    const entry = from.pop();
+    if (!entry) return;
+    if ('brand' in entry) {
+      to.push({ brand: projectSettings.value.brand, ...(entry.config ? { config: JSON.stringify(config.value) } : {}) });
+      projectSettings.value.brand = entry.brand;
+      if (entry.config) apply(entry.config);
+    } else {
+      to.push({ config: JSON.stringify(config.value) });
+      apply(entry.config);
+    }
+  }
+  function undo() { restoreEntry('undo'); }
+  function redo() { restoreEntry('redo'); }
+  let editRevision = 0;
+  let editController: AbortController | undefined;
+  const editError = ref('');
+  async function applyProjectEdit(edit: ProjectEdit) {
+    const revision = ++editRevision;
+    editController?.abort();
+    editController = new AbortController();
+    const before = JSON.stringify(config.value);
+    editError.value = '';
+    try {
+      const next = await requestService('edit', { config: config.value, edit }, editController.signal);
+      if (revision !== editRevision) return false;
+      if (before !== JSON.stringify(config.value)) throw new Error('The project changed. Retry this edit.');
+      if (edit.kind === 'preset') {
+        commitPending();
+        writePending();
+        config.value = next;
+        previewAppearance.value = initialPreviewAppearance(next);
+        resetSystemPresetBaseline();
+        writePending();
+      } else
+        editTokens(() => {
+          config.value = next;
+        });
+      return true;
+    } catch (error) {
+      if (revision === editRevision) editError.value = serviceMessage(error);
+      return false;
+    }
+  }
+  function applySystemPreset(id: SystemPresetId) {
+    return applyProjectEdit({ kind: 'preset', id });
+  }
+  function relinkBranch(
+    target: string,
+    source: string,
+    replaceOverrides = false,
+    keyMap: Record<string, string> = {},
+  ) {
+    const plan = planAxisReference(
+      config.value,
+      generated.value.canonicalTheme,
+      generated.value.components,
+      target,
+      source,
+      replaceOverrides,
+      keyMap,
+    );
+    if (plan.error || !plan.changes.length) return plan;
+    commitPending();
+    writePending();
+    applyAxisReference(config.value, plan);
+    config.value.systemPresetId = 'custom';
+    config.value.platform.starter = 'custom';
+    systemPresetBaseline = '';
+    // Commit immediately: the branch operation is isolated from preceding/following edits.
+    writePending();
+    return plan;
+  }
+  function editTokens(mutate: () => void) {
+    commitPending();
+    writePending();
+    mutate();
+    if (
+      config.value.systemPresetId &&
+      config.value.systemPresetId !== 'custom' &&
+      systemPresetBaseline &&
+      systemPresetSlice(config.value) !== systemPresetBaseline
+    ) {
+      config.value.systemPresetId = 'custom';
+      config.value.platform.starter = 'custom';
+      systemPresetBaseline = '';
+    }
+    writePending();
+  }
+  function replaceEditableConfig(next: ThemeBuilderConfig) {
+    commitPending();
+    writePending();
+    const normalized = snapshot(next);
+    restoring = true;
+    config.value = normalized;
+    previewMode.value = normalized.platform.previewMode;
+    resetSystemPresetBaseline();
+    restoring = false;
+    writePending();
+  }
 
- const displayPath=(path:string)=>serializeTokenPath(path,config.value.settings?.includeSemanticAxis!==false);
- onScopeDispose(()=>{commitPending();cancelValidationJob();});
- return {displayPath,contrast,strictMode,contrastLevel,strictPolicyBaseline,step,config,previewMode,previewAppearance,appearanceOptions,isContrastAppearance,generated,issues,validating,message,fontFamilies,history,future,restore,applySystemPreset,relinkBranch,editTokens,replaceEditableConfig,undo,redo};
+  const displayPath = (path: string) =>
+    serializeTokenPath(path, config.value.settings?.includeSemanticAxis !== false);
+  onScopeDispose(() => {
+    editRevision++;
+    editController?.abort();
+    commitPending();
+  });
+  return {
+    projectName, projectSettings, editBrand, showProjects, saveError, retrySave: persistSnapshot,
+    resetCount,
+    defaults,
+    shapeWarnings,
+    systemPresets,
+    applyProjectEdit,
+    editError,
+    ready,
+    buildError,
+    retryBuild,
+    typographyBaseline,
+    displayPath,
+    contrast,
+    validationErrors,
+    validationCounts,
+    strictMode,
+    contrastLevel,
+    strictPolicyBaseline,
+    step,
+    config,
+    previewMode,
+    previewAppearance,
+    appearanceOptions,
+    generated,
+    issues,
+    validating,
+    message,
+    history,
+    future,
+    applySystemPreset,
+    relinkBranch,
+    editTokens,
+    replaceEditableConfig,
+    commitPending,
+    undo,
+    redo,
+  };
 });

@@ -14,7 +14,7 @@ import TokenReferenceField from './token-editor/TokenReferenceField.vue';
 import {Text} from '@alma-tokens/ds-vue';
 import {useThemeBuilderStore} from '../store';
 import type {ThemeMode} from '../domain';
-import {resolveBaseColor,profileBaseColor,setInteractiveBase,resetInteractiveBase} from '../interactive-inheritance';
+import {resolveBaseColor,profileBaseColor,setInteractiveBase,resetInteractiveBase} from '../interactiveInheritance';
 const props=defineProps<{path:string;options:{value:string;label:string}[];modes?:readonly ThemeMode[];compact?:boolean}>(),store=useThemeBuilderStore();
 const modes=computed(()=>props.modes??['light','dark'] as const);
 const local=(mode:ThemeMode)=>store.config.themes.surfaceBases?.branches[props.path]?.[mode];

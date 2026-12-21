@@ -1,0 +1,88 @@
+@use '../../../tokens/scss/prefix' as *;
+
+// Ark Presence observes CSS animation names to keep exiting nodes mounted.
+// Animate the surface, never the positioner or its portal boundary.
+@mixin presence($pattern, $frames) {
+  &[data-state='open'] {
+    animation: #{$prefix}-#{$frames}-in var(--#{$prefix}-motion-pattern-#{$pattern}-enter-duration)
+      var(--#{$prefix}-motion-pattern-#{$pattern}-enter-easing);
+  }
+  &[data-state='closed'] {
+    pointer-events: none;
+    animation: #{$prefix}-#{$frames}-out var(--#{$prefix}-motion-pattern-#{$pattern}-exit-duration)
+      var(--#{$prefix}-motion-pattern-#{$pattern}-exit-easing);
+  }
+}
+
+@keyframes #{$prefix}-fade-in { from { opacity: 0; } }
+@keyframes #{$prefix}-fade-out { to { opacity: 0; } }
+@keyframes #{$prefix}-dialog-in {
+  from { opacity: 0; scale: var(--#{$prefix}-motion-parameter-dialog-scale); }
+}
+@keyframes #{$prefix}-dialog-out {
+  to { opacity: 0; scale: var(--#{$prefix}-motion-parameter-dialog-scale); }
+}
+@keyframes #{$prefix}-float-in { from { opacity: 0; translate: var(--entry-offset); } }
+@keyframes #{$prefix}-float-out { to { opacity: 0; translate: var(--entry-offset); } }
+@keyframes #{$prefix}-expand { from { height: 0; overflow: clip; } to { height: var(--height); overflow: clip; } }
+@keyframes #{$prefix}-collapse { from { height: var(--height); overflow: clip; } to { height: 0; overflow: clip; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .#{$prefix}-dialog__backdrop, .#{$prefix}-notification-sheet__backdrop {
+    @include presence(scrim, fade);
+  }
+  .#{$prefix}-dialog__positioner:not([data-side]) > .#{$prefix}-dialog__content {
+    @include presence(dialog, dialog);
+  }
+  .#{$prefix}-dialog__positioner[data-side] > .#{$prefix}-dialog__content {
+    --entry-offset: 0 100%;
+    @include presence(sheet, float);
+  }
+  .#{$prefix}-dialog__positioner[data-side='top'] > .#{$prefix}-dialog__content { --entry-offset: 0 -100%; }
+  .#{$prefix}-dialog__positioner[data-side='start'] > .#{$prefix}-dialog__content {
+    --entry-offset: -100% 0;
+    &:dir(rtl) { --entry-offset: 100% 0; }
+  }
+  .#{$prefix}-dialog__positioner[data-side='end'] > .#{$prefix}-dialog__content {
+    --entry-offset: 100% 0;
+    &:dir(rtl) { --entry-offset: -100% 0; }
+  }
+  .#{$prefix}-notification-sheet {
+    --entry-offset: 0 100%;
+    @include presence(sheet, float);
+  }
+  .#{$prefix}-notification-sheet__positioner[data-position='top'] > .#{$prefix}-notification-sheet {
+    --entry-offset: 0 -100%;
+  }
+  .#{$prefix}-tooltip { @include presence(hint, fade); }
+  .#{$prefix}-popover-surface, .#{$prefix}-floating-panel {
+    --offset: var(--#{$prefix}-motion-parameter-floating-offset);
+    --entry-offset: 0 calc(-1 * var(--offset));
+    &[data-placement^='top'] { --entry-offset: 0 var(--offset); }
+    &[data-placement^='left'] { --entry-offset: var(--offset) 0; }
+    &[data-placement^='right'] { --entry-offset: calc(-1 * var(--offset)) 0; }
+    @include presence(floating, float);
+  }
+  .#{$prefix}-action-message { @include presence(toast, fade); }
+  .#{$prefix}-accordion__content, .#{$prefix}-collapsible__content {
+    &[data-state='open'] {
+      animation: #{$prefix}-expand var(--#{$prefix}-motion-pattern-disclosure-expand-duration)
+        var(--#{$prefix}-motion-pattern-disclosure-expand-easing);
+    }
+    &[data-state='closed'] {
+      animation: #{$prefix}-collapse var(--#{$prefix}-motion-pattern-disclosure-collapse-duration)
+        var(--#{$prefix}-motion-pattern-disclosure-collapse-easing);
+    }
+  }
+
+  :where(.#{$prefix}-button, .#{$prefix}-tab, .#{$prefix}-switch__control,
+    .#{$prefix}-menu-item, .#{$prefix}-accordion__trigger):not(:disabled, [data-disabled]) {
+    transition-property: background-color, color, border-color;
+    transition-duration: var(--#{$prefix}-motion-pattern-state-change-duration);
+    transition-timing-function: var(--#{$prefix}-motion-pattern-state-change-easing);
+    &:active {
+      transition-duration: var(--#{$prefix}-motion-pattern-state-press-duration);
+      transition-timing-function: var(--#{$prefix}-motion-pattern-state-press-easing);
+    }
+  }
+}

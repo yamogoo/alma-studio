@@ -1,3 +1,5 @@
+import type { RadiusStrategy } from '../../../contracts/control';
+
 export type ColorPickerVariant = "default" | "advanced";
 export type ColorPickerMode = "hex" | "rgb";
 export type PickerView = "hls" | "hls-wheel" | "rgb";
@@ -16,6 +18,7 @@ export interface ColorPickerProps {
   modelValue: string;
   alpha?: number;
   size?: ColorPickerSize;
+  radiusStrategy?: RadiusStrategy;
   disabled?: boolean;
   showAlpha?: boolean;
   defaultHex?: string;

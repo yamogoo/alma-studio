@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CodeBlock, Text, dsPrefix } from '@alma-tokens/ds-vue';
+import { Code, Text, dsPrefix } from '@alma-tokens/ds-vue';
 import { useThemeBuilderStore } from '../../store';
-import { generateTypography } from '../../domain';
-import { resolveThemeAxes } from '../../theme-axes';
-import { formatTokenValue } from '../../token-authoring';
+import { formatTokenValue } from '../../tokenAuthoring';
 import type { PreviewSelection } from './types';
 
 const props = defineProps<{ selection?: PreviewSelection }>();
@@ -12,13 +10,7 @@ const store = useThemeBuilderStore();
 const role = computed(() => props.selection?.label ?? 'display');
 const rows = computed(() => store.generated.typography.filter(row => row.role === role.value));
 const selected = computed(() => rows.value.find(row => row.id === props.selection?.path) ?? rows.value[0]);
-const baseline = computed(() => {
-  const axes = store.config.axes;
-  const typography = axes
-    ? resolveThemeAxes(store.config, { ...axes, selection: { ...axes.selection, appearance: store.previewAppearance } }, []).typography
-    : store.config.typography;
-  return generateTypography({ ...typography, calibration: {} }).find(row => row.id === selected.value?.id);
-});
+const baseline = computed(() => store.typographyBaseline.find(row => row.id === selected.value?.id));
 const code = computed(() => {
   const row = selected.value;
   if (!row) return '';
@@ -29,7 +21,7 @@ const code = computed(() => {
 <template>
   <section class="typography-code-panel">
     <Text as="h2" variant="title-md">Typography</Text>
-    <CodeBlock v-if="selected" :code="code" language="css" :title="selected.id" :line-numbers="false" />
+    <Code v-if="selected" :code="code" language="css" :title="selected.id" :line-numbers="false" />
     <dl v-if="selected" class="typography-code-details">
       <dt>Weight source</dt><dd><Text as="code" variant="code-sm">{{ selected.weightAlias }}</Text></dd>
       <template v-if="baseline">

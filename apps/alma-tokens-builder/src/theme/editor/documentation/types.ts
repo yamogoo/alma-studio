@@ -6,6 +6,7 @@ export interface ApiRow {
   required?: boolean;
   example?: string;
   deprecated?: boolean;
+  choices?: string[];
 }
 
 export interface ApiSection {
@@ -23,6 +24,7 @@ export interface ReferenceDocumentation {
 }
 
 export interface ComponentApiMetadata {
+  styleTokens?: string[];
   props: ApiRow[];
   events: ApiRow[];
   slots: ApiRow[];

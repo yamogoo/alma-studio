@@ -1,7 +1,7 @@
 /** Public terminology for typed canonical token identities. Shared by all exporters. */
-export const PUBLIC_NAMING_VERSION = '3.0.0';
-export type PublicTokenCategory = 'color'|'sizing'|'opacity'|'typography'|'motion'|'elevation'|'zindex'|'platform';
-export type PublicTokenFamily = 'foundation'|'palette'|'role'|'appearance'|'productColor'|'geometry'|'composition'|'typography'|'weight'|'typographyConfig'|'opacity'|'platform'|'extension';
+export const PUBLIC_NAMING_VERSION = '3.1.0';
+export type PublicTokenCategory = 'color'|'sizing'|'opacity'|'typography'|'motion'|'elevation'|'zindex'|'platform'|'effect';
+export type PublicTokenFamily = 'foundation'|'palette'|'role'|'appearance'|'productColor'|'geometry'|'composition'|'typography'|'weight'|'typographyConfig'|'opacity'|'platform'|'extension'|'effect';
 export interface PublicTokenMetadata {
  id:string; family:PublicTokenFamily; category:PublicTokenCategory; owner:string; property:string;
  product?:string; semanticRole?:string[]; archetype?:string; component?:string;
@@ -33,6 +33,7 @@ export function publicName(m:PublicTokenMetadata,options:PublicNamingOptions,fai
   local=m.semanticRole?.[0]==='fontFace'?['typography',m.property,'fontfamily']:['typography','base',m.property==='baseSize'?'size':m.property];break;
  case 'platform':local=['platform',...(m.semanticRole??[]),m.property];break;
  case 'opacity':local=['opacity',...(m.semanticRole??[]),m.property];break;
+ case 'effect':local=['effect',...(m.semanticRole??[]),m.property];break;
  case 'extension':local=['color','extension',...(m.semanticRole??[]),...variants,m.property];break;
  case 'productColor':local=['color',m.owner,...(m.semanticRole??[]),...variants,m.property];break;
  case 'geometry':case 'composition':

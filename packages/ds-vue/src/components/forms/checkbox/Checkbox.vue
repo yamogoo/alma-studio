@@ -1,11 +1,10 @@
 <script setup lang="ts">
+import type { RadiusStrategy } from '../../../contracts/control'
 import { ark } from '@ark-ui/vue/factory'
 import { useCheckbox } from '@ark-ui/vue/checkbox'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import { computed, ref, useAttrs } from 'vue'
-import check12 from '../../../icons/checkbox/check-12.svg'
-import check14 from '../../../icons/checkbox/check-14.svg'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
@@ -13,6 +12,7 @@ const props = withDefaults(
     modelValue?: boolean
     defaultValue?: boolean
     size?: 'sm' | 'md' | 'lg'
+    radiusStrategy?: RadiusStrategy
     tone?: 'primary' | 'secondary'
     disabled?: boolean
   }>(),
@@ -55,8 +55,8 @@ defineExpose({ input, focus: () => input.value?.focus(), blur: () => input.value
       :disabled="disabled"
       @change="update"
     />
-    <ark.span v-bind="checkbox.getControlProps()" :class="`${dsPrefix}-checkbox__control`" aria-hidden="true">
-      <img v-if="checkbox.checked" :src="size === 'lg' ? check14 : check12" alt="" />
+    <ark.span v-bind="checkbox.getControlProps()" :class="`${dsPrefix}-checkbox__control`" :data-radius-strategy="radiusStrategy" aria-hidden="true">
+      <svg v-if="checkbox.checked" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </ark.span>
   </ark.span>
 </template>

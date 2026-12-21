@@ -4,7 +4,7 @@ import {computed,ref} from 'vue';
 import {Button,TextInput} from '@alma-tokens/ds-vue';
 import ContrastRepair from '../token-editor/ContrastRepair.vue';
 import DiagnosticDetails from './DiagnosticDetails.vue';
-import type {WorkspaceDiagnostic} from '../../workspace-diagnostics';
+import type {WorkspaceDiagnostic} from '../../workspaceDiagnostics';
 import type {ContrastResult} from '../../contrast';
 const props=defineProps<{items:WorkspaceDiagnostic[];contrast:ContrastResult[];canNavigate:(item:WorkspaceDiagnostic)=>boolean}>();
 defineEmits<{navigate:[item:WorkspaceDiagnostic]}>();

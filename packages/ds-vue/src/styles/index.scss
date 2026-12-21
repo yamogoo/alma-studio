@@ -1,3 +1,6 @@
+@use "./materials";
+@use "./backgroundEffects" as effects;
+@use "./motion";
 @use "../../../tokens/scss/prefix" as *;
 @use "../../../tokens/scss/typography";
 
@@ -12,7 +15,13 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: var(--#{$prefix}-color-text-primary-fg);
-  background: var(--#{$prefix}-color-canvas-bg);
+  background-color: var(--#{$prefix}-color-canvas-bg);
+  @include effects.layers(canvas);
+}
+
+:where(body) {
+  font-size: var(--#{$prefix}-typography-ui-fontsize);
+  line-height: var(--#{$prefix}-typography-ui-lineheight);
 }
 
 *,
@@ -42,16 +51,34 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--#{$prefix}-color-focus-border);
-  outline-offset: 3px;
+  outline: var(--#{$prefix}-sizing-strokewidth-4) solid var(--#{$prefix}-color-focus-border);
+  outline-offset: var(--#{$prefix}-sizing-spacing-3);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: var(--#{$prefix}-motion-duration-reduced) !important;
+    transition-duration: var(--#{$prefix}-motion-duration-reduced) !important;
     scroll-behavior: auto !important;
+  }
+}
+
+// Inherited axis markers for scoped theme rules, including ordinary HTML boundaries.
+:root, [data-theme='light'] { --#{$prefix}-theme-mode: light; }
+[data-theme='dark'] { --#{$prefix}-theme-mode: dark; }
+:root, [data-density='default'] { --#{$prefix}-theme-density: default; }
+[data-density='compact'] { --#{$prefix}-theme-density: compact; }
+[data-density='comfortable'] { --#{$prefix}-theme-density: comfortable; }
+
+@media (forced-colors: none) {
+  .#{$prefix}-button:is(:focus-visible, [data-button-state='focused']),
+  .#{$prefix}-native-field:focus-visible,
+  .#{$prefix}-select__trigger:focus-visible,
+  .#{$prefix}-input:focus-within,
+  .#{$prefix}-checkbox > input:focus-visible + .#{$prefix}-checkbox__control {
+    outline: var(--#{$prefix}-sizing-spacing-3) solid var(--#{$prefix}-color-focus-halo);
+    outline-offset: 0;
   }
 }

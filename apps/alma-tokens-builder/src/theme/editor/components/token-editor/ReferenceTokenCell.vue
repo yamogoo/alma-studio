@@ -21,7 +21,7 @@ import selectorIcon from '../../../../assets/navigation/tokenSelector.svg';
 import {computed,ref} from 'vue';
 import ReferencePicker from './ReferencePicker.vue';
 import TokenPath from './TokenPath.vue';
-import {colorSwatchValue,formatTokenValue,type ReferenceCandidate,type EditorTokenType,type EditorValueStatus} from '../../token-authoring';
+import {colorSwatchValue,formatTokenValue,type ReferenceCandidate,type EditorTokenType,type EditorValueStatus} from '../../tokenAuthoring';
 const props=defineProps<{modelValue?:string;candidates:readonly ReferenceCandidate[]|(()=>readonly ReferenceCandidate[]);resolved?:unknown;paletteReference?:string;type?:EditorTokenType;mode?:string;status?:EditorValueStatus;label?:string;unit?:string;invalid?:boolean;compact?:boolean;readonly?:boolean;resettable?:boolean;resetLabel?:string;clearable?:boolean;validate?:(path:string)=>string|undefined}>();
 defineEmits<{'update:modelValue':[value:string];reset:[];clear:[]}>();
 const open=ref(false),swatch=computed(()=>colorSwatchValue(props.resolved));
@@ -61,8 +61,8 @@ const triggerDescription=computed(()=>[displayValue.value,props.modelValue,statu
 .is-compact-color .token-value-trigger.#{$prefix}-button {
   grid-column: 1/-1;
   width: 100%;
-  height: var(--#{$prefix}-sizing-size-4);
-  min-height: var(--#{$prefix}-sizing-size-4);
+  height: var(--#{$prefix}-sizing-size-5);
+  min-height: var(--#{$prefix}-sizing-size-5);
   padding: 0 $spacing-3 0 $spacing-4;
   gap: $spacing-4;
   border: 0;

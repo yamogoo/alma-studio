@@ -12,10 +12,10 @@
 <script setup lang="ts">
 import{AccordionSection}from '@alma-tokens/ds-vue';
 import {computed,ref} from 'vue';
-import type {AxisNode,ReferenceLeaf} from '../axis-tree';
+import type {AxisNode,ReferenceLeaf} from '../axisTree';
 import AxisReferenceAction from './AxisReferenceAction.vue';
 import TokenRow from './token-editor/TokenRow.vue';import TokenReferenceField from './token-editor/TokenReferenceField.vue';import ReferenceTokenCell from './token-editor/ReferenceTokenCell.vue';import DependencyInspector from './token-editor/DependencyInspector.vue';
-import {useThemeBuilderStore} from '../store';import {useTokenAuthoring} from '../use-token-authoring';import {appearancePath} from '../token-architecture';import {appearanceIsOverridden,writeAppearanceReference,resetAppearanceReference} from '../token-authoring-mutations';
+import {useThemeBuilderStore} from '../store';import {useTokenAuthoring} from '../useTokenAuthoring';import {appearancePath} from '../tokenArchitecture';import {appearanceIsOverridden,writeAppearanceReference,resetAppearanceReference} from '../tokenAuthoringMutations';
 const props=defineProps<{node:AxisNode<ReferenceLeaf>;searching:boolean}>(),open=ref(false),inspected=ref(false),store=useThemeBuilderStore(),catalog=useTokenAuthoring();
 const paletteOptions=computed(()=>[...new Set([...store.generated.colorRoles,...store.generated.colors].map(t=>t.name))].map(value=>({value,label:value})));
 function write(mode:'light'|'dark',reference:string){if(props.node.token?.writable===false||catalog.problem(props.node.id,reference,mode))return;const token=store.generated.canonicalTheme.find(token=>appearancePath(token)===props.node.id);if(token)writeAppearanceReference(store.config,token,mode,reference)}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RadiusStrategy } from '../../../contracts/control'
 import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
@@ -13,6 +14,7 @@ withDefaults(
     options: readonly LocaleOption[]
     label: string
     compact?: boolean
+    radiusStrategy?: RadiusStrategy
     selectClass?: string
   }>(),
   { compact: false, selectClass: undefined },
@@ -24,6 +26,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
     <slot name="icon" />
     <select
       :value="modelValue"
+      :data-radius-strategy="radiusStrategy"
       :aria-label="label"
       :class="[`${dsPrefix}-locale-selector__select`, selectClass]"
 
@@ -42,6 +45,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 </template>
 <style lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
+@use "../../../styles/controlRadius" as radius;
 
 .#{$prefix}-locale-selector {
   display: inline-flex;
@@ -52,7 +56,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 .#{$prefix}-locale-selector__select {
   min-width: 0;
   border: 0;
-  border-radius: var(--#{$prefix}-sizing-radius-2);
+  @include radius.control(var(--#{$prefix}-sizing-radius-2), var(--#{$prefix}-sizing-archetype-control-md-height));
+  &[data-radius-strategy="full"] { --#{$prefix}-control-radius-base: var(--#{$prefix}-sizing-radius-full); }
   background: var(--#{$prefix}-color-panel-bg);
   color: inherit;
   font: inherit;

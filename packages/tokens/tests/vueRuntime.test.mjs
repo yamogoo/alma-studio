@@ -70,6 +70,28 @@ test('runtime profile CSS is generated from the configured SCSS prefix', () => {
   assert.match(profile, /--alma-opacity-surface-transparent-default-border:\s*var\(--alma-opacity-alpha-100\)/);
 });
 
+test('runtime palettes and role aliases share every tone stop and true extrema', () => {
+  const profile=readFileSync(new URL('../css/alma.css', import.meta.url), 'utf8');
+  const groups=new Map();
+  for(const [,family,step,value] of profile.matchAll(/--alma-color-(palette-[a-z0-9-]+|role-[a-z0-9-]+)-(\d+):\s*([^;]+);/g)){
+    const tones=groups.get(family)??new Map();
+    tones.set(Number(step),value);
+    groups.set(family,tones);
+  }
+  const shared=[...groups.values()][0];
+  const steps=[...shared.keys()].sort((a,b)=>a-b);
+  for(const edge of [0,25,975,1000])assert.ok(steps.includes(edge));
+  for(const [family,tones] of groups){
+    assert.deepEqual([...tones.keys()].sort((a,b)=>a-b),steps,family);
+    if(family.startsWith('palette-')){
+      assert.equal(tones.get(0),'oklch(1 0 0)',family);
+      assert.equal(tones.get(1000),'oklch(0 0 0)',family);
+    }else{
+      for(const edge of [0,1000])assert.match(tones.get(edge),new RegExp(`^var\\(--alma-color-palette-[a-z0-9-]+-${edge}\\)$`),family);
+    }
+  }
+});
+
 test('runtime semantic and recipe values reference Foundation instead of literals', () => {
   const authored = readFileSync(new URL('../scss/runtime/vueProfile.source.scss', import.meta.url), 'utf8');
   const declarations = [...authored.matchAll(/--#\{\$prefix\}-([\w-]+):\s*([^;]+);/g)];

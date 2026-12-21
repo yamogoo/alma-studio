@@ -12,14 +12,15 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": [
-      "vite/client"
+      "vite/client", "node"
     ],
     "allowImportingTsExtensions": true
   },
   "include": [
     "src/main.ts",
+    "src/theme/editor/engine/worker.ts",
     "src/env.d.ts",
-    "src/draft-storage.ts",
+    "src/draftStorage.ts",
     "src/theme/editor/store.ts",
     "../../packages/ds-vue/src/prismjs.d.ts"
   ]

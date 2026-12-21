@@ -1,18 +1,21 @@
 <script setup lang="ts">
+import { useSlotHosts } from './slotHosts';
 import { dsPrefix } from '@alma-tokens/ds-vue'
 
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
-import { Button, LoginForm, RegistrationForm, Text } from '@alma-tokens/ds-vue';
-import GoogleMarkDefault from 'alma-brands/vue/icons/GoogleMarkDefault';
+import { AlmaBrand, Button, LoginForm, RegistrationForm, Text } from '@alma-tokens/ds-vue';
 import '@fontsource-variable/geist';
-import type { ComponentName } from './entries';
+import type { CatalogExampleProps } from './entries';
 
-const { name } = defineProps<{ name: ComponentName }>();
-const registration = ref(name === 'RegistrationForm');
+const props = defineProps<CatalogExampleProps>();
+const kit = useSlotHosts(props, {
+  LoginForm, RegistrationForm,
+});
+const registration = ref(props.name === 'RegistrationForm');
 const notice = ref('');
 const example = useTemplateRef('example');
 
-const form = computed(() => registration.value ? RegistrationForm : LoginForm);
+const form = computed(() => registration.value ? kit.RegistrationForm : kit.LoginForm);
 const copy = computed(() => registration.value ? {
   title: 'Create your account',
   description: 'Begin with Quantum Academy',
@@ -37,7 +40,7 @@ async function switchForm() {
 <template>
   <div ref="example">
     <component
-      :is="form" v-bind="copy"
+      :is="form" v-bind="{ ...copy, ...variant }"
       @submit="notice = 'Demo form submitted.'"
     >
       <template v-if="!registration" #recovery>
@@ -45,7 +48,7 @@ async function switchForm() {
       </template>
       <template #provider>
         <Button variant="transparent" @click="notice = 'Google sign-in is unavailable in the preview.'">
-          <template #leading-slot><GoogleMarkDefault :size="14" decorative /></template>
+          <template #leading-slot><AlmaBrand logo="google_mark_default" :size="14" decorative /></template>
           Login with Google
         </Button>
       </template>

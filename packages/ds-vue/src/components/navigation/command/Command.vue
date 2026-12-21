@@ -90,6 +90,6 @@ async function select(command: MenuItem) {
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
 
-.#{$prefix}-command { display: grid; gap: var(--#{$prefix}-sizing-spacing-4); margin-block: var(--#{$prefix}-sizing-spacing-5); }
+.#{$prefix}-command { display: grid; gap: var(--#{$prefix}-sizing-spacing-4); padding: var(--#{$prefix}-sizing-spacing-4); border-radius: var(--#{$prefix}-sizing-radius-container); }
 .#{$prefix}-command__results { max-block-size: 50dvh; overflow: auto; margin: 0; padding: var(--#{$prefix}-sizing-spacing-2); list-style: none; }
 </style>

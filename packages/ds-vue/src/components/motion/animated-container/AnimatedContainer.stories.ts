@@ -8,6 +8,7 @@ const meta = {
   title: 'Components/Motion/AnimatedContainer',
   component: AnimatedContainer,
   argTypes: {
+    driver: { control: 'inline-radio', options: ['auto', 'css'] },
     animateSize: { control: 'select', options: ['height', 'width', 'both'] },
     easing: { control: 'text' },
     duration: { control: { type: 'range', min: 0, max: 1500, step: 20 } },
@@ -18,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Content and size transitions with refresh/cancel handles. Enable live motion in the toolbar; the reduced-motion story uses zero duration. OS reduced-motion is also respected. No direction or playback preset API is implemented.',
+          'Content and size transitions with refresh/cancel handles. Compare Motion and CSS only in the toolbar. The css driver keeps this container on CSS in both modes. Reduced motion and zero duration apply changes immediately.',
       },
     },
   },

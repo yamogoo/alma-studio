@@ -2,7 +2,7 @@
 @use "../../../../../packages/tokens/scss/prefix" as *;
 
 /* Stable authoring shell at the expanded 1280 × 840 plugin viewport. */
-.tb { min-width: 1120px; grid-template-rows: 56px minmax(0, 1fr) auto; background: var(--app-color-bg); }
+.tb { min-width: 1120px; grid-template-rows: 56px minmax(0, 1fr); background: var(--app-color-bg); }
 .tb .#{$prefix}-palette { --ds-palette-swatch-min-width: 48px; --ds-palette-swatch-max-width: 48px; }
 .tb-header { display: grid; grid-template-columns: 190px minmax(520px, 680px) 120px; gap: 20px; min-width: 0; }
 .tb-header > div { min-width: 0; }
@@ -11,10 +11,6 @@
 .tb-main { display: block; min-width: 0; min-height: 0; overflow: hidden; }
 .tb-main > .tb-workspace { height: 100%; min-height: 0; overflow: hidden; }
 .tb-main .tb-view { min-height: 0; overflow: auto; }
-.tb > .tb-footer { display: grid; align-items: stretch; gap: 0; height: auto; min-height: 108px; padding: 0; }
-.tb > .tb-footer > .#{$prefix}-layout { min-height: 54px; padding: 8px 20px; }
-.tb > .tb-footer > .#{$prefix}-layout + .#{$prefix}-layout { border-top: 1px solid var(--app-color-border); }
-.tb > .tb-footer .#{$prefix}-button_size-lg { min-width: 220px; }
 .tb-workspace { width: 100%; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; padding-right: 20px; background: var(--app-color-bg); }
 .tb-workspace--preview-hidden { grid-template-columns: minmax(0, 1fr); padding-right: 0; }
 .tb-view { min-width: 0; padding: 28px 24px; }
@@ -102,51 +98,16 @@
 .tb-preview .tb-platform-nav button span { display: grid; place-items: center; font-family: var(--p-body-font); line-height: 1; }
 .tb-preview .tb-platform-nav button small { color: inherit; font-family: var(--p-label-font); font-size: max(9px, calc(var(--p-label-size) * .72)); line-height: 1.2; }
 .tb-preview .tb-platform-nav button.is-active { color: var(--p-action); }
-.tb-ios-tabbar { min-height: 64px; padding: 5px 8px 8px; background: color-mix(in srgb, var(--p-card), transparent 4%); backdrop-filter: blur(18px); }
+.tb-ios-tabbar { min-height: 64px; padding: 5px 8px 8px; background: color-mix(in srgb, var(--p-card), transparent 4%); }
+@supports (backdrop-filter: blur(0px)) or (-webkit-backdrop-filter: blur(0px)) {
+  .tb-ios-tabbar { -webkit-backdrop-filter: blur(calc(var(--#{$prefix}-sizing-size-4) + var(--#{$prefix}-sizing-spacing-2))); backdrop-filter: blur(calc(var(--#{$prefix}-sizing-size-4) + var(--#{$prefix}-sizing-spacing-2))); }
+}
 .tb-preview--ios { --p-preview-footer-height: 64px; }
 .tb-preview .tb-ios-tabbar button { padding: 3px 6px; border-radius: 0; }
 .tb-ios-tabbar button span { font-size: 23px; }
-.tb-material-nav { min-height: 72px; padding: 7px 6px 9px; background: var(--p-card); }
-.tb-preview--material3 { --p-preview-footer-height: 72px; }
-.tb-preview .tb-material-nav button { padding: 0 4px; border-radius: 0; }
-.tb-material-nav button span { min-width: 54px; min-height: 30px; padding: 3px 16px; font-size: 20px; border-radius: 999px; }
-.tb-material-nav button.is-active span { color: var(--p-text); background: color-mix(in srgb, var(--p-action) var(--p-selected), var(--p-card)); }
-.tb-preview .tb-material-fab { position: absolute; right: var(--p-space-4); bottom: calc(72px + var(--p-space-4)); z-index: calc(var(--p-layer) + 1); display: grid; place-items: center; width: 56px; height: 56px; padding: 0; color: var(--p-action-text); background: var(--p-action); border: 0; border-radius: var(--p-radius-lg); box-shadow: 0 var(--p-shadow-y) var(--p-shadow-blur) rgb(0 0 0 / var(--p-shadow-opacity)); }
-.tb-material-fab span { font-size: 28px; font-weight: 400; line-height: 1; }
-.tb-preview--material3 { border: 0; background: var(--p-canvas); box-shadow: 0 2px 12px rgb(0 0 0 / 10%); }
-.tb-preview--material3 header { min-height: 64px; padding: 18px 24px; background: var(--p-canvas); border: 0; }
-.tb-preview--material3 .tb-preview__body { display: block; }
-.tb-preview--material3 aside { display: none; }
-.tb-preview--material3 main { padding: 24px 20px 96px; background: var(--p-canvas); }
-.tb-preview--material3 .tb-preview__eyebrow { color: var(--p-action); }
-.tb-preview--material3 .tb-preview__display-banner { color: var(--p-text); background: color-mix(in srgb, var(--p-action) 18%, var(--p-card)); border-radius: var(--p-shape-xl); }
-.tb-preview--material3 h2 { margin-top: 4px; }
-.tb-preview--material3 .tb-preview__cards article,
-.tb-preview--material3 .tb-role-card { border: 0; border-radius: var(--p-shape-xl); box-shadow: none; }
-.tb-preview--material3 .tb-preview__cards article { padding: 20px; background: var(--p-card); }
-.tb-preview--material3 .tb-preview__field input { border: 0; border-radius: var(--p-shape-xs); background: var(--p-card); }
-.tb-preview--material3 .tb-preview__actions button { min-height: 40px; padding-inline: 24px; border: 0; border-radius: 999px; }
-.tb-preview--material3 .tb-preview__actions button.secondary { border: 0; background: color-mix(in srgb, var(--p-action) 12%, var(--p-card)); }
-.tb-preview--material3 .tb-preview__footer { border: 0; }
-.tb-preview--material3 .tb-material-fab { border-radius: var(--p-shape-lg); }
 .tb-preview--ios .tb-preview__cards article,
 .tb-preview--ios .tb-role-card { border: 0; box-shadow: none; }
 .tb-preview--ios .tb-preview__display-banner { border-radius: var(--p-radius-lg); }
-
-/* Material window size classes only reshape the preview viewport; they are
-   deliberately not exported as theme tokens. */
-.tb-preview--material3.tb-preview--width-medium .tb-preview__footer,
-.tb-preview--material3.tb-preview--width-expanded .tb-preview__footer,
-.tb-preview--material3.tb-preview--width-large .tb-preview__footer,
-.tb-preview--material3.tb-preview--width-extra-large .tb-preview__footer { display: none; }
-
-.tb-preview--material3.tb-preview--height-compact header { min-height: 48px; padding: 8px 14px; }
-.tb-preview--material3.tb-preview--height-compact main { padding: 12px 14px 68px; }
-.tb-preview--material3.tb-preview--height-compact .tb-preview__display-banner { margin-bottom: 12px; padding: 14px; }
-.tb-preview--material3.tb-preview--height-compact .tb-preview__cards { margin: 12px 0; gap: 8px; }
-.tb-preview--material3.tb-preview--height-compact .tb-preview__role-gallery { gap: 8px; }
-.tb-preview--material3.tb-preview--height-medium header { min-height: 56px; padding: 10px 16px; }
-.tb-preview--material3.tb-preview--height-medium main { padding: 16px 18px 76px; }
 
 /* ThemeBuilder uses the same DS surface shell as FSG/TE/CSG. Structural
    colors are semantic DS tokens; the preview keeps its generated theme. */
@@ -231,19 +192,8 @@ body {
   border-color: var(--#{$prefix}-color-separator-default-border);
 }
 
-.tb__body > .tb-footer {
-  flex: 0 0 auto;
-  color: var(--#{$prefix}-color-text-primary-fg);
-  background: var(--#{$prefix}-color-sidebar-default-bg);
-  border-color: var(--#{$prefix}-color-separator-default-border);
-}
-
-.tb__body > .tb-footer > .#{$prefix}-layout + .#{$prefix}-layout {
-  border-top-color: var(--#{$prefix}-color-separator-default-border);
-}
-
 /* Low-vision contrast strengthens semantic text, separators and controls on
-   every platform while preserving the borderless MD3/iOS card treatment. */
+   every platform while preserving the borderless iOS card treatment. */
 .tb-preview--increased-contrast header,
 .tb-preview--increased-contrast .tb-preview__footer { border-color: var(--p-text); }
 .tb-preview--increased-contrast p,
@@ -268,38 +218,10 @@ body {
   opacity: .82;
 }
 
-/* iOS and Android previews are mobile shells: navigation belongs to their
-   native bottom bars, never to the desktop sidebar. Material width classes
-   therefore adapt content density instead of introducing a drawer. */
-.tb-preview--ios .tb-preview__body,
-.tb-preview--material3 .tb-preview__body {
-  display: block;
-}
-.tb-preview--ios main,
-.tb-preview--material3 main {
-  width:100%;
-  height:100%;
-}
-.tb-preview--ios aside,
-.tb-preview--material3 aside {
-  display: none;
-}
-.tb-preview--material3.tb-preview--width-medium .tb-preview__footer,
-.tb-preview--material3.tb-preview--width-expanded .tb-preview__footer,
-.tb-preview--material3.tb-preview--width-large .tb-preview__footer,
-.tb-preview--material3.tb-preview--width-extra-large .tb-preview__footer {
-  display: block;
-}
-.tb-preview--material3.tb-preview--width-compact .tb-preview__cards {
-  grid-template-columns: minmax(0, 1fr);
-}
-.tb-preview--material3.tb-preview--width-compact .tb-preview__actions {
-  display: grid;
-}
-.tb-preview--material3.tb-preview--width-medium main { padding-inline: 18px; }
-.tb-preview--material3.tb-preview--width-expanded main { padding-inline: 22px; }
-.tb-preview--material3.tb-preview--width-large main,
-.tb-preview--material3.tb-preview--width-extra-large main { padding-inline: 28px; }
+/* iOS preview uses its native bottom navigation. */
+.tb-preview--ios .tb-preview__body { display: block; }
+.tb-preview--ios main { width:100%; height:100%; }
+.tb-preview--ios aside { display: none; }
 .tb-role-gallery { display: grid; gap: var(--p-space-3); margin-top: var(--p-space-6); }
 .tb-role-gallery__heading { display: flex; align-items: center; justify-content: space-between; gap: var(--p-space-3); }
 .tb-role-gallery__heading > div { display: grid; gap: var(--p-space-1); }
@@ -336,7 +258,6 @@ body {
 .tb-token-swatch { display: block; width: 14px; height: 14px; border: 1px solid color-mix(in srgb, currentColor, transparent 76%); border-radius: 3px; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 18%); }
 .tb-quick-group { width: 100%; }
 .tb-quick-config { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; }
-.tb-footer { padding-inline: 24px; background: var(--app-color-bg); }
 .tb-platform-toggle { display:flex; align-items:center; gap:10px; min-height:32px; color:var(--#{$prefix}-color-text-secondary-fg); }
 
 .tb-preview--borders header,.tb-preview--borders .tb-preview__footer { border-color:var(--p-separator); }
@@ -423,3 +344,11 @@ body {
 
 .tb-wcag-matrix > span.unchecked { color: var(--app-color-text-warning); }
 .tb-wcag-matrix > span.exempt { color: var(--app-color-text-tertiary); }
+
+/* Preview consumers bind the resolved effect only on browsers that support it. */
+@supports (backdrop-filter: blur(0px)) or (-webkit-backdrop-filter: blur(0px)) {
+  [style*='--preview-backdrop-filter'] {
+    -webkit-backdrop-filter: var(--preview-backdrop-filter) !important;
+    backdrop-filter: var(--preview-backdrop-filter) !important;
+  }
+}

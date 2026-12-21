@@ -29,10 +29,10 @@ export const ModalPanels: Story = {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Archive' }))
     await expect(canvas.getByLabelText('Result')).toHaveTextContent('Archived')
     await userEvent.click(canvas.getByRole('button', { name: 'Open drawer' }))
-    await expect(await body.findByRole('dialog', { name: 'Export options' })).toBeVisible()
+    await waitFor(() => expect(body.getByRole('dialog', { name: 'Export options' })).toBeVisible())
     await userEvent.keyboard('{Escape}')
     await userEvent.click(await canvas.findByRole('button', { name: 'Open side panel' }))
-    await expect(await body.findByRole('dialog', { name: 'Collection details' })).toBeVisible()
+    await waitFor(() => expect(body.getByRole('dialog', { name: 'Collection details' })).toBeVisible())
     await userEvent.keyboard('{Escape}')
   },
 }
@@ -91,9 +91,9 @@ export const Navigation: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Show details' }))
     await expect(canvas.getByText('Updated today.')).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Settings' }))
-    await expect(canvas.getByText('Choose a display mode.')).toBeVisible()
+    await waitFor(() => expect(canvas.getByText('Choose a display mode.')).toBeVisible())
     await userEvent.keyboard('{Escape}')
     await userEvent.click(canvas.getByRole('button', { name: 'Workspace' }))
-    await expect(await canvas.findByRole('link', { name: 'Overview' })).toBeVisible()
+    await waitFor(() => expect(canvas.getByRole('link', { name: 'Overview' })).toBeVisible())
   },
 }

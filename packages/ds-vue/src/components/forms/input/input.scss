@@ -1,17 +1,26 @@
 @use "../../../../../tokens/scss/prefix" as *;
+@use "../../../styles/backgroundEffects" as effects;
+@use "../../../styles/controlRadius" as radius;
 
 @mixin input-surface($intent, $treatment, $state) {
   --input-background: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-low-#{$state}-bg);
   --input-foreground: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-low-#{$state}-fg);
   --input-border: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-low-#{$state}-border);
+  @if $intent == neutral and $treatment == solid {
+    --input-background: var(--#{$prefix}-color-control-input-bg);
+    --input-foreground: var(--#{$prefix}-color-text-primary-fg);
+    --input-border: var(--#{$prefix}-color-control-input-border);
+    @if $state == focused { --input-border: var(--#{$prefix}-color-focus-border); }
+  }
 }
 
 @mixin input-surface-states($intent, $treatment) {
+  @include effects.backdrop(surface-treatment-#{$treatment}, input-treatment-#{$treatment});
   @include input-surface($intent, $treatment, default);
   &:hover { @include input-surface($intent, $treatment, hover); }
   &:focus-within { @include input-surface($intent, $treatment, focused); }
   &:active { @include input-surface($intent, $treatment, pressed); }
-  &:has(> input:disabled) { @include input-surface($intent, $treatment, disabled); }
+  &:is(:disabled, :has(> input:disabled)) { @include input-surface($intent, $treatment, disabled); }
 }
 
 @mixin input-validation-surface($intent, $treatment, $state) {
@@ -20,6 +29,7 @@
 }
 
 @mixin input-validation-states($intent, $treatment) {
+  @include effects.backdrop(surface-treatment-#{$treatment}, input-treatment-#{$treatment});
   @include input-validation-surface($intent, $treatment, default);
   &:hover { @include input-validation-surface($intent, $treatment, hover); }
   &:focus-within { @include input-validation-surface($intent, $treatment, focused); }
@@ -27,6 +37,8 @@
 }
 
 .#{$prefix}-input {
+  font-size: var(--#{$prefix}-typography-body-md-fontsize);
+  line-height: var(--#{$prefix}-typography-body-md-lineheight);
   --input-height: var(--#{$prefix}-sizing-archetype-control-md-height);
   --input-gap: var(--#{$prefix}-sizing-archetype-control-md-gap);
   --input-radius: var(--#{$prefix}-sizing-input-md-radius);
@@ -36,16 +48,23 @@
 
   display: flex;
   align-items: center;
-  gap: var(--input-gap);
+  &:has(> :not(input)) { gap: var(--input-gap); }
   width: 100%;
   min-width: 0;
   height: var(--input-height);
+  padding-block: var(--#{$prefix}-sizing-spacing-4);
   padding-inline: var(--input-left) var(--input-right);
   border: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--input-border);
-  border-radius: var(--input-radius);
-  background: var(--input-background);
+  @include radius.control(var(--input-radius), var(--input-height), min(var(--input-left), var(--input-right)));
+  &[data-radius-strategy='full'] {
+    --#{$prefix}-control-radius-base: var(--#{$prefix}-sizing-radius-full);
+  }
+  background-color: var(--input-background);
   color: var(--input-foreground);
 }
+
+.#{$prefix}-input > input::placeholder { color: var(--#{$prefix}-color-text-secondary-fg); }
+.#{$prefix}-input:has(> input:disabled) { opacity: var(--#{$prefix}-opacity-disabled); }
 
 .#{$prefix}-input[data-treatment='solid'] {
   border-color: var(--input-background);
@@ -75,7 +94,7 @@
   --input-right: var(--#{$prefix}-sizing-input-lg-paddingright);
 }
 
-.#{$prefix}-input > input {
+.#{$prefix}-input > :is(input, .#{$prefix}-input__trigger-label) {
   flex: 1;
   display: block;
   width: 100%;
@@ -89,16 +108,62 @@
   background: transparent;
   font-family: var(--#{$prefix}-typography-label-md-fontfamily);
   font-size: var(--#{$prefix}-typography-label-md-fontsize);
-  font-weight: var(--#{$prefix}-typography-label-md-fontweight);
+  font-weight: var(--#{$prefix}-typography-body-md-fontweight);
   line-height: var(--#{$prefix}-typography-label-md-lineheight);
   letter-spacing: var(--#{$prefix}-typography-label-md-letterspacing);
 }
 
-.#{$prefix}-input[data-size='sm'] > input {
+.#{$prefix}-input[data-size='sm'] > :is(input, .#{$prefix}-input__trigger-label) {
   padding-inline: 0;
   font-size: var(--#{$prefix}-typography-input-sm-fontsize);
   line-height: var(--#{$prefix}-typography-input-sm-lineheight);
   letter-spacing: var(--#{$prefix}-typography-input-sm-letterspacing);
+}
+
+
+.#{$prefix}-input > .#{$prefix}-input__trigger-label {
+  height: auto;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Search uses the same Input geometry and Surface states for entry and activation. */
+.#{$prefix}-search-input.#{$prefix}-input {
+  --input-radius: var(--#{$prefix}-sizing-radius-full);
+
+  .#{$prefix}-input__leading-slot > svg {
+    width: var(--#{$prefix}-sizing-archetype-icon-md-size);
+    height: var(--#{$prefix}-sizing-archetype-icon-md-size);
+  }
+
+  > input::placeholder,
+  > .#{$prefix}-input__trigger-label {
+    color: var(--#{$prefix}-color-text-secondary-fg);
+    opacity: var(--#{$prefix}-opacity-alpha-100);
+  }
+
+  &:has(> input:disabled) > input::placeholder,
+  &:disabled > .#{$prefix}-input__trigger-label {
+    color: var(--input-foreground);
+  }
+
+  .#{$prefix}-kbd {
+    border-radius: var(--#{$prefix}-sizing-radius-full);
+    white-space: nowrap;
+    padding-inline: var(--#{$prefix}-sizing-spacing-6);
+  }
+}
+
+.#{$prefix}-search-input[data-intent='plain'][data-treatment='opaque'] {
+  --input-border: var(--#{$prefix}-color-surface-neutral-solid-high-default-border);
+  &:hover { --input-border: var(--#{$prefix}-color-surface-neutral-solid-high-hover-border); }
+  &:focus-within { --input-border: var(--#{$prefix}-color-surface-neutral-solid-high-focused-border); }
+  &:active { --input-border: var(--#{$prefix}-color-surface-neutral-solid-high-pressed-border); }
+  &:is(:disabled, :has(> input:disabled)) {
+    --input-border: var(--#{$prefix}-color-surface-neutral-solid-high-disabled-border);
+  }
 }
 
 /* Keep native autofill/password managers, but clip the browser's forced fill
@@ -134,12 +199,12 @@
 }
 
 .#{$prefix}-input__number-stepper > .#{$prefix}-icon-button {
-  outline-offset: -2px;
+  outline-offset: calc(-1 * var(--#{$prefix}-sizing-spacing-2));
 }
 
 .#{$prefix}-input[data-size='sm'] .#{$prefix}-input__number-stepper > .#{$prefix}-icon-button {
   --#{$prefix}-button-surface-height: min(
-    var(--#{$prefix}-sizing-size-3),
+    var(--#{$prefix}-sizing-size-4),
     calc(var(--input-height) / 2 - var(--#{$prefix}-sizing-spacing-1))
   );
 }
@@ -174,7 +239,16 @@
   gap: inherit;
 }
 
-.#{$prefix}-input__trailing-slot > .#{$prefix}-button:not(.#{$prefix}-icon-button) {
+.#{$prefix}-input__leading-slot {
+  @include radius.context(calc(var(--input-left) + var(--#{$prefix}-sizing-archetype-separator-default-borderwidth)));
+}
+
+.#{$prefix}-input__trailing-slot,
+.#{$prefix}-input__number-stepper {
+  @include radius.context(calc(var(--input-right) + var(--#{$prefix}-sizing-archetype-separator-default-borderwidth)));
+}
+
+.#{$prefix}-input__trailing-slot > .#{$prefix}-button:not(.#{$prefix}-icon-button, [data-radius-strategy='harmonic']) {
   width: var(--#{$prefix}-sizing-archetype-control-sm-height);
   height: var(--#{$prefix}-sizing-archetype-control-sm-height);
   min-width: 0;

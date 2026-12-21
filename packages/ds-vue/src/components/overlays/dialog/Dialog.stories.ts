@@ -36,7 +36,7 @@ export const Opened: StoryObj<typeof meta> = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Open dialog' }))
     const body = within(canvasElement.ownerDocument.body)
-    await expect(await body.findByRole('dialog', { name: 'Learning tracks' })).toBeVisible()
+    await waitFor(() => expect(body.getByRole('dialog', { name: 'Learning tracks' })).toBeVisible())
   },
 }
 export const KeyboardDismissal: StoryObj<typeof meta> = {
@@ -46,7 +46,7 @@ export const KeyboardDismissal: StoryObj<typeof meta> = {
     await userEvent.click(trigger)
     const body = within(canvasElement.ownerDocument.body)
     const dialog = await body.findByRole('dialog', { name: 'Learning tracks' })
-    await expect(dialog).toBeVisible()
+    await waitFor(() => expect(dialog).toBeVisible())
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(dialog).not.toBeInTheDocument())
     await waitFor(() => expect(trigger).toHaveFocus())

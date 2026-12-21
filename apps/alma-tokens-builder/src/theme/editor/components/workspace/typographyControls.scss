@@ -14,8 +14,8 @@
   :deep(.token-numeric-cell), :deep(.token-typography-cell) { min-width: 0; width: 100%; }
   :deep(.#{$prefix}-select__trigger),
   :deep(.token-numeric-cell .#{$prefix}-input) {
-    height: var(--#{$prefix}-sizing-size-4);
-    min-height: var(--#{$prefix}-sizing-size-4);
+    height: var(--#{$prefix}-sizing-size-5);
+    min-height: var(--#{$prefix}-sizing-size-5);
     padding: 0 $spacing-4;
     border-radius: $spacing-4;
     box-shadow: none;

@@ -3,6 +3,9 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import {
+  AlmaBrand,
+  brandLogoIds,
+  brandTitle,
   Attachment,
   Avatar,
   Bubble,
@@ -12,6 +15,7 @@ import {
   Collapsible,
   ColorSwatch,
   Icon,
+  Image,
   Kbd,
   Link,
   LogoThumbnail,
@@ -49,6 +53,50 @@ it('Text updates its disabled state, semantic element and typography token bindi
   expect(wrapper.element.tagName).toBe('STRONG')
   expect(wrapper.attributes('data-disabled')).toBe('true')
   expect(wrapper.element.style.fontSize).toBe(`var(--${dsPrefix}-typography-body-lg-fontsize)`)
+  await wrapper.setProps({ variant: 'subhead-sm' })
+  expect(wrapper.element.style.fontSize).toBe(`var(--${dsPrefix}-typography-subhead-sm-fontsize)`)
+  expect(wrapper.element.style.letterSpacing).toBe(`var(--${dsPrefix}-typography-subhead-sm-letterspacing)`)
+  for (const removed of ['subhead-lg','subhead-md']) {
+    await wrapper.setProps({ variant: removed as 'subhead-sm' })
+    expect(wrapper.element.style.fontSize).toBe(`var(--${dsPrefix}-typography-subhead-sm-fontsize)`)
+  }
+})
+
+it('AlmaBrand loads the selected Vue artwork with an accessible name or as decoration', async () => {
+  const wrapper = mount(AlmaBrand)
+  expect(wrapper.attributes()).toMatchObject({ 'data-logo': 'google_mark_default', 'aria-label': 'Google', role: 'img' })
+  await vi.waitFor(() => expect(wrapper.find('svg').exists()).toBe(true))
+  await wrapper.setProps({ logo: 'github_mark_monochrome', size: 20, decorative: true })
+  expect(wrapper.attributes('aria-label')).toBeUndefined()
+  expect(wrapper.attributes('aria-hidden')).toBe('true')
+  expect(wrapper.attributes('data-size')).toBe('20')
+  await vi.waitFor(() => expect(wrapper.find('svg').exists()).toBe(true))
+  await wrapper.setProps({ logo: 'stripe_standard_default', decorative: false })
+  await vi.waitFor(() => expect(wrapper.find('svg').exists()).toBe(true))
+  expect(wrapper.attributes('aria-label')).toBe('Stripe')
+  expect(brandLogoIds).not.toContain('stripe_mark_default')
+  expect(brandTitle('githubActions_mark_default')).toBe('GitHub Actions')
+})
+
+it('Image shows a thumbnail until the source loads and restores it on error or removal', async () => {
+  const wrapper = mount(Image)
+  expect(wrapper.attributes()).toMatchObject({ 'data-layout': 'thumbnail', 'data-fit': 'cover', 'data-size': 'md' })
+  expect(wrapper.find('img').exists()).toBe(false)
+  expect(wrapper.get('svg').attributes('aria-hidden')).toBe('true')
+
+  await wrapper.setProps({ src: '/missing.png', alt: 'Lake Geneva' })
+  expect(wrapper.get('img').attributes('alt')).toBe('Lake Geneva')
+  await wrapper.get('img').trigger('error')
+  expect(wrapper.find('img').exists()).toBe(false)
+  expect(wrapper.get('svg').attributes()).toMatchObject({ role: 'img', 'aria-label': 'Lake Geneva' })
+
+  await wrapper.setProps({ src: '/lake.png', size: 'lg', layout: 'wide', fit: 'contain' })
+  await wrapper.get('img').trigger('load')
+  expect(wrapper.find('svg').exists()).toBe(false)
+  expect(wrapper.attributes()).toMatchObject({ 'data-layout': 'wide', 'data-fit': 'contain', 'data-size': 'lg' })
+  await wrapper.setProps({ src: undefined })
+  expect(wrapper.find('img').exists()).toBe(false)
+  expect(wrapper.get('svg').attributes('aria-label')).toBe('Lake Geneva')
 })
 
 it('Icon and LogoThumbnail expose accessible image names only when labelled', async () => {
@@ -332,6 +380,20 @@ it('Code highlights API types and exported JSON with Prism while keeping markup 
   await wrapper.setProps({ language: 'unsupported-language', code: '<script>example</script>' })
   expect(wrapper.get('code').text()).toBe('<script>example</script>')
   expect(wrapper.find('code script').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('Code uses a titled figure with an absolute active line and preserves the source in its viewport', async () => {
+  const wrapper = mount(Code, { props: { title: 'components.json', code: '{\n  "value": true\n}', language: 'json', startLine: 7, activeLine: 8, lineNumbers: false } })
+  expect(wrapper.get('figcaption').text()).toContain('components.json')
+  expect(wrapper.get('[data-code-highlight="8"]').attributes('style')).toContain('--code-line-index: 1')
+  expect(wrapper.get('pre code').element.textContent).toBe('{\n  "value": true\n}')
+  expect(wrapper.find(`.${dsPrefix}-code__lines`).exists()).toBe(false)
+  await wrapper.setProps({ activeLine: 10, copyable: false })
+  expect(wrapper.find('[data-code-highlight]').exists()).toBe(false)
+  expect(wrapper.find('button').exists()).toBe(false)
+  await wrapper.setProps({ inline: true })
+  expect(wrapper.find('figcaption').exists()).toBe(false)
   wrapper.unmount()
 })
 

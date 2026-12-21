@@ -12,6 +12,6 @@ const ratio = computed(() => Number.isFinite(props.ratio) && props.ratio > 0 ? p
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
 
-.#{$prefix}-aspect-ratio { display: grid; inline-size: 100%; overflow: hidden; min-inline-size: 0; }
+.#{$prefix}-aspect-ratio { display: grid; background: var(--#{$prefix}-color-control-secondary-bg); inline-size: 100%; border-radius: var(--#{$prefix}-sizing-radius-control); overflow: hidden; min-inline-size: 0; }
 .#{$prefix}-aspect-ratio :slotted(img), .#{$prefix}-aspect-ratio :slotted(video) { inline-size: 100%; block-size: 100%; object-fit: cover; }
 </style>

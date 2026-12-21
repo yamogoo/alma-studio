@@ -9,7 +9,7 @@
 <script setup lang="ts">
 import {AccordionSection,Button} from '@alma-tokens/ds-vue';
 import {computed,ref,watch} from 'vue';
-import EnumTokenCell from './EnumTokenCell.vue';import WorkspaceDialog from '../workspace/WorkspaceDialog.vue';import {useTokenAuthoring} from '../../use-token-authoring';import {useThemeBuilderStore} from '../../store';import {formatTokenValue} from '../../token-authoring';import {appearanceIsOverridden} from '../../token-authoring-mutations';import {appearancePath} from '../../token-architecture';import {resolveBaseColor} from '../../interactive-inheritance';
+import EnumTokenCell from './EnumTokenCell.vue';import WorkspaceDialog from '../workspace/WorkspaceDialog.vue';import {useTokenAuthoring} from '../../useTokenAuthoring';import {useThemeBuilderStore} from '../../store';import {formatTokenValue} from '../../tokenAuthoring';import {appearanceIsOverridden} from '../../tokenAuthoringMutations';import {appearancePath} from '../../tokenArchitecture';import {resolveBaseColor} from '../../interactiveInheritance';
 const props=defineProps<{path:string;mode:string;origin?:string;parentMapping?:string}>(),emit=defineEmits<{close:[];navigate:[path:string]}>(),store=useThemeBuilderStore(),catalog=useTokenAuthoring(),limit=ref(100),activeMode=ref(modeFor(props.path,props.mode));
 function modeFor(path:string,requested:string){const token=catalog.index.value.get(path);return token?.type==='color'?['light','dark'].includes(requested)?requested:'light':token?.type==='dimension'&&/^(component|theme)\//.test(path)?['default','compact','comfortable'].includes(requested)?requested:store.config.axes!.selection.density:'independent'}
 watch(()=>[props.path,props.mode],()=>activeMode.value=modeFor(props.path,props.mode));

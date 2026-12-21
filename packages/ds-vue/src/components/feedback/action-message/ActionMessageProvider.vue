@@ -121,7 +121,7 @@ watch(() => props.messages, messages => {
 .#{$prefix}-action-message-provider {
   --message-offset: var(--#{$prefix}-sizing-spacing-8);
   position: fixed;
-  z-index: 2200;
+  z-index: var(--#{$prefix}-zindex-toast);
   inset-inline: var(--message-offset);
   display: grid;
   justify-items: end;
@@ -132,9 +132,5 @@ watch(() => props.messages, messages => {
 .#{$prefix}-action-message-provider[data-placement='bottom'] { inset-block-end: var(--message-offset); }
 .#{$prefix}-action-message-provider[data-align='start'] { justify-items: start; }
 .#{$prefix}-action-message-provider[data-align='center'] { justify-items: center; }
-.#{$prefix}-action-message-provider > * { pointer-events: auto; inline-size: min(100%, 28rem); }
-.#{$prefix}-toast-stack-enter-active,
-.#{$prefix}-toast-stack-leave-active { transition: opacity var(--#{$prefix}-motion-duration-content) var(--#{$prefix}-motion-easing-standard); }
-.#{$prefix}-toast-stack-enter-from,
-.#{$prefix}-toast-stack-leave-to { opacity: 0; }
+.#{$prefix}-action-message-provider > * { pointer-events: auto; inline-size: min(100%, var(--#{$prefix}-sizing-toast-width)); }
 </style>

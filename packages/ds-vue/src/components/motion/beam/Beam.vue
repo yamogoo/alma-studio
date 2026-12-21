@@ -4,12 +4,13 @@ export type BeamIntent = typeof beamIntents[number]
 </script>
 
 <script setup lang="ts">
+import { useMotionLoop } from '../../../composables/motion'
 import { computed, type CSSProperties } from 'vue'
 import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 const props = withDefaults(defineProps<{
-  /** Semantic Surface intent for the light and its glow. */
+  /** Override the amber light and its glow with a Surface intent. */
   intent?: BeamIntent
   /** Width of the illuminated contour. */
   size?: 'sm' | 'md' | 'lg'
@@ -19,11 +20,17 @@ const props = withDefaults(defineProps<{
   paused?: boolean
   /** Hide the decorative highlight. */
   disabled?: boolean
-}>(), { intent: 'action', size: 'md' })
+}>(), { size: 'md' })
 
+const vMotionLoop = useMotionLoop('decoration-loop', {
+  running: () => !props.disabled,
+  paused: () => props.paused ?? false,
+  duration: () => props.duration,
+})
 const style = computed<CSSProperties>(() => {
-  const values: CSSProperties = {
-    [`--${dsPrefix}-beam-color`]: `var(--${dsPrefix}-color-surface-${props.intent.toLowerCase()}-solid-high-default-border)`,
+  const values: CSSProperties = {}
+  if (props.intent) {
+    values[`--${dsPrefix}-beam-color`] = `var(--${dsPrefix}-color-surface-${props.intent.toLowerCase()}-solid-high-default-border)`
   }
   if (props.duration !== undefined && Number.isFinite(props.duration) && props.duration > 0) {
     values[`--${dsPrefix}-beam-duration`] = `${props.duration}ms`
@@ -34,6 +41,7 @@ const style = computed<CSSProperties>(() => {
 
 <template>
   <ark.span
+    v-motion-loop
     :class="`${dsPrefix}-beam`"
     :style="style"
     :data-intent="intent"
@@ -41,7 +49,9 @@ const style = computed<CSSProperties>(() => {
     :data-paused="paused || undefined"
     :data-disabled="disabled || undefined"
     aria-hidden="true"
-  />
+  >
+    <span :class="`${dsPrefix}-beam__edge`" />
+  </ark.span>
 </template>
 
 <style src="./beam.scss" lang="scss" />

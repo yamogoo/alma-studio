@@ -7,7 +7,7 @@ const meta = {
   title: 'Components/Actions/SplitButton',
   component: SplitButton,
   argTypes: {
-    radiusStrategy: { control: 'inline-radio', options: ['system', 'full'] },
+    radiusStrategy: { control: 'inline-radio', options: ['system', 'full', 'harmonic'] },
   },
   args: {
     label: 'Export',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RadiusStrategy } from '../../../contracts/control'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import { ref } from 'vue'
@@ -6,7 +7,7 @@ import Input, { type InputSize } from '../input/Input.vue'
 import IconButton from '../../actions/icon-button/IconButton.vue'
 import { inputHandle, type InputHandle } from '../../../composables/input'
 defineOptions({ inheritAttrs: false })
-defineProps<{ modelValue?: string | number; defaultValue?: string | number; clearLabel?: string; size?: InputSize }>()
+defineProps<{ modelValue?: string | number; defaultValue?: string | number; clearLabel?: string; size?: InputSize; radiusStrategy?: RadiusStrategy }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string]; clear: [] }>()
 const field = ref<InputHandle>()
 function update(value: string) {
@@ -29,6 +30,7 @@ defineExpose(inputHandle(field))
     :model-value="modelValue"
     :default-value="defaultValue"
     :size="size"
+    :radius-strategy="radiusStrategy"
     @update:model-value="update"
   >
     <template v-if="$slots['leading-slot']" #leading-slot><slot name="leading-slot" /></template>

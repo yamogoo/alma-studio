@@ -2,13 +2,11 @@
 
 /* Button facet values. Contract axes live in ../../../contracts/button.json. */
 .#{$prefix}-button {
-  --#{$prefix}-button-icon-size: calc(
-    var(--#{$prefix}-sizing-size-3) - var(--#{$prefix}-sizing-spacing-2)
-  );
+  --#{$prefix}-button-icon-size: var(--#{$prefix}-sizing-size-4);
 
   &--xl {
     --#{$prefix}-button-icon-size: calc(
-      var(--#{$prefix}-sizing-size-3) + var(--#{$prefix}-sizing-spacing-2)
+      var(--#{$prefix}-sizing-size-4) + var(--#{$prefix}-sizing-spacing-2)
     );
   }
 
@@ -17,8 +15,7 @@
   }
 
   &--xl[data-button-contract='surface'] {
-    --#{$prefix}-button-xl-height: var(--#{$prefix}-sizing-size-8);
-    --#{$prefix}-button-xl-padding-inline: var(--#{$prefix}-sizing-spacing-9);
+    --#{$prefix}-button-xl-height: var(--#{$prefix}-sizing-size-9);
     --#{$prefix}-button-xl-padding-block: var(--#{$prefix}-sizing-spacing-7);
     --#{$prefix}-button-xl-gap: var(--#{$prefix}-sizing-spacing-7);
     --#{$prefix}-button-xl-radius: var(--#{$prefix}-sizing-radius-3);
@@ -32,8 +29,7 @@
     }
 
     &--xl[data-button-contract='surface'] {
-      --#{$prefix}-button-xl-height: var(--#{$prefix}-sizing-size-7);
-      --#{$prefix}-button-xl-padding-inline: var(--#{$prefix}-sizing-spacing-8);
+      --#{$prefix}-button-xl-height: var(--#{$prefix}-sizing-size-8);
       --#{$prefix}-button-xl-padding-block: var(--#{$prefix}-sizing-spacing-6);
       --#{$prefix}-button-xl-gap: var(--#{$prefix}-sizing-spacing-6);
       --#{$prefix}-button-xl-radius: var(--#{$prefix}-sizing-radius-2);
@@ -48,8 +44,7 @@
     }
 
     &--xl[data-button-contract='surface'] {
-      --#{$prefix}-button-xl-height: var(--#{$prefix}-sizing-size-8);
-      --#{$prefix}-button-xl-padding-inline: var(--#{$prefix}-sizing-spacing-9);
+      --#{$prefix}-button-xl-height: var(--#{$prefix}-sizing-size-9);
       --#{$prefix}-button-xl-padding-block: var(--#{$prefix}-sizing-spacing-8);
       --#{$prefix}-button-xl-gap: var(--#{$prefix}-sizing-spacing-8);
       --#{$prefix}-button-xl-radius: var(--#{$prefix}-sizing-radius-4);
@@ -58,386 +53,42 @@
 }
 
 .#{$prefix}-button[data-button-contract='surface'] {
-  &[data-button-intent='accent'] {
-    &[data-button-treatment='solid'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-deepblue-550);
-      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-deepblue-500);
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-0);
-      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-200);
-      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-deepblue-650);
-      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-deepblue-650);
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-250);
-      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-deepblue-650);
-      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-deepblue-650);
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-250);
-      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-200);
-      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-deepblue-500);
-      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-deepblue-500);
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-650);
-    }
-
-    &[data-button-treatment='transparent'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: transparent;
-      --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-800);
-      --#{$prefix}-button-surface-hover-background: transparent;
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-pressed-background: transparent;
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-focused-background: transparent;
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-selected-background: transparent;
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-disabled-background: transparent;
-      --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-700);
-    }
-
-    &[data-button-treatment='subtle'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-500) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-700) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 32%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-disabled-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-550) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-500) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-700);
-    }
-
-    &[data-button-treatment='solid'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-deepblue-550);
-      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-deepblue-500);
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-0);
-      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-deepblue-550);
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-200);
-      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-deepblue-650);
-      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-250);
-      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-deepblue-650);
-      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-250);
-      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-deepblue-550);
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-200);
-      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-deepblue-500);
-      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-deepblue-450);
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-650);
-    }
-
-    &[data-button-treatment='subtle'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-500) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-700) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 32%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-disabled-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-550) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-500) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-700);
-    }
-
-    &[data-button-treatment='transparent'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: transparent;
-      --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-800);
-      --#{$prefix}-button-surface-hover-background: transparent;
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-pressed-background: transparent;
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-focused-background: transparent;
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-selected-background: transparent;
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-disabled-background: transparent;
-      --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-700);
-    }
-
-    &[data-button-treatment='solid'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-deepblue-550);
-      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-deepblue-500);
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-50);
-      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-deepblue-550);
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-200);
-      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-deepblue-650);
-      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-250);
-      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-deepblue-650);
-      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-250);
-      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-deepblue-600);
-      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-deepblue-550);
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-200);
-      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-deepblue-500);
-      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-deepblue-450);
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-650);
-    }
-
-    &[data-button-treatment='subtle'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-100) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-300) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 32%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-650) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-disabled-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-550) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-500) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-700);
-    }
-
-    &[data-button-treatment='transparent'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: transparent;
-      --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-800);
-      --#{$prefix}-button-surface-hover-background: transparent;
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-pressed-background: transparent;
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-focused-background: transparent;
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-selected-background: transparent;
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-deepblue-600) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-850);
-      --#{$prefix}-button-surface-disabled-background: transparent;
-      --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-700);
+  // The default controls share their semantic roles across both appearances.
+  @each $intent in accent, action, neutral {
+    &[data-button-intent='#{$intent}'] {
+      @each $state in default, hover, pressed, focused, selected, disabled {
+        $active: $state == hover or $state == pressed or $state == selected;
+        $facet: "--#{$prefix}-button-surface-#{$state}";
+        &[data-button-treatment='solid'][data-button-prominence] {
+          @if $intent == neutral {
+            @if $active {
+              #{$facet}-background: var(--#{$prefix}-color-control-input-hover);
+            } @else {
+              #{$facet}-background: var(--#{$prefix}-color-control-outline-bg);
+            }
+            #{$facet}-foreground: var(--#{$prefix}-color-text-primary-fg);
+            #{$facet}-border: var(--#{$prefix}-color-control-input-border);
+          } @else {
+            #{$facet}-background: var(--#{$prefix}-color-button-#{if(sass($active): hover-bg; else: bg)});
+            #{$facet}-foreground: var(--#{$prefix}-color-button-fg);
+            #{$facet}-border: transparent;
+          }
+        }
+        &[data-button-treatment='subtle'][data-button-prominence] {
+          #{$facet}-background: var(--#{$prefix}-color-control-secondary-#{if(sass($active): hover; else: bg)});
+          #{$facet}-foreground: var(--#{$prefix}-color-text-primary-fg);
+          #{$facet}-border: transparent;
+        }
+        &[data-button-treatment='transparent'][data-button-prominence] {
+          @if $active {
+            #{$facet}-background: var(--#{$prefix}-color-control-secondary-bg);
+          } @else {
+            #{$facet}-background: transparent;
+          }
+          #{$facet}-foreground: var(--#{$prefix}-color-text-primary-fg);
+          #{$facet}-border: transparent;
+        }
+      }
     }
   }
 
@@ -1592,1006 +1243,192 @@
 
   &[data-button-intent='info'] {
     &[data-button-treatment='solid'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: rgb(60 56 254);
-      --#{$prefix}-button-surface-default-border: rgb(47 19 221);
-      --#{$prefix}-button-surface-default-foreground: rgb(205 217 255);
-      --#{$prefix}-button-surface-hover-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-hover-border: rgb(47 19 221);
-      --#{$prefix}-button-surface-hover-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-pressed-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-pressed-border: rgb(47 19 221);
-      --#{$prefix}-button-surface-pressed-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-focused-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-focused-border: rgb(47 19 221);
-      --#{$prefix}-button-surface-focused-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-selected-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-selected-border: rgb(47 19 221);
-      --#{$prefix}-button-surface-selected-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-disabled-background: rgb(71 86 255);
-      --#{$prefix}-button-surface-disabled-border: rgb(60 56 254);
-      --#{$prefix}-button-surface-disabled-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-role-accent-500);
+      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-role-accent-600);
+      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-100);
+      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-role-accent-600);
+      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-role-accent-600);
+      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-role-accent-600);
+      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-role-accent-600);
+      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-role-accent-450);
+      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-role-accent-500);
+      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-850);
     }
 
     &[data-button-treatment='subtle'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: rgb(60 56 254 / 12%);
-      --#{$prefix}-button-surface-default-border: rgb(47 19 221 / 24%);
-      --#{$prefix}-button-surface-default-foreground: rgb(21 0 124);
-      --#{$prefix}-button-surface-hover-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-hover-border: rgb(47 19 221 / 32%);
-      --#{$prefix}-button-surface-hover-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-pressed-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-pressed-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-pressed-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-focused-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-focused-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-focused-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-selected-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-selected-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-selected-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-disabled-background: rgb(71 86 255 / 12%);
-      --#{$prefix}-button-surface-disabled-border: rgb(60 56 254 / 12%);
-      --#{$prefix}-button-surface-disabled-foreground: rgb(28 0 148);
+      --#{$prefix}-button-surface-default-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-default-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-800);
+      --#{$prefix}-button-surface-hover-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-32) * 100%), transparent);
+      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-pressed-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-focused-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-selected-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-disabled-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-disabled-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-750);
     }
 
     &[data-button-treatment='transparent'][data-button-prominence='high'] {
       --#{$prefix}-button-surface-default-background: transparent;
       --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: rgb(21 0 124);
+      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-800);
       --#{$prefix}-button-surface-hover-background: transparent;
-      --#{$prefix}-button-surface-hover-border: rgb(47 19 221 / 16%);
-      --#{$prefix}-button-surface-hover-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
+      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-pressed-background: transparent;
-      --#{$prefix}-button-surface-pressed-border: rgb(47 19 221 / 24%);
-      --#{$prefix}-button-surface-pressed-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-focused-background: transparent;
-      --#{$prefix}-button-surface-focused-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-focused-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-selected-background: transparent;
-      --#{$prefix}-button-surface-selected-border: rgb(47 19 221 / 24%);
-      --#{$prefix}-button-surface-selected-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-disabled-background: transparent;
       --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: rgb(28 0 148);
+      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-750);
     }
 
     &[data-button-treatment='solid'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: rgb(60 56 254);
-      --#{$prefix}-button-surface-default-border: rgb(47 19 221);
-      --#{$prefix}-button-surface-default-foreground: rgb(205 217 255);
-      --#{$prefix}-button-surface-hover-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-hover-border: rgb(53 38 239);
-      --#{$prefix}-button-surface-hover-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-pressed-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-pressed-border: rgb(53 38 239);
-      --#{$prefix}-button-surface-pressed-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-focused-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-focused-border: rgb(53 38 239);
-      --#{$prefix}-button-surface-focused-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-selected-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-selected-border: rgb(53 38 239);
-      --#{$prefix}-button-surface-selected-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-disabled-background: rgb(71 86 255);
-      --#{$prefix}-button-surface-disabled-border: rgb(71 86 255);
-      --#{$prefix}-button-surface-disabled-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-role-accent-500);
+      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-role-accent-600);
+      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-100);
+      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-role-accent-450);
+      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-role-accent-450);
+      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-850);
     }
 
     &[data-button-treatment='subtle'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: rgb(60 56 254 / 12%);
-      --#{$prefix}-button-surface-default-border: rgb(47 19 221 / 24%);
-      --#{$prefix}-button-surface-default-foreground: rgb(21 0 124);
-      --#{$prefix}-button-surface-hover-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-hover-border: rgb(47 19 221 / 32%);
-      --#{$prefix}-button-surface-hover-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-pressed-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-pressed-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-pressed-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-focused-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-focused-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-focused-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-selected-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-selected-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-selected-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-disabled-background: rgb(71 86 255 / 12%);
-      --#{$prefix}-button-surface-disabled-border: rgb(60 56 254 / 12%);
-      --#{$prefix}-button-surface-disabled-foreground: rgb(28 0 148);
+      --#{$prefix}-button-surface-default-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-default-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-800);
+      --#{$prefix}-button-surface-hover-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-32) * 100%), transparent);
+      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-pressed-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-focused-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-selected-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-disabled-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-disabled-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-750);
     }
 
     &[data-button-treatment='transparent'][data-button-prominence='medium'] {
       --#{$prefix}-button-surface-default-background: transparent;
       --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: rgb(21 0 124);
+      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-800);
       --#{$prefix}-button-surface-hover-background: transparent;
-      --#{$prefix}-button-surface-hover-border: rgb(47 19 221 / 16%);
-      --#{$prefix}-button-surface-hover-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
+      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-pressed-background: transparent;
-      --#{$prefix}-button-surface-pressed-border: rgb(47 19 221 / 24%);
-      --#{$prefix}-button-surface-pressed-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-focused-background: transparent;
-      --#{$prefix}-button-surface-focused-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-focused-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-selected-background: transparent;
-      --#{$prefix}-button-surface-selected-border: rgb(47 19 221 / 24%);
-      --#{$prefix}-button-surface-selected-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-disabled-background: transparent;
       --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: rgb(28 0 148);
+      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-750);
     }
 
     &[data-button-treatment='solid'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: rgb(60 56 254);
-      --#{$prefix}-button-surface-default-border: rgb(47 19 221);
-      --#{$prefix}-button-surface-default-foreground: rgb(205 217 255);
-      --#{$prefix}-button-surface-hover-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-hover-border: rgb(53 38 239);
-      --#{$prefix}-button-surface-hover-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-pressed-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-pressed-border: rgb(53 38 239);
-      --#{$prefix}-button-surface-pressed-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-focused-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-focused-border: rgb(53 38 239);
-      --#{$prefix}-button-surface-focused-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-selected-background: rgb(53 38 239);
-      --#{$prefix}-button-surface-selected-border: rgb(53 38 239);
-      --#{$prefix}-button-surface-selected-foreground: rgb(184 201 255);
-      --#{$prefix}-button-surface-disabled-background: rgb(71 86 255);
-      --#{$prefix}-button-surface-disabled-border: rgb(71 86 255);
-      --#{$prefix}-button-surface-disabled-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-role-accent-500);
+      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-role-accent-600);
+      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-100);
+      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-role-accent-550);
+      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-150);
+      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-role-accent-450);
+      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-role-accent-450);
+      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-850);
     }
 
     &[data-button-treatment='subtle'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: rgb(205 217 255 / 12%);
-      --#{$prefix}-button-surface-default-border: rgb(47 19 221 / 24%);
-      --#{$prefix}-button-surface-default-foreground: rgb(21 0 124);
-      --#{$prefix}-button-surface-hover-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-hover-border: rgb(47 19 221 / 32%);
-      --#{$prefix}-button-surface-hover-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-pressed-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-pressed-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-pressed-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-focused-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-focused-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-focused-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-selected-background: rgb(53 38 239 / 12%);
-      --#{$prefix}-button-surface-selected-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-selected-foreground: rgb(15 0 100);
-      --#{$prefix}-button-surface-disabled-background: rgb(71 86 255 / 12%);
-      --#{$prefix}-button-surface-disabled-border: rgb(60 56 254 / 12%);
-      --#{$prefix}-button-surface-disabled-foreground: rgb(28 0 148);
+      --#{$prefix}-button-surface-default-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-100) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-default-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-800);
+      --#{$prefix}-button-surface-hover-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-32) * 100%), transparent);
+      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-pressed-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-focused-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-selected-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-850);
+      --#{$prefix}-button-surface-disabled-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-disabled-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-750);
     }
 
     &[data-button-treatment='transparent'][data-button-prominence='low'] {
       --#{$prefix}-button-surface-default-background: transparent;
       --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: rgb(21 0 124);
+      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-800);
       --#{$prefix}-button-surface-hover-background: transparent;
-      --#{$prefix}-button-surface-hover-border: rgb(47 19 221 / 16%);
-      --#{$prefix}-button-surface-hover-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
+      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-pressed-background: transparent;
-      --#{$prefix}-button-surface-pressed-border: rgb(47 19 221 / 24%);
-      --#{$prefix}-button-surface-pressed-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-focused-background: transparent;
-      --#{$prefix}-button-surface-focused-border: rgb(47 19 221 / 40%);
-      --#{$prefix}-button-surface-focused-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-selected-background: transparent;
-      --#{$prefix}-button-surface-selected-border: rgb(47 19 221 / 24%);
-      --#{$prefix}-button-surface-selected-foreground: rgb(15 0 100);
+      --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-600) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-850);
       --#{$prefix}-button-surface-disabled-background: transparent;
       --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: rgb(28 0 148);
-    }
-  }
-
-  &[data-button-intent='action'] {
-    &[data-button-treatment='solid'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-950);
-      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-500);
-      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-500);
-    }
-
-    &[data-button-treatment='solid'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-950);
-      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-500);
-      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-500);
-    }
-
-    &[data-button-treatment='transparent'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: transparent;
-      --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: transparent;
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: transparent;
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: transparent;
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: transparent;
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-disabled-background: transparent;
-      --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-500);
-    }
-
-    &[data-button-treatment='subtle'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-400) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-400) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-400) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-400) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-disabled-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-750);
-    }
-
-    &[data-button-treatment='subtle'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-400) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-400) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-400) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-400) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-disabled-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-750);
-    }
-
-    &[data-button-treatment='transparent'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: transparent;
-      --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: transparent;
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: transparent;
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: transparent;
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: transparent;
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-disabled-background: transparent;
-      --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-500);
-    }
-
-    &[data-button-treatment='solid'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-250);
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-500);
-      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-750);
-    }
-
-    &[data-button-treatment='subtle'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-200) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-300) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-300) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-300) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-300) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-disabled-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-50) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-150) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-750);
-    }
-
-    &[data-button-treatment='transparent'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: transparent;
-      --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: transparent;
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: transparent;
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: transparent;
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-100) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: transparent;
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-925);
-      --#{$prefix}-button-surface-disabled-background: transparent;
-      --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-750);
-    }
-  }
-
-  &[data-button-intent='neutral'] {
-    &[data-button-treatment='solid'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-500);
-      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-600);
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-0);
-      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-600);
-      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-700);
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-600);
-      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-700);
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-600);
-      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-700);
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-600);
-      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-700);
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-400);
-      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-500);
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-25);
-    }
-
-    &[data-button-treatment='subtle'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-500) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-600) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 32%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-disabled-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-450) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-700);
-    }
-
-    &[data-button-treatment='transparent'][data-button-prominence='high'] {
-      --#{$prefix}-button-surface-default-background: transparent;
-      --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-disabled-background: transparent;
-      --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-700);
-    }
-
-    &[data-button-treatment='solid'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-450);
-      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-550);
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-950);
-      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-550);
-      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-650);
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-550);
-      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-650);
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-550);
-      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-650);
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-550);
-      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-650);
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-350);
-      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-450);
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-25);
-    }
-
-    &[data-button-treatment='subtle'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-500) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-600) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 32%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-disabled-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-450) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-700);
-    }
-
-    &[data-button-treatment='transparent'][data-button-prominence='medium'] {
-      --#{$prefix}-button-surface-default-background: transparent;
-      --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-disabled-background: transparent;
-      --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-700);
-    }
-
-    &[data-button-treatment='solid'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-700);
-      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-25);
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-150);
-      --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-25);
-      --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-25);
-    }
-
-    &[data-button-treatment='subtle'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-500) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-600) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 32%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-disabled-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-450) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-700);
-    }
-
-    &[data-button-treatment='transparent'][data-button-prominence='low'] {
-      --#{$prefix}-button-surface-default-background: transparent;
-      --#{$prefix}-button-surface-default-border: transparent;
-      --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 8%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-pressed-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-focused-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 12%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 40%,
-        transparent
-      );
-      --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-selected-background: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-550) 16%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-border: color-mix(
-        in srgb,
-        var(--#{$prefix}-color-palette-gray-650) 24%,
-        transparent
-      );
-      --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-      --#{$prefix}-button-surface-disabled-background: transparent;
-      --#{$prefix}-button-surface-disabled-border: transparent;
-      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-700);
+      --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-750);
     }
   }
 
@@ -2745,16 +1582,16 @@
       --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-950);
       --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-900);
       --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-50);
-      --#{$prefix}-button-surface-hover-background: rgb(9 9 10);
+      --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-role-neutral-975);
       --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-925);
       --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-pressed-background: rgb(9 9 10);
+      --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-role-neutral-975);
       --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-925);
       --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-focused-background: rgb(9 9 10);
+      --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-role-neutral-975);
       --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-925);
       --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-100);
-      --#{$prefix}-button-surface-selected-background: rgb(9 9 10);
+      --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-role-neutral-975);
       --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-925);
       --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-100);
       --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-925);
@@ -2774,28 +1611,28 @@
         transparent
       );
       --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: rgb(9 9 10 / 16%);
+      --#{$prefix}-button-surface-hover-background: color-mix(in srgb, var(--#{$prefix}-color-role-neutral-975) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
       --#{$prefix}-button-surface-hover-border: color-mix(
         in srgb,
         var(--#{$prefix}-color-palette-gray-925) 32%,
         transparent
       );
       --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-pressed-background: rgb(9 9 10 / 24%);
+      --#{$prefix}-button-surface-pressed-background: color-mix(in srgb, var(--#{$prefix}-color-role-neutral-975) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
       --#{$prefix}-button-surface-pressed-border: color-mix(
         in srgb,
         var(--#{$prefix}-color-palette-gray-925) 40%,
         transparent
       );
       --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-focused-background: rgb(9 9 10 / 16%);
+      --#{$prefix}-button-surface-focused-background: color-mix(in srgb, var(--#{$prefix}-color-role-neutral-975) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
       --#{$prefix}-button-surface-focused-border: color-mix(
         in srgb,
         var(--#{$prefix}-color-palette-gray-925) 40%,
         transparent
       );
       --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-selected-background: rgb(9 9 10 / 24%);
+      --#{$prefix}-button-surface-selected-background: color-mix(in srgb, var(--#{$prefix}-color-role-neutral-975) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
       --#{$prefix}-button-surface-selected-border: color-mix(
         in srgb,
         var(--#{$prefix}-color-palette-gray-925) 40%,
@@ -2819,28 +1656,28 @@
       --#{$prefix}-button-surface-default-background: transparent;
       --#{$prefix}-button-surface-default-border: transparent;
       --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-800);
-      --#{$prefix}-button-surface-hover-background: rgb(9 9 10 / 8%);
+      --#{$prefix}-button-surface-hover-background: color-mix(in srgb, var(--#{$prefix}-color-role-neutral-975) calc(var(--#{$prefix}-opacity-alpha-8) * 100%), transparent);
       --#{$prefix}-button-surface-hover-border: color-mix(
         in srgb,
         var(--#{$prefix}-color-palette-gray-925) 16%,
         transparent
       );
       --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-pressed-background: rgb(9 9 10 / 16%);
+      --#{$prefix}-button-surface-pressed-background: color-mix(in srgb, var(--#{$prefix}-color-role-neutral-975) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
       --#{$prefix}-button-surface-pressed-border: color-mix(
         in srgb,
         var(--#{$prefix}-color-palette-gray-925) 24%,
         transparent
       );
       --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-focused-background: rgb(9 9 10 / 12%);
+      --#{$prefix}-button-surface-focused-background: color-mix(in srgb, var(--#{$prefix}-color-role-neutral-975) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
       --#{$prefix}-button-surface-focused-border: color-mix(
         in srgb,
         var(--#{$prefix}-color-palette-gray-925) 40%,
         transparent
       );
       --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-850);
-      --#{$prefix}-button-surface-selected-background: rgb(9 9 10 / 16%);
+      --#{$prefix}-button-surface-selected-background: color-mix(in srgb, var(--#{$prefix}-color-role-neutral-975) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
       --#{$prefix}-button-surface-selected-border: color-mix(
         in srgb,
         var(--#{$prefix}-color-palette-gray-925) 24%,
@@ -3142,389 +1979,6 @@
 
 @scope ([data-theme='dark']) to ([data-theme]) {
   .#{$prefix}-button[data-button-contract='surface'] {
-    &[data-button-intent='accent'] {
-      &[data-button-treatment='solid'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-deepblue-550);
-        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-deepblue-550);
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-50);
-        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-deepblue-600);
-        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-deepblue-600);
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-50);
-        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-deepblue-650);
-        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-deepblue-650);
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-50);
-        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-deepblue-500);
-        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-deepblue-500);
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-100);
-        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-deepblue-500);
-        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-deepblue-500);
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-100);
-        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-deepblue-700);
-        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-deepblue-700);
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-300);
-      }
-
-      &[data-button-treatment='transparent'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: transparent;
-        --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-hover-background: transparent;
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-pressed-background: transparent;
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-focused-background: transparent;
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-selected-background: transparent;
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-disabled-background: transparent;
-        --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-600);
-      }
-
-      &[data-button-treatment='subtle'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-500) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 32%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-disabled-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-550) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-500) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-600);
-      }
-
-      &[data-button-treatment='solid'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-deepblue-550);
-        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-deepblue-600);
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-50);
-        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-deepblue-600);
-        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-deepblue-650);
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-50);
-        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-deepblue-650);
-        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-deepblue-700);
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-50);
-        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-deepblue-500);
-        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-deepblue-550);
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-100);
-        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-deepblue-500);
-        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-deepblue-550);
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-100);
-        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-deepblue-700);
-        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-deepblue-750);
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-300);
-      }
-
-      &[data-button-treatment='subtle'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-500) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 32%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-disabled-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-550) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-500) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-600);
-      }
-
-      &[data-button-treatment='transparent'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: transparent;
-        --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-hover-background: transparent;
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-pressed-background: transparent;
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-focused-background: transparent;
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-selected-background: transparent;
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-disabled-background: transparent;
-        --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-600);
-      }
-
-      &[data-button-treatment='solid'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-deepblue-550);
-        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-deepblue-600);
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-100);
-        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-deepblue-600);
-        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-deepblue-650);
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-100);
-        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-deepblue-650);
-        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-deepblue-700);
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-50);
-        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-deepblue-500);
-        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-deepblue-550);
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-100);
-        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-deepblue-500);
-        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-deepblue-550);
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-100);
-        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-deepblue-700);
-        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-deepblue-750);
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-600);
-      }
-
-      &[data-button-treatment='subtle'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-950) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-850) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 32%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-disabled-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-550) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-500) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-600);
-      }
-
-      &[data-button-treatment='transparent'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: transparent;
-        --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-deepblue-350);
-        --#{$prefix}-button-surface-hover-background: transparent;
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-pressed-background: transparent;
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-focused-background: transparent;
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-selected-background: transparent;
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-deepblue-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-deepblue-400);
-        --#{$prefix}-button-surface-disabled-background: transparent;
-        --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-deepblue-600);
-      }
-    }
-
     &[data-button-intent='danger'] {
       &[data-button-treatment='solid'][data-button-prominence='high'] {
         --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-red-400);
@@ -4676,1006 +3130,192 @@
 
     &[data-button-intent='info'] {
       &[data-button-treatment='solid'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-default-border: rgb(87 110 255);
-        --#{$prefix}-button-surface-default-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-hover-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-hover-border: rgb(87 110 255);
-        --#{$prefix}-button-surface-hover-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-pressed-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-pressed-border: rgb(87 110 255);
-        --#{$prefix}-button-surface-pressed-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-focused-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-focused-border: rgb(87 110 255);
-        --#{$prefix}-button-surface-focused-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-selected-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-selected-border: rgb(87 110 255);
-        --#{$prefix}-button-surface-selected-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-disabled-background: rgb(47 19 221);
-        --#{$prefix}-button-surface-disabled-border: rgb(60 56 254);
-        --#{$prefix}-button-surface-disabled-foreground: rgb(5 6 44);
+        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-role-accent-400);
+        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-role-accent-400);
+        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-role-accent-400);
+        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-role-accent-400);
+        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-role-accent-400);
+        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-role-accent-600);
+        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-950);
       }
 
       &[data-button-treatment='subtle'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: rgb(60 56 254 / 12%);
-        --#{$prefix}-button-surface-default-border: rgb(87 110 255 / 24%);
-        --#{$prefix}-button-surface-default-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-hover-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-hover-border: rgb(87 110 255 / 32%);
-        --#{$prefix}-button-surface-hover-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-pressed-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-pressed-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-pressed-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-focused-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-focused-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-focused-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-selected-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-selected-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-selected-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-disabled-background: rgb(53 38 239 / 12%);
-        --#{$prefix}-button-surface-disabled-border: rgb(60 56 254 / 12%);
-        --#{$prefix}-button-surface-disabled-foreground: rgb(60 56 254);
+        --#{$prefix}-button-surface-default-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-default-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-hover-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-32) * 100%), transparent);
+        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-pressed-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-focused-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-selected-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-disabled-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-disabled-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-500);
       }
 
       &[data-button-treatment='transparent'][data-button-prominence='high'] {
         --#{$prefix}-button-surface-default-background: transparent;
         --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-hover-background: transparent;
-        --#{$prefix}-button-surface-hover-border: rgb(87 110 255 / 16%);
-        --#{$prefix}-button-surface-hover-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
+        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-pressed-background: transparent;
-        --#{$prefix}-button-surface-pressed-border: rgb(87 110 255 / 24%);
-        --#{$prefix}-button-surface-pressed-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-focused-background: transparent;
-        --#{$prefix}-button-surface-focused-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-focused-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-selected-background: transparent;
-        --#{$prefix}-button-surface-selected-border: rgb(87 110 255 / 24%);
-        --#{$prefix}-button-surface-selected-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-disabled-background: transparent;
         --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: rgb(53 38 239);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-550);
       }
 
       &[data-button-treatment='solid'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-default-border: rgb(87 110 255);
-        --#{$prefix}-button-surface-default-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-hover-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-hover-border: rgb(71 86 255);
-        --#{$prefix}-button-surface-hover-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-pressed-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-pressed-border: rgb(71 86 255);
-        --#{$prefix}-button-surface-pressed-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-focused-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-focused-border: rgb(71 86 255);
-        --#{$prefix}-button-surface-focused-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-selected-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-selected-border: rgb(71 86 255);
-        --#{$prefix}-button-surface-selected-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-disabled-background: rgb(47 19 221);
-        --#{$prefix}-button-surface-disabled-border: rgb(53 38 239);
-        --#{$prefix}-button-surface-disabled-foreground: rgb(5 6 44);
+        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-role-accent-400);
+        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-role-accent-450);
+        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-role-accent-450);
+        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-role-accent-450);
+        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-role-accent-450);
+        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-role-accent-600);
+        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-role-accent-550);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-950);
       }
 
       &[data-button-treatment='subtle'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: rgb(60 56 254 / 12%);
-        --#{$prefix}-button-surface-default-border: rgb(87 110 255 / 24%);
-        --#{$prefix}-button-surface-default-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-hover-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-hover-border: rgb(87 110 255 / 32%);
-        --#{$prefix}-button-surface-hover-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-pressed-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-pressed-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-pressed-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-focused-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-focused-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-focused-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-selected-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-selected-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-selected-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-disabled-background: rgb(53 38 239 / 12%);
-        --#{$prefix}-button-surface-disabled-border: rgb(60 56 254 / 12%);
-        --#{$prefix}-button-surface-disabled-foreground: rgb(60 56 254);
+        --#{$prefix}-button-surface-default-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-default-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-hover-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-32) * 100%), transparent);
+        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-pressed-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-focused-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-selected-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-disabled-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-disabled-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-500);
       }
 
       &[data-button-treatment='transparent'][data-button-prominence='medium'] {
         --#{$prefix}-button-surface-default-background: transparent;
         --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-hover-background: transparent;
-        --#{$prefix}-button-surface-hover-border: rgb(87 110 255 / 16%);
-        --#{$prefix}-button-surface-hover-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
+        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-pressed-background: transparent;
-        --#{$prefix}-button-surface-pressed-border: rgb(87 110 255 / 24%);
-        --#{$prefix}-button-surface-pressed-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-focused-background: transparent;
-        --#{$prefix}-button-surface-focused-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-focused-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-selected-background: transparent;
-        --#{$prefix}-button-surface-selected-border: rgb(87 110 255 / 24%);
-        --#{$prefix}-button-surface-selected-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-disabled-background: transparent;
         --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: rgb(53 38 239);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-550);
       }
 
       &[data-button-treatment='solid'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-default-border: rgb(87 110 255);
-        --#{$prefix}-button-surface-default-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-hover-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-hover-border: rgb(71 86 255);
-        --#{$prefix}-button-surface-hover-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-pressed-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-pressed-border: rgb(71 86 255);
-        --#{$prefix}-button-surface-pressed-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-focused-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-focused-border: rgb(71 86 255);
-        --#{$prefix}-button-surface-focused-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-selected-background: rgb(60 56 254);
-        --#{$prefix}-button-surface-selected-border: rgb(71 86 255);
-        --#{$prefix}-button-surface-selected-foreground: rgb(205 217 255);
-        --#{$prefix}-button-surface-disabled-background: rgb(47 19 221);
-        --#{$prefix}-button-surface-disabled-border: rgb(53 38 239);
-        --#{$prefix}-button-surface-disabled-foreground: rgb(60 56 254);
+        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-role-accent-400);
+        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-role-accent-450);
+        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-role-accent-450);
+        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-role-accent-450);
+        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-role-accent-500);
+        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-role-accent-450);
+        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-100);
+        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-role-accent-600);
+        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-role-accent-550);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-500);
       }
 
       &[data-button-treatment='subtle'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: rgb(5 6 44 / 12%);
-        --#{$prefix}-button-surface-default-border: rgb(87 110 255 / 24%);
-        --#{$prefix}-button-surface-default-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-hover-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-hover-border: rgb(87 110 255 / 32%);
-        --#{$prefix}-button-surface-hover-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-pressed-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-pressed-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-pressed-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-focused-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-focused-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-focused-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-selected-background: rgb(71 86 255 / 12%);
-        --#{$prefix}-button-surface-selected-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-selected-foreground: rgb(104 130 255);
-        --#{$prefix}-button-surface-disabled-background: rgb(53 38 239 / 12%);
-        --#{$prefix}-button-surface-disabled-border: rgb(60 56 254 / 12%);
-        --#{$prefix}-button-surface-disabled-foreground: rgb(60 56 254);
+        --#{$prefix}-button-surface-default-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-950) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-default-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-hover-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-32) * 100%), transparent);
+        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-pressed-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-focused-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-selected-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-450) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-350);
+        --#{$prefix}-button-surface-disabled-background: color-mix(in srgb, var(--#{$prefix}-color-role-accent-550) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-disabled-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-500) calc(var(--#{$prefix}-opacity-alpha-12) * 100%), transparent);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-500);
       }
 
       &[data-button-treatment='transparent'][data-button-prominence='low'] {
         --#{$prefix}-button-surface-default-background: transparent;
         --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: rgb(87 110 255);
+        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-role-accent-400);
         --#{$prefix}-button-surface-hover-background: transparent;
-        --#{$prefix}-button-surface-hover-border: rgb(87 110 255 / 16%);
-        --#{$prefix}-button-surface-hover-foreground: rgb(104 130 255);
+        --#{$prefix}-button-surface-hover-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-16) * 100%), transparent);
+        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-role-accent-350);
         --#{$prefix}-button-surface-pressed-background: transparent;
-        --#{$prefix}-button-surface-pressed-border: rgb(87 110 255 / 24%);
-        --#{$prefix}-button-surface-pressed-foreground: rgb(104 130 255);
+        --#{$prefix}-button-surface-pressed-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-role-accent-350);
         --#{$prefix}-button-surface-focused-background: transparent;
-        --#{$prefix}-button-surface-focused-border: rgb(87 110 255 / 40%);
-        --#{$prefix}-button-surface-focused-foreground: rgb(104 130 255);
+        --#{$prefix}-button-surface-focused-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-40) * 100%), transparent);
+        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-role-accent-350);
         --#{$prefix}-button-surface-selected-background: transparent;
-        --#{$prefix}-button-surface-selected-border: rgb(87 110 255 / 24%);
-        --#{$prefix}-button-surface-selected-foreground: rgb(104 130 255);
+        --#{$prefix}-button-surface-selected-border: color-mix(in srgb, var(--#{$prefix}-color-role-accent-400) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent);
+        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-role-accent-350);
         --#{$prefix}-button-surface-disabled-background: transparent;
         --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: rgb(53 38 239);
-      }
-    }
-
-    &[data-button-intent='action'] {
-      &[data-button-treatment='solid'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-700);
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-700);
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-700);
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-700);
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-700);
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-300);
-        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-600);
-      }
-
-      &[data-button-treatment='solid'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-700);
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-750);
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-750);
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-750);
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-750);
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-300);
-        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-850);
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-600);
-      }
-
-      &[data-button-treatment='transparent'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: transparent;
-        --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-350);
-        --#{$prefix}-button-surface-hover-background: transparent;
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-pressed-background: transparent;
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-focused-background: transparent;
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-selected-background: transparent;
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-disabled-background: transparent;
-        --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-500);
-      }
-
-      &[data-button-treatment='subtle'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-800) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 32%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-disabled-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-850) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-800) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-250);
-      }
-
-      &[data-button-treatment='subtle'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-800) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 32%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-disabled-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-850) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-800) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-250);
-      }
-
-      &[data-button-treatment='transparent'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: transparent;
-        --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-350);
-        --#{$prefix}-button-surface-hover-background: transparent;
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-pressed-background: transparent;
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-focused-background: transparent;
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-selected-background: transparent;
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-disabled-background: transparent;
-        --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-500);
-      }
-
-      &[data-button-treatment='solid'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-700);
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-750);
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-750);
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-750);
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-800);
-        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-750);
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-850);
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-250);
-      }
-
-      &[data-button-treatment='subtle'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-925) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-850) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 32%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-750) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-disabled-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-850) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-800) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-250);
-      }
-
-      &[data-button-treatment='transparent'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: transparent;
-        --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-350);
-        --#{$prefix}-button-surface-hover-background: transparent;
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-pressed-background: transparent;
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-focused-background: transparent;
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-selected-background: transparent;
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-700) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-disabled-background: transparent;
-        --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-250);
-      }
-    }
-
-    &[data-button-intent='neutral'] {
-      &[data-button-treatment='solid'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-500);
-        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-0);
-        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-300);
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-300);
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-300);
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-400);
-        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-300);
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-600);
-        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-500);
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-100);
-      }
-
-      &[data-button-treatment='subtle'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-500) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 32%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-disabled-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-550) 8%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-300);
-      }
-
-      &[data-button-treatment='transparent'][data-button-prominence='high'] {
-        --#{$prefix}-button-surface-default-background: transparent;
-        --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 8%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-disabled-background: transparent;
-        --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-300);
-      }
-
-      &[data-button-treatment='solid'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-550);
-        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-450);
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-0);
-        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-450);
-        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-350);
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-950);
-        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-450);
-        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-350);
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-950);
-        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-450);
-        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-350);
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-950);
-        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-450);
-        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-350);
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-950);
-        --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-650);
-        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-550);
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-100);
-      }
-
-      &[data-button-treatment='subtle'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-500) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 32%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-disabled-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-550) 8%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-300);
-      }
-
-      &[data-button-treatment='transparent'][data-button-prominence='medium'] {
-        --#{$prefix}-button-surface-default-background: transparent;
-        --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 8%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-disabled-background: transparent;
-        --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-300);
-      }
-
-      &[data-button-treatment='solid'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: var(--#{$prefix}-color-palette-gray-925);
-        --#{$prefix}-button-surface-default-border: var(--#{$prefix}-color-palette-gray-850);
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-0);
-        --#{$prefix}-button-surface-hover-background: var(--#{$prefix}-color-palette-gray-850);
-        --#{$prefix}-button-surface-hover-border: var(--#{$prefix}-color-palette-gray-925);
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-pressed-background: var(--#{$prefix}-color-palette-gray-850);
-        --#{$prefix}-button-surface-pressed-border: var(--#{$prefix}-color-palette-gray-925);
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-focused-background: var(--#{$prefix}-color-palette-gray-850);
-        --#{$prefix}-button-surface-focused-border: var(--#{$prefix}-color-palette-gray-925);
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-selected-background: var(--#{$prefix}-color-palette-gray-850);
-        --#{$prefix}-button-surface-selected-border: var(--#{$prefix}-color-palette-gray-925);
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-disabled-background: rgb(9 9 10);
-        --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-900);
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-300);
-      }
-
-      &[data-button-treatment='subtle'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-500) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-400) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 32%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-disabled-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-550) 8%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-300);
-      }
-
-      &[data-button-treatment='transparent'][data-button-prominence='low'] {
-        --#{$prefix}-button-surface-default-background: transparent;
-        --#{$prefix}-button-surface-default-border: transparent;
-        --#{$prefix}-button-surface-default-foreground: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-hover-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 8%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-hover-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-pressed-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-pressed-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-focused-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 12%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 40%,
-          transparent
-        );
-        --#{$prefix}-button-surface-focused-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-selected-background: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-450) 16%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-border: color-mix(
-          in srgb,
-          var(--#{$prefix}-color-palette-gray-350) 24%,
-          transparent
-        );
-        --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-100);
-        --#{$prefix}-button-surface-disabled-background: transparent;
-        --#{$prefix}-button-surface-disabled-border: transparent;
-        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-palette-gray-300);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-accent-550);
       }
     }
 
@@ -5843,7 +3483,7 @@
         --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-925);
         --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-100);
         --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-150);
-        --#{$prefix}-button-surface-disabled-foreground: rgb(9 9 10);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-neutral-975);
       }
 
       &[data-button-treatment='subtle'][data-button-prominence='high'] {
@@ -5986,7 +3626,7 @@
         --#{$prefix}-button-surface-selected-foreground: var(--#{$prefix}-color-palette-gray-925);
         --#{$prefix}-button-surface-disabled-background: var(--#{$prefix}-color-palette-gray-150);
         --#{$prefix}-button-surface-disabled-border: var(--#{$prefix}-color-palette-gray-200);
-        --#{$prefix}-button-surface-disabled-foreground: rgb(9 9 10);
+        --#{$prefix}-button-surface-disabled-foreground: var(--#{$prefix}-color-role-neutral-975);
       }
 
       &[data-button-treatment='subtle'][data-button-prominence='medium'] {

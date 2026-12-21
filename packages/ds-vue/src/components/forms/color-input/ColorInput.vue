@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RadiusStrategy } from '../../../contracts/control'
 import { computed, inject, ref, useAttrs } from 'vue'
 import Input, { type InputSize } from '../input/Input.vue'
 import ColorPicker from '../color-picker/ColorPicker.vue'
@@ -8,7 +9,7 @@ import { parseColorPickerSize, type ColorPickerProps } from '../color-picker/Col
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
   modelValue?: string; defaultValue?: string; pickerLabel?: string; variant?: 'default' | 'plain'
-  disabled?: boolean; readonly?: boolean; alpha?: number; size?: InputSize
+  disabled?: boolean; readonly?: boolean; alpha?: number; size?: InputSize; radiusStrategy?: RadiusStrategy
   pickerVariant?: ColorPickerProps['variant']; pickerView?: ColorPickerProps['pickerView']
   pickerOrientation?: ColorPickerProps['orientation']; pickerPopoverPlacement?: ColorPickerProps['popoverPlacement']
 }>(), { variant: 'default', alpha: 1 })
@@ -21,7 +22,7 @@ function update(value: string) { local.value = value; emit('update:modelValue', 
 defineExpose(inputHandle(field))
 </script>
 <template>
-  <Input ref="field" v-bind="$attrs" :model-value="value" :size="size" :intent="variant==='plain'?'plain':'accent'" :disabled="disabled" :readonly="readonly" @update:model-value="update">
+  <Input ref="field" v-bind="$attrs" :model-value="value" :size="size" :radius-strategy="radiusStrategy" :intent="variant==='plain'?'plain':'accent'" :disabled="disabled" :readonly="readonly" @update:model-value="update">
     <template #leading-slot><ColorPicker :model-value="value" :alpha="alpha" :size="parseColorPickerSize(size)" :disabled="disabled||readonly" trigger-mode="swatch" :swatch-aria-label="label" :variant="pickerVariant" :picker-view="pickerView" :orientation="pickerOrientation" :popover-placement="pickerPopoverPlacement" @update:model-value="update" @update:alpha="$emit('update:alpha',$event)" /></template>
   </Input>
 </template>

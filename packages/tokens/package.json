@@ -1,21 +1,25 @@
 {
   "name": "@alma-tokens/tokens",
   "version": "1.0.0",
+  "type": "module",
   "description": "Shared design tokens and component recipes for Alma Tokens web UI",
   "private": true,
   "license": "MIT",
   "files": [
     "scss/**/*",
     "css/**/*",
+    "theme*.ts",
     "prefix.ts"
   ],
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "build": "node scripts/buildRuntime.mjs"
   },
+  "dependencies": {
+    "@alma-tokens/core-tokens": "workspace:*"
+  },
   "devDependencies": {
     "sass": "^1.99.0",
-    "@alma-tokens/core-tokens": "workspace:*",
     "@alma-tokens/foundations": "workspace:*"
   },
   "exports": {
@@ -23,6 +27,9 @@
     "./css/alma.css": "./css/alma.css",
     "./scss/prefix": "./scss/_prefix.scss",
     "./scss/*": "./scss/*",
+    "./theme": "./theme.ts",
+    "./materials": "./themeMaterials.ts",
+    "./backgrounds": "./themeBackgrounds.ts",
     "./prefix": "./prefix.ts"
   }
 }

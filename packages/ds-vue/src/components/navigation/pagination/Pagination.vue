@@ -95,7 +95,13 @@ const pagination = usePagination(computed(() => ({
   display: flex;
   align-items: center;
   gap: var(--#{$prefix}-sizing-spacing-4);
-  padding: 2px;
+  padding: var(--#{$prefix}-sizing-spacing-2);
+}
+
+.#{$prefix}-pagination--numbered {
+  justify-content: center;
+  padding: 0;
+  gap: normal;
 }
 
 @scope ([data-theme='dark']) to ([data-theme]) {
@@ -109,12 +115,12 @@ const pagination = usePagination(computed(() => ({
   position: relative;
   flex: none;
   box-sizing: border-box;
-  inline-size: 6px;
-  block-size: 6px;
+  inline-size: var(--#{$prefix}-sizing-spacing-5);
+  block-size: var(--#{$prefix}-sizing-spacing-5);
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--#{$prefix}-sizing-radius-2);
   background: var(--#{$prefix}-pagination-inactive-color);
   cursor: pointer;
 }
@@ -123,22 +129,22 @@ const pagination = usePagination(computed(() => ({
 /* Extend the hit area vertically without changing the compact Figma geometry. */
 .#{$prefix}-pagination__item::before {
   position: absolute;
-  inset: -9px 0;
+  inset: calc(-1 * var(--#{$prefix}-sizing-pagination-hit)) 0;
   content: '';
 }
 
 .#{$prefix}-pagination__item[aria-current='page'] {
-  inline-size: 16px;
+  inline-size: var(--#{$prefix}-sizing-size-4);
   background: var(--#{$prefix}-pagination-active-color);
 }
 
 .#{$prefix}-pagination__item:focus-visible {
-  outline: 2px solid var(--#{$prefix}-pagination-active-color);
-  outline-offset: 4px;
+  outline: var(--#{$prefix}-sizing-strokewidth-4) solid var(--#{$prefix}-pagination-active-color);
+  outline-offset: var(--#{$prefix}-sizing-spacing-4);
 }
 
 .#{$prefix}-pagination__item:disabled {
-  opacity: 0.5;
+  opacity: var(--#{$prefix}-opacity-disabled);
   cursor: not-allowed;
 }
 </style>

@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import type { RadiusStrategy } from '../../../contracts/control'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
-import { computed, inject, ref, useAttrs } from 'vue'
+import { computed, inject, nextTick, ref, useAttrs, type ComponentPublicInstance } from 'vue'
 import { Select, createListCollection } from '@ark-ui/vue/select'
 import { Combobox } from '@ark-ui/vue/combobox'
 import Icon from '../../data-display/icon/Icon.vue'
 import { useOverlayNavigation } from '../../../composables/useOverlayNavigation'
+import VirtualList, { type VirtualListHandle } from '../../layout/virtual-list/VirtualList.vue'
+import SearchableSelectItem from './SearchableSelectItem.vue'
 import MenuItem from '../../overlays/menu/MenuItem.vue'
 import { fieldLabelKey } from '../../layout/field/context'
 import Separator from '../../layout/separator/Separator.vue'
@@ -13,7 +16,7 @@ import { useScopedTeleport } from '../../../composables/useScopedTeleport'
 
 const teleportTarget = useScopedTeleport()
 export interface SelectOption { label: string; value: string; disabled?: boolean; hidden?: boolean; dividerBefore?: boolean }
-export type SelectRadiusStrategy = 'system' | 'large'
+export type SelectRadiusStrategy = RadiusStrategy | 'large'
 const model = defineModel<string>({ required: true })
 const { navigationInput, navigationListeners } = useOverlayNavigation()
 const props = withDefaults(defineProps<{
@@ -21,6 +24,8 @@ const props = withDefaults(defineProps<{
   label?: string
   disabled?: boolean
   searchable?: boolean
+  /** Mount only visible results in a large searchable list. */
+  virtualized?: boolean
   creatable?: boolean
   searchPlaceholder?: string
   contentClass?: string
@@ -30,10 +35,21 @@ const emit = defineEmits<{open: []; close: []}>()
 const attrs = useAttrs(), fieldLabel = inject(fieldLabelKey, undefined)
 const label = computed(() => props.label ?? String(attrs['aria-label'] ?? fieldLabel?.value ?? 'Select option'))
 const query = ref('')
-const visible = computed(() => props.items.filter(item => !item.hidden && (!props.searchable || item.label.toLowerCase().includes(query.value.toLowerCase()))))
+const visible = computed(() => {
+  const search = props.searchable && query.value.toLowerCase()
+  return props.items.filter(item => !item.hidden && (!search || item.label.toLowerCase().includes(search)))
+})
 const collection = computed(() => createListCollection({items: [...props.items]}))
 const filtered = computed(() => createListCollection({items: [...visible.value, ...(props.creatable && query.value.trim() && !props.items.some(i => i.value === query.value.trim()) ? [{value:query.value.trim(),label:query.value.trim()}] : [])]}))
 const selected = computed(() => props.items.find(item => item.value === model.value))
+const content = ref<ComponentPublicInstance>()
+const list = ref<VirtualListHandle>()
+const itemKey = (item: SelectOption) => item.value
+async function scrollToIndex({ index }: { index: number }) {
+  await nextTick()
+  const item = filtered.value.items[index]
+  if (item) await list.value?.scrollToKey(item.value)
+}
 function opened(value: boolean) {
   if (value) {
     emit('open')
@@ -45,21 +61,37 @@ function opened(value: boolean) {
 }
 </script>
 <template>
-  <Combobox.Root v-if="searchable" :collection="filtered" :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" @update:model-value="model=$event[0]??model" @input-value-change="query=$event.inputValue" @open-change="opened($event.open)">
+  <Combobox.Root v-if="searchable" :collection="filtered" :lazy-mount="virtualized" :unmount-on-exit="virtualized"
+    :positioning="virtualized ? { sameWidth: false } : undefined" :scroll-to-index-fn="virtualized ? scrollToIndex : undefined"
+    :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" @update:model-value="model=$event[0]??model"
+    @input-value-change="query = virtualized && $event.reason !== 'input-change' ? '' : $event.inputValue"
+    @open-change="opened($event.open)">
     <Combobox.Label :class="`${dsPrefix}-select__label`">{{label}}</Combobox.Label>
-    <Combobox.Control v-bind="navigationListeners" :class="`${dsPrefix}-select__trigger`" :data-radius-strategy="radiusStrategy"><Combobox.Input :class="`${dsPrefix}-select__search-input`" :placeholder="searchPlaceholder" :aria-label="label"/><Combobox.Trigger :aria-label="'Show '+label"><Icon name="arrow-down" :size="8"/></Combobox.Trigger></Combobox.Control>
+    <Combobox.Control v-bind="navigationListeners" :class="`${dsPrefix}-select__trigger`" :data-empty="!selected || undefined" :data-radius-strategy="radiusStrategy">
+      <span v-if="$slots['trigger-leading']" :class="`${dsPrefix}-select__leading`"><slot name="trigger-leading" :option="selected" /></span>
+      <Combobox.Input :class="`${dsPrefix}-select__search-input`" :placeholder="searchPlaceholder" :aria-label="label"/><Combobox.Trigger :class="`${dsPrefix}-select__indicator`" :aria-label="'Show '+label"><Icon name="arrow-down"/></Combobox.Trigger>
+    </Combobox.Control>
     <Teleport :to="teleportTarget">
       <Combobox.Positioner :class="`${dsPrefix}-select__positioner`">
-        <Combobox.Content
+        <Combobox.Content ref="content" :data-virtualized="virtualized || undefined"
           v-bind="navigationListeners" :class="[`${dsPrefix}-select__content ${dsPrefix}-popover-surface`, contentClass]"
            :data-navigation-input="navigationInput" data-searchable
         >
-          <Combobox.Item v-for="item in filtered.items" :key="item.value" :item="item" as-child>
-            <MenuItem as="div" :class="`${dsPrefix}-select__item`" :selected="item.value === model">
-              <Combobox.ItemText>{{ item.label }}</Combobox.ItemText>
-              <template #trailing><Combobox.ItemIndicator><Icon name="check" /></Combobox.ItemIndicator></template>
-            </MenuItem>
-          </Combobox.Item>
+          <div v-if="$slots['menu-top']" :class="`${dsPrefix}-select__menu-top`" @keydown.stop><slot name="menu-top" /></div>
+          <VirtualList v-if="virtualized" ref="list" :items="filtered.items" :item-key="itemKey"
+            :estimated-size="36" :scroll-target="content?.$el ?? null" v-slot="{ item, index }">
+            <SearchableSelectItem :item="item" :selected="item.value === model"
+              :aria-posinset="index + 1" :aria-setsize="filtered.items.length">
+              <template v-if="$slots['option-leading']" #leading><slot name="option-leading" :option="item" /></template>
+              <template v-if="$slots['option-trailing']" #trailing><slot name="option-trailing" :option="item" /></template>
+            </SearchableSelectItem>
+          </VirtualList>
+          <template v-else>
+            <SearchableSelectItem v-for="item in filtered.items" :key="item.value" :item="item" :selected="item.value === model">
+              <template v-if="$slots['option-leading']" #leading><slot name="option-leading" :option="item" /></template>
+              <template v-if="$slots['option-trailing']" #trailing><slot name="option-trailing" :option="item" /></template>
+            </SearchableSelectItem>
+          </template>
           <p v-if="!filtered.items.length">No matches</p>
         </Combobox.Content>
       </Combobox.Positioner>
@@ -67,7 +99,7 @@ function opened(value: boolean) {
   </Combobox.Root>
   <Select.Root v-else :collection="collection" :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" @update:model-value="model=$event[0]??model" @open-change="opened($event.open)">
     <Select.Label :class="`${dsPrefix}-select__label`">{{ label }}</Select.Label>
-    <Select.Control><Select.Trigger v-bind="navigationListeners" :class="`${dsPrefix}-select__trigger`" :data-radius-strategy="radiusStrategy" :aria-label="label"><span v-if="$slots['trigger-leading']" :class="`${dsPrefix}-select__leading`"><slot name="trigger-leading" :option="selected"/></span><Select.ValueText/><Select.Indicator><Icon name="arrow-down" :size="8"/></Select.Indicator></Select.Trigger></Select.Control>
+    <Select.Control><Select.Trigger v-bind="navigationListeners" :class="`${dsPrefix}-select__trigger`" :data-empty="!selected || undefined" :data-radius-strategy="radiusStrategy" :aria-label="label"><span v-if="$slots['trigger-leading']" :class="`${dsPrefix}-select__leading`"><slot name="trigger-leading" :option="selected"/></span><Select.ValueText/><Select.Indicator :class="`${dsPrefix}-select__indicator`"><Icon name="arrow-down"/></Select.Indicator></Select.Trigger></Select.Control>
     <Teleport :to="teleportTarget">
       <Select.Positioner :class="`${dsPrefix}-select__positioner`">
         <Select.Content
@@ -83,9 +115,9 @@ function opened(value: boolean) {
                   <span :class="`${dsPrefix}-select__leading`"><slot name="option-leading" :option="item" /></span>
                 </template>
                 <Select.ItemText>{{ item.label }}</Select.ItemText>
-                <template #trailing>
+                <template v-if="$slots['option-trailing'] || item.value === model" #trailing>
                   <slot name="option-trailing" :option="item" />
-                  <Select.ItemIndicator><Icon name="check" /></Select.ItemIndicator>
+                  <Select.ItemIndicator v-if="item.value === model" :class="`${dsPrefix}-select__indicator`"><Icon name="check" /></Select.ItemIndicator>
                 </template>
               </MenuItem>
             </Select.Item>
@@ -98,6 +130,7 @@ function opened(value: boolean) {
 </template>
 <style lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
+@use "../../../styles/controlRadius" as radius;
 
 .#{$prefix}-select {
   min-width: 0;
@@ -105,8 +138,8 @@ function opened(value: boolean) {
 
 .#{$prefix}-select__label {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  width: var(--#{$prefix}-sizing-spacing-1);
+  height: var(--#{$prefix}-sizing-spacing-1);
   overflow: hidden;
   clip-path: inset(50%);
 }
@@ -115,35 +148,58 @@ function opened(value: boolean) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--#{$prefix}-sizing-spacing-5);
   width: 100%;
-  height: 28px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--#{$prefix}-sizing-radius-3);
+  height: var(--#{$prefix}-sizing-archetype-control-md-height);
+  padding: var(--#{$prefix}-sizing-spacing-6);
+  padding-inline-start: var(--#{$prefix}-sizing-spacing-control);
+  border: var(--#{$prefix}-sizing-strokewidth-2) solid var(--#{$prefix}-color-control-input-border);
+  @include radius.control(
+    var(--#{$prefix}-sizing-radius-control),
+    var(--#{$prefix}-sizing-archetype-control-md-height),
+    var(--#{$prefix}-sizing-spacing-6)
+  );
   color: var(--#{$prefix}-color-text-primary-fg);
   background: var(
-    --#{$prefix}-color-surface-neutral-solid-low-default-bg
+    --#{$prefix}-color-control-input-bg
   );
   font-family: var(--#{$prefix}-typography-label-md-fontfamily);
   font-size: var(--#{$prefix}-typography-label-md-fontsize);
-  font-weight: var(--#{$prefix}-typography-label-md-fontweight);
+  font-weight: var(--#{$prefix}-typography-body-md-fontweight);
   line-height: var(--#{$prefix}-typography-label-md-lineheight);
   letter-spacing: var(--#{$prefix}-typography-label-md-letterspacing);
   cursor: pointer;
   white-space: nowrap;
 }
 
-.#{$prefix}-select__trigger[data-radius-strategy='system'] {
-  border-radius: var(--#{$prefix}-sizing-radius-2);
+.#{$prefix}-select__trigger[data-scope='select']:is([data-placeholder-shown], [data-empty]) { color: var(--#{$prefix}-color-text-secondary-fg); }
+.#{$prefix}-select__indicator:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }
 
+.#{$prefix}-select__trigger[data-radius-strategy='system'] {
+  --#{$prefix}-control-radius-base: var(--#{$prefix}-sizing-radius-control);
+}
+
+.#{$prefix}-select__trigger[data-radius-strategy='full'] {
+  --#{$prefix}-control-radius-base: var(--#{$prefix}-sizing-radius-full);
+}
+
+.#{$prefix}-select__leading { @include radius.context(); }
+
 .#{$prefix}-select__trigger:focus-visible {
-  outline: 2px solid var(--#{$prefix}-color-accessibility-focusring-border);
-  outline-offset: 2px;
+  outline: var(--#{$prefix}-sizing-strokewidth-4) solid var(--#{$prefix}-color-accessibility-focusring-border);
+  outline-offset: var(--#{$prefix}-sizing-spacing-2);
 }
 
 .#{$prefix}-select__content.#{$prefix}-popover-surface {
+  &[data-virtualized] {
+    inline-size: max(var(--reference-width, 0px), var(--#{$prefix}-sizing-select-width));
+    max-block-size: min(var(--available-height, 80vh), var(--#{$prefix}-sizing-select-height));
+  }
   --#{$prefix}-popover-padding-block: var(--#{$prefix}-sizing-spacing-2);
   --#{$prefix}-popover-padding-inline: var(--#{$prefix}-sizing-spacing-2);
   --#{$prefix}-popover-min-radius: var(--#{$prefix}-sizing-archetype-popover-sm-radius);

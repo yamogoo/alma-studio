@@ -1,14 +1,61 @@
 <script setup lang="ts">
+import MaterialLayer from '../../surfaces/surface/MaterialLayer.vue'
+import { useMaterial } from '../../../composables/material'
+import type { MaterialValues } from '@alma-tokens/tokens/materials'
 import { ark } from '@ark-ui/vue/factory'
+import { useAlmaTheme } from '../../../composables/useAlmaTheme'
+import { computed, getCurrentInstance } from 'vue'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import { buttonAttributes, buttonClasses, type ButtonContract } from '../../../contracts/button'
-const props = withDefaults(defineProps<ButtonContract>(), {
-  variant: 'solid',
-  size: 'lg',
+const props = withDefaults(defineProps<ButtonContract & { material?: string; materialOverrides?: Partial<MaterialValues>; as?: 'button' | 'div' }>(), {
+  as: 'button',
   type: 'button',
-  pressed: undefined,
+  pressed: false,
 })
+const { theme } = useAlmaTheme()
+// Pass only selected axes to buttonAttributes. Materializing built-ins would
+// opt legacy buttons into the surface contract.
+const visual = computed<ButtonContract>(() => {
+  const { overrides } = theme.value
+  const defaults = overrides.components?.Button?.defaults
+  return {
+    ...props,
+    intent: props.intent ?? (props.variant === 'transparent' ? undefined : defaults?.intent),
+    treatment: props.treatment ?? (props.variant ? undefined : defaults?.treatment),
+    prominence: props.prominence ?? defaults?.prominence,
+    radiusStrategy: props.radiusStrategy ?? defaults?.radiusStrategy,
+    insetInlineStart: props.insetInlineStart ?? defaults?.insetInlineStart,
+    insetInlineEnd: props.insetInlineEnd ?? defaults?.insetInlineEnd,
+    size: props.size ?? defaults?.size ?? overrides.defaults?.control?.size,
+  }
+})
+// An explicitly supplied pressed prop enables toggle semantics. Native Enter/Space activate both kinds of button.
+const instance = getCurrentInstance()
+function attributes() {
+  const attributes = buttonAttributes(visual.value, instance?.vnode.props?.pressed != null)
+  if (props.as === 'button') return attributes
+  return { ...attributes, disabled: undefined, 'aria-pressed': undefined, 'data-button-state': attributes['data-button-state'] ?? 'default', 'aria-disabled': props.disabled || props.state === 'disabled' || undefined }
+}
+// Let the nested action finish on its own element. Stop bubbling at the slot
+// so ordinary text and decorative icons still activate the outer control.
+function isolateButton(event: Event) {
+  const target = event.target
+  const slot = event.currentTarget
+  if (!(target instanceof Element) || !(slot instanceof Element)) return
+  const button = target.closest('button, [role="button"], [data-button-intent]')
+  if (button && slot.contains(button)) event.stopPropagation()
+}
+function isolateActivation(event: KeyboardEvent) {
+  if (event.key === 'Enter' || event.key === ' ') isolateButton(event)
+}
+const slotEvents = computed(() => props.as === 'div' ? {
+  pointerdown: isolateButton, pointerup: isolateButton, pointercancel: isolateButton,
+  pointermove: isolateButton, pointerover: isolateButton, pointerout: isolateButton,
+  mousedown: isolateButton, mouseup: isolateButton, click: isolateButton, dblclick: isolateButton,
+  keydown: isolateActivation, keyup: isolateActivation,
+} : {})
+
 defineSlots<{
   /** Button label. For icon-only buttons, also supply an accessible name. */
   default?(): unknown
@@ -17,17 +64,20 @@ defineSlots<{
   /** Optional content after the label, such as an icon or text. */
   'trailing-slot'?(): unknown
 }>()
+
+const surface = useMaterial('Button', props)
 </script>
 <template>
-  <ark.button :type="type" :class="buttonClasses(props)" v-bind="buttonAttributes(props)">
-    <span v-if="$slots['leading-slot']" :class="`${dsPrefix}-button__slot`" data-slot="leading"
+  <component :is="as === 'div' ? ark.div : ark.button" :type="as === 'button' ? type : undefined" :role="as === 'div' ? 'group' : undefined" :class="buttonClasses(visual)" v-bind="attributes()">
+    <MaterialLayer v-if="surface" :surface="surface" />
+    <span v-if="$slots['leading-slot']" :class="`${dsPrefix}-button__slot`" data-slot="leading" v-on="slotEvents"
       ><slot name="leading-slot"
     /></span>
-    <span v-if="$slots.default" :class="`${dsPrefix}-button__label`"><slot /></span>
-    <span v-if="$slots['trailing-slot']" :class="`${dsPrefix}-button__slot`" data-slot="trailing"
+    <span v-if="$slots.default" :class="`${dsPrefix}-button__label`" v-on="slotEvents"><slot /></span>
+    <span v-if="$slots['trailing-slot']" :class="`${dsPrefix}-button__slot`" data-slot="trailing" v-on="slotEvents"
       ><slot name="trailing-slot"
     /></span>
-  </ark.button>
+  </component>
 </template>
 
 <style src="./button.scss" lang="scss" />

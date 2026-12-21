@@ -1,0 +1,21 @@
+@use '../../../../../../../packages/tokens/scss/prefix' as *;
+
+// Only a specimen with an explicit override opts in. A nested component
+// with its own choice starts a new scope. Keep captions and editor UI outside.
+@scope ([data-product-typography]) to ([data-product-typography], [data-own-typography]) {
+  :scope, :where(div, span, label, button, a, input, textarea, select, option, p, small, strong, em, code, pre, li, td, th, h1, h2, h3, h4, h5, h6) {
+    font-family: var(--product-fontfamily) !important;
+    font-size: var(--product-fontsize) !important;
+    font-weight: var(--product-fontweight) !important;
+    line-height: var(--product-lineheight) !important;
+    letter-spacing: var(--product-letterspacing) !important;
+  }
+}
+
+@scope ([data-product-icon-size]) to ([data-product-icon-size], [data-own-icon-size], [data-logo], [data-layout='thumbnail'], [data-layout='wide']) {
+  .#{$prefix}-icon, :where(button, [role='button'], [data-slot], .#{$prefix}-button__label, .#{$prefix}-icon) > svg {
+    width: var(--product-icon-size) !important;
+    height: var(--product-icon-size) !important;
+    flex-shrink: 0;
+  }
+}

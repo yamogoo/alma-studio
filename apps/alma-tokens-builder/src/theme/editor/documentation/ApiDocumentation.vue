@@ -10,7 +10,7 @@
     <section class="reference-api" :aria-label="`${documentation.title} API reference`">
       <h3>API Reference</h3>
       <div v-if="documentation.syntax?.length" class="reference-syntax">
-        <Code v-for="syntax in documentation.syntax" :key="syntax" inline :code="syntax" :language="syntax.startsWith('import ')?'typescript':'token-path'" />
+        <Code :code="documentation.syntax.join('\n')" :language="documentation.syntax[0]?.startsWith('import ')?'typescript':'token-path'" :title="documentation.syntax[0]?.startsWith('import ')?'Import':'Token reference'" :line-numbers="false" />
       </div>
       <template v-for="section in documentation.sections" :key="section.label ?? section.column">
         <div v-if="section.rows.length" class="reference-api-group">
@@ -29,7 +29,7 @@
                   <dt>Type</dt><dd><Code inline :code="row.type" language="typescript"/></dd>
                   <template v-if="row.required!==undefined"><dt>Required</dt><dd>{{ row.required ? 'Yes' : 'No' }}</dd></template>
                   <template v-if="row.default!==undefined"><dt>Default</dt><dd><Code inline :code="row.default" language="typescript"/></dd></template>
-                  <template v-if="row.example"><dt>Example</dt><dd><Code inline :code="row.example" language="typescript"/></dd></template>
+                  <template v-if="row.example"><dt>Example</dt><dd><Code :code="row.example" language="typescript" title="Example" :line-numbers="false"/></dd></template>
                 </dl>
               </div>
             </details>
@@ -55,8 +55,7 @@ defineProps<{documentation:ReferenceDocumentation}>();
 .reference-description ul { margin:24px 0 0; padding-left:20px; }
 .reference-api { padding-top:32px; }
 .reference-documentation h3 { margin:0; font-size:16px; font-weight:500; line-height:24px; }
-.reference-syntax { display:flex; align-items:flex-start; flex-direction:column; gap:6px; margin-top:24px; }
-.reference-syntax :deep(code) { @include typography.code; border-radius:8px; padding:0 4px; background:var(--workspace-hover); overflow-wrap:anywhere; max-width:100%; box-sizing:border-box; }
+.reference-syntax { min-width:0; margin-top:24px; }
 .reference-api-group { margin-top:20px; min-width:0; }
 .reference-api-group h4 { margin:0 0 8px; color:var(--workspace-muted); font-size:13px; font-weight:500; }
 .reference-api-table { background:var(--workspace-hover); border-radius:16px; overflow:hidden; }

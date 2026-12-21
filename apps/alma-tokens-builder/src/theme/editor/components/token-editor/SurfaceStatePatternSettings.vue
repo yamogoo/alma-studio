@@ -85,8 +85,8 @@ import { Button, Field, SegmentedControl, Text } from '@alma-tokens/ds-vue';
 import EnumTokenCell from './EnumTokenCell.vue';
 import NumericTokenCell from './NumericTokenCell.vue';
 import { useThemeBuilderStore } from '../../store';
-import { defaultSurfaceTreatmentPattern, effectiveSurfaceStateTones, effectiveSurfaceTreatmentPattern, effectiveSurfaceBorderToneOffset, type SurfaceStateChannel, type SurfaceStateToneOffsets } from '../../surface-model';
-import { surfaceOpacityRoleId } from '../../token-architecture';
+import { defaultSurfaceTreatmentPattern, editableSurfaceTreatmentPattern, effectiveSurfaceStateTones, effectiveSurfaceTreatmentPattern, effectiveSurfaceBorderToneOffset, type SurfaceStateChannel, type SurfaceStateToneOffsets } from '../../surfaceModel';
+import { surfaceOpacityRoleId } from '../../tokenArchitecture';
 import type { ColorTreatment, InteractionState, StateColorStrategy } from '../../domain';
 
 const props = defineProps<{ treatment: ColorTreatment }>();
@@ -113,7 +113,7 @@ function opacityOptionsFor(channel: SurfaceStateChannel, state: InteractionState
   return opacityOptions.value;
 }
 function writeOpacity(channel: SurfaceStateChannel, state: InteractionState, reference: string) {
-  if (store.isContrastAppearance || !opacityOptions.value.some(option => option.value === reference)) return;
+  if (!opacityOptions.value.some(option => option.value === reference)) return;
   const id = surfaceOpacityRoleId(props.treatment,state,channel);
   store.editTokens(() => {
     const role = opacityRoles.value.get(id);
@@ -155,8 +155,7 @@ const strategy = computed({
 const humanize = (state: string) => state.charAt(0).toUpperCase() + state.slice(1);
 const validateTone = (value: number) => Number.isSafeInteger(value) ? undefined : 'Enter a whole number of tones.';
 function editablePattern() {
-  pattern.value.treatmentPatterns ??= {};
-  return pattern.value.treatmentPatterns[props.treatment] ??= effectiveSurfaceTreatmentPattern(pattern.value, props.treatment, transparency.value);
+  return editableSurfaceTreatmentPattern(store.config.themes, props.treatment);
 }
 function write(channel: SurfaceStateChannel, state: keyof SurfaceStateToneOffsets, value: number) {
   if (!validateTone(value)) {
@@ -240,7 +239,7 @@ function reset() {
 .surface-state-pattern__tones th:first-child { width: $spacing-12 + $spacing-9; }
 .surface-state-pattern__tones th[scope="row"] > .#{$prefix}-button { display: block; width: auto; }
 .surface-state-pattern__tones :deep(.#{$prefix}-input) {
-  --input-height: var(--#{$prefix}-sizing-size-4);
+  --input-height: var(--#{$prefix}-sizing-size-5);
   gap: 0;
   padding-inline: $spacing-4 $spacing-3;
 }

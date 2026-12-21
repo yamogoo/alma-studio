@@ -1,9 +1,10 @@
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import {
   AccordionSection,
+  AlmaThemeProvider,
   AspectRatio,
   Card,
   Container,
@@ -12,6 +13,7 @@ import {
   Field,
   Footer,
   Form,
+  Group,
   GroupHeader,
   Inline,
   Inset,
@@ -36,6 +38,43 @@ import {
 } from '../index'
 
 enableAutoUnmount(afterEach)
+
+it('Group lays out the default slot without wrappers and updates all three axes', async () => {
+  const wrapper = mount(Group, {
+    slots: { default: () => [h('span', 'One'), h('button', 'Two')] },
+  })
+  expect(wrapper.classes()).toContain(`${dsPrefix}-group`)
+  expect(wrapper.attributes()).toMatchObject({
+    'data-orientation': 'vertical', 'data-gap': 'md', 'data-width-strategy': 'fill',
+  })
+  const children = Array.from<Element>(wrapper.element.children)
+  expect(children.map(child => child.textContent)).toEqual(['One', 'Two'])
+  await wrapper.setProps({ orientation: 'horizontal', gap: 'none', widthStrategy: 'auto' })
+  expect(wrapper.attributes()).toMatchObject({
+    'data-orientation': 'horizontal', 'data-gap': 'none', 'data-width-strategy': 'auto',
+  })
+  expect(wrapper.element.lastElementChild).toBe(children[1])
+})
+
+it('Group restores nested theme defaults when explicit props are removed', async () => {
+  const explicit = ref(true)
+  const wrapper = mount({
+    render: () => h(AlmaThemeProvider, { overrides: { components: {
+      Group: { defaults: { orientation: 'horizontal', gap: 'sm', widthStrategy: 'auto' } },
+    } } }, () => h(AlmaThemeProvider, { overrides: { components: {
+      Group: { defaults: { gap: 'lg' } },
+    } } }, () => h(Group, explicit.value ? { orientation: 'vertical', gap: 'none', widthStrategy: 'fill' } : {}))),
+  })
+  const group = wrapper.get(`.${dsPrefix}-group`)
+  expect(group.attributes()).toMatchObject({
+    'data-orientation': 'vertical', 'data-gap': 'none', 'data-width-strategy': 'fill',
+  })
+  explicit.value = false
+  await nextTick()
+  expect(group.attributes()).toMatchObject({
+    'data-orientation': 'horizontal', 'data-gap': 'lg', 'data-width-strategy': 'auto',
+  })
+})
 
 it('Layout maps semantic spacing, alignment and responsive dimensions into logical styles', async () => {
   const wrapper = mount(Layout, {

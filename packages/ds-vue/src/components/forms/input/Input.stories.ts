@@ -1,3 +1,4 @@
+import { metric } from '../../../storybook/metric'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect } from 'storybook/test'
@@ -98,9 +99,9 @@ export const Small: Story = {
   play: async ({ canvasElement }) => {
     const root = canvasElement.querySelector<HTMLElement>(`.${dsPrefix}-input`)!
     const style = getComputedStyle(root)
-    await expect(root.getBoundingClientRect().height).toBe(30)
-    await expect(style.borderRadius).toBe('4px')
-    await expect(style.columnGap).toBe('8px')
+    await expect(root.getBoundingClientRect().height).toBe(metric(root, 'var($input-sm-height)'))
+    await expect(style.borderRadius).toBe(metric(root, 'var($input-sm-radius)') + 'px')
+    await expect(style.columnGap).toBe('normal')
     await expect(style.paddingInlineStart).toBe('8px')
     await expect(style.paddingInlineEnd).toBe('6px')
   },
@@ -143,8 +144,9 @@ export const IconActions: Story = {
     const clear = canvas.getByRole('button', { name: 'Clear query' })
     for (const button of [reset, clear]) {
       const { width, height } = button.getBoundingClientRect()
-      await expect(width).toBe(16)
-      await expect(height).toBe(16)
+      const side = metric(button, 'min(var($size-4), calc(var($archetype-control-md-height) / 2 - var($spacing-2)))')
+      await expect(width).toBe(side)
+      await expect(height).toBe(side)
     }
     await userEvent.click(clear)
     await expect(field).toHaveValue('')
@@ -182,7 +184,7 @@ export const Aliases: Story = {
   }),
   play: async ({ args, canvasElement }) => {
     const size = args.size ?? 'md'
-    const height = { sm: 30, md: 36, lg: 44 }[size]
+    const height = metric(canvasElement, 'var($archetype-control-' + size + '-height)')
     const fields = canvasElement.querySelectorAll<HTMLElement>(`.${dsPrefix}-input`)
     await expect(fields.length).toBe(8)
     for (const field of fields) {

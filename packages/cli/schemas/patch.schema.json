@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alma CLI patch v1 (proposal)",
+  "description": "Edit an existing Alma project. Resolve IDs and check references against the project after structural validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["patchVersion"],
+  "minProperties": 2,
+  "properties": {
+    "patchVersion": { "const": 1 },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "appearance": { "$ref": "#/$defs/name", "description": "Existing appearance ID, including custom appearances." },
+        "platform": { "enum": ["web", "desktop", "mobile", "hmi"] },
+        "density": { "enum": ["default", "compact", "comfortable"] }
+      }
+    },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "method": { "enum": ["oklch", "hct"] },
+        "seeds": {
+          "description": "Map existing source IDs to sRGB seed colors.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+        }
+      }
+    },
+    "foundations": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "spacingBase": { "$ref": "#/$defs/positive" },
+        "sizingBase": { "$ref": "#/$defs/positive" },
+        "radiusBase": { "type": "number", "minimum": 0, "description": "Base for the profile's radius scale in px." },
+        "strokeBase": { "$ref": "#/$defs/positive" },
+        "elevation": { "enum": ["soft", "medium", "strong"] }
+      }
+    },
+    "typography": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "sansFont": { "$ref": "#/$defs/name" },
+        "displayFont": { "$ref": "#/$defs/name" },
+        "monoFont": { "$ref": "#/$defs/name" },
+        "baseSize": { "$ref": "#/$defs/positive" },
+        "scale": { "$ref": "#/$defs/positive" },
+        "lineHeightMode": { "enum": ["normal", "grid-4", "grid-8", "optical"] }
+      }
+    },
+    "themes": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "strictContrast": { "enum": ["off", "AA", "AAA"] },
+        "strictContrastTarget": { "enum": ["auto", "foreground", "background", "solid-white"] }
+      }
+    },
+    "bindings": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "unevaluatedProperties": false,
+        "required": ["target", "reference"],
+        "properties": {
+          "target": { "$ref": "#/$defs/name" },
+          "reference": {
+            "description": "Use a compatible source ID or null to restore inheritance.",
+            "oneOf": [{ "$ref": "#/$defs/name" }, { "type": "null" }]
+          }
+        },
+        "oneOf": [
+          { "properties": { "colorMode": { "enum": ["light", "dark"] } }, "required": ["colorMode"] },
+          { "properties": { "density": { "enum": ["default", "compact", "comfortable"] } }, "required": ["density"] }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "positive": { "type": "number", "exclusiveMinimum": 0 },
+    "name": { "type": "string", "pattern": "\\S" }
+  }
+}

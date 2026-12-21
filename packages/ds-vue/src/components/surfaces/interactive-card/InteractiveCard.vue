@@ -82,6 +82,7 @@ function activate(event: MouseEvent) {
 <style src="./interactive-card-tokens.scss" lang="scss" />
 <style lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
+@use "../../../styles/backgroundEffects" as effects;
 
 .#{$prefix}-interactive-card {
   --_card-background: var(--#{$prefix}-interactive-card-background-default);
@@ -108,6 +109,7 @@ function activate(event: MouseEvent) {
 }
 
 .#{$prefix}-interactive-card__surface {
+  @include effects.backdrop(card);
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -118,7 +120,7 @@ function activate(event: MouseEvent) {
   padding: var(--#{$prefix}-interactive-card-border-width);
   border: 0 solid var(--_card-border);
   border-radius: inherit;
-  background: var(--_card-background);
+  background-color: var(--_card-background);
 
   /* Preserve Figma's fractional inset stroke without rounding the layout border to 1px. */
   box-shadow: inset 0 0 0 var(--#{$prefix}-interactive-card-border-width) var(--_card-border);
@@ -149,8 +151,8 @@ function activate(event: MouseEvent) {
 
 .#{$prefix}-interactive-card:focus-visible,
 .#{$prefix}-interactive-card[data-state='selected'] {
-  outline: 1px solid var(--#{$prefix}-color-accessibility-focusring-border);
-  outline-offset: 2px;
+  outline: var(--#{$prefix}-sizing-strokewidth-2) solid var(--#{$prefix}-color-accessibility-focusring-border);
+  outline-offset: var(--#{$prefix}-sizing-spacing-2);
 }
 
 .#{$prefix}-interactive-card[data-disabled] {

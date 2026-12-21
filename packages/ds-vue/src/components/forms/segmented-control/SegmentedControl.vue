@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { RadiusStrategy } from '../../../contracts/control'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import { RadioGroup } from '@ark-ui/vue/radio-group'
-import { gsap } from 'gsap'
+import { useSelectionMotion } from '../../../composables/motion'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 export interface SegmentedControlItem {
@@ -16,7 +17,7 @@ const props = withDefaults(
     items: readonly SegmentedControlItem[]
     label: string
     size?: 'md' | 'lg'
-    radiusStrategy?: 'system' | 'capsule'
+    radiusStrategy?: RadiusStrategy | 'capsule'
   }>(),
   { size: 'lg', radiusStrategy: 'capsule' },
 )
@@ -24,13 +25,12 @@ const container = ref<HTMLDivElement>()
 const indicator = ref<HTMLSpanElement>()
 const positioned = ref(false)
 let observer: ResizeObserver | undefined
-let motion: MediaQueryList | undefined
+const move = useSelectionMotion(['transform', 'width', 'height'])
 
 function position(immediate = false) {
   const root = container.value
   const element = indicator.value
   if (!root || !element) return
-  gsap.killTweensOf(root)
   const selected = Array.from(
     root.querySelectorAll<HTMLElement>(`.${dsPrefix}-segmented-control__item`),
   ).find((item) => item.dataset.value === value.value)
@@ -46,16 +46,15 @@ function position(immediate = false) {
     [`--${dsPrefix}-segmented-width`]: `${bounds.width}px`,
     [`--${dsPrefix}-segmented-height`]: `${bounds.height}px`,
   }
-  if (!positioned.value || immediate || motion?.matches) gsap.set(root, geometry)
-  else gsap.to(root, { ...geometry, duration: 0.3, ease: 'power2.out', overwrite: true })
+  move(element, () => {
+    for (const [key, val] of Object.entries(geometry)) root.style.setProperty(key, val)
+  }, !positioned.value || immediate)
   positioned.value = true
 }
 const snap = () => position(true)
 onMounted(() => {
-  motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  motion.addEventListener('change', snap)
-  observer = new ResizeObserver(snap)
-  if (container.value) observer.observe(container.value)
+  if (typeof ResizeObserver !== 'undefined') observer = new ResizeObserver(snap)
+  if (container.value) observer?.observe(container.value)
   snap()
 })
 watch(
@@ -67,8 +66,6 @@ watch(
 watch([container, indicator], snap, { flush: 'post' })
 onBeforeUnmount(() => {
   observer?.disconnect()
-  motion?.removeEventListener('change', snap)
-  if (container.value) gsap.killTweensOf(container.value)
 })
 </script>
 

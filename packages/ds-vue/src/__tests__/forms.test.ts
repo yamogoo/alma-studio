@@ -1,7 +1,7 @@
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import {
   Calendar,
   ColorPicker,
@@ -12,6 +12,7 @@ import {
   LabeledCheckbox,
   NativeSelect,
   Questionnaire,
+  RadioButton,
   RadioGroup,
   SegmentedControl,
   Select,
@@ -154,6 +155,30 @@ it('RadioGroup labels its native inputs and forwards a single enabled option', a
   expect(wrapper.emitted('update:modelValue')).toEqual([['css']])
   await wrapper.setProps({ modelValue: 'css' })
   expect(radios[1]!.element.checked).toBe(true)
+})
+
+it('RadioButton renders labeled and icon-only choices inside a slotted RadioGroup', async () => {
+  const wrapper = mount(RadioGroup, {
+    props: { label: 'Layout', name: 'layout', modelValue: 'grid' },
+    slots: { default: () => [
+      h(RadioButton, { value: 'grid', label: 'Grid' }),
+      h(RadioButton, { value: 'list', ariaLabel: 'List view' }),
+      h(RadioButton, { value: 'locked', label: 'Unavailable', disabled: true }),
+    ] },
+    attachTo: document.body,
+  })
+  const buttons = wrapper.findAllComponents(RadioButton)
+  const inputs = wrapper.findAll<HTMLInputElement>('input[type=radio]')
+  expect(buttons).toHaveLength(3)
+  expect(inputs[0]!.element.checked).toBe(true)
+  expect(inputs[1]!.attributes('name')).toBe('layout')
+  expect(document.getElementById(inputs[1]!.attributes('aria-labelledby')!)?.textContent).toBe('List view')
+  expect(inputs[2]!.element.disabled).toBe(true)
+  await wrapper.setProps({ modelValue: 'list' })
+  expect(inputs[0]!.element.checked).toBe(false)
+  expect(inputs[1]!.element.checked).toBe(true)
+  await wrapper.setProps({ disabled: true })
+  expect(inputs.every(input => input.element.disabled)).toBe(true)
 })
 
 it('SegmentedControl forwards selection, ignores disabled items and updates indicator availability', async () => {

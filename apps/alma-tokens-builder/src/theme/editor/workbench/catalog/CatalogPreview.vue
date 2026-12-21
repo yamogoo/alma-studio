@@ -1,36 +1,41 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue';
+import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue';
+import type { AxisValue, Composition } from '../product/brand';
 import { catalogEntries } from './entries';
-import ActionsExample from './ActionsExample.vue';
-import CompositionExample from './CompositionExample.vue';
-import DataDisplayExample from './DataDisplayExample.vue';
-import FeedbackExample from './FeedbackExample.vue';
-import FormsExample from './FormsExample.vue';
-import LayoutExample from './LayoutExample.vue';
-import NavigationExample from './NavigationExample.vue';
-import OverlaysExample from './OverlaysExample.vue';
-
+import MaterialStage from '../MaterialStage.vue';
+const materials = shallowRef<import('@alma-tokens/tokens/materials').MaterialConfig>();
+const mode = shallowRef<'light' | 'dark'>();
+const enabled = shallowRef(false);
+import { sizingAttrs } from '../product/contentSizing';
+import CatalogExample from './CatalogExample.vue';
 const { id } = defineProps<{ id: string }>();
-const entry = computed(() => catalogEntries.find(entry => entry.id === id && !entry.tokenSpecimen));
-const examples = {
-  Actions: ActionsExample,
-  'Data display': DataDisplayExample,
-  Feedback: FeedbackExample,
-  Forms: FormsExample,
-  Layout: LayoutExample,
-  Motion: CompositionExample,
-  Navigation: NavigationExample,
-  Overlays: OverlaysExample,
-  Surfaces: CompositionExample,
-  Templates: defineAsyncComponent(() => import('./AuthExample.vue')),
-};
+const entry = computed(() => catalogEntries.find(entry => entry.id === id));
+const variant = shallowRef<Record<string, AxisValue>>();
+const sizing = shallowRef<Record<string, AxisValue>>({});
+const assignments = shallowRef<Composition['slots']>();
+function receive(event: MessageEvent) {
+  if (event.source === window.parent && event.origin === window.location.origin
+    && event.data?.type === 'alma:preview-slots' && event.data.id === id) {
+    materials.value = event.data.materials;
+    mode.value = event.data.mode;
+    enabled.value = event.data.showMaterial;
+    assignments.value = event.data.slots;
+    sizing.value = event.data.sizing ?? {};
+    if (id === 'image' || id === 'almaBrand') variant.value = event.data.variant;
+  }
+}
+onMounted(() => {
+  window.addEventListener('message', receive);
+  window.parent.postMessage({ type: 'alma:preview-ready' }, window.location.origin);
+});
+onBeforeUnmount(() => window.removeEventListener('message', receive));
 </script>
 
 <template>
   <main v-if="entry" class="example-stage" :class="{ 'auth-example-stage': entry.group === 'Templates' }">
-    <div class="example-content" :data-component="entry.id">
-      <component :is="examples[entry.group]" :name="entry.name" />
-    </div>
+    <MaterialStage :enabled="enabled" :config="materials" :mode="mode">
+    <CatalogExample :id="entry.id" :assignments="assignments" :variant="variant" v-bind="sizingAttrs(sizing)" />
+    </MaterialStage>
   </main>
   <main v-else class="example-stage">Component preview unavailable.</main>
 </template>
@@ -47,37 +52,13 @@ body { margin: 0; }
   display: grid;
   align-items: safe center;
   justify-items: center;
-  padding: clamp(12px, 5vw, 28px);
+  padding: clamp(24px, 5vw, 32px);
   color: var(--#{$prefix}-color-text-primary-fg);
 }
 .auth-example-stage {
   min-block-size: 0;
   padding-inline: var(--#{$prefix}-sizing-archetype-control-lg-paddinginline);
 }
-.example-content {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--#{$prefix}-sizing-spacing-5);
-  inline-size: min(100%, 420px);
-  min-inline-size: 0;
-}
-.example-content > :is(.#{$prefix}-avatar, .#{$prefix}-badge, .#{$prefix}-bubble, .#{$prefix}-icon-button, .#{$prefix}-info-button, .#{$prefix}-spinner, .#{$prefix}-tag) {
-  align-self: center;
-}
-.example-content :is(h2, p) { margin-block: 0; }
-.example-panel {
-  padding: var(--#{$prefix}-sizing-spacing-5);
-  border: 1px solid var(--#{$prefix}-color-separator-default-border);
-  border-radius: var(--#{$prefix}-sizing-radius-3, 8px);
-  background: var(--#{$prefix}-color-panel-bg);
-}
-.example-stack { display: grid; gap: var(--#{$prefix}-sizing-spacing-4); }
-.example-row { display: flex; align-items: center; gap: var(--#{$prefix}-sizing-spacing-4); }
-.example-center { display: grid; place-items: center; block-size: 100%; }
-.example-color { block-size: 64px; border-radius: inherit; }
-.example-notifications { min-block-size: 205px; }
-
 @media (max-width: 450px) {
   .example-stage {
     align-items: start;

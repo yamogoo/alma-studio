@@ -22,7 +22,7 @@
 import TokenReferenceField from './TokenReferenceField.vue';
 import AppearanceOpacityControl from './AppearanceOpacityControl.vue';
 import type { ThemeMode } from '../../domain';
-import type { EditorValueStatus } from '../../token-authoring';
+import type { EditorValueStatus } from '../../tokenAuthoring';
 
 defineProps<{
   modelValue?: string;

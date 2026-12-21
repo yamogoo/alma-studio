@@ -207,7 +207,7 @@ defineExpose({ scrollTo, scrollPrev, scrollNext, reInit: () => carousel.value.re
 }
 
 .#{$prefix}-carousel__viewport:focus-visible {
-  outline: 2px solid var(--#{$prefix}-color-text-primary-fg);
-  outline-offset: -4px;
+  outline: var(--#{$prefix}-sizing-strokewidth-4) solid var(--#{$prefix}-color-text-primary-fg);
+  outline-offset: calc(-1 * var(--#{$prefix}-sizing-spacing-4));
 }
 </style>

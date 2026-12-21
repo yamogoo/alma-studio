@@ -1,5 +1,6 @@
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { h } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   Button,
@@ -49,6 +50,59 @@ it('Button exposes independent surface facets and preserves native submit semant
   expect(wrapper.attributes('data-button-prominence')).toBe('high')
   await wrapper.trigger('click')
   expect(wrapper.emitted('click')).toBeUndefined()
+})
+
+it.each(['leading-slot', 'default', 'trailing-slot'])('keeps a nested button independent in %s', async slot => {
+  const outer = vi.fn()
+  const inner = vi.fn()
+  const listeners = (handler: () => void) => ({
+    onPointerdown: handler, onPointerup: handler, onClick: handler, onKeydown: handler, onKeyup: handler,
+  })
+  const group = mount(Button, {
+    props: { as: 'div', intent: 'neutral' },
+    attrs: listeners(outer),
+    slots: {
+      [slot]: () => [
+        h('span', { class: 'outer-label' }, 'Collection'),
+        h(Button, listeners(inner), { default: () => h('span', { class: 'inner-label' }, 'Edit') }),
+      ],
+    },
+  })
+  const nested = group.get('.inner-label')
+  await nested.trigger('pointerdown')
+  await nested.trigger('pointerup')
+  await nested.trigger('click')
+  await group.get('button').trigger('keydown', { key: 'Enter' })
+  await group.get('button').trigger('keyup', { key: 'Enter' })
+  expect(inner).toHaveBeenCalledTimes(5)
+  expect(outer).not.toHaveBeenCalled()
+  await group.get('.outer-label').trigger('click')
+  expect(outer).toHaveBeenCalledOnce()
+})
+
+it('defaults pressed to false and emits aria-pressed only for toggle semantics', async () => {
+  const button = mount(Button, { slots: { default: 'Save' } })
+  expect(button.props('pressed')).toBe(false)
+  expect(button.attributes('aria-pressed')).toBeUndefined()
+  await button.setProps({ pressed: false })
+  expect(button.attributes('aria-pressed')).toBe('false')
+  await button.setProps({ pressed: true })
+  expect(button.attributes('aria-pressed')).toBe('true')
+  await button.setProps({ pressed: undefined, state: 'selected' })
+  expect(button.attributes('aria-pressed')).toBe('true')
+  await button.setProps({ state: 'default' })
+  expect(button.props('pressed')).toBe(false)
+  expect(button.attributes('aria-pressed')).toBeUndefined()
+
+  const icon = mount(IconButton, { props: { label: 'Settings', name: 'check' } })
+  expect(icon.props('pressed')).toBe(false)
+  expect(icon.attributes('aria-pressed')).toBeUndefined()
+  await icon.setProps({ pressed: false })
+  expect(icon.attributes('aria-pressed')).toBe('false')
+  await icon.setProps({ pressed: true })
+  expect(icon.attributes('aria-pressed')).toBe('true')
+  await icon.setProps({ pressed: undefined })
+  expect(icon.attributes('aria-pressed')).toBeUndefined()
 })
 
 it('ButtonGroup labels its native buttons and propagates orientation changes', async () => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { CodeBlock, Select } from '@alma-tokens/ds-vue';
+import { Code, Select } from '@alma-tokens/ds-vue';
 
 const samples = [
  {value:'typescript',label:'TypeScript',code:`// Semantic surface
@@ -54,7 +54,7 @@ const sample=computed(()=>samples.find(item=>item.value===language.value)??sampl
 <template>
  <section class="code-colors-preview" aria-label="Syntax preview">
   <Select v-model="language" :items="samples" aria-label="Syntax language"/>
-  <CodeBlock :code="sample.code" :language="sample.value" :title="sample.label" :line-numbers="false"/>
+  <Code :code="sample.code" :language="sample.value" :title="sample.label" :line-numbers="false"/>
  </section>
 </template>
 

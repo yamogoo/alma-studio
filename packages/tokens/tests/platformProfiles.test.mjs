@@ -15,6 +15,13 @@ test('optional platform geometry is generated from the current Foundation Profil
     const block = output.match(new RegExp(`\\[data-alma-foundation-profile="${platform}"\\] \\{([^}]+)\\}`))[1];
     assert.match(block, new RegExp(`--alma-sizing-size-6: ${size}px;`));
   }
+  for(const platform of ['desktop','mobile','web','hmi','desktop-modern-ide']){
+    const values=generateAlmaFoundations({platform,spacingBase:1,sizingBase:1,radiusBase:8,strokeBase:2,elevation:'medium'});
+    assert.equal(values.find(token=>token.name==='sizing/3').value,12);
+    assert.equal(values.find(token=>token.name==='sizing/4').value,16);
+  }
+  assert.match(output,/\[data-alma-foundation-profile="web"\] \{[^}]*--alma-sizing-archetype-control-md-height: var\(--alma-sizing-size-6\)/);
+  assert.match(output,/\[data-alma-foundation-profile="hmi"\] \{[^}]*--alma-sizing-archetype-control-md-height: var\(--alma-sizing-size-8\)/);
   assert.doesNotMatch(output, /--alma-color-/);
   assert.match(output, /@scope \(\[data-density="compact"\]\)/);
   const css = sass.compile(new URL('../scss/runtime/platformProfiles.scss', import.meta.url).pathname).css;

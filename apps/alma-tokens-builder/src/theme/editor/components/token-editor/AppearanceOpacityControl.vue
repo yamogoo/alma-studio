@@ -18,15 +18,15 @@ import opacityIcon from '../../../../assets/navigation/opacityToken.svg';
 import {computed} from 'vue';
 import EnumTokenCell from './EnumTokenCell.vue';
 import {useThemeBuilderStore} from '../../store';
-import {useTokenAuthoring} from '../../use-token-authoring';
-import {formatTokenValue} from '../../token-authoring';
-import {surfaceOpacityRoleId} from '../../token-architecture';
-import {semanticAxes,SURFACE_MODEL_ROOT} from '../../../semantic-path';
+import {useTokenAuthoring} from '../../useTokenAuthoring';
+import {formatTokenValue} from '../../tokenAuthoring';
+import {surfaceOpacityRoleId} from '../../tokenArchitecture';
+import {semanticAxes,SURFACE_MODEL_ROOT} from '../../../semanticPath';
 import type {ThemeMode,AlphaSelection} from '../../domain';
 
 const props=defineProps<{path:string;mode:ThemeMode;compact?:boolean;stacked?:boolean;readonly?:boolean;scope?:'global'|'local'}>();
 const store=useThemeBuilderStore(),catalog=useTokenAuthoring();
-const locked=computed(()=>props.readonly||store.isContrastAppearance);
+const locked=computed(()=>props.readonly);
 const local=computed(()=>{
  const value=store.config.themes.transparency.overrides[props.path]?.[props.mode];
  return value==='inherit'?undefined:value;
@@ -98,7 +98,7 @@ function writeCompact(value:string){
 .appearance-opacity-control small { font-size: 10px; color: var(--workspace-muted); }
 .appearance-opacity-control.is-stacked { width: 100%; }
 .appearance-opacity-control.is-stacked :deep(.#{$prefix}-select__trigger) {
- min-height: var(--#{$prefix}-sizing-size-4); height: var(--#{$prefix}-sizing-size-4);
+ min-height: var(--#{$prefix}-sizing-size-5); height: var(--#{$prefix}-sizing-size-5);
  padding-inline: $spacing-4 $spacing-3; gap: $spacing-4;
  border: 0; border-radius: $spacing-4; color: var(--workspace-text);
  background: var(--workspace-hover); font-size: type.$font-size-2; line-height: type.$line-height-2;

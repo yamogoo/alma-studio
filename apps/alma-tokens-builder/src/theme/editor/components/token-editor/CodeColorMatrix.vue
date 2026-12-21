@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { Text } from '@alma-tokens/ds-vue';
 import { ALMA_EXTENDED_ROOT, almaCodeRoleSchema, type AlmaCodeRoleDefinition, type ThemeMode } from '../../domain';
 import { useThemeBuilderStore } from '../../store';
-import { useTokenAuthoring } from '../../use-token-authoring';
+import { useTokenAuthoring } from '../../useTokenAuthoring';
 import TokenReferenceField from './TokenReferenceField.vue';
 
 const store=useThemeBuilderStore();
@@ -14,14 +14,13 @@ const codeConfig=computed(()=>store.config.themes.extended.code);
 const rolePath=(role:AlmaCodeRoleDefinition)=>`${ALMA_EXTENDED_ROOT}/${role.id}`;
 const override=(role:AlmaCodeRoleDefinition,mode:ThemeMode)=>codeConfig.value.overrides?.[role.id]?.[mode];
 function write(role:AlmaCodeRoleDefinition,mode:ThemeMode,reference:string){
- if(store.isContrastAppearance||!options.value.some(option=>option.value===reference)||catalog.problem(rolePath(role),reference,mode))return;
+ if(!options.value.some(option=>option.value===reference)||catalog.problem(rolePath(role),reference,mode))return;
  store.editTokens(()=>{
   const overrides=codeConfig.value.overrides??={};
   (overrides[role.id]??={})[mode]=reference;
  });
 }
 function reset(role:AlmaCodeRoleDefinition,mode:ThemeMode){
- if(store.isContrastAppearance)return;
  store.editTokens(()=>{
   const overrides=codeConfig.value.overrides;
   if(!overrides?.[role.id])return;
@@ -41,7 +40,7 @@ function reset(role:AlmaCodeRoleDefinition,mode:ThemeMode){
      <tr v-for="role in almaCodeRoleSchema" :key="role.id" :data-workspace-token="rolePath(role)">
       <th scope="row">{{role.label.replace(/^Code \/ /,'')}}</th>
       <td v-for="mode in modes" :key="mode">
-       <TokenReferenceField compact :model-value="override(role,mode)??role[mode]" :options="options" :target="rolePath(role)" :mode="mode" :label="`${role.label} ${mode}`" :status="override(role,mode)?'overridden':'reference'" :readonly="store.isContrastAppearance" :resettable="!!override(role,mode)" @update:model-value="write(role,mode,$event)" @reset="reset(role,mode)"/>
+       <TokenReferenceField compact :model-value="override(role,mode)??role[mode]" :options="options" :target="rolePath(role)" :mode="mode" :label="`${role.label} ${mode}`" :status="override(role,mode)?'overridden':'reference'" :resettable="!!override(role,mode)" @update:model-value="write(role,mode,$event)" @reset="reset(role,mode)"/>
       </td>
      </tr>
     </tbody>

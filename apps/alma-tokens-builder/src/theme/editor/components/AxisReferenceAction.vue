@@ -18,13 +18,13 @@
 <script setup lang="ts">
 import {AccordionSection,Button,LabeledCheckbox,Text,TextInput} from '@alma-tokens/ds-vue';
 import {computed,ref} from 'vue';
-import {useTokenAuthoring} from '../use-token-authoring';
+import {useTokenAuthoring} from '../useTokenAuthoring';
 import ReferenceTokenCell from './token-editor/ReferenceTokenCell.vue';
 import WorkspaceDialog from './workspace/WorkspaceDialog.vue';
 
 import {useThemeBuilderStore} from '../store';
-import {indexReferenceBranches,previewAxisReference} from '../axis-tree';
-import {referenceLeaves} from '../axis-relink';
+import {indexReferenceBranches,previewAxisReference} from '../axisTree';
+import {referenceLeaves} from '../axisRelink';
 const props=defineProps<{targetPath:string}>(),store=useThemeBuilderStore(),open=ref(false),source=ref(''),replaceOverrides=ref(false),mappingText=ref(''),catalog=useTokenAuthoring();
 const mappings=computed(()=>Object.fromEntries(mappingText.value.split(',').map(item=>item.trim()).filter(Boolean).map(item=>item.split('=').map(key=>key.trim()))));
 const mappingError=computed(()=>mappingText.value.split(',').filter(item=>item.trim()).some(item=>item.split('=').length!==2||item.split('=').some(key=>!key.trim()))?'Use targetKey=sourceKey pairs.':'');

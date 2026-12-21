@@ -1,0 +1,24 @@
+@use '../../../tokens/scss/prefix' as *;
+
+@mixin layers($owner, $control: null) {
+  $source: --#{$prefix}-effect-background-#{$owner};
+  @if $control {
+    $override: --#{$prefix}-effect-background-#{$control};
+    background-image: var(#{$override}-image, var(#{$source}-image, none));
+    background-size: var(#{$override}-size, var(#{$source}-size, auto));
+    background-repeat: var(#{$override}-repeat, var(#{$source}-repeat, no-repeat));
+  } @else {
+    background-image: var(#{$source}-image, none);
+    background-size: var(#{$source}-size, auto);
+    background-repeat: var(#{$source}-repeat, no-repeat);
+  }
+  background-position: center;
+}
+
+@mixin backdrop($owner, $control: null) {
+  @include layers($owner, $control);
+  @supports (backdrop-filter: blur(0px)) or (-webkit-backdrop-filter: blur(0px)) {
+    -webkit-backdrop-filter: var(--#{$prefix}-effect-background-#{$owner}-filter, none);
+    backdrop-filter: var(--#{$prefix}-effect-background-#{$owner}-filter, none);
+  }
+}

@@ -1,12 +1,13 @@
 import {rgbToOklch} from "./domain";
-import {appearanceReference,canonicalSemanticPath,relationshipModelPath,semanticAxes,SURFACE_MODEL_ROOT} from "../semantic-path";
+import {appearanceReference,canonicalSemanticPath,relationshipModelPath,semanticAxes,SURFACE_MODEL_ROOT} from "../semanticPath";
 import type {ColorToken,FoundationToken,ResolvedAlias,ThemeBuilderConfig,ThemeMode,ValidationIssue} from "./domain";
-import {appearancePath,canonicalTokenPath,CONCRETE_COMPONENTS,concreteAppearanceSlots} from "./token-architecture";
+import {appearancePath,canonicalTokenPath,CONCRETE_COMPONENTS,concreteAppearanceSlots} from "./tokenArchitecture";
 
 export const CONTRAST_CONTRACT_VERSION=1;
 export const FOREGROUND_PAIRING_VERSION=2;
 export type ContrastLevel="AA"|"AAA";
 export type StrictContrastMode="off"|ContrastLevel;
+export type StrictContrastTarget="auto"|"foreground"|"background"|"solid-white";
 export type ContrastKind="text"|"largeText"|"nonText";
 export interface ContrastPair {id:string;foreground:string;background:string;backdrop?:string;kind:ContrastKind;inactive?:boolean;required?:boolean}
 export interface ContrastConfig {pairs:ContrastPair[];backdrops:Record<string,string>}
@@ -71,10 +72,18 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
   return{version:CONTRAST_CONTRACT_VERSION,pairs,backdrops};
 }
 
-type RGBA={r:number;g:number;b:number;a:number};
+export type RGBA={r:number;g:number;b:number;a:number};
 const parse=(hex:string):RGBA|undefined=>{if(!/^#[\da-f]{6}([\da-f]{2})?$/i.test(hex))return;return{r:parseInt(hex.slice(1,3),16)/255,g:parseInt(hex.slice(3,5),16)/255,b:parseInt(hex.slice(5,7),16)/255,a:hex.length===9?parseInt(hex.slice(7),16)/255:1}};
-const over=(front:RGBA,back:RGBA):RGBA=>({r:front.r*front.a+back.r*(1-front.a),g:front.g*front.a+back.g*(1-front.a),b:front.b*front.a+back.b*(1-front.a),a:1});
-const luminance=(color:RGBA)=>{const linear=(c:number)=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;return .2126*linear(color.r)+.7152*linear(color.g)+.0722*linear(color.b)};
+export const over=(front:RGBA,back:RGBA):RGBA=>({r:front.r*front.a+back.r*(1-front.a),g:front.g*front.a+back.g*(1-front.a),b:front.b*front.a+back.b*(1-front.a),a:1});
+export const luminance=(color:RGBA)=>{const linear=(c:number)=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;return .2126*linear(color.r)+.7152*linear(color.g)+.0722*linear(color.b)};
+
+/** Choose the higher-contrast neutral endpoint for a raw, opaque color specimen. */
+export function seedForeground(hex: string): string {
+  const color = parse(hex);
+  if (!color) return '#000000';
+  const lightness = luminance(color);
+  return (lightness + .05) / .05 >= 1.05 / (lightness + .05) ? '#000000' : '#FFFFFF';
+}
 
 export function evaluateContrast(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA"):ContrastResult[]{
   return evaluateRegistered(graph,contrastRegistry(graph.theme,custom),level);
@@ -84,7 +93,7 @@ function evaluateRegistered(graph:ContrastGraph,registry:ReturnType<typeof contr
   return createContrastEvaluator(graph,registry,level)(selection);
 }
 
-function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<typeof contrastRegistry>,level:ContrastLevel="AA"){
+export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<typeof contrastRegistry>,level:ContrastLevel="AA"){
   let replacement: {path:string;mode:ThemeMode;value:string}|undefined;
   const tokens=new Map(graph.theme.map(token=>[appearancePath(token),token])),colors=new Map(graph.colors.map(color=>[color.name,color.hex])),numeric=new Map(graph.foundations.map(token=>[token.name,token.value])),opacity=new Map(graph.opacity.map(token=>[token.id,token.reference]));
   const color=(path:string,mode:ThemeMode,seen=new Set<string>()):RGBA|undefined=>{
@@ -136,13 +145,100 @@ export function contrastReport(graph:ContrastGraph,custom?:ContrastConfig,level:
 
 export function contrastIssues(results:ContrastResult[]):ValidationIssue[]{return results.filter(result=>result.status==="fail"||result.status==="unchecked").map(result=>({id:`wcag-${result.id}-${result.mode}`,severity:"warning",path:`${result.foreground}/${result.mode}`,message:result.status==="unchecked"?`Contrast not checked against ${result.background}: ${result.reason}`:`Contrast ${result.ratio!.toFixed(2)}:1 against ${result.background} is below ${result.minimum}:1 (${result.kind})`}))}
 
+function backgroundTones(colors:ColorToken[],reference:string) {
+  const source=colors.find(color=>color.name===reference);
+  if(!source)return [];
+  const family=(name:string)=>name.slice(0,name.lastIndexOf("/"));
+  return colors.filter(color=>family(color.name)===family(reference)&&color.name!==reference)
+    .sort((a,b)=>Math.abs(a.step-source.step)-Math.abs(b.step-source.step)||a.step-b.step);
+}
+
+type ContrastUpdate = { id: string; mode: ThemeMode; value: string };
+
+function solidSurface(path: string) {
+  return (path.startsWith(SURFACE_MODEL_ROOT + "/") || path.startsWith("theme/default/control/button/"))
+    && semanticAxes(path).treatment === "solid";
+}
+
+function localBackground(path: string) {
+  return path.startsWith(SURFACE_MODEL_ROOT + "/")
+    || /^theme\/default\/archetypes\/(card|message|tooltip|popover|modal|highlight|indicator)\//.test(path);
+}
+
+function whiteSolidForegrounds(graph: ContrastGraph): ContrastUpdate[] {
+  const whites = graph.colors.filter(color => color.hex.toLowerCase() === "#ffffff");
+  const value = whites.find(color => color.name === "neutral/0")?.name ?? whites[0]?.name ?? "#FFFFFF";
+  const updates: ContrastUpdate[] = [];
+  for (const token of graph.theme) {
+    const id = appearancePath(token);
+    if (!solidSurface(id) || !id.endsWith("/foreground")) continue;
+    for (const mode of ["light", "dark"] as const) {
+      const current = token[`${mode}ColorValue`]?.colorRef ?? token[mode];
+      // Derived aliases inherit the source's white or its authored exception.
+      if (token[`${mode}Origin`] === "user" || current.startsWith("theme/") || current === value) continue;
+      updates.push({id, mode, value});
+    }
+  }
+  return updates;
+}
+
+/** Index consumers by background source so authored text can stay fixed.
+ * Check inherited slots and underlays before accepting a palette change. */
+function backgroundCorrections(
+  graph: ContrastGraph,
+  registry: ReturnType<typeof contrastRegistry>,
+  level: ContrastLevel,
+  eligible: (path: string, token: ResolvedAlias, mode: ThemeMode) => boolean,
+): ContrastUpdate[] {
+  const tokens = new Map(graph.theme.map(token => [appearancePath(token), token]));
+  const evaluate = createContrastEvaluator(graph, registry, level);
+  const checks = evaluate();
+  const updates: ContrastUpdate[] = [];
+  for (const mode of ["light", "dark"] as const) {
+    const consumers = new Map<string, Set<string>>();
+    const candidates = new Set<string>();
+    const foregrounds = new Set<string>();
+    for (const check of checks) {
+      if (check.mode !== mode || check.status === "exempt") continue;
+      const track = (start: string, channel: "background" | "foreground" | "backdrop") => {
+        const seen = new Set<string>();
+        let path = start;
+        while (!seen.has(path)) {
+          seen.add(path);
+          const token = tokens.get(path);
+          if (!token) break;
+          const keys = consumers.get(path) ?? new Set<string>();
+          keys.add(check.id + "|" + mode);
+          consumers.set(path, keys);
+          if (channel === "foreground") foregrounds.add(path);
+          if (channel === "background" && check.status === "fail") candidates.add(path);
+          path = token[`${mode}ColorValue`]?.colorRef ?? token[mode];
+        }
+      };
+      track(check.background, "background");
+      track(check.foreground, "foreground");
+      track(check.backdrop ?? registry.backdrops[check.background] ?? "", "backdrop");
+    }
+    for (const path of candidates) {
+      const token = tokens.get(path)!;
+      if (foregrounds.has(path) || !path.endsWith("/background") || !eligible(path, token, mode)) continue;
+      const selection = consumers.get(path)!;
+      const current = token[`${mode}ColorValue`]?.colorRef ?? token[mode];
+      const tone = backgroundTones(graph.colors, current).find(candidate =>
+        evaluate(selection, {path, mode, value: candidate.name}).every(check => check.status === "pass"));
+      if (tone) updates.push({id: path, mode, value: tone.name});
+    }
+  }
+  return updates;
+}
+
 /** One resolver for generated defaults, recommendations and strict enforcement.
  * Candidates use the same evaluator, alpha and declared underlays as validation.
- * Only foreground dependencies are editable; unknown contexts remain visible.
+ * Strict mode may also shift a generated local background within its palette.
  */
-export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfig|undefined,editable:string[],modes:readonly ThemeMode[]=["light","dark"],level:ContrastLevel="AA"):Array<{id:string;mode:ThemeMode;value:string}>{
+export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfig|undefined,editable:string[],modes:readonly ThemeMode[]=["light","dark"],level:ContrastLevel="AA",strictTarget?:"auto"|"foreground"):ContrastUpdate[]{
   graph={...graph,theme:graph.theme.map(token=>({...token}))};
-  const registry=contrastRegistry(graph.theme,custom),updates:Array<{id:string;mode:ThemeMode;value:string}>=[],tokens=new Map(graph.theme.map(token=>[appearancePath(token),token]));
+  const registry=contrastRegistry(graph.theme,custom),updates:ContrastUpdate[]=[],tokens=new Map(graph.theme.map(token=>[appearancePath(token),token]));
   const evaluate=createContrastEvaluator(graph,registry,level);
   const prominenceCache={light:new Map<string,string|undefined>(),dark:new Map<string,string|undefined>()};
   const prominence=(path:string,mode:ThemeMode,seen=new Set<string>()):string|undefined=>{
@@ -151,11 +247,25 @@ export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfi
     const token=tokens.get(path),level=semanticAxes(path).prominence??(token?prominence(token[`${mode}ColorValue`]?.colorRef??token[mode],mode,seen):undefined);
     prominenceCache[mode].set(path,level);return level;
   };
+  // Most component slots already pass through their source. Only search
+  // the foreground chains of failed checks, including inherited sources.
+  const failing={light:new Set<string>(),dark:new Set<string>()};
+  for(const {status,foreground,mode} of evaluate()){
+    if(status!=="fail"||!modes.includes(mode))continue;
+    let path=foreground;
+    while(!failing[mode].has(path)){
+      const token=tokens.get(path);
+      if(!token||strictTarget&&token[`${mode}Origin`]==="user")break;
+      failing[mode].add(path);
+      path=token[`${mode}ColorValue`]?.colorRef??token[mode];
+    }
+  }
   for(const id of editable){
     const path=contrastPath(id),token=tokens.get(path);if(!token)continue;
     const depends=(source:string,target:string,mode:ThemeMode,seen=new Set<string>()):boolean=>{if(source===target)return true;if(seen.has(source))return false;seen.add(source);const item=tokens.get(source);return Boolean(item&&depends(item[`${mode}ColorValue`]?.colorRef??item[mode],target,mode,seen))};
     const primitive=(reference:string,mode:ThemeMode,seen=new Set<string>()):string=>{if(seen.has(reference))return reference;seen.add(reference);const item=tokens.get(reference);return item?primitive(item[`${mode}ColorValue`]?.colorRef??item[mode],mode,seen):reference};
     for(const mode of modes){
+      if(!failing[mode].has(path))continue;
       // Each prominence repairs its own declared context. A consumer without an
       // explicit axis follows its Surface alias, rather than constraining Low
       // with a different prominence's background.
@@ -182,20 +292,46 @@ export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfi
       const intendedLab=intendedColor?perceptual(intendedColor):undefined;
       const intendedStep=graph.colors.find(color=>color.name===intended)?.step;
       const tier=(candidate:ColorToken)=>{const candidateFamily=family(primitive(candidate.name,mode));return candidateFamily===preferredFamily?0:candidateFamily==="neutral"?1:2};
-      let viable:Array<{candidate:ColorToken;familyRank:number;distance:number;stepDistance:number}>=[];
-      for(const familyTier of [0,1,2]){
-      viable=candidates.filter(candidate=>tier(candidate)===familyTier).flatMap(candidate=>{
-        const checked=evaluate(selection,{path,mode,value:candidate.name});
-        if(!checked.length||checked.some(result=>result.status!=="pass"))return [];
+      const ranked=candidates.flatMap(candidate=>{
         const value=parse(candidate.hex);if(!value)return [];
-        const candidateFamily=family(primitive(candidate.name,mode)),lab=perceptual(value);
+        const lab=perceptual(value);
         const distance=intendedLab?Math.hypot(...lab.map((channel,index)=>channel-intendedLab[index])):0;
-        const familyRank=candidateFamily===preferredFamily?0:candidateFamily==="neutral"?1:2;
-        return [{candidate,familyRank,distance,stepDistance:intendedStep===undefined?0:Math.abs(candidate.step-intendedStep)}];
+        return {candidate,familyRank:tier(candidate),distance,stepDistance:intendedStep===undefined?0:Math.abs(candidate.step-intendedStep)};
       }).sort((a,b)=>a.familyRank-b.familyRank||a.distance-b.distance||a.stepDistance-b.stepDistance||a.candidate.name.localeCompare(b.candidate.name));
-      if(viable.length)break;
+      const choose=()=>ranked.find(({candidate})=>evaluate(selection,{path,mode,value:candidate.name}).every(check=>check.status==="pass"))?.candidate;
+      let chosen=choose();
+      // A mid-tone can fail AAA even with pure black or white text. Move only
+      // this generated pair's own background, keeping its opacity and underlay.
+      if(!chosen&&strictTarget==="auto"&&path.endsWith("/foreground")){
+        // Inverse popovers use the shared inverse text role. Tooltips have their own foreground.
+        const background=path===root+"text/inverse/foreground"
+          ? root+"popover/polarity/inverse/background" : path.replace(/foreground$/,"background");
+        const local=tokens.get(background);
+        const translucentOverlay=(path===root+"tooltip/foreground"||path===root+"text/inverse/foreground")&&local?.[`${mode}ColorValue`]?.opacityRef;
+        if(!path.startsWith(SURFACE_MODEL_ROOT+"/")&&!path.startsWith(root+"card/")&&!translucentOverlay)continue;
+        const origin=local?.[`${mode}Origin`];
+        if(!local||!origin||origin==="user"||!affected.some(pair=>pair.background===background))continue;
+        const original=local[`${mode}ColorValue`]?.colorRef??local[mode];
+        const tones=backgroundTones(graph.colors,original);
+        const related=new Set(registry.pairs.filter(pair=>depends(pair.background,background,mode)||depends(pair.foreground,path,mode)
+          ||depends(pair.backdrop??registry.backdrops[pair.background]??"",background,mode))
+          .map(pair=>`${pair.id}|${mode}`));
+        const passing=new Set(evaluate(related).filter(check=>check.status==="pass").map(check=>`${check.id}|${mode}`));
+        const setBackground=(value:string)=>{
+          local[mode]=value;
+          if(local[`${mode}ColorValue`])local[`${mode}ColorValue`]={...local[`${mode}ColorValue`]!,colorRef:value};
+        };
+        for(const tone of tones){
+          setBackground(tone.name);
+          const match=choose();
+          if(!match||evaluate(passing,{path,mode,value:match.name}).some(check=>check.status!=="pass"))continue;
+          chosen=match;
+          updates.push({id:background,mode,value:tone.name});
+          break;
+        }
+        if(!chosen)setBackground(original);
       }
-      const chosen=viable[0]?.candidate;if(!chosen||chosen.name===current)continue;
+      if(!chosen||chosen.name===current)continue;
       updates.push({id,mode,value:chosen.name});
       token[mode]=chosen.name;if(token[`${mode}ColorValue`])token[`${mode}ColorValue`]={...token[`${mode}ColorValue`]!,colorRef:chosen.name};
     }
@@ -206,12 +342,21 @@ export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfi
 const foregroundCache=new Map<string,ResolvedAlias[]>();
 export interface SurfaceContrastRepair {id:string;mode:ThemeMode;value:string;previous:string}
 
-/** Explicit authoring command. Unlike strict foreground pairing, this may change
- * the failing Surface's own background. Shared Page/custom backgrounds are never candidates. */
-export function findSurfaceContrastRepairs(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA"):SurfaceContrastRepair[]{
+/** Explicit authoring command. May propose local overrides for an authored
+ * Surface. Shared Page/custom backgrounds are never candidates. */
+export function findSurfaceContrastRepairs(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA",target:StrictContrastTarget="auto"):SurfaceContrastRepair[]{
+ if (target === "background" || target === "solid-white") {
+   const updates = backgroundCorrections(graph, contrastRegistry(graph.theme, custom), level, path =>
+     path.startsWith(SURFACE_MODEL_ROOT + "/") && (target === "background" || solidSurface(path)));
+   const tokens = new Map(graph.theme.map(token => [appearancePath(token), token]));
+   return updates.map(update => {
+     const token = tokens.get(update.id)!;
+     return {...update, previous: token[`${update.mode}ColorValue`]?.colorRef ?? token[update.mode]};
+   });
+ }
  const before=evaluateContrast(graph,custom,level),changes:SurfaceContrastRepair[]=[];
  let theme=copyTheme(graph.theme);
- const apply=(updates:Array<{id:string;mode:ThemeMode;value:string}>)=>applyForegroundUpdates(theme,updates,graph.colors);
+ const apply=(updates:ContrastUpdate[])=>applyContrastUpdates(theme,updates,graph.colors);
  for(const failure of before.filter(pair=>pair.status==='fail'&&pair.foreground.startsWith(SURFACE_MODEL_ROOT+'/'))){
   const current=evaluateContrast({...graph,theme},custom,level).find(pair=>pair.id===failure.id&&pair.mode===failure.mode);if(current?.status!=='fail')continue;
   const background=theme.find(token=>appearancePath(token)===failure.background);
@@ -220,13 +365,12 @@ export function findSurfaceContrastRepairs(graph:ContrastGraph,custom?:ContrastC
   const color=graph.colors.find(item=>item.name===reference);
   // An alias-owned/native composition needs its own declared editor; never flatten it.
   if(!color)continue;
-  const family=reference.slice(0,reference.lastIndexOf('/'));
-  const candidates=graph.colors.filter(item=>item.name.startsWith(family+'/')&&item.name.slice(0,item.name.lastIndexOf('/'))===family).sort((a,b)=>Math.abs(a.step-color.step)-Math.abs(b.step-color.step)||a.step-b.step);
+  const candidates=target==="foreground"?[color]:[color,...backgroundTones(graph.colors,reference)];
   for(const candidate of candidates){
    const backgroundUpdate={id:failure.background,mode,value:candidate.name};
    const proposed=apply([backgroundUpdate]);
    const foregroundUpdates=findContrastCorrections({...graph,theme:proposed},custom,[failure.foreground],[mode],level);
-   const finalTheme=applyForegroundUpdates(proposed,foregroundUpdates,graph.colors),checked=evaluateContrast({...graph,theme:finalTheme},custom,level);
+   const finalTheme=applyContrastUpdates(proposed,foregroundUpdates,graph.colors),checked=evaluateContrast({...graph,theme:finalTheme},custom,level);
    if(checked.find(pair=>pair.id===failure.id&&pair.mode===mode)?.status!=='pass')continue;
    // Refuse a repair that breaks any previously passing pair, including aliases and Products.
    if(checked.some(pair=>before.some(old=>old.id===pair.id&&old.mode===pair.mode&&old.status==='pass')&&pair.status!=='pass'))continue;
@@ -242,161 +386,52 @@ export function findSurfaceContrastRepairs(graph:ContrastGraph,custom?:ContrastC
 }
 
 const copyTheme=(theme:ResolvedAlias[]):ResolvedAlias[]=>theme.map(token=>({...token,lightColorValue:token.lightColorValue?{...token.lightColorValue}:undefined,darkColorValue:token.darkColorValue?{...token.darkColorValue}:undefined}));
-export interface ForegroundResolutionOptions {strict?:boolean|ContrastLevel;contrast?:ContrastConfig;automatic?:boolean}
+export interface ForegroundResolutionOptions {strict?:boolean|ContrastLevel;strictContrastTarget?:StrictContrastTarget;contrast?:ContrastConfig;automatic?:boolean}
 
 /** Pure generation: authored config is never mutated to implement a recommendation. */
 export function resolveSemanticForegrounds(graph:ContrastGraph,options:ForegroundResolutionOptions={}):ResolvedAlias[]{
   if(options.automatic===false&&!options.strict)return copyTheme(graph.theme);
   const key=JSON.stringify({graph,options}),cached=foregroundCache.get(key);if(cached)return copyTheme(cached);
   let theme=copyTheme(graph.theme);
-  const foregroundPaths=new Set(contrastRegistry(theme,options.contrast).pairs.map(pair=>pair.foreground));
-  if(options.automatic!==false)for(const mode of ["light","dark"] as const){
+  const registry=contrastRegistry(theme,options.contrast);
+  const target = options.strict ? options.strictContrastTarget ?? "auto" : "auto";
+  const level = options.strict === "AAA" ? "AAA" : "AA";
+  const solidOnly = target === "solid-white";
+  if (solidOnly) {
+    theme = applyContrastUpdates(theme, whiteSolidForegrounds({...graph, theme}), graph.colors, true);
+  }
+  // Run before the normal AA pass so it cannot replace a fixed foreground.
+  if (target === "background" || solidOnly) {
+    const updates = backgroundCorrections({...graph, theme}, registry, level, (path, token, mode) => {
+      const origin = token[`${mode}Origin`];
+      return !!origin && origin !== "user" && (solidOnly ? solidSurface(path) : localBackground(path));
+    });
+    theme = applyContrastUpdates(theme, updates, graph.colors, true);
+  }
+  const foregroundPaths = new Set(registry.pairs.map(pair => pair.foreground)
+    .filter(path => !solidOnly || !solidSurface(path)));
+  if(target!=="background"&&options.automatic!==false)for(const mode of ["light","dark"] as const){
     const editable=theme.filter(token=>foregroundPaths.has(appearancePath(token))&&token[`${mode}Origin`]==="auto"&&!token[mode].startsWith("theme/")).map(token=>appearancePath(token));
     const updates=findContrastCorrections({...graph,theme},options.contrast,editable,[mode]);
-    theme=applyForegroundUpdates(theme,updates,graph.colors);
+    theme=applyContrastUpdates(theme,updates,graph.colors);
   }
-  if(options.strict){
-    const level=options.strict===true?"AA":options.strict;
+  if(options.strict&&target!=="background"){
     const tokensByPath=new Map(theme.map(token=>[appearancePath(token),token]));
     const updates=(["light","dark"] as const).flatMap(mode=>{
       const editable=[...foregroundPaths].filter(path=>tokensByPath.get(path)?.[`${mode}Origin`]!=="user");
-      return findContrastCorrections({...graph,theme},options.contrast,editable,[mode],level);
+      return findContrastCorrections({...graph,theme},options.contrast,editable,[mode],level,target==="foreground"?"foreground":"auto");
     });
-    theme=applyForegroundUpdates(theme,updates,graph.colors,true);
+    theme=applyContrastUpdates(theme,updates,graph.colors,true);
   }
   if(foregroundCache.size>=32)foregroundCache.delete(foregroundCache.keys().next().value!);
   foregroundCache.set(key,copyTheme(theme));
   return theme;
 }
 
-function applyForegroundUpdates(theme:ResolvedAlias[],updates:Array<{id:string;mode:ThemeMode;value:string}>,colors:ColorToken[],strict=false):ResolvedAlias[]{
+function applyContrastUpdates(theme:ResolvedAlias[],updates:ContrastUpdate[],colors:ColorToken[],strict=false):ResolvedAlias[]{
   const byPath=new Map(theme.map(token=>[appearancePath(token),{...token}]));
   for(const update of updates){const token=byPath.get(contrastPath(update.id));if(!token)continue;token[update.mode]=update.value;token[`${update.mode}Hex`]=colors.find(color=>color.name===update.value)?.hex??(parse(update.value)?update.value:undefined);delete token[`${update.mode}Materialized`];if(token[`${update.mode}ColorValue`])token[`${update.mode}ColorValue`]={...token[`${update.mode}ColorValue`]!,colorRef:update.value};if(strict)token[`${update.mode}A11yAdjusted`]=true}
   const hex=(reference:string,mode:ThemeMode,seen=new Set<string>()):string|undefined=>{if(seen.has(reference))return;seen.add(reference);const color=colors.find(color=>color.name===reference)?.hex;if(color)return color;if(parse(reference))return reference;const token=byPath.get(reference);return token?hex(token[`${mode}ColorValue`]?.colorRef??token[mode],mode,seen):undefined};
   for(const token of byPath.values())for(const mode of ["light","dark"]as const)token[`${mode}Hex`]=hex(token[`${mode}ColorValue`]?.colorRef??token[mode],mode);
   return [...byPath.values()];
-}
-
-interface ContrastCandidate {reference:string;hex:string;luminance:number;family:string;step:number}
-
-/** Generate a separate AAA appearance. Source configuration and the other mode stay intact. */
-export function deriveContrastAppearance(graph:ContrastGraph,mode:ThemeMode,custom?:ContrastConfig):ResolvedAlias[]{
- const registry=contrastRegistry(graph.theme,custom);
- const pairs=registry.pairs.filter(pair=>!pair.inactive&&pair.required!==false);
- const allKeys=new Set(pairs.map(pair=>`${pair.id}|${mode}`));
- const initial=evaluateRegistered(graph,registry,'AAA',allKeys);
- if(!initial.some(pair=>pair.status==='fail'))return copyTheme(graph.theme);
- const groups=new Map<string,ContrastPair[]>();
- for(const pair of pairs){const list=groups.get(pair.foreground)??[];list.push(pair);groups.set(pair.foreground,list);}
- // First apply the normal palette-based foreground policy to the derived copy,
- // including authored foregrounds, since the authored theme is still separate.
- const initialUpdates=findContrastCorrections(graph,custom,[...groups.keys()],[mode],'AAA');
- const theme=applyForegroundUpdates(graph.theme,initialUpdates,graph.colors,true);
- const tokens=new Map(theme.map(token=>[appearancePath(token),token]));
- const evaluator=createContrastEvaluator({...graph,theme},registry,'AAA');
- const palette=new Map<string,ContrastCandidate>();
- for(const token of graph.colors){
-  const color=parse(token.hex);if(!color)continue;
-  palette.set(token.name,{reference:token.name,hex:token.hex,luminance:luminance(color),family:token.name.slice(0,token.name.lastIndexOf('/')),step:token.step});
- }
- // The two absolute endpoints are a last resort when the configured palette
- // has no sufficiently light or dark tone. They belong only to this context.
- const endpoints:ContrastCandidate[]=[{reference:'#000000',hex:'#000000',luminance:0,family:'',step:1000},{reference:'#FFFFFF',hex:'#FFFFFF',luminance:1,family:'',step:0}];
- const roles=new Map(graph.opacity.map(role=>[role.id,role.reference]));
- const numeric=new Map(graph.foundations.map(token=>[token.name,token.value]));
- const opacityRatio=(reference:string)=>numeric.get(roles.get(reference)??reference);
- const fullOpacity=numeric.get('opacity/100')===1?'opacity/100':undefined;
- const referenceOf=(token:ResolvedAlias)=>token[`${mode}ColorValue`]?.colorRef??token[mode];
- function chain(path:string){
-  const result:ResolvedAlias[]=[],seen=new Set<string>();
-  let token=tokens.get(path);
-  while(token&&!seen.has(appearancePath(token))){seen.add(appearancePath(token));result.push(token);token=tokens.get(referenceOf(token));}
-  return result;
- }
- function sourceReference(path:string){const items=chain(path);return items.length?referenceOf(items.at(-1)!):path;}
- function preservedOpacity(path:string){
-  const alpha=evaluator.color(path,mode)?.a;
-  for(const token of chain(path)){
-   const reference=token[`${mode}ColorValue`]?.opacityRef??token[`${mode}OpacityRef`]??token[`${mode}AlphaRef`];
-   if(reference&&Math.abs((opacityRatio(reference)??-1)-(alpha??-2))<1e-9)return reference;
-  }
-  if(alpha===undefined||alpha===1)return;
-  return graph.foundations.filter(token=>token.kind==='opacity').sort((a,b)=>Math.abs(a.value-alpha)-Math.abs(b.value-alpha))[0]?.name;
- }
- function ordered(path:string){
-  const reference=sourceReference(path),current=palette.get(reference),color=evaluator.color(path,mode),family=current?.family;
-  const rank=(candidate:ContrastCandidate)=>candidate.family===family?0:candidate.family==='neutral'?1:candidate.family?2:3;
-  const distance=(candidate:ContrastCandidate)=>current&&candidate.family===family?Math.abs(candidate.step-current.step)/1000:color?Math.abs(candidate.luminance-luminance(color)):0;
-  return [...palette.values(),...endpoints].sort((a,b)=>rank(a)-rank(b)||distance(a)-distance(b)||a.reference.localeCompare(b.reference));
- }
- function update(path:string,candidate:ContrastCandidate,opacityRef:string|undefined){
-  const token=tokens.get(path)!;
-  const before={...token};
-  token[mode]=candidate.reference;token[`${mode}Hex`]=candidate.hex;
-  token[`${mode}ColorValue`]=opacityRef?{colorRef:candidate.reference,opacityRef}:undefined;
-  token[`${mode}OpacityRef`]=opacityRef;token[`${mode}AlphaRef`]=opacityRef?roles.get(opacityRef)??opacityRef:undefined;
-  const alpha=opacityRef?opacityRatio(opacityRef):undefined;
-  token[`${mode}Alpha`]=alpha===1?undefined:alpha;token[`${mode}Materialized`]=undefined;
-  token[`${mode}Origin`]='auto';token[`${mode}A11yAdjusted`]=true;
-  return ()=>Object.assign(token,{[mode]:before[mode],[`${mode}Hex`]:before[`${mode}Hex`],[`${mode}ColorValue`]:before[`${mode}ColorValue`],[`${mode}OpacityRef`]:before[`${mode}OpacityRef`],[`${mode}AlphaRef`]:before[`${mode}AlphaRef`],[`${mode}Alpha`]:before[`${mode}Alpha`],[`${mode}Materialized`]:before[`${mode}Materialized`],[`${mode}Origin`]:before[`${mode}Origin`],[`${mode}A11yAdjusted`]:before[`${mode}A11yAdjusted`]});
- }
- const keysFor=(items:ContrastPair[])=>new Set(items.map(pair=>`${pair.id}|${mode}`));
- const passes=(items:ContrastResult[])=>items.every(pair=>pair.status==='pass'||pair.status==='exempt');
- const failureCount=()=>evaluator(allKeys).filter(pair=>pair.status==='fail'||pair.status==='unchecked').length;
- function repairBackground(path:string,keys:Set<string>,protectedKeys:Set<string>){
-  if(!tokens.has(path))return;
-  const opacityRef=preservedOpacity(path),candidates=ordered(path);
-  for(const required of [new Set([...keys,...protectedKeys]),keys]){
-   for(const opacity of [...new Set([opacityRef,fullOpacity])])for(const candidate of candidates){
-    const undo=update(path,candidate,opacity);
-    if(passes(evaluator(required)))return undo;
-    undo();
-   }
-  }
- }
- // Shared text roles establish the page polarity first. The remaining groups
- // repair their own surfaces using the closest available tone and opacity.
- const orderedGroups=[...groups].sort((a,b)=>b[1].length-a[1].length||chain(a[0]).length-chain(b[0]).length||a[0].localeCompare(b[0]));
- let remaining=failureCount();
- for(let pass=0;pass<3&&remaining;pass++){
-  const startFailures=remaining;
-  for(const [foreground,relationships]of orderedGroups){
-   if(!tokens.has(foreground))continue;
-   const keys=keysFor(relationships),checks=evaluator(keys);
-   if(passes(checks)||checks.some(pair=>pair.status==='unchecked'))continue;
-   const opacityRef=preservedOpacity(foreground),candidates=ordered(foreground);
-   let corrected=false;
-   for(const opacity of [...new Set([opacityRef,fullOpacity])]){
-    for(const candidate of candidates){
-     const undo=update(foreground,candidate,opacity);
-     if(passes(evaluator(keys))){const next=failureCount();if(next<remaining){remaining=next;corrected=true;break;}}
-     undo();
-    }
-    if(corrected)break;
-   }
-   if(corrected)continue;
-   // A mid-tone background can make 7:1 mathematically impossible. Try the
-   // closest very dark/light foreground and repair that pair's backgrounds.
-   const currentForeground=evaluator.color(foreground,mode),preferredDark=(currentForeground?luminance(currentForeground):0)<.5;
-   const extremes=[candidates.find(candidate=>candidate.luminance<=.025)??endpoints[0],candidates.find(candidate=>candidate.luminance>=.9)??endpoints[1]];
-   if(!preferredDark)extremes.reverse();
-   const before=evaluator(allKeys),passing=new Set(before.filter(pair=>pair.status==='pass').map(pair=>`${pair.id}|${pair.mode}`));
-   for(const candidate of extremes){
-    const undos=[update(foreground,candidate,fullOpacity)];
-    const failing=evaluator(keys).filter(pair=>pair.status==='fail');
-    let possible=true;
-    for(const path of new Set(failing.map(pair=>pair.background))){
-     if(path===foreground){possible=false;break;}
-     const ownKeys=keysFor(relationships.filter(pair=>pair.background===path));
-     const protectedKeys=new Set(pairs.filter(pair=>pair.background===path&&passing.has(`${pair.id}|${mode}`)&&!keys.has(`${pair.id}|${mode}`)).map(pair=>`${pair.id}|${mode}`));
-     const undo=repairBackground(path,ownKeys,protectedKeys);
-     if(!undo){possible=false;break;}undos.push(undo);
-    }
-    if(possible&&passes(evaluator(keys))){const next=failureCount();if(next<remaining){remaining=next;corrected=true;break;}}
-    for(const undo of undos.reverse())undo();
-   }
-  }
-  if(remaining===startFailures)break;
- }
- return applyForegroundUpdates(theme,[],graph.colors,true);
 }

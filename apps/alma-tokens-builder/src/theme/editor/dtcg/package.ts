@@ -2,27 +2,42 @@ import packageInfo from '../../../../package.json';
 import type {ThemeBuilderConfig} from '../domain';
 import {readRegistry} from './registry';
 import {resolveNames,PUBLIC_NAMING_VERSION} from './naming';
-import {EXTENSION,LAYERS,ExportError,fail,isObject,isAlias,type SourceToken,type Document,type ExportOptions,type Registry,type Resolver,type Diagnostic} from './types';
+import {EXTENSION,LAYERS,ExportError,fail,isObject,isAlias,type SourceToken,type TokenMetadata,type Token,type Document,type ExportOptions,type Registry,type Resolver,type Diagnostic} from './types';
 import {serializeToken,put,stableJson,flatten,resolveGraph,resolvedDocument} from './graph';
 import {assertValid,validateDocument,validateResolverStructure} from './validator';
 import {resolveSources,contextCombinations} from './resolver';
 import {sha256,zipFiles} from './zip';
-import type {ComponentRecipeDocument} from '../component-recipes';
+import type {ComponentRecipeDocument} from '../componentRecipes';
 import {COMPONENT_RECIPES_FILE,COMPONENT_RECIPES_EXTENSION,recipeDependencyIds,publicComponentRecipes} from './recipes';
+import {requestedToken} from './facets';
 
 export const EXPORT_SCHEMA_VERSION='2.1.0';
 /** Contexts are case-sensitive inputs, not public name segments. Encode UTF-8
  * outside lowercase filename characters without collapsing distinct contexts. */
 function fileSegment(value:string):string{return Array.from(new TextEncoder().encode(value),byte=>byte>=97&&byte<=122||byte>=48&&byte<=57||byte===45||byte===95?String.fromCharCode(byte):'%'+byte.toString(16).padStart(2,'0')).join('');}
 function references(value:unknown):string[]{if(isAlias(value))return[value.alias];if(Array.isArray(value))return value.flatMap(references);return isObject(value)?Object.values(value).flatMap(references):[];}
+/** Native Figma color compositions retain the source color and opacity in metadata. */
+function tokenDependencies(token:SourceToken):string[]{
+ const targets=references([token.value,token.variants]);
+ const compositions=token.extensions?.['org.alma.colorCompositions'];
+ if(isObject(compositions))for(const value of Object.values(compositions)){
+  if(!isObject(value))continue;
+  for(const ref of [value.colorRef,value.opacityRef])if(typeof ref==='string'&&!ref.startsWith('#'))targets.push(ref);
+ }
+ return targets;
+}
 export function selectTokens(registry:Registry,options:ExportOptions):SourceToken[]{
- const available=registry.tokens.filter(t=>!t.metadata.product||!options.product||options.product==='all'||t.metadata.product===options.product);
- const byId=new Map(available.map(t=>[t.metadata.id,t]));
- const selected=new Set(available.filter(t=>(options.layers??LAYERS).includes(t.metadata.layer)).map(t=>t.metadata.id));
+ const available=registry.tokens.filter(token=>!token.metadata.product||!options.product||options.product==='all'||token.metadata.product===options.product);
+ const byId=new Map(available.map(token=>[token.metadata.id,token]));
+ const selected=new Set(available.filter(token=>requestedToken(token,options)).map(token=>token.metadata.id));
  for(const id of recipeDependencyIds(registry,options,available))selected.add(id);
- if(!selected.size)fail('empty-selection','selection','No token layers are selected.','Select at least one nonempty token layer.');
- function include(id:string){const t=byId.get(id);if(!t)fail('missing-target',id,'A dependency is absent from the selected source registry.','Select the required product/profile or repair the source alias.');for(const target of references([t.value,t.variants]))if(!selected.has(target)){selected.add(target);include(target);}}
- for(const id of [...selected])include(id);
+ if(!selected.size)fail('empty-selection','selection','No tokens match the selected facets.','Select at least one nonempty token facet.');
+ // Set iteration also visits newly included IDs, so dependencies are closed transitively.
+ for(const id of selected){
+  const token=byId.get(id);
+  if(!token)fail('missing-target',id,'A dependency is absent from the selected source registry.','Select the required product/profile or repair the source alias.');
+  for(const target of tokenDependencies(token))selected.add(target);
+ }
  return [...selected].sort().map(id=>byId.get(id)!);
 }
 function valueAt(t:SourceToken,context:Record<string,string>,axes:Registry['axes']):unknown {
@@ -35,7 +50,7 @@ export interface PreparedPackage {
 }
 /** Pure package planning: no downloads, persistence, Figma writes, or clock reads. */
 export function preparePackage(config:ThemeBuilderConfig,options:ExportOptions):PreparedPackage {
- return prepareRegistry(readRegistry(config),options);
+ return prepareRegistry(readRegistry(config,'oklch',options),options);
 }
 /** Explicit metadata entry point for external/profile registries; no path-based ownership inference. */
 export function prepareRegistry(registry:Registry,options:ExportOptions):PreparedPackage {
@@ -79,6 +94,7 @@ export function resolvePackage(prepared:PreparedPackage,context:Record<string,st
  const output=aliasPolicy==='resolve'?resolvedDocument(doc):doc;
  const appearance=prepared.registry.appearanceContexts?.[context.appearance??prepared.registry.axes.appearance?.default];
  if(prepared.componentRecipes||appearance)output.$extensions={...isObject(output.$extensions)?output.$extensions:{},...prepared.componentRecipes?{[COMPONENT_RECIPES_EXTENSION]:prepared.componentRecipes}:{},...appearance?{'org.alma.appearance':appearance}:{}};
+ if(prepared.registry.backgrounds)output.$extensions={...isObject(output.$extensions)?output.$extensions:{},'org.alma.backgrounds':prepared.registry.backgrounds};
  return output;
 }
 /** Independent per-record source selection is compared with composed resolver output. */
@@ -105,22 +121,34 @@ export async function buildPackage(prepared:PreparedPackage,options:ExportOption
  }
  const verification={combinations:combinations.length,tokenComparisons},files:Record<string,string>=Object.fromEntries(Object.entries(prepared.files).map(([p,d])=>[p,stableJson(d)]));
  files['theme.resolver.json']=stableJson(prepared.resolver);
+ if(prepared.registry.backgrounds)files['backgrounds.json']=stableJson(prepared.registry.backgrounds);
  if(prepared.componentRecipes)files[COMPONENT_RECIPES_FILE]=stableJson(prepared.componentRecipes);
  files['naming-audit.json']=stableJson({schemaVersion:PUBLIC_NAMING_VERSION,diagnostics:prepared.diagnostics.map(d=>({...d,blocksExport:d.severity==='error'})),mappings:prepared.tokens.map(t=>({id:t.metadata.id,sourcePath:t.metadata.sourcePath,publicName:prepared.names.byId.get(t.metadata.id),layer:t.metadata.layer,category:t.metadata.category,severity:'info',problem:null,recommendedAction:'Keep the stable source identity; use this public translation.',blocksExport:false}))});
- const registryChecksum=await sha256(stableJson({tokens:prepared.tokens,axes:prepared.registry.axes,profile:prepared.registry.profile,appearanceContexts:prepared.registry.appearanceContexts,componentRecipes:prepared.componentRecipes?.recipes}));
+ const registryChecksum=await sha256(stableJson({tokens:prepared.tokens,axes:prepared.registry.axes,profile:prepared.registry.profile,...(prepared.registry.backgrounds?{backgrounds:prepared.registry.backgrounds}:{}),appearanceContexts:prepared.registry.appearanceContexts,surfaceMaterials:prepared.componentRecipes?.surfaceMaterials,componentRecipes:prepared.componentRecipes?.recipes}));
  const checksums=Object.fromEntries(await Promise.all(Object.entries(files).map(async([p,s])=>[p,await sha256(s)])));
- const manifest={exportSchemaVersion:EXPORT_SCHEMA_VERSION,dtcgFormatVersion:'2025.10',generator:{name:packageInfo.name,version:packageInfo.version},almaContractVersion:prepared.registry.coreVersion,foundationProfile:prepared.registry.profile,exportProfile:{prefix:options.prefix,product:options.product??'all',layers:options.layers??LAYERS},timestamp:options.timestamp??'1970-01-01T00:00:00.000Z',registryChecksum,namingSchemaVersion:PUBLIC_NAMING_VERSION,contexts:prepared.registry.axes,appearanceContexts:prepared.registry.appearanceContexts,breakpoints:prepared.registry.breakpoints,counts:prepared.counts,...prepared.componentRecipes?{componentRecipes:{file:COMPONENT_RECIPES_FILE,count:prepared.componentRecipes.recipes.length,schemaVersion:prepared.componentRecipes.schemaVersion}}:{},validation:{status:'passed',warnings:prepared.diagnostics.filter(d=>d.severity==='warning').length,...verification},checksums,reverseLookup:Object.fromEntries(prepared.names.byName),notes:['manifest.json is Alma metadata, not a DTCG standard document.','Desktop and Mobile use the source typography metrics; no responsive scaling is synthesized.','Dependencies of selected layers are included.','Foundation profile belongs to this export; other profiles require their own package.']};
+ const manifest={exportSchemaVersion:EXPORT_SCHEMA_VERSION,dtcgFormatVersion:'2025.10',generator:{name:packageInfo.name,version:packageInfo.version},almaContractVersion:prepared.registry.coreVersion,foundationProfile:prepared.registry.profile,exportProfile:{prefix:options.prefix,product:options.product??'all',layers:options.layers??LAYERS,excludedFacets:options.excludedFacets??{}},timestamp:options.timestamp??'1970-01-01T00:00:00.000Z',registryChecksum,namingSchemaVersion:PUBLIC_NAMING_VERSION,contexts:prepared.registry.axes,appearanceContexts:prepared.registry.appearanceContexts,breakpoints:prepared.registry.breakpoints,counts:prepared.counts,...prepared.componentRecipes?{componentRecipes:{file:COMPONENT_RECIPES_FILE,count:prepared.componentRecipes.recipes.length,schemaVersion:prepared.componentRecipes.schemaVersion}}:{},validation:{status:'passed',warnings:prepared.diagnostics.filter(d=>d.severity==='warning').length,...verification},checksums,reverseLookup:Object.fromEntries(prepared.names.byName),notes:['manifest.json is Alma metadata, not a DTCG standard document.','Desktop and Mobile use the source typography metrics; no responsive scaling is synthesized.','Dependencies of selected tokens and recipes are included.','Foundation profile belongs to this export; other profiles require their own package.']};
  files['manifest.json']=stableJson(manifest);
  if(signal?.aborted)throw new Error('Export cancelled.');
  return {files,manifest,verification,zip:zipFiles(Object.fromEntries(Object.entries(files).map(([p,s])=>['alma-dtcg/'+p,s])))};
 }
 /** Diff is an Alma feature. The payload is a partial DTCG document plus baseline metadata. */
-export async function buildDiff(current:Document,baseline:Document){
+export async function buildDiff(current:Document,baseline:Document,scope?:ExportOptions){
  assertValid(validateDocument(current));assertValid(validateDocument(baseline));
  const old=flatten(baseline),next=flatten(current),tokens:Document={};
+ const partialScope=scope&&Object.values(scope.excludedFacets??{}).some(values=>values.length);
+ const inScope=(token:Token)=>{
+  if(!partialScope)return true;
+  const meta=token.$extensions?.[EXTENSION];
+  // Partial exports may use a baseline without Alma metadata; only declare a
+  // removal when the baseline token can be identified as part of this scope.
+  if(!isObject(meta)||['id','layer','category','family','property'].some(key=>typeof meta[key]!=='string')||meta.semanticRole!==undefined&&(!Array.isArray(meta.semanticRole)||meta.semanticRole.some(part=>typeof part!=='string')))return false;
+  return requestedToken({metadata:meta as unknown as TokenMetadata,type:token.$type,value:token.$value},scope!);
+ };
  for(const [path,token]of next)if(stableJson(old.get(path))!==stableJson(token))put(tokens,path,token);
  const recipeMetadata=(document:Document)=>isObject(document.$extensions)?document.$extensions[COMPONENT_RECIPES_EXTENSION]??null:null;
+ const backgroundMetadata=(document:Document)=>isObject(document.$extensions)?document.$extensions['org.alma.backgrounds']??null:null;
+ const backgrounds=backgroundMetadata(current),backgroundChange=stableJson(backgrounds)!==stableJson(backgroundMetadata(baseline));
  const recipes=recipeMetadata(current),recipeChange=stableJson(recipes)!==stableJson(recipeMetadata(baseline));
- return {tokens,metadata:{feature:'alma-dtcg-diff',version:1,baselineChecksum:await sha256(stableJson(baseline)),removed:[...old.keys()].filter(k=>!next.has(k)).sort(),partial:true,...recipeChange?{componentRecipes:recipes}:{}}};
+ return {tokens,metadata:{feature:'alma-dtcg-diff',version:1,baselineChecksum:await sha256(stableJson(baseline)),removed:[...old].filter(([path,token])=>!next.has(path)&&inScope(token)).map(([path])=>path).sort(),partial:true,...partialScope?{excludedFacets:scope!.excludedFacets}:{},...recipeChange?{componentRecipes:recipes}:{},...backgroundChange?{backgrounds}:{}}};
 }
 export function exportDiagnostics(error:unknown):Diagnostic[]{return error instanceof ExportError?error.diagnostics:[{severity:'error',code:'export',id:'registry',message:error instanceof Error?error.message:String(error),correction:'Repair the source graph before downloading.'}];}

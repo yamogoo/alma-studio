@@ -28,3 +28,4 @@ test-results/
 # Locally generated audit reports; keep the runtime migration reference.
 /reports/*
 !/reports/runtime-token-migration.json
+!/reports/shadcn/

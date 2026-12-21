@@ -1,13 +1,15 @@
-import {generateFoundations} from './foundation-generation';
+import {generateFoundations} from './foundationGeneration';
+import {migrateSizingReferences} from './sizingMigration';
 import {ELEVATION_DEPTH_REFERENCES,elevationDepthPath} from './elevation';
 import {contractCssName,cssName} from './dtcg/css';
 import {publicName} from './dtcg/naming';
 import {dsPrefix} from '@alma-tokens/tokens/prefix';
-import {deriveSurfaceProminences,defaultSurfaceModel,defaultSurfaceTreatmentPattern,DEFAULT_SURFACE_STATE_TONES,effectiveSurfaceStateTones,usesOpacityStateGeneration,surfaceStateStrategy,type SurfaceStateChannel,type SurfaceChannelToneOffsets,type SurfaceStateToneOffsets,type SurfaceTreatmentStatePattern,type SurfaceModelConfig,type SurfaceDerivation} from './surface-model';
-import {isUnassignedColorRole} from './color-role';
-import almaDefaultSettings from './fixtures/alma-default-settings.json';
-import {initializeCardGeometry,effectiveCardGeometry,CARD_SIZES,CARD_PROPERTIES} from './card-geometry';
-import {resolveBaseColor,isExplicitValue,interactiveForegroundSeed,interactiveBackgroundSeed,type InteractiveBaseColors} from "./interactive-inheritance";
+import {deriveSurfaceProminences,defaultSurfaceModel,defaultSurfaceTreatmentPattern,DEFAULT_SURFACE_STATE_TONES,effectiveSurfaceStateTones,usesOpacityStateGeneration,surfaceStateStrategy,type SurfaceStateChannel,type SurfaceChannelToneOffsets,type SurfaceStateToneOffsets,type SurfaceTreatmentStatePattern,type SurfaceModelConfig,type SurfaceDerivation} from './surfaceModel';
+import {isUnassignedColorRole} from './colorRole';
+import almaDefaultSettings from './fixtures/almaDefaultSettings.json';
+import {defaultBackgrounds} from './backgroundEffects';
+import {initializeCardGeometry,effectiveCardGeometry,CARD_SIZES,CARD_PROPERTIES} from './cardGeometry';
+import {resolveBaseColor,isExplicitValue,interactiveForegroundSeed,interactiveBackgroundSeed,type InteractiveBaseColors} from "./interactiveInheritance";
 import {
   defaultCompositionConfig,
   viewTokens,
@@ -15,7 +17,7 @@ import {
 } from "./composition";
 import {
   COLOR_TREATMENTS,
-  SURFACE_INTENTS,CONTROL_SIZES,
+  SURFACE_INTENTS,CONTROL_SIZES,ICON_SIZES,
   canonicalSemanticPath,
   semanticAxes,
   relationshipModelPath,
@@ -24,14 +26,15 @@ import {
   assertSemanticPaths,
   resolveSemanticIdentity,
   type SemanticIdentity,
-} from "../semantic-path";
-import { figmaOpacityRatio } from "../color-materialization";
+} from "../semanticPath";
+import { figmaOpacityRatio } from "../colorMaterialization";
 import {
   resolveSemanticForegrounds,
   evaluateContrast,
   contrastIssues,
   type ContrastConfig,
-  type ContrastLevel,
+  type ForegroundResolutionOptions,
+  type StrictContrastTarget,
   type StrictContrastMode,
   getStrictContrastMode,
 } from "./contrast";
@@ -44,8 +47,9 @@ import {
   type ProductNamespace,
   type SemanticOpacityToken,
   type ThemeColorValue,
-} from "./token-architecture";
+} from "./tokenArchitecture";
 import {
+  DEFAULT_COLOR_PROFILE,
   hexToRgb as rgb,
   colorAtStep as generatedColorAtStep,
   colorPrimitiveName,
@@ -66,26 +70,28 @@ export {
   rgbToOklch,
   rgbaCss,
 };
-import { createThemeAxes, type ThemeAxes } from "./theme-axes";
+import { createThemeAxes, normalizeThemeAppearances, type ThemeAxes } from "./themeAxes";
 import {
   createArchetypeRelationships,
   relationshipWarnings,
   type ArchetypeRelationships,
-} from "./archetype-relationships";
+} from "./archetypeRelationships";
 import {
   EXTENDED_COLOR_STEPS,
   STANDARD_COLOR_STEPS,
   colorScaleSteps,
+  resolveColorSteps,
   moveScaleStep,
   type ColorScaleProfile,
-} from "./color-scales";
+} from "./colorScales";
 export {
   EXTENDED_COLOR_STEPS,
   STANDARD_COLOR_STEPS,
   colorScaleSteps,
+  resolveColorSteps,
   moveScaleStep,
   type ColorScaleProfile,
-} from "./color-scales";
+} from "./colorScales";
 
 export type StepId =
   | "platform"
@@ -93,12 +99,15 @@ export type StepId =
   | "typography"
   | "colors"
   | "themes"
-  | "components"
+  | "validation"
+  | "icons"
+  | "assets"
   | "geometry"
+  | "preview"
   | "export";
 export type ThemeMode = "light" | "dark";
 export type Density = "compact" | "comfortable" | "spacious";
-export type ScaleProfile = "linear" | "perceptual" | "oklch" | "material";
+export type ScaleProfile = "linear" | "perceptual" | "oklch" | "material" | "hct";
 export type PlatformId = "web" | "desktop" | "android" | "ios";
 export type FrameworkId = "alma" | "shadcn" | "material3" | "apple-hig";
 export type CarrierId = "desktop" | "mobile" | "hmi";
@@ -119,7 +128,7 @@ export type FoundationProfileId =
   | "desktop-modern-ide";
 export type TypographyModelId = "advanced-ds" | "material3" | "apple-hig";
 export type TypographyPresetId = "alma" | "modern-ide";
-export type SystemPresetId = "alma-default" | "modern-ide" | "material" | "ios";
+export type SystemPresetId = "alma-default" | "modern-ide" | "ios";
 export type TransparencyPreset =
   | "opaque"
   | "subtle"
@@ -137,7 +146,8 @@ export interface SourceColor {
   hex: string;
   /** Semantic alias family, or "none" to generate a primitive color scale only. */
   role: string;
-  scale: ColorScaleProfile;
+  /** @deprecated v46 input only. Tone stops are owned by colors.steps. */
+  scale?: ColorScaleProfile;
 }
 /** Versioned recovery metadata; exact sampled colors are residuals, not invented generator parameters. */
 export interface RecoveredColors {
@@ -148,22 +158,64 @@ export interface RecoveredColors {
   unresolved: string[];
 }
 export function generateColors(config:ThemeBuilderConfig['colors']):ColorToken[] {
-  const generated=engineGenerateColors(config);
-  if(!config.recovery)return generated;
-  const samples=new Map(config.recovery.palettes.map(p=>[p.name,p]));
-  const result=generated.filter(token=>!samples.has(token.name.slice(0,token.name.lastIndexOf('/'))));
-  for(const palette of samples.values())for(const stop of palette.stops){const source=config.sources.find(s=>s.name===palette.name);const changed=source&&(source.hex.toLowerCase()!==palette.seed.toLowerCase()||config.profile!==config.recovery.initialProfile);const hex=changed?generatedColorAtStep(source,config.profile,stop):palette.values[String(stop)];if(/^#[\da-f]{6}$/i.test(hex))result.push({id:`${palette.name}/${stop}`,name:`${palette.name}/${stop}`,step:stop,hex});}
+  const generated = engineGenerateColors(config);
+  if (!config.recovery) return generated;
+  const steps = resolveColorSteps(config);
+  const samples = new Map(config.recovery.palettes.map(palette => [colorPrimitiveName(palette.name), palette]));
+  const result = generated.filter(token => !samples.has(token.name.slice(0, token.name.lastIndexOf('/'))));
+  for (const palette of samples.values()) {
+    const source = config.sources.find(item => colorPrimitiveName(item.name) === colorPrimitiveName(palette.name));
+    if (!source) continue;
+    const changed = source.hex.toLowerCase() !== palette.seed.toLowerCase() || config.profile !== config.recovery.initialProfile;
+    for (const step of steps) {
+      const sample = palette.values[String(step)];
+      const extreme = step === 0 || step === 1000;
+      const hex = !extreme && !changed && sample && /^#[\da-f]{6}$/i.test(sample) ? sample : generatedColorAtStep(source, config.profile, step);
+      result.push({id:`${palette.name}/${step}`,name:`${palette.name}/${step}`,step,hex});
+    }
+  }
   return result;
 }
+
 export function generateColorRoles(config:ThemeBuilderConfig['colors'],colors:ColorToken[]=generateColors(config)):ColorRoleToken[] {
-  const sources=config.sources.filter(source=>!isUnassignedColorRole(source.role));
-  if(!config.recovery)return engineGenerateColorRoles({...config,sources},colors);
-  // A primitive family can supply several real roles. An additional None source
-  // for that family must not suppress those existing, independently owned aliases.
-  const namedFamilies=new Set(sources.flatMap(source=>[source.name,colorPrimitiveName(source.name)]));
-  const unassignedFamilies=new Set(config.sources.filter(source=>isUnassignedColorRole(source.role)).flatMap(source=>[source.name,colorPrimitiveName(source.name)]).filter(name=>!namedFamilies.has(name)));
-  const byName=new Map(colors.map(c=>[c.name,c]));
-  return config.recovery.roles.filter(role=>!unassignedFamilies.has(role.sourceRef.slice(0,role.sourceRef.lastIndexOf('/')))).flatMap(role=>{const source=byName.get(role.sourceRef);return source?[{...source,id:role.name,name:role.name,sourceRef:source.name}]:[];});
+  const sources = config.sources.filter(source => !isUnassignedColorRole(source.role));
+  if (!config.recovery) return engineGenerateColorRoles({...config,sources},colors);
+  // Explicit imported role bindings retain their identity and source tone.
+  const namedFamilies = new Set(sources.flatMap(source => [source.name,colorPrimitiveName(source.name)]));
+  const unassignedFamilies = new Set(config.sources.filter(source => isUnassignedColorRole(source.role)).flatMap(source => [source.name,colorPrimitiveName(source.name)]).filter(name => !namedFamilies.has(name)));
+  const byName = new Map(colors.map(color => [color.name,color]));
+  const result = new Map<string,ColorRoleToken>();
+  const steps = resolveColorSteps(config);
+  const families = new Map<string,Set<string>>();
+  for (const role of config.recovery.roles) {
+    const family = role.sourceRef.slice(0,role.sourceRef.lastIndexOf('/'));
+    if (unassignedFamilies.has(family)) continue;
+    const prefix = role.name.slice(0,role.name.lastIndexOf('/'));
+    const bindings = families.get(prefix) ?? new Set<string>();
+    bindings.add(family);
+    families.set(prefix,bindings);
+    const step = Number(role.name.slice(role.name.lastIndexOf('/')+1));
+    const source = byName.get(role.sourceRef);
+    if (source && steps.includes(step)) result.set(role.name,{...source,id:role.name,name:role.name,step,sourceRef:source.name});
+  }
+  for (const source of sources) {
+    const role = cleanRolePath(source.role);
+    if (!role || [...families.keys()].some(name => cleanRolePath(name) === role)) continue;
+    const family = config.recovery.palettes.find(palette => colorPrimitiveName(palette.name) === colorPrimitiveName(source.name))?.name ?? colorPrimitiveName(source.name);
+    families.set(role,new Set([family]));
+  }
+  // Extend unambiguous palette bindings over the common scale, preserving explicitly
+  // authored cross-family or cross-tone aliases.
+  for (const [role, bindings] of families) {
+    if (bindings.size !== 1) continue;
+    const family = [...bindings][0]!;
+    for (const step of steps) {
+      const name = `${role}/${step}`;
+      const source = byName.get(`${family}/${step}`);
+      if (source && !result.has(name)) result.set(name,{...source,id:name,name,sourceRef:source.name});
+    }
+  }
+  return [...result.values()];
 }
 export interface ColorToken {
   id: string;
@@ -470,8 +522,9 @@ const interactiveParts = (id: string) => {
 };
 
 export interface ThemeBuilderConfig {
+  assets?: Record<string, import("@alma-tokens/tokens/backgrounds").ImageAsset>;
   /** Opaque document variables, including custom namespaces and original alias identities. */
-  documentVariables?: import("../document-variables").DocumentVariables;
+  documentVariables?: import("../documentVariables").DocumentVariables;
   schemaVersion:
     | 4
     | 5
@@ -515,9 +568,13 @@ export interface ThemeBuilderConfig {
     | 43
     | 44
     | 45
-    | 46;
+    | 46
+    | 47
+    | 48
+    | 49;
   composition?: import("./composition").CompositionConfig;
-  systemPresetId?: SystemPresetId | "custom";
+  /** The retired Material preset ID is accepted for legacy documents. */
+  systemPresetId?: SystemPresetId | "custom" | "material";
   settings?: {
     persistLocalConfig: boolean;
     syncStyles: boolean;
@@ -572,6 +629,7 @@ export interface ThemeBuilderConfig {
   };
   colors: {
     profile: ScaleProfile;
+    steps: number[];
     recovery?: RecoveredColors;
     /** @deprecated v30 migration input */ step?: 50 | 100;
     sources: SourceColor[];
@@ -579,13 +637,13 @@ export interface ThemeBuilderConfig {
   products: ProductNamespace[];
   components: {
     /** Versioned optional concrete Card contract; separate from Core surface archetypes. */
-    card?: import('./card-geometry').CardGeometryConfig;
+    card?: import('./cardGeometry').CardGeometryConfig;
     dimensions: ThemeDimensionConfig;
     enabled: string[];
     overrides: ComponentToken[];
     materialization?: Record<
       string,
-      import("./token-architecture").ConcreteMaterialization
+      import("./tokenArchitecture").ConcreteMaterialization
     >;
   };
   opacity: SemanticOpacityToken[];
@@ -601,6 +659,8 @@ export interface ThemeBuilderConfig {
   };
   relationships?: ArchetypeRelationships;
   themes: {
+    surfaceMaterials?: import("@alma-tokens/tokens/materials").MaterialConfig;
+    gradients?: Record<string, import("@alma-tokens/tokens/backgrounds").ThemeGradient>;
     contrast?: ContrastConfig;
     aliases: SemanticAlias[];
     componentOverrides?: SemanticAlias[];
@@ -624,6 +684,7 @@ export interface ThemeBuilderConfig {
     stateOverrides?: Record<string, { light: string; dark: string; lightOrigin?: ValueOrigin; darkOrigin?: ValueOrigin; lightOpacityRef?: string; darkOpacityRef?: string }>;
     stateApplications?: Record<string, StateApplicationMode>;
     strictContrast?: StrictContrastMode;
+    strictContrastTarget?: StrictContrastTarget;
     /** Legacy configuration input; migrated to strictContrast. */
     enforceWcagAA?: boolean;
     transparency: {
@@ -656,14 +717,14 @@ export const minimumWebThemeAliases: SemanticAlias[] = [
   {
     id: "view/primary/background",
     label: "View / Primary / Background",
-    light: "theme/default/archetypes/canvas/background",
+    light: "neutral/25",
     dark: "theme/default/archetypes/canvas/background",
     required: true,
   },
   {
     id: "view/secondary/background",
     label: "View / Secondary / Background",
-    light: "theme/default/archetypes/sidebar/mode/default/background",
+    light: "neutral/25",
     dark: "theme/default/archetypes/sidebar/mode/default/background",
     required: true,
   },
@@ -719,14 +780,14 @@ export const minimumWebThemeAliases: SemanticAlias[] = [
   {
     id: "canvas/background",
     label: "Canvas / Background",
-    light: "neutral/50",
+    light: "neutral/0",
     dark: "neutral/950",
     required: true,
   },
   {
     id: "page/background",
     label: "Page / Background",
-    light: "neutral/50",
+    light: "neutral/0",
     dark: "neutral/950",
     required: true,
   },
@@ -1411,90 +1472,6 @@ export const shadcnThemeAliases: SemanticAlias[] = [
   },
 ];
 
-const material3ThemeAliases: SemanticAlias[] = [
-  ["primary", "accent/600", "accent/300"],
-  ["onPrimary", "neutral/50", "neutral/950"],
-  ["primaryContainer", "accent/150", "accent/750"],
-  ["onPrimaryContainer", "accent/900", "accent/100"],
-  ["secondary", "action/600", "action/300"],
-  ["onSecondary", "neutral/50", "neutral/950"],
-  ["secondaryContainer", "action/150", "action/750"],
-  ["onSecondaryContainer", "action/900", "action/100"],
-  ["tertiary", "tertiary/600", "tertiary/300"],
-  ["onTertiary", "neutral/50", "neutral/950"],
-  ["tertiaryContainer", "tertiary/150", "tertiary/750"],
-  ["onTertiaryContainer", "tertiary/900", "tertiary/100"],
-  ["error", "danger/600", "danger/300"],
-  ["onError", "neutral/50", "neutral/950"],
-  ["errorContainer", "danger/150", "danger/750"],
-  ["onErrorContainer", "danger/900", "danger/100"],
-  ["surface", "neutral/50", "neutral/900"],
-  ["onSurface", "neutral/950", "neutral/50"],
-  ["surfaceVariant", "neutral/150", "neutral/800"],
-  ["onSurfaceVariant", "neutral/700", "neutral/300"],
-  ["surfaceDim", "neutral/150", "neutral/950"],
-  ["surfaceBright", "neutral/50", "neutral/800"],
-  ["surfaceContainerLowest", "neutral/50", "neutral/950"],
-  ["surfaceContainerLow", "neutral/100", "neutral/900"],
-  ["surfaceContainer", "neutral/150", "neutral/850"],
-  ["surfaceContainerHigh", "neutral/200", "neutral/800"],
-  ["surfaceContainerHighest", "neutral/250", "neutral/750"],
-  ["outline", "neutral/500", "neutral/500"],
-  ["outlineVariant", "neutral/250", "neutral/700"],
-  ["inverseSurface", "neutral/900", "neutral/100"],
-  ["inverseOnSurface", "neutral/100", "neutral/900"],
-  ["inversePrimary", "accent/300", "accent/600"],
-  ["scrim", "neutral/950", "neutral/950"],
-  ["shadow", "neutral/950", "neutral/950"],
-  ...(["primary", "secondary", "tertiary"] as const).flatMap((role) => [
-    [
-      `${role}Fixed`,
-      `${role === "primary" ? "accent" : role === "secondary" ? "action" : "tertiary"}/900`,
-      `${role === "primary" ? "accent" : role === "secondary" ? "action" : "tertiary"}/900`,
-    ],
-    [
-      `${role}FixedDim`,
-      `${role === "primary" ? "accent" : role === "secondary" ? "action" : "tertiary"}/800`,
-      `${role === "primary" ? "accent" : role === "secondary" ? "action" : "tertiary"}/800`,
-    ],
-    [
-      `on${role[0]!.toUpperCase() + role.slice(1)}Fixed`,
-      `${role === "primary" ? "accent" : role === "secondary" ? "action" : "tertiary"}/100`,
-      `${role === "primary" ? "accent" : role === "secondary" ? "action" : "tertiary"}/100`,
-    ],
-    [
-      `on${role[0]!.toUpperCase() + role.slice(1)}FixedVariant`,
-      `${role === "primary" ? "accent" : role === "secondary" ? "action" : "tertiary"}/300`,
-      `${role === "primary" ? "accent" : role === "secondary" ? "action" : "tertiary"}/300`,
-    ],
-  ]),
-].map(([id, light, dark]) => ({
-  id,
-  label: id
-    .replace(/[A-Z]/g, (match) => ` ${match}`)
-    .replace(/^./, (char) => char.toUpperCase()),
-  light,
-  dark,
-  required: true,
-  extension: "material" as const,
-  exportId: `${ALMA_EXTENDED_ROOT}/material/color/${id}`,
-}));
-const materialStateLayerAliases: SemanticAlias[] = (
-  [
-    ["accent", "accent/600", "accent/300"],
-    ["action", "action/600", "action/300"],
-    ["danger", "danger/600", "danger/300"],
-  ] as const
-).map(([role, light, dark]) => ({
-  id: `${ALMA_EXTENDED_SURFACE_ROOT}/${role}/solid/background`,
-  label: `Material State Layer / ${role}`,
-  light,
-  dark,
-  required: true,
-  extension: "material",
-  exportId: `${ALMA_EXTENDED_ROOT}/material/state-layer/${role}`,
-}));
-
 const appleThemeAliases: SemanticAlias[] = [
   ["background/primary", "neutral/50", "neutral/950"],
   ["background/secondary", "neutral/100", "neutral/900"],
@@ -1532,13 +1509,13 @@ const appleThemeAliases: SemanticAlias[] = [
 export const frameworkOptionsByPlatform: Record<PlatformId, FrameworkId[]> = {
   web: ["alma", "shadcn"],
   desktop: ["alma"],
-  android: ["material3"],
+  android: ["alma"],
   ios: ["apple-hig"],
 };
 export const frameworkLabels: Record<FrameworkId, string> = {
   alma: "Alma",
   shadcn: "shadcn/ui",
-  material3: "Material 3",
+  material3: "Legacy Android",
   "apple-hig": "Apple HIG",
 };
 
@@ -1801,20 +1778,6 @@ const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
 const borderOffset = (value: number | undefined) =>
   clamp(Math.round(value ?? 0), -3, 3);
-function scaleForReference(
-  reference: string,
-  config: ThemeBuilderConfig["colors"],
-): readonly number[] {
-  const family = reference.slice(0, reference.lastIndexOf("/")),
-    source = config.sources.find(
-      (item) =>
-        cleanRolePath(item.role) === family ||
-        cleanRolePath(item.name) === family,
-    );
-  return colorScaleSteps(
-    source?.scale ?? (family === "neutral" ? "extended" : "standard"),
-  );
-}
 function offsetToneReference(
   reference: string,
   offset: number,
@@ -1847,21 +1810,21 @@ export function applyAlmaBorderRelationships(config: ThemeBuilderConfig): void {
         (alias) =>
           canonicalSemanticPath(alias.id) === canonicalSemanticPath(id),
       );
-  const derive = (backgroundId: string, borderId: string, offset: number) => {
+  const derive = (backgroundId: string, borderId: string, offset: number, lightOffset = offset) => {
     const background = byId(backgroundId),
       border = byId(borderId);
     if (!background || !border) return;
     if(!interactiveParts(border.id)||config.themes.surfaceModel?.version!==3||!isExplicitValue(border,"light"))border.light = offsetToneReference(
       background.light,
-      offset,
+      lightOffset,
       "light",
-      scaleForReference(background.light, config.colors),
+      resolveColorSteps(config.colors),
     );
     if(!interactiveParts(border.id)||config.themes.surfaceModel?.version!==3||!isExplicitValue(border,"dark"))border.dark = offsetToneReference(
       background.dark,
       offset,
       "dark",
-      scaleForReference(background.dark, config.colors),
+      resolveColorSteps(config.colors),
     );
   };
   const layout = borderOffset(config.platform.layoutBorderContrast);
@@ -1882,12 +1845,12 @@ export function applyAlmaBorderRelationships(config: ThemeBuilderConfig): void {
         background.light = relativeToneReference(
           panelBackground.light,
           popoverOffset,
-          scaleForReference(panelBackground.light, config.colors),
+          resolveColorSteps(config.colors),
         );
         background.dark = relativeToneReference(
           panelBackground.dark,
           -popoverOffset,
-          scaleForReference(panelBackground.dark, config.colors),
+          resolveColorSteps(config.colors),
         );
       } else {
         background.light = popoverAnchors[polarity].light;
@@ -1900,8 +1863,11 @@ export function applyAlmaBorderRelationships(config: ThemeBuilderConfig): void {
       layout,
     );
   }
+  // Alma Light starts with a flush panel border. Custom layout offsets still apply.
+  const flushPanel = byId("panel/border")?.lightOrigin === "preset" &&
+    layout === almaDefaultSettings.platform.layoutBorderContrast;
+  derive("panel/background", "panel/border", layout, flushPanel ? 0 : layout);
   for (const [background, border] of [
-    ["panel/background", "panel/border"],
     ["modal/background", "modal/border"],
     ["tooltip/background", "tooltip/border"],
   ])
@@ -1928,12 +1894,12 @@ export function applyAlmaBorderRelationships(config: ThemeBuilderConfig): void {
       solidBackground.light = relativeToneReference(
         lightBase,
         cardRelationship,
-        scaleForReference(lightBase, config.colors),
+        resolveColorSteps(config.colors),
       );
       solidBackground.dark = relativeToneReference(
         darkBase,
         cardRelationship,
-        scaleForReference(darkBase, config.colors),
+        resolveColorSteps(config.colors),
       );
     }
     // Foregrounds are resolved against the actual surface in the shared contrast engine.
@@ -1963,13 +1929,13 @@ export function applyAlmaBorderRelationships(config: ThemeBuilderConfig): void {
           page.light,
           offset,
           "light",
-          scaleForReference(page.light, config.colors),
+          resolveColorSteps(config.colors),
         );
         separator.dark = offsetToneReference(
           page.dark,
           offset,
           "dark",
-          scaleForReference(page.dark, config.colors),
+          resolveColorSteps(config.colors),
         );
       }
     }
@@ -2043,12 +2009,12 @@ export function migrateLegacyColorReference(
         cleanRolePath(item.role) === family ||
         cleanRolePath(item.name) === family,
     );
-  if (!source || colorScaleSteps(source.scale).includes(legacyStep as never))
+  if (!source || resolveColorSteps(config).includes(legacyStep))
     return reference;
   const old = rgbToOklch(
       rgb(generatedColorAtStep(source, config.profile, legacyStep)),
     ),
-    steps = colorScaleSteps(source.scale);
+    steps = resolveColorSteps(config);
   const nearest = steps.reduce((best, step) => {
     const candidate = rgbToOklch(
         rgb(generatedColorAtStep(source, config.profile, step)),
@@ -2191,6 +2157,11 @@ export function defaultThemeDimensions(
             "radius/4",
           ),
         };
+  const desktopControl = {
+    sm: { ...sizedAtomic.sm, paddingInline: "spacing/6", gap: "spacing/4" },
+    md: { ...sizedAtomic.md, paddingInline: "spacing/7", gap: "spacing/5" },
+    lg: { ...sizedAtomic.lg, paddingInline: "spacing/8", gap: "spacing/6" },
+  } as const;
   const webControl = {
     sm: controlTier(
       h[0] as GeometryReference,
@@ -2271,7 +2242,7 @@ export function defaultThemeDimensions(
           },
         }
   ) as ThemeDimensionConfig["popover"];
-  return {
+  const dimensions:ThemeDimensionConfig = {
     view: {
       shell: { padding: "spacing/4", radius: "radius/5" },
       primary: { radius: "radius/0" },
@@ -2421,8 +2392,9 @@ export function defaultThemeDimensions(
       lg: { size: "sizing/8", radius: "radius/4" },
     },
     scrollbar: { thickness: "sizing/3", gutterPadding: "spacing/1" },
-    control: {...structuredClone(web ? webControl : sizedAtomic),xl:controlTier(profile==="web"?"sizing/9":profile==="hmi"?"sizing/8":profile==="ios"?"sizing/7":"sizing/8","spacing/9","spacing/7","spacing/7","radius/3")},
+    control: {...structuredClone(web ? webControl : profile === "desktop" ? desktopControl : sizedAtomic),xl:controlTier(profile==="web"?"sizing/9":profile==="hmi"?"sizing/8":profile==="ios"?"sizing/7":"sizing/8","spacing/9","spacing/7","spacing/7","radius/3")},
   };
+  return migrateSizingReferences(dimensions,profile);
 }
 
 function material3ThemeDimensions(): ThemeDimensionConfig {
@@ -2612,7 +2584,7 @@ function material3ThemeDimensions(): ThemeDimensionConfig {
 export function initializeControlGeometry(config:ThemeBuilderConfig):void {
  const fallback=defaultThemeDimensions(config.foundations.profile);
  config.components.dimensions.control.xl??=structuredClone(fallback.control.xl);
- if(config.axes){const axes=createThemeAxes(fallback);for(const density of ["default","compact","comfortable"] as const)config.axes.density[density].control.xl??=structuredClone(axes.density[density].control.xl);}
+ if(config.axes){const axes=createThemeAxes(fallback,config.foundations.profile);for(const density of ["default","compact","comfortable"] as const)config.axes.density[density].control.xl??=structuredClone(axes.density[density].control.xl);}
 }
 
 /** Fixed geometry recipes plus typography configuration. References are canonical Alma paths. */
@@ -2658,7 +2630,7 @@ function intrinsicThemeContract(
         reference: dimensions.control[size][property],
       })),
     ),
-    ...(["sm", "md", "lg"] as const).map((size) => ({
+    ...ICON_SIZES.map((size) => ({
       id: `component/default/archetypes/icon/size/${size}/size`,
       type: "number" as const,
       value: 0,
@@ -2832,7 +2804,7 @@ export function resolveTheme(
   opacity: SemanticOpacityToken[] = createSemanticOpacity(
     alphaSteps.includes(38) ? 38 : 40,
   ),
-  pairing: {surfaceModel?:SurfaceModelConfig;strict?:boolean|ContrastLevel;contrast?:ContrastConfig;foundations?:FoundationToken[];baseColors?:InteractiveBaseColors} = {},
+  pairing: ForegroundResolutionOptions & {surfaceModel?:SurfaceModelConfig;foundations?:FoundationToken[];baseColors?:InteractiveBaseColors} = {},
 ): ResolvedAlias[] {
   const surfaceModel=pairing.surfaceModel??defaultSurfaceModel(),lowBased=surfaceModel.version===3;
   const isSurface=(path:string)=>canonicalSemanticPath(path).startsWith(ALMA_SURFACE_MODEL_ROOT+'/');
@@ -3148,7 +3120,7 @@ function resolveThemeModel(
             if(!baseColors&&root!==ALMA_SURFACE_MODEL_ROOT)return {};
             const effective=resolveBaseColor(baseColors,canonicalSemanticPath(id),mode),authored=stateOverrides[id];
             // Default is a leaf override, not a second base-color root.
-            if(isExplicitValue(authored,mode))return {[mode]:authored![mode],[`${mode}Hex`]:colorFor(authored![mode],mode)?.hex,[`${mode}Origin`]:"user",[`${mode}OpacityRef`]:authored![`${mode}OpacityRef`]??configured?.[`${mode}OpacityRef`]};
+            if(isExplicitValue(authored,mode)||authored?.[`${mode}Origin`]==="preset")return {[mode]:authored![mode],[`${mode}Hex`]:colorFor(authored![mode],mode)?.hex,[`${mode}Origin`]:authored![`${mode}Origin`]??"user",[`${mode}OpacityRef`]:authored![`${mode}OpacityRef`]??configured?.[`${mode}OpacityRef`]};
             let seed=configured?.[mode]??channel[mode];
             if(effective&&!(channel.role==="border"&&isExplicitValue(configured,mode))){
               const base=resolve(effective.reference),templateBackground=configuredChannel(root,tone,treatment,"background")?.[mode],template=resolve(seed);
@@ -4196,12 +4168,12 @@ export function validateInteractionTarget(
 export function applyFrameworkPreset(
   config: ThemeBuilderConfig,
   target: PlatformId,
-  adapter: FrameworkId,
+  adapter: Exclude<FrameworkId, "material3">,
 ): void {
   const refreshAxes = () => {
     if (config.axes) {
       const selection = config.axes.selection;
-      config.axes = createThemeAxes(config.components.dimensions);
+      config.axes = createThemeAxes(config.components.dimensions,config.foundations.profile);
       config.axes.selection = {
         ...selection,
         platform:
@@ -4230,80 +4202,6 @@ export function applyFrameworkPreset(
     categoryRules: {},
     overrides: {},
   };
-  if (adapter === "material3") {
-    config.themes.states = [...ALMA_INTERACTION_STATES];
-    Object.assign(config.foundations, {
-      profile: "android-material3",
-      density: "comfortable",
-      spacingBase: 1,
-      sizingBase: 1,
-      radiusBase: 12,
-      strokeBase: 1,
-      elevation: "medium",
-      alphaSteps: [
-        0, 4, 8, 10, 12, 16, 24, 32, 38, 40, 48, 64, 72, 80, 88, 92, 96, 100,
-      ],
-    });
-    config.platform.interaction.minTargetSize = 48;
-    config.components.dimensions = defaultThemeDimensions("android-material3");
-    Object.assign(config.typography, {
-      presetId: "alma",
-      calibration: {},
-      model: "material3",
-      sansFont: "Roboto",
-      displayFont: "Roboto",
-      headingFont: "Roboto",
-      monoFont: "Roboto Mono",
-      baseSize: 16,
-      scale: 1.25,
-      lineHeightMode: "normal",
-      enabledRoles: ["display", "heading", "title", "body", "label"],
-    });
-    config.colors.profile = "material";
-    config.colors.sources = canonicalAlmaColorSources(config.colors.sources);
-    const materialSeeds = [
-      ["accent", "#6750A4", "Primary"],
-      ["action", "#625B71", "Secondary"],
-      ["tertiary", "#7D5260", "Tertiary"],
-      ["neutral", "#79747E", "Neutral"],
-      ["danger", "#B3261E", "Error"],
-    ] as const;
-    ensureColorSources(config, [...materialSeeds]);
-    for (const [id, color, role] of materialSeeds)
-      Object.assign(config.colors.sources.find((source) => source.id === id)!, {
-        hex: color,
-        role:
-          id === "accent"
-            ? "Accent"
-            : id === "action"
-              ? "Action"
-              : id === "danger"
-                ? "Danger"
-                : role,
-      });
-    config.themes.statePattern = {
-      strategy: "alpha-overlay",
-      hover: 8,
-      focused: 10,
-      pressed: 10,
-      disabledOpacity: 38,
-      toneOffsets: {...DEFAULT_SURFACE_STATE_TONES},
-    };
-    config.themes.transparency = {
-      preset: "opaque",
-      categoryRules: {},
-      overrides: {},
-    };
-    config.themes.aliases = alignAliasesToColorScales(
-      [
-        ...structuredClone(material3ThemeAliases),
-        ...structuredClone(materialStateLayerAliases),
-      ],
-      config.colors,
-    );
-    refreshAxes();
-    return;
-  }
   if (adapter === "apple-hig") {
     config.themes.states = [...ALMA_INTERACTION_STATES];
     Object.assign(config.foundations, {
@@ -4372,13 +4270,14 @@ export function applyFrameworkPreset(
       "display",
       "heading",
       "title",
+      "subhead",
       "body",
       "label",
       "caption",
       "code",
     ],
   });
-  config.colors.profile = adapter === "alma" ? "oklch" : "perceptual";
+  config.colors.profile = adapter === "alma" ? DEFAULT_COLOR_PROFILE : "perceptual";
   if (adapter === "alma")
     config.colors.sources = canonicalAlmaColorSources(config.colors.sources);
   else ensureColorSources(config, [["primary", "#4797FF", "Primary"]]);
@@ -4579,13 +4478,14 @@ export function applyAlmaCarrierPreset(
       "display",
       "heading",
       "title",
+      "subhead",
       "body",
       "label",
       "caption",
       "code",
     ],
   });
-  config.colors.profile = "oklch";
+  config.colors.profile = DEFAULT_COLOR_PROFILE;
   config.colors.sources = canonicalAlmaColorSources(config.colors.sources);
   config.themes.states = [...ALMA_INTERACTION_STATES];
   config.themes.aliases = canonicalThemeAliases(config.themes.aliases);
@@ -4605,13 +4505,13 @@ function ensureColorSources(
         name: id,
         hex: color,
         role,
-        scale: role === "Neutral" ? "extended" : "standard",
       });
 }
+const defaultNeutralSeed = "#74767C";
 const almaColorSourceDefaults = [
   ["accent", "#4797FF", "Accent"],
-  ["action", "#8E4EC6", "Action"],
-  ["neutral", "#74767C", "Neutral"],
+  ["action", defaultNeutralSeed, "Action"],
+  ["neutral", defaultNeutralSeed, "Neutral"],
   ["danger", "#E5484D", "Danger"],
   ["success", "#30A46C", "Success"],
   ["warning", "#F5A524", "Warning"],
@@ -4632,10 +4532,7 @@ export function canonicalAlmaColorSources(
     const id = roleMap[source.id] ?? source.id,
       definition = almaColorSourceDefaults.find(
         ([canonical]) => canonical === id,
-      ),
-      scale =
-        source.scale ??
-        (cleanRolePath(source.role) === "neutral" ? "extended" : "standard");
+      );
     if (definition) {
       if (!migrated.has(id))
         migrated.set(id, {
@@ -4643,9 +4540,8 @@ export function canonicalAlmaColorSources(
           id,
           name: source.name || id,
           role: source.id === id && source.role ? source.role : definition[2],
-          scale,
         });
-    } else custom.push({ ...source, scale });
+    } else custom.push({ ...source });
   }
   return [
     ...almaColorSourceDefaults.map(
@@ -4655,9 +4551,6 @@ export function canonicalAlmaColorSources(
           name: id,
           hex,
           role,
-          scale: (role === "Neutral"
-            ? "extended"
-            : "standard") as ColorScaleProfile,
         },
     ),
     ...custom,
@@ -4729,7 +4622,7 @@ export function applyInteractiveRoleBase(
 }
 
 const baseConfig = (): ThemeBuilderConfig => ({
-  schemaVersion: 46,
+  schemaVersion: 49,
   systemPresetId: "alma-default",
   settings: {
     persistLocalConfig: true,
@@ -4781,6 +4674,7 @@ const baseConfig = (): ThemeBuilderConfig => ({
       "display",
       "heading",
       "title",
+      "subhead",
       "body",
       "label",
       "caption",
@@ -4790,56 +4684,50 @@ const baseConfig = (): ThemeBuilderConfig => ({
     calibration: {},
   },
   colors: {
-    profile: "oklch",
+    profile: DEFAULT_COLOR_PROFILE,
+    steps: [...EXTENDED_COLOR_STEPS],
     sources: [
       {
         id: "accent",
         name: "accent",
         hex: "#4797FF",
         role: "Accent",
-        scale: "standard",
       },
       {
         id: "action",
         name: "action",
-        hex: "#8E4EC6",
+        hex: defaultNeutralSeed,
         role: "Action",
-        scale: "standard",
       },
       {
         id: "neutral",
         name: "neutral",
-        hex: "#74767C",
+        hex: defaultNeutralSeed,
         role: "Neutral",
-        scale: "extended",
       },
       {
         id: "danger",
         name: "danger",
         hex: "#E5484D",
         role: "Danger",
-        scale: "standard",
       },
       {
         id: "success",
         name: "success",
         hex: "#30A46C",
         role: "Success",
-        scale: "standard",
       },
       {
         id: "warning",
         name: "warning",
         hex: "#F5A524",
         role: "Warning",
-        scale: "standard",
       },
       {
         id: "info",
         name: "info",
         hex: "#2E90FA",
         role: "Info",
-        scale: "standard",
       },
     ],
   },
@@ -4870,14 +4758,14 @@ const baseConfig = (): ThemeBuilderConfig => ({
   },
 });
 
-export const ALMA_DEFAULT_PRESET_VERSION = "4.3.0";
+export const ALMA_DEFAULT_PRESET_VERSION = "4.4.0";
 /** The generic schema factory remains independent of named consumer presets. */
 export const defaultConfig = ():ThemeBuilderConfig=>{const config=baseConfig();initializeCardGeometry(config);return config};
 
 function presetConfig(typographyPreset: TypographyPreset): ThemeBuilderConfig {
   const config = baseConfig();
   applyTypographyPreset(config, typographyPreset.id);
-  config.axes = createThemeAxes(config.components.dimensions);
+  config.axes = createThemeAxes(config.components.dimensions,config.foundations.profile);
   config.relationships = createArchetypeRelationships(
     config.axes.density,
     config.platform.cardContrast ?? -1,
@@ -4893,7 +4781,7 @@ function systemPresetFromConfig(
 ): SystemPreset {
   initializeControlGeometry(config);
   initializeCardGeometry(config);
-  config.axes ??= createThemeAxes(config.components.dimensions);
+  config.axes = normalizeThemeAppearances(config.axes ?? createThemeAxes(config.components.dimensions,config.foundations.profile));
   config.axes.selection.platform =
     config.platform.carrier === "mobile"
       ? "mobile"
@@ -4926,113 +4814,145 @@ function systemPresetFromConfig(
       : undefined,
   };
 }
-const almaDefaultPresetConfig = {...presetConfig(typographyPresets[0]!),...structuredClone(almaDefaultSettings)} as unknown as ThemeBuilderConfig;
-almaDefaultPresetConfig.themes.strictContrast=getStrictContrastMode(almaDefaultPresetConfig.themes);
-delete almaDefaultPresetConfig.themes.enforceWcagAA;
-// The historical settings fixture calibrates High. Fresh presets calibrate Low;
-// this is separate from migration, which protects actual authored High values.
-const lowPresetPath=(path:string)=>path.startsWith(ALMA_SURFACE_MODEL_ROOT+'/')?canonicalSemanticPath(path).replace('/prominence/high/','/prominence/low/'):path;
-almaDefaultPresetConfig.themes.aliases=almaDefaultPresetConfig.themes.aliases.map(alias=>alias.id.startsWith(ALMA_SURFACE_MODEL_ROOT+'/')?{...alias,id:lowPresetPath(alias.id),exportId:lowPresetPath(alias.exportId??alias.id),semantic:resolveSemanticIdentity(lowPresetPath(alias.id)),lightOrigin:'auto',darkOrigin:'auto'}:alias);
-almaDefaultPresetConfig.themes.stateOverrides=Object.fromEntries(Object.entries(almaDefaultPresetConfig.themes.stateOverrides??{}).map(([path,value])=>[lowPresetPath(path),path.startsWith(ALMA_SURFACE_MODEL_ROOT+'/')?{...value,lightOrigin:value.lightOrigin??'auto',darkOrigin:value.darkOrigin??'auto'}:value]));
-almaDefaultPresetConfig.themes.surfaceModel=defaultSurfaceModel();
-almaDefaultPresetConfig.themes.statePattern.toneOffsets={...DEFAULT_SURFACE_STATE_TONES};
-almaDefaultPresetConfig.themes.statePattern.treatmentPatterns={...almaDefaultPresetConfig.themes.statePattern.treatmentPatterns,subtle:defaultSurfaceTreatmentPattern('subtle')};
-almaDefaultPresetConfig.themes.aliases=canonicalThemeAliases(almaDefaultPresetConfig.themes.aliases);
-const modernIdePresetConfig = presetConfig(modernIdeTypography);
-modernIdePresetConfig.foundations.profile = "desktop-modern-ide";
-modernIdePresetConfig.foundations.alphaSteps.splice(7, 0, 38);
-modernIdePresetConfig.opacity = createSemanticOpacity();
-modernIdePresetConfig.components.dimensions.view = {
-  shell: { padding: "spacing/4", radius: "radius/8" },
-  primary: { radius: "radius/0" },
-  secondary: { padding: "spacing/5", radius: "radius/7" },
-};
-for (const [index, size] of (["sm", "md", "lg"] as const).entries()) {
-  const height = `sizing/${index + 5}` as GeometryReference,
-    paddingInline = `spacing/${index + 6}` as GeometryReference,
-    gap = `spacing/${index === 2 ? 7 : 6}` as GeometryReference;
-  modernIdePresetConfig.components.dimensions.control[size] = {
-    height,
-    minHeight: height,
-    paddingInline,
-    paddingBlock: index === 0 ? "spacing/5" : "spacing/6",
-    gap,
-    radius: "radius/3",
+// Preset construction is isolated so the web editor can request summaries without
+// bundling the preset generators and their migration rules.
+function createSystemPresets() {
+  const almaDefaultPresetConfig = {...presetConfig(typographyPresets[0]!),...structuredClone(almaDefaultSettings)} as unknown as ThemeBuilderConfig;
+  for (const mode of ['light', 'dark'] as const) {
+    almaDefaultPresetConfig.axes!.appearance[mode]!.backgrounds = defaultBackgrounds('alma');
+  }
+  almaDefaultPresetConfig.themes.strictContrast=getStrictContrastMode(almaDefaultPresetConfig.themes);
+  delete almaDefaultPresetConfig.themes.enforceWcagAA;
+  // The historical settings fixture calibrates High. Fresh presets calibrate Low;
+  // this is separate from migration, which protects actual authored High values.
+  const lowPresetPath=(path:string)=>path.startsWith(ALMA_SURFACE_MODEL_ROOT+'/')?canonicalSemanticPath(path).replace('/prominence/high/','/prominence/low/'):path;
+  almaDefaultPresetConfig.themes.aliases=almaDefaultPresetConfig.themes.aliases.map(alias=>alias.id.startsWith(ALMA_SURFACE_MODEL_ROOT+'/')?{...alias,id:lowPresetPath(alias.id),exportId:lowPresetPath(alias.exportId??alias.id),semantic:resolveSemanticIdentity(lowPresetPath(alias.id)),lightOrigin:'auto',darkOrigin:'auto'}:alias);
+  almaDefaultPresetConfig.themes.stateOverrides=Object.fromEntries(Object.entries(almaDefaultPresetConfig.themes.stateOverrides??{}).map(([path,value])=>[lowPresetPath(path),path.startsWith(ALMA_SURFACE_MODEL_ROOT+'/')?{...value,lightOrigin:value.lightOrigin??'auto',darkOrigin:value.darkOrigin??'auto'}:value]));
+  almaDefaultPresetConfig.themes.surfaceModel=defaultSurfaceModel();
+  almaDefaultPresetConfig.themes.statePattern.toneOffsets={...DEFAULT_SURFACE_STATE_TONES};
+  almaDefaultPresetConfig.themes.statePattern.treatmentPatterns={...almaDefaultPresetConfig.themes.statePattern.treatmentPatterns,subtle:defaultSurfaceTreatmentPattern('subtle')};
+  almaDefaultPresetConfig.themes.aliases=canonicalThemeAliases(almaDefaultPresetConfig.themes.aliases);
+  // The bundled calibration was recorded in the editor. Its saved choices are
+  // defaults for new projects, even when the recording used manual controls.
+  for (const row of [...almaDefaultPresetConfig.themes.aliases, ...Object.values(almaDefaultPresetConfig.themes.stateOverrides ?? {})]) {
+    for (const mode of ["light", "dark"] as const) {
+      if (row[`${mode}Origin`] === "user") row[`${mode}Origin`] = "preset";
+    }
+  }
+
+  /** Older Alma drafts stored the entire bundled calibration as user edits.
+   * Recognize that inventory as a group and keep any edited stops per mode. */
+  function normalizeAlmaPresetOrigins(themes:ThemeBuilderConfig["themes"]){
+    const preset = almaDefaultPresetConfig.themes;
+    const aliases = new Map(themes.aliases.map(alias => [alias.id, alias]));
+    const recorded = preset.aliases.filter(alias => alias.lightOrigin === "preset" && alias.darkOrigin === "preset");
+    if (!recorded.every(alias => {
+      const row = aliases.get(alias.id);
+      return row?.lightOrigin === "user" && row.darkOrigin === "user";
+    })) return;
+    const restore = (row:Partial<SemanticAlias> | undefined, original:Partial<SemanticAlias>) => {
+      if (!row) return;
+      for (const mode of ["light","dark"] as const) {
+        const origin = `${mode}Origin` as const;
+        if (original[origin] === "preset" && row[origin] === "user" && row[mode] === original[mode]
+          && row[`${mode}OpacityRef`] === original[`${mode}OpacityRef`]) row[origin] = "preset";
+      }
+    };
+    for (const alias of recorded) restore(aliases.get(alias.id), alias);
+    for (const [id, original] of Object.entries(preset.stateOverrides ?? {})) restore(themes.stateOverrides?.[id], original);
+  }
+  const modernIdePresetConfig = presetConfig(modernIdeTypography);
+  modernIdePresetConfig.foundations.profile = "desktop-modern-ide";
+  modernIdePresetConfig.foundations.alphaSteps.splice(7, 0, 38);
+  modernIdePresetConfig.opacity = createSemanticOpacity();
+  modernIdePresetConfig.components.dimensions.view = {
+    shell: { padding: "spacing/4", radius: "radius/8" },
+    primary: { radius: "radius/0" },
+    secondary: { padding: "spacing/5", radius: "radius/7" },
   };
-  modernIdePresetConfig.components.dimensions.item[size] = {
-    height,
-    paddingInline,
-    gap,
-    radius: "radius/3",
-  };
-}
-for (const [id, light, dark] of [
-  ["canvas/background", "neutral/50", "neutral/950"],
-  ["page/background", "neutral/25", "neutral/950"],
-  ["sidebar/mode/default/background", "neutral/50", "neutral/900"],
-]) {
-  const alias = modernIdePresetConfig.themes.aliases.find(
-    (token) => token.id === id,
+  for (const [index, size] of (["sm", "md", "lg"] as const).entries()) {
+    const height = `sizing/${index + 6}` as GeometryReference,
+      paddingInline = `spacing/${index + 6}` as GeometryReference,
+      gap = `spacing/${index === 2 ? 7 : 6}` as GeometryReference;
+    modernIdePresetConfig.components.dimensions.control[size] = {
+      height,
+      minHeight: height,
+      paddingInline,
+      paddingBlock: index === 0 ? "spacing/5" : "spacing/6",
+      gap,
+      radius: "radius/3",
+    };
+    modernIdePresetConfig.components.dimensions.item[size] = {
+      height,
+      paddingInline,
+      gap,
+      radius: "radius/3",
+    };
+  }
+  for (const [id, light, dark] of [
+    ["canvas/background", "neutral/50", "neutral/950"],
+    ["page/background", "neutral/25", "neutral/950"],
+    ["sidebar/mode/default/background", "neutral/50", "neutral/900"],
+  ]) {
+    const alias = modernIdePresetConfig.themes.aliases.find(
+      (token) => token.id === id,
+    );
+    if (alias) Object.assign(alias, { light, dark });
+  }
+  modernIdePresetConfig.components.dimensions.control.xl={height:"sizing/9",minHeight:"sizing/9",paddingInline:"spacing/9",paddingBlock:"spacing/7",gap:"spacing/7",radius:"radius/3"};
+  modernIdePresetConfig.axes = createThemeAxes(
+    modernIdePresetConfig.components.dimensions,
+    modernIdePresetConfig.foundations.profile,
   );
-  if (alias) Object.assign(alias, { light, dark });
+  modernIdePresetConfig.relationships = createArchetypeRelationships(
+    modernIdePresetConfig.axes.density,
+    -1,
+    0,
+  );
+  const iosPresetConfig = baseConfig();
+  applyFrameworkPreset(iosPresetConfig, "ios", "apple-hig");
+  // Subsystem consumers share the same definitions as the system selector.
+  // Geometry and opacity calibration follow the supplied architecture specification.
+  // Unspecified seed colors and surface aliases retain Alma defaults.
+  const modernIdePlatform = modernIdePresetConfig.platform;
+  const modernIdeFoundations = modernIdePresetConfig.foundations;
+  const modernIdeColors = modernIdePresetConfig.colors;
+  const modernIdeThemeConfig = modernIdePresetConfig.themes;
+  const modernIdeTheme = modernIdeThemeConfig;
+  const modernIdePreset: SystemPreset = {
+    id: "modern-ide",
+    name: "Modern IDE",
+    description:
+      "Editable desktop starting point for IDEs, design tools, data tools and technical workbenches.",
+    platform: modernIdePlatform,
+    foundations: modernIdeFoundations,
+    typography: modernIdePresetConfig.typography,
+    colors: modernIdeColors,
+    themes: modernIdeTheme,
+    components: modernIdePresetConfig.components,
+    opacity: modernIdePresetConfig.opacity,
+    axes: modernIdePresetConfig.axes,
+    relationships: modernIdePresetConfig.relationships,
+  };
+  const systemPresets: SystemPreset[] = [
+    systemPresetFromConfig(
+      "alma-default",
+      "Alma Default",
+      "Alma Default 2.1: supplied desktop calibration with directional Card geometry.",
+      almaDefaultPresetConfig,
+    ),
+    modernIdePreset,
+    systemPresetFromConfig(
+      "ios",
+      "iOS",
+      "Apple HIG / SwiftUI system configuration.",
+      iosPresetConfig,
+    ),
+  ];
+  return {modernIdePlatform, modernIdeFoundations, modernIdeColors, modernIdeTheme, modernIdePreset, systemPresets, normalizeAlmaPresetOrigins};
 }
-modernIdePresetConfig.components.dimensions.control.xl={height:"sizing/8",minHeight:"sizing/8",paddingInline:"spacing/9",paddingBlock:"spacing/7",gap:"spacing/7",radius:"radius/3"};
-modernIdePresetConfig.axes = createThemeAxes(
-  modernIdePresetConfig.components.dimensions,
-);
-modernIdePresetConfig.relationships = createArchetypeRelationships(
-  modernIdePresetConfig.axes.density,
-  -1,
-  0,
-);
-const materialPresetConfig = baseConfig();
-applyFrameworkPreset(materialPresetConfig, "android", "material3");
-const iosPresetConfig = baseConfig();
-applyFrameworkPreset(iosPresetConfig, "ios", "apple-hig");
-// Subsystem consumers share the same definitions as the system selector.
-// Geometry and opacity calibration follow the supplied architecture specification.
-// Unspecified seed colors and surface aliases retain Alma defaults.
-export const modernIdePlatform = modernIdePresetConfig.platform;
-export const modernIdeFoundations = modernIdePresetConfig.foundations;
-export const modernIdeColors = modernIdePresetConfig.colors;
-const modernIdeThemeConfig = modernIdePresetConfig.themes;
-export const modernIdeTheme = modernIdeThemeConfig;
-export const modernIdePreset: SystemPreset = {
-  id: "modern-ide",
-  name: "Modern IDE",
-  description:
-    "Editable desktop starting point for IDEs, design tools, data tools and technical workbenches.",
-  platform: modernIdePlatform,
-  foundations: modernIdeFoundations,
-  typography: modernIdePresetConfig.typography,
-  colors: modernIdeColors,
-  themes: modernIdeTheme,
-  components: modernIdePresetConfig.components,
-  opacity: modernIdePresetConfig.opacity,
-  axes: modernIdePresetConfig.axes,
-  relationships: modernIdePresetConfig.relationships,
-};
-export const systemPresets: SystemPreset[] = [
-  systemPresetFromConfig(
-    "alma-default",
-    "Alma Default",
-    "Alma Default 2.1: supplied desktop calibration with directional Card geometry.",
-    almaDefaultPresetConfig,
-  ),
-  modernIdePreset,
-  systemPresetFromConfig(
-    "material",
-    "Material",
-    "Material 3 mobile system configuration.",
-    materialPresetConfig,
-  ),
-  systemPresetFromConfig(
-    "ios",
-    "iOS",
-    "Apple HIG / SwiftUI system configuration.",
-    iosPresetConfig,
-  ),
-];
+export const {modernIdePlatform, modernIdeFoundations, modernIdeColors, modernIdeTheme, modernIdePreset, systemPresets, normalizeAlmaPresetOrigins} = /* @__PURE__ */ createSystemPresets();
+
 export function applySystemPreset(
   config: ThemeBuilderConfig,
   presetId: SystemPresetId,

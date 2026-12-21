@@ -1,7 +1,7 @@
-import {appearanceReference,canonicalSemanticPath,resolveSemanticIdentity} from "../semantic-path";
+import {appearanceReference,canonicalSemanticPath,resolveSemanticIdentity} from "../semanticPath";
 import type {ThemeBuilderConfig,ResolvedAlias,ValidationIssue} from "./domain";
 import {generateAlmaFoundations} from '@alma-tokens/foundations';
-import type {ComponentToken} from "./token-architecture";
+import type {ComponentToken} from "./tokenArchitecture";
 
 export const VIEW_SIZES=["none","xs","sm","md","lg","xl"] as const;
 export type ViewSize=typeof VIEW_SIZES[number];
@@ -36,6 +36,14 @@ export function compositionRecipes(config:ThemeBuilderConfig):CompositionRecipe[
  const radii=foundations.filter(token=>token.name.startsWith("radius/")&&!token.name.endsWith("/full"));
  const radius=(target:number)=>radii.reduce((best,token)=>Math.abs(Number(token.value)-target*(["desktop-modern-ide","android-material3"].includes(c.profile??"")?1:c.radiusBase/8))<Math.abs(Number(best.value)-target*(["desktop-modern-ide","android-material3"].includes(c.profile??"")?1:c.radiusBase/8))?token:best,radii[0]).name;
 
+ return recipeDefinitions(radius);
+}
+
+// Owner identities are independent of the Foundation profile.
+export function compositionOwners(){
+ return new Set(recipeDefinitions(()=>"").map(recipe=>recipe.owner));
+}
+function recipeDefinitions(radius:(target:number)=>string):CompositionRecipe[]{
  const surface=(owner:string,source:string,inset?:ViewSize,gap?:ViewSize,radius?:string):CompositionRecipe=>({id:`Compose${owner[0].toUpperCase()+owner.slice(1)}`,owner,mapping:{surface:canonicalSemanticPath(source),inset:inset?v("inset",inset):undefined,gap:gap?v("gap",gap):undefined,geometry:radius?{radius}: {}}});
  const recipes=[
   surface("sidebar","sidebar/mode/default","lg","sm",radius(12)),
@@ -75,7 +83,10 @@ export function defaultCompositionConfig(config:ThemeBuilderConfig):CompositionC
 }
 
 export function effectiveComposition(config:ThemeBuilderConfig,owner:string,slug="default"):CompositionMapping{
- const recipe=compositionRecipes(config).find(recipe=>recipe.owner===owner);
+ return mergeComposition(config,compositionRecipes(config),owner,slug);
+}
+export function mergeComposition(config:ThemeBuilderConfig,recipes:CompositionRecipe[],owner:string,slug="default"):CompositionMapping{
+ const recipe=recipes.find(recipe=>recipe.owner===owner);
  if(!recipe)throw new Error(`Unknown composition archetype ${owner}`);
  const base=recipe.mapping,defaults=config.composition?.mappings[owner],override=slug==="default"?undefined:config.composition?.themes[slug]?.[owner];
  const merge=(value:CompositionMapping,patch?:CompositionOverride):CompositionMapping=>{const inherited=typeof value.inset==='string'?{inline:value.inset,block:value.inset}:value.inset,inset=typeof patch?.inset==='object'?{...inherited,...patch.inset}:patch?.inset??value.inset;return {...value,...patch,inset,geometry:{...value.geometry,...patch?.geometry}}};

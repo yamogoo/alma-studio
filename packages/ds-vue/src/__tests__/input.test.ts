@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import type { Component } from 'vue'
 import Input from '../components/forms/input/Input.vue'
@@ -161,4 +161,33 @@ it('ColorInput uses the shared textual value and rebuilt picker without coercing
   await v.setProps({ size: 'sm' })
   expect(v.getComponent(ColorPicker).props('size')).toBe('sm')
   v.unmount()
+})
+
+
+it('uses the same Input recipe and shortcut slot for search entry and native activation', async () => {
+  const search = mount(SearchInput, { props: { modelValue: '', shortcut: '⌘K' }, attrs: { 'aria-label': 'Filter styles' } })
+  const activate = vi.fn()
+  const trigger = mount(SearchInput, {
+    props: { trigger: true, shortcut: '⌘K' },
+    attrs: { 'aria-label': 'Open search', 'aria-haspopup': 'dialog', onClick: activate },
+    attachTo: document.body,
+  })
+  for (const wrapper of [search, trigger]) {
+    expect(wrapper.classes()).toContain('alma-input')
+    expect(wrapper.classes()).toContain('alma-search-input')
+    expect(wrapper.attributes()).toMatchObject({ 'data-type': 'search', 'data-size': 'md', 'data-intent': 'plain', 'data-treatment': 'opaque' })
+    expect(wrapper.get('.alma-input__leading-slot svg').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.get('.alma-input__trailing-slot kbd').text()).toBe('⌘K')
+  }
+  await search.get('input').setValue('heading')
+  expect(search.emitted('update:modelValue')).toEqual([['heading']])
+  expect(trigger.element.tagName).toBe('BUTTON')
+  expect(trigger.attributes()).toMatchObject({ type: 'button', 'aria-label': 'Open search', 'aria-haspopup': 'dialog' })
+  expect(trigger.find('input').exists()).toBe(false)
+  trigger.vm.focus()
+  expect(document.activeElement).toBe(trigger.element)
+  await trigger.trigger('click')
+  expect(activate).toHaveBeenCalledOnce()
+  search.unmount()
+  trigger.unmount()
 })

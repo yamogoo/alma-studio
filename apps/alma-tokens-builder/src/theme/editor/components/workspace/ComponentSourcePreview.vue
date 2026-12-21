@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
-import { ArrowBackIcon, ArrowForward, Button, CodeBlock, SearchIcon, Input, Select, Tabs, Text } from '@alma-tokens/ds-vue';
+import { ArrowBackIcon, ArrowForward, Button, Code, SearchInput, Select, Tabs, Text } from '@alma-tokens/ds-vue';
 import componentSources from 'virtual:alma-component-source';
 import { catalogEntries } from '../../workbench/catalog/entries';
 import type { PreviewSelection } from './types';
@@ -60,7 +60,7 @@ watch(query,()=>{matchIndex.value=0;showMatch(0);});
    <div v-else-if="failed" role="alert" class="component-source-error"><Text variant="body-sm" color="error">Could not load source.</Text><Button size="sm" intent="neutral" treatment="subtle" @click="retry++">Retry</Button></div>
    <template v-else-if="selected">
     <div v-if="pageCount>1" class="component-source-tools">
-     <Input v-model="query" size="sm" type="search" intent="plain" placeholder="Find in file" aria-label="Find in source"><template #leading-slot><SearchIcon/></template></Input>
+     <SearchInput v-model="query" size="sm" placeholder="Find in file" aria-label="Find in source" />
      <div v-if="query.trim()" class="component-source-pagination">
       <Text variant="caption-md" color="secondary">{{matches.length?`${matchIndex+1} / ${matches.length} matches`:'No matches'}}</Text>
       <Button size="sm" intent="neutral" treatment="transparent" :disabled="matchIndex===0||!matches.length" aria-label="Previous match" @click="showMatch(matchIndex-1)"><ArrowBackIcon/></Button>
@@ -72,7 +72,7 @@ watch(query,()=>{matchIndex.value=0;showMatch(0);});
       <Button size="sm" intent="neutral" treatment="transparent" :disabled="page>=pageCount-1" aria-label="Next source page" @click="page++"><ArrowForward/></Button>
      </div>
     </div>
-    <CodeBlock :key="`${selected.path}:${page}`" class="component-source-code" :code="visibleCode" :copy-code="source" :language="selected.language" :title="selected.path" :start-line="startLine" copy-label="Copy source"/>
+    <Code :key="`${selected.path}:${page}`" class="component-source-code" :code="visibleCode" :copy-code="source" :language="selected.language" :title="selected.path" :start-line="startLine" :active-line="matches[matchIndex] !== undefined ? matches[matchIndex]+1 : undefined" copy-label="Copy source"/>
    </template>
    <Text v-else color="secondary" variant="body-sm">Select a component to inspect its source.</Text>
   </div>
@@ -88,9 +88,6 @@ watch(query,()=>{matchIndex.value=0;showMatch(0);});
 .component-source-tabs { @include layout.section-tabs; flex:none; }
 .component-source-content > :not(.component-source-code) { flex:none; }
 .component-source-code { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; }
-.component-source-code :deep(.#{$prefix}-code) { flex:1; min-height:0; }
-.component-source-code :deep(figcaption) { align-items:flex-start; gap:$spacing-3; overflow-wrap:anywhere; }
-.component-source-code :deep(figcaption button) { flex:none; }
 .component-source-tools { display:grid; gap:$spacing-3; }
 .component-source-pagination,.component-source-error { display:flex; align-items:center; gap:$spacing-2; }
 .component-source-pagination > :first-child { margin-inline-end:auto; }

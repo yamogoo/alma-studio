@@ -9,12 +9,14 @@ withDefaults(defineProps<{ size?: 'none' | 'md' }>(), { size: 'md' })
 
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
+@use "../../../styles/backgroundEffects" as effects;
 
 .#{$prefix}-preview-area {
   display: grid;
   place-items: center;
   min-inline-size: 0;
-  background: var(--#{$prefix}-color-panel-bg);
+  @include effects.backdrop(panel);
+  background-color: var(--#{$prefix}-color-panel-bg);
 }
 .#{$prefix}-preview-area[data-size='md'] {
   padding: var(--#{$prefix}-sizing-archetype-card-md-padding);

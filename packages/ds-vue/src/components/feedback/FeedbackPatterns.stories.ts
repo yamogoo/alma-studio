@@ -95,7 +95,7 @@ export const Notification: Story = {
   }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Show notification' }))
-    await expect(canvas.getByText('You are back online.')).toBeVisible()
+    await waitFor(() => expect(canvas.getByText('You are back online.')).toBeVisible())
     await userEvent.click(canvas.getByRole('button', { name: 'Close notification' }))
     await waitFor(() => expect(canvas.queryByText('You are back online.')).not.toBeInTheDocument())
   },

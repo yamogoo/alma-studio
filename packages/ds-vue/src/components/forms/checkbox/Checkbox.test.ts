@@ -2,7 +2,6 @@ import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { expect, it } from 'vitest'
 import { Checkbox } from '../../../index'
-import check14 from '../../../icons/checkbox/check-14.svg'
 
 it('supports native labels, form values, required validation and uncontrolled reset', async () => {
   const wrapper = mount(
@@ -25,7 +24,7 @@ it('supports native labels, form values, required validation and uncontrolled re
   await nextTick()
   await nextTick()
   expect(input.checked).toBe(false)
-  expect(wrapper.find('img').exists()).toBe(false)
+  expect(wrapper.find('svg').exists()).toBe(false)
   wrapper.unmount()
 })
 
@@ -35,9 +34,9 @@ it('emits boolean model updates and renders controlled changes', async () => {
   expect(checkbox.emitted('update:modelValue')).toEqual([[true]])
   await checkbox.setProps({ modelValue: true, size: 'lg', tone: 'secondary' })
   expect(checkbox.get('input').element.checked).toBe(true)
-  expect(checkbox.get('img').attributes('src')).toBe(check14)
+  expect(checkbox.get('svg path').attributes('stroke')).toBe('currentColor')
   await checkbox.setProps({ modelValue: false })
-  expect(checkbox.find('img').exists()).toBe(false)
+  expect(checkbox.find('svg').exists()).toBe(false)
   checkbox.unmount()
 })
 

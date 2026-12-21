@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RadiusStrategy } from '../../../contracts/control'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import { Menu as ArkMenu } from '@ark-ui/vue/menu'
@@ -18,6 +19,7 @@ const props = withDefaults(defineProps<{
   items: readonly MenuItemData[]
   label?: string
   size?: 'sm' | 'md' | 'lg'
+  radiusStrategy?: RadiusStrategy
   align?: 'start' | 'end'
   closeOnSelect?: boolean
   anchorElement?: HTMLElement | null
@@ -104,7 +106,7 @@ function openContextFromKeyboard(event: KeyboardEvent) {
       <slot name="trigger" />
     </ArkMenu.ContextTrigger>
     <ArkMenu.Trigger v-else-if="!anchorElement || $slots.trigger" v-bind="navigationListeners" as-child>
-      <slot name="trigger"><Button :size="size" intent="action" treatment="transparent" :disabled="disabled">{{ label }}</Button></slot>
+      <slot name="trigger"><Button :size="size" :radius-strategy="radiusStrategy" intent="neutral" treatment="solid" :disabled="disabled">{{ label }}</Button></slot>
     </ArkMenu.Trigger>
     <Teleport :to="teleportTarget">
       <ArkMenu.Positioner :class="`${dsPrefix}-menu__positioner`">
@@ -151,7 +153,7 @@ function openContextFromKeyboard(event: KeyboardEvent) {
   min-inline-size: var(--reference-width, max-content);
 }
 .#{$prefix}-menu__positioner {
-  z-index: 2100;
+  z-index: var(--#{$prefix}-zindex-floating);
 }
 .#{$prefix}-menu__group-label {
   padding: var(--#{$prefix}-sizing-spacing-5) var(--#{$prefix}-sizing-archetype-control-md-paddinginline);

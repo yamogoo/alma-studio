@@ -1,3 +1,4 @@
+import { metric } from '../../../storybook/metric'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
@@ -17,7 +18,8 @@ const meta = {
     await userEvent.click(within(canvasElement).getByRole('button', { name: /Select color|Choose accent color/ }));
     const body = within(canvasElement.ownerDocument.body);
     await waitFor(() => expect(body.getByRole('button', { name: 'Close color picker' })).toBeVisible());
-    await expect(body.getByRole('combobox', { name: 'Color surface' })).toHaveStyle({ borderRadius: '8px' });
+    const select = body.getByRole('combobox', { name: 'Color surface' });
+    await expect(select).toHaveStyle({ borderRadius: metric(select, 'var($radius-control)') + 'px' });
   },
 } satisfies Meta<typeof ColorPicker>;
 export default meta;
@@ -146,9 +148,11 @@ export const EditingAndKeyboard: Story = {
     await userEvent.click(trigger);
     const body = within(canvasElement.ownerDocument.body);
     const input = await body.findByRole('textbox', { name: 'Hex color' });
+    await waitFor(() => expect(input).toBeVisible());
     await fireEvent.input(input, { target: { value: '#12ab34' } });
     await waitFor(() => expect(trigger).toHaveTextContent('#12AB34'));
     await userEvent.click(input);
+    await expect(input).toHaveFocus();
     await fireEvent.input(input, { target: { value: 'invalid' } });
     await userEvent.keyboard('{Enter}');
     await expect(input).toHaveValue('#12AB34');

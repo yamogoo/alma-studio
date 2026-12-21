@@ -1,6 +1,7 @@
 // Alma generation algorithms, copyright 2026 Misha Grebennikov; MIT licensed.
 import type { SourceColor, ScaleProfile, GeneratorInputs, ColorToken, ColorRoleToken, AlphaColorToken, AlphaAlias } from "../../types.js";
-import {colorScaleSteps} from "./stops.js";
+import {resolveColorSteps} from "./stops.js";
+import {argbFromHex,hexFromArgb,Hct} from "@material/material-color-utilities";
 export const rgb = (hex: string) => {
   const n = parseInt(hex.replace("#", ""), 16);
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
@@ -126,6 +127,19 @@ export function generatedColorAtStep(
   profile: ScaleProfile,
   step: number,
 ): string {
+  // Every palette has true light and dark endpoints, independent of its seed and curve.
+  if (step === 0) return "#FFFFFF";
+  if (step === 1000) return "#000000";
+  // Material Color Utilities solves HCT hue/chroma/tone in the sRGB gamut.
+  // Alma uses the same white-to-black scale and keeps the authored seed at 500.
+  if (profile === "hct") {
+    if (step === 500) return source.hex.toUpperCase();
+    const seed = Hct.fromInt(argbFromHex(source.hex));
+    const tone = step < 500
+      ? 100 + (seed.tone - 100) * (step / 500)
+      : seed.tone * ((1000 - step) / 500);
+    return hexFromArgb(Hct.from(seed.hue, seed.chroma, tone).toInt()).toUpperCase();
+  }
   const baseRgb = rgb(source.hex),
     baseOklch = rgbToOklch(baseRgb),
     curve = (u: number) =>
@@ -181,32 +195,20 @@ export function colorPrimitiveName(name: string): string {
 export function generateColors(
   config: GeneratorInputs["colors"],
 ): ColorToken[] {
-  const palettes = new Map<
-    string,
-    { source: SourceColor; steps: Set<number> }
-  >();
+  const steps = resolveColorSteps(config);
+  const palettes = new Map<string, SourceColor>();
   for (const source of config.sources) {
     if (!/^#[0-9a-f]{6}$/i.test(source.hex)) continue;
-    const name = colorPrimitiveName(source.name),
-      palette = palettes.get(name);
-    // A named seed owns one primitive palette; roles retain their own scale contracts.
-    if (palette) {
-      for (const step of colorScaleSteps(source.scale)) palette.steps.add(step);
-    } else
-      palettes.set(name, {
-        source,
-        steps: new Set(colorScaleSteps(source.scale)),
-      });
+    const name = colorPrimitiveName(source.name);
+    if (!palettes.has(name)) palettes.set(name, source);
   }
-  return [...palettes].flatMap(([name, { source, steps }]) =>
-    [...steps]
-      .sort((a, b) => a - b)
-      .map((step) => ({
-        id: `${source.id}/${step}`,
-        name: `${name}/${step}`,
-        step,
-        hex: generatedColorAtStep(source, config.profile, step),
-      })),
+  return [...palettes].flatMap(([name, source]) =>
+    steps.map((step) => ({
+      id: `${source.id}/${step}`,
+      name: `${name}/${step}`,
+      step,
+      hex: generatedColorAtStep(source, config.profile, step),
+    })),
   );
 }
 
@@ -216,12 +218,13 @@ export function generateColorRoles(
   colors: ColorToken[],
 ): ColorRoleToken[] {
   const result = new Map<string, ColorRoleToken>();
+  const steps = new Set(resolveColorSteps(config));
   for (const source of config.sources) {
     const role = cleanRolePath(source.role),
       sourceColors = colors.filter(
         (token) =>
           token.name === `${colorPrimitiveName(source.name)}/${token.step}` &&
-          colorScaleSteps(source.scale).includes(token.step),
+          steps.has(token.step),
       );
     if (!role) continue;
     for (const color of sourceColors) {

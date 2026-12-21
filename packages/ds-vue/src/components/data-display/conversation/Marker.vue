@@ -7,13 +7,13 @@ withDefaults(defineProps<{ treatment?: 'plain' | 'subtle' | 'separator' }>(), { 
 </script>
 
 <template>
-  <ark.div :class="`${dsPrefix}-marker`" :data-treatment="treatment"><Text variant="caption-md" color="secondary"><slot /></Text></ark.div>
+  <ark.div :class="`${dsPrefix}-marker`" :data-treatment="treatment"><Text variant="body-md" color="secondary"><slot /></Text></ark.div>
 </template>
 
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
 
-.#{$prefix}-marker { display: flex; justify-content: center; align-items: center; text-align: center; gap: var(--#{$prefix}-sizing-spacing-5); }
+.#{$prefix}-marker { color: var(--#{$prefix}-color-text-secondary-fg); display: flex; justify-content: center; align-items: center; text-align: center; gap: var(--#{$prefix}-sizing-spacing-6); }
 .#{$prefix}-marker[data-treatment='separator']::before, .#{$prefix}-marker[data-treatment='separator']::after {
   content: '';
   flex: 1;

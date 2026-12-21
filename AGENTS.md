@@ -12,12 +12,12 @@ This is a web application and a collection of independently consumable token gen
 - Alma owns token identities and relationships, not component implementations or runtime behavior. Consumers remain framework and platform independent.
 - Semantic/Core identities are stable across Foundation profiles. Primitive vocabularies and values are profile-local; changes require versioning at the affected boundary.
 - Preserve authored values, user-owned namespaces and opaque custom metadata. Configuration selects a versioned profile; it must not accidentally change the schema.
-- Current semantic Core is 44, editable config 46. Surface prominence is low/medium/high, based on Low; Control XL is owner-local. Do not alter those contracts as incidental cleanup.
+- Current semantic Core is 44, editable config 49. Surface prominence is low/medium/high, based on Low; Control XL is owner-local. Do not alter those contracts as incidental cleanup.
 - MD3 color calculations use external Material Color Utilities. Bind imported tokens explicitly; do not infer new semantics for custom tokens.
 - Components and their exports use descriptive names without CSG/FSG/TE/TB/Ds prefixes.
 - Recipe geometry uses an explicit size axis from the outset (`size.md` when there is one size). Keep `base` for properties independent of size, so adding another size preserves existing token paths.
 - Use the boolean `disabled` prop consistently for inactive component presentation and behavior, including Message, Text and Icon. Do not expose `muted` as a prop or tone value; internal subdued color roles may retain that name.
-- Token source filenames use camelCase. Preserve standard config filenames, test suffixes and the leading underscore of Sass partials.
+- Use camelCase for token source filenames and for files in the Builder's `src`, `scripts` and `tests` directories. Use PascalCase for Vue components. Preserve standard config filenames, test suffixes and the leading underscore of Sass partials.
 - Runtime theme colors belong to `runtime/theme/light.scss` and `dark.scss`. Reuse their semantic roles directly; do not add a separate legacy theme or compatibility color aliases.
 
 ## Documentation and checks

@@ -29,9 +29,9 @@ try {
   assert.equal(await measure('#inner',themeToken),light);
   await page.locator('#inner').evaluate(el=>el.setAttribute('data-density','default'));
   assert.equal(await measure('#inner',densityToken),await measure('html',densityToken));
-  await page.locator('#inner').evaluate((el,prefix)=>el.style.setProperty(`--${prefix}-sizing-size-6`,'77px'),prefix);
+  await page.locator('#inner').evaluate((el,prefix)=>el.style.setProperty(`--${prefix}-sizing-size-control`,'77px'),prefix);
   assert.equal(await measure('#inner',densityToken),'77px');
-  await page.locator('#inner').evaluate((el,prefix)=>el.style.removeProperty(`--${prefix}-sizing-size-6`),prefix);
+  await page.locator('#inner').evaluate((el,prefix)=>el.style.removeProperty(`--${prefix}-sizing-size-control`),prefix);
   const wideFont=await measure('#inner',fontToken);
   await page.setViewportSize({width:700,height:800});
   assert.notEqual(await measure('#inner',fontToken),wideFont);

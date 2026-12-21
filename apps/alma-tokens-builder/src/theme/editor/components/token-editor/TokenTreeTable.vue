@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T">
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { Button, VirtualList, type VirtualListHandle } from '@alma-tokens/ds-vue';
-import { flattenMatrix, matrixBranchIds, type MatrixNode, type MatrixLine } from '../../token-matrix';
+import { flattenMatrix, matrixBranchIds, type MatrixNode, type MatrixLine } from '../../tokenMatrix';
 
 const props = defineProps<{
   nodes: MatrixNode<T>[];

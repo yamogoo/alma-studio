@@ -63,7 +63,7 @@ watch(() => props.lines.length, async () => { await nextTick(); bottom.value?.sc
           </div>
         </template>
       </Resizable>
-      <Code v-else-if="tab==='output'" :code="output || 'Run the demo checks to inspect the output.'" :line-numbers="false" class="console-output" />
+      <Code v-else-if="tab==='output'" :code="output || 'Run the demo checks to inspect the output.'" :line-numbers="false" title="Output" class="console-output" />
       <div v-else-if="tab==='problems'" class="console-problems">
         <Text variant="label-md" :color="checksRun?'success':'secondary'">{{ checksRun ? 'No problems in the demo checks.' : 'Run checks to view results.' }}</Text>
         <Button v-if="!checksRun" size="sm" intent="accent" treatment="subtle" @click="emit('run')">Run demo checks</Button>
@@ -88,6 +88,6 @@ watch(() => props.lines.length, async () => { await nextTick(); bottom.value?.sc
 .console-form { flex: none; display: flex; align-items: center; gap: var(--#{$prefix}-sizing-archetype-inline-sm-gap); padding: var(--#{$prefix}-sizing-archetype-panel-sm-paddingblock) var(--#{$prefix}-sizing-archetype-panel-md-paddinginlinestart); }
 .console-command { flex: 1; min-width: 0; }
 .terminal-unavailable { padding:var(--#{$prefix}-sizing-spacing-7) var(--#{$prefix}-sizing-spacing-8); }
-.console-output { flex: 1; border: 0; border-radius: 0; }
+.console-output { flex: 1; min-block-size: 0; }
 .console-problems { display:grid; justify-items:start; gap:var(--#{$prefix}-sizing-archetype-stack-sm-gap); align-items: start; padding: var(--#{$prefix}-sizing-archetype-panel-md-paddingblock) var(--#{$prefix}-sizing-archetype-panel-md-paddinginlinestart); }
 </style>

@@ -11,10 +11,11 @@
       ]
     },
     "build": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/core/tokens/src/cssScopes.ts"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/core/tokens/src/cssScopes.ts", "$TURBO_ROOT$/packages/core/tokens/src/publicNaming.ts"],
       "outputs": [
         "css/alma.css",
         "prefix.ts",
+        "themeProfile.ts",
         "scss/runtime/vueProfile.scss"
       ]
     }

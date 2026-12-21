@@ -5,6 +5,7 @@ const advancedTypographyRoles = [
   "display",
   "heading",
   "title",
+  "subhead",
   "body",
   "label",
   "caption",
@@ -24,6 +25,7 @@ const modernIdeMetrics: Array<
   ["title", "lg", 32, 44, 0.2, 400],
   ["title", "md", 22, 32, 0.2, 400],
   ["title", "sm", 18, 26, 0.2, 400],
+  ["subhead", "sm", 11, 16, 2.36, 400],
   ["body", "lg", 16, 24, 0.2, 400],
   ["body", "md", 14, 23, 0.2, 400],
   ["body", "sm", 13, 20, 0.2, 400],
@@ -135,6 +137,7 @@ export function generateTypography(
       display: 4,
       heading: 3,
       title: 2,
+      subhead: -0.5,
       body: 0,
       label: 0,
       caption: -1,
@@ -142,14 +145,16 @@ export function generateTypography(
     };
     const sizeStep: Record<string, number> = { sm: -1, md: 0, lg: 1 };
     rows = roles.flatMap((role) =>
-      ["lg", "md", "sm"].map((size) => {
+      (role === "subhead" ? ["sm"] : ["lg", "md", "sm"]).map((size) => {
         const step = offsets[role] + sizeStep[size],
           fs = Math.round(c.baseSize * Math.pow(c.scale, step));
         const ratio = ["display", "heading"].includes(role)
             ? 1.2
             : role === "body"
               ? 1.5
-              : 1.35,
+              : role === "subhead"
+                ? 1.3
+                : 1.35,
           weightKey = ["display", "heading"].includes(role)
             ? "bold"
             : role === "label"
@@ -179,7 +184,9 @@ export function generateTypography(
           lineHeight: grid ? Math.ceil(raw / grid) * grid : Math.round(raw),
           fontWeight,
           weightAlias: `weight/${weightKey}`,
-          letterSpacing: ["display", "heading"].includes(role) ? -0.02 : 0,
+          letterSpacing: role === "subhead"
+            ? Number((fs * 3 / 14).toFixed(2))
+            : ["display", "heading"].includes(role) ? -0.02 : 0,
           ...typographyDecoration(),
         };
       }),

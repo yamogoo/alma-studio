@@ -7,7 +7,7 @@
 import {Button,Checkbox,ColorPaletteIcon,RulerHorizontalIcon} from '@alma-tokens/ds-vue';
 
 import TokenPath from './TokenPath.vue';
-import {ref} from 'vue';import {copyTokenText} from '../../token-clipboard';import {formatTokenValue,type EditorTokenType} from '../../token-authoring';
+import {ref} from 'vue';import {copyTokenText} from '../../tokenClipboard';import {formatTokenValue,type EditorTokenType} from '../../tokenAuthoring';
 defineProps<{path:string;name:string;type:EditorTokenType;comparison?:boolean;resolved?:unknown;selectable?:boolean;selected?:boolean;compact?:boolean;valueColumns?:readonly string[]}>();defineEmits<{inspect:[];select:[selected:boolean]}>();const copyStatus=ref('');async function copy(value:string){copyStatus.value=await copyTokenText(value)?'Copied':'Clipboard unavailable; select the full path to copy.'}
 </script>
 

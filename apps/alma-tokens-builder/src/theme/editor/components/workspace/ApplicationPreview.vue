@@ -25,10 +25,10 @@ import ThemeAppearancePreview from './ThemeAppearancePreview.vue';
 import PreviewInspector from './PreviewInspector.vue';
 import EnumTokenCell from '../token-editor/EnumTokenCell.vue';
 import {useThemeBuilderStore} from '../../store';
-import {appearancePreviewOwner} from '../../workbench/appearance-palette';
+import {appearancePreviewOwner} from '../../workbench/appearancePalette';
 import type {PreviewSelection} from './types';
 import type {StepId} from '../../domain';
-import type {SpecimenContext,SpecimenDependency} from '../../workbench/resolve-specimen';
+import type {SpecimenContext,SpecimenDependency} from '../../workbench/resolveSpecimen';
 
 const props=defineProps<{section:StepId;selection?:PreviewSelection;pane?:string}>();
 const store=useThemeBuilderStore(),product=ref('default'),viewport=ref('auto'),inspectorOpen=ref(false),scene=ref<{reset:()=>void}>();

@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { evaluateContrast, resolveSemanticForegrounds, type ContrastGraph } from '../src/theme/editor/contrast';
 import { applySystemPreset, defaultConfig } from '../src/theme/editor/domain';
-import { generateTokenDocument } from '../src/theme/editor/token-io';
+import { generateTokenDocument } from '../src/theme/editor/tokenIo';
 import { normalizeEditorConfig } from '../src/theme/editor/store';
-import { generateConcreteTheme } from '../src/theme/editor/token-architecture';
-import { appearanceIsOverridden, resetAppearanceReference, writeAppearanceReference } from '../src/theme/editor/token-authoring-mutations';
-import { SURFACE_MODEL_ROOT } from '../src/theme/semantic-path';
+import { generateConcreteTheme } from '../src/theme/editor/tokenArchitecture';
+import { appearanceIsOverridden, resetAppearanceReference, writeAppearanceReference } from '../src/theme/editor/tokenAuthoringMutations';
+import { SURFACE_MODEL_ROOT } from '../src/theme/semanticPath';
 
 const surface = `${SURFACE_MODEL_ROOT}/intent/danger/treatment/solid/prominence/low/state/default`;
 const foreground = `${surface}/foreground`;
@@ -110,7 +110,7 @@ it('reports an impossible AAA contrast without replacing the authored background
   config.themes.strictContrast='AAA';
   const document=generateTokenDocument(config);
   expect(document.config.themes.strictContrast).toBe('AAA');
-  expect(document.config.schemaVersion).toBe(46);
+  expect(document.config.schemaVersion).toBe(49);
   expect(document.contrast.some(result=>result.kind==='text'&&result.status==='pass')).toBe(true);
   expect(document.contrast.filter(result=>result.kind==='text').every(result=>result.minimum===7)).toBe(true);
  }, 30000);

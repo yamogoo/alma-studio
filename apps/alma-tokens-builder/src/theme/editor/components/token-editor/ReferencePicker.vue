@@ -40,7 +40,7 @@
 import {computed,ref,watch,useId,onMounted} from 'vue';
 import {ListItem,Button,Select,SearchInput,Swatch} from '@alma-tokens/ds-vue';
 import WorkspaceDialog from '../workspace/WorkspaceDialog.vue';
-import {browseReferences,colorSwatchValue,formatTokenValue,type ReferenceCandidate,type EditorTokenType} from '../../token-authoring';
+import {browseReferences,colorSwatchValue,formatTokenValue,type ReferenceCandidate,type EditorTokenType} from '../../tokenAuthoring';
 const props=defineProps<{candidates:readonly ReferenceCandidate[];modelValue?:string;resolved?:unknown;valueType?:EditorTokenType;mode?:string;paletteReference?:string;clearable?:boolean;resettable?:boolean;validate?:(path:string)=>string|undefined}>();
 const currentCandidate=computed(()=>props.candidates.find(c=>c.path===props.modelValue)),currentPalette=computed(()=>props.candidates.find(c=>c.palette&&c.path===(props.paletteReference??props.modelValue)));
 const dimensionFamily=(candidate:ReferenceCandidate)=>candidate.path.slice(0,candidate.path.lastIndexOf('/'));

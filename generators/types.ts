@@ -2,7 +2,7 @@
 export type ColorScaleProfile = "standard" | "extended";
 export type Density = "compact" | "comfortable" | "spacious";
 
-export type ScaleProfile = "linear" | "perceptual" | "oklch" | "material";
+export type ScaleProfile = "linear" | "perceptual" | "oklch" | "material" | "hct";
 
 export type FoundationProfileId =
   | "web"
@@ -21,7 +21,8 @@ export interface SourceColor {
   name: string;
   hex: string;
   role: string;
-  scale: ColorScaleProfile;
+  /** @deprecated Legacy per-seed scale. Use colors.steps. */
+  scale?: ColorScaleProfile;
 }
 
 export interface ColorToken {
@@ -95,6 +96,8 @@ export interface AlphaAlias { light:string; dark:string; lightAlphaRef?:string; 
 export interface GeneratorInputs {
 colors: {
     profile: ScaleProfile;
+    /** Shared tone stops for every seed color. Legacy inputs may omit this field. */
+    steps?: number[];
     /** @deprecated v30 migration input */ step?: 50 | 100;
     sources: SourceColor[];
   };

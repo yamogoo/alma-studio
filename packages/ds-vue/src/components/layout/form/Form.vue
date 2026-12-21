@@ -11,5 +11,5 @@ withDefaults(defineProps<{ layout?: 'stack' | 'pair'; label?: string }>(), { lay
 @use "../../../../../tokens/scss/prefix" as *;
 
 .#{$prefix}-form { display: grid; gap: var(--#{$prefix}-sizing-spacing-7); min-inline-size: 0; }
-.#{$prefix}-form[data-layout='pair'] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.#{$prefix}-form[data-layout='pair'] { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--#{$prefix}-sizing-form-column)), 1fr)); }
 </style>

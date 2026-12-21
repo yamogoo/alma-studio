@@ -1,15 +1,19 @@
 <template>
- <Button v-if="isSurface" class="appearance-palette-sample is-surface" size="lg"
-  :intent="variant.intent as ButtonIntent" :treatment="variant.treatment as ButtonTreatment"
-  :prominence="variant.prominence as ButtonContract['prominence']" :state="runtimeState"
-  :style="buttonColors" :pressed="runtimeState==='selected'||selected" :disabled="runtimeState==='disabled'"
-  :data-preview-variant="variant.key" :data-preview-state="runtimeState"
-  :aria-label="`${surfaceLabel} · ${appearanceLabel(runtimeState)}`"
-  @pointerenter="pointer(true)" @pointerleave="pointer(false)" @pointerdown="press(true)" @pointerup="press(false)"
-  @pointercancel="press(false)" @focus="focus(true,$event)" @blur="focus(false)"
-  @keydown.space="press(true)" @keydown.enter="press(true)" @keyup.space="press(false)" @keyup.enter="press(false)" @click="activate">
-  {{surfaceLabel}}
- </Button>
+ <div v-if="isSurface" class="appearance-surface-pair" :data-rest="restingState">
+  <TextInput class="appearance-surface-input" size="lg" placeholder="Enter text"
+   :aria-label="`${surfaceLabel} text input`" :style="inputColors" :disabled="idleState==='disabled'"/>
+  <Button class="appearance-palette-sample is-surface" size="lg"
+   :intent="variant.intent as ButtonIntent" :treatment="variant.treatment as ButtonTreatment"
+   :prominence="variant.prominence as ButtonContract['prominence']" :state="runtimeState"
+   :style="buttonColors" :disabled="runtimeState==='disabled'"
+   :data-preview-variant="variant.key" :data-preview-state="runtimeState"
+   :aria-label="`${surfaceLabel} · ${appearanceLabel(runtimeState)}`"
+   @pointerenter="pointer(true)" @pointerleave="pointer(false)" @pointerdown="focused=false;press(true)" @pointerup="press(false)"
+   @pointercancel="pointer(false)" @focus="focus(true,$event)" @blur="focus(false)"
+   @keydown.space="press(true)" @keydown.enter="press(true)" @keyup.space="press(false)" @keyup.enter="press(false)">
+   {{surfaceLabel}}
+  </Button>
+ </div>
  <button v-else type="button" class="appearance-palette-sample is-archetype" :class="`sample-${ownerName}`" :data-preview-variant="variant.key" :data-preview-state="runtimeState" :aria-label="`${variant.label} · ${appearanceLabel(runtimeState)}`" :aria-pressed="selected" @click="activate">
    <span class="appearance-archetype-paint" :style="paint">
     <span v-if="ownerName==='separator'" class="appearance-separator" :style="{backgroundColor:colors.color??colors.border}"/>
@@ -18,8 +22,8 @@
     <span v-else-if="ownerName==='caret'" class="appearance-caret-sample">Text<span class="appearance-caret" :style="{backgroundColor:colors.foreground}"/></span>
     <span v-else-if="ownerName==='accessibility'" class="appearance-focus-demo" :style="{outlineColor:colors.border}">Focus</span>
     <span v-else-if="ownerName==='elevation'" class="appearance-elevation-demo" :style="{boxShadow:elevationBoxShadow,backgroundColor:elevationSurfaceColor}"/>
-    <span v-else-if="ownerName==='scrollbar'||ownerName==='track'||ownerName==='thumb'" class="appearance-slider-demo"><span :style="{backgroundColor:colors.background,borderColor:colors.border}"/></span>
-    <span v-else-if="ownerName==='overlay'" class="appearance-overlay-demo"><span :style="{backgroundColor:colors.background}"/></span>
+    <span v-else-if="ownerName==='scrollbar'||ownerName==='track'||ownerName==='thumb'" class="appearance-slider-demo"><span :style="{...layers,backgroundColor:colors.background,borderColor:colors.border,'--preview-backdrop-filter':backdropFilter}"/></span>
+    <span v-else-if="ownerName==='overlay'" class="appearance-overlay-demo"><span :style="{...layers,backgroundColor:colors.background,'--preview-backdrop-filter':backdropFilter}"/></span>
     <span v-else-if="ownerName==='indicator'" class="appearance-indicator-demo">1</span>
     <span v-else-if="ownerName==='thumbnail'" class="appearance-thumbnail-demo"/>
     <span v-else class="appearance-panel-demo">{{variant.label}}</span>
@@ -29,49 +33,65 @@
 </template>
 <script setup lang="ts">
 import {computed,ref,type CSSProperties} from 'vue';
-import {Button,PaletteIcon,type ButtonContract,type ButtonIntent,type ButtonTreatment} from '@alma-tokens/ds-vue';
+import {Button,PaletteIcon,TextInput,type ButtonContract,type ButtonIntent,type ButtonTreatment} from '@alma-tokens/ds-vue';
 import {dsPrefix} from '@alma-tokens/tokens/prefix';
-import {useTokenAuthoring} from '../use-token-authoring';
+import {useTokenAuthoring} from '../useTokenAuthoring';
+import {useThemeBuilderStore} from '../store';
+import {previewLayers,backgroundTarget} from '../backgroundLayers';
+import {backgroundEffectOwner,backgroundBlur} from '../backgroundEffects';
 import {elevationDepthPath,elevationShadow} from '../elevation';
-import type {SpecimenContext} from './resolve-specimen';
-import {SCENE_STATES,type SceneState} from './scene-resolution';
-import {appearanceLabel,appearanceStatePaths,appearancePreviewRole,type AppearanceOwner,type AppearanceVariant} from './appearance-palette';
+import type {SpecimenContext} from './resolveSpecimen';
+import {SCENE_STATES,type SceneState} from './sceneResolution';
+import {appearanceLabel,appearanceStatePaths,appearancePreviewRole,type AppearanceOwner,type AppearanceVariant} from './appearancePalette';
 
 const props=defineProps<{
  owner:AppearanceOwner;
  variant:AppearanceVariant;
+ neutral?:AppearanceVariant;
  context:SpecimenContext;
  idleState:SceneState;
  selected:boolean;
 }>();
 const emit=defineEmits<{activate:[]}>();
-const catalog=useTokenAuthoring();
+const catalog=useTokenAuthoring(),store=useThemeBuilderStore();
+const effectOwner=computed(()=>backgroundEffectOwner(`theme/default/${props.owner}${props.owner==='models/surface'?`/treatment/${props.variant.treatment}`:''}/background`));
+const layers=computed(()=>previewLayers(store.config,store.previewAppearance,effectOwner.value));
+const blur=computed(()=>effectOwner.value?backgroundBlur(store.config,store.previewAppearance,effectOwner.value,store.generated.foundations):0);
+const backdropFilter=computed(()=>blur.value?`blur(${blur.value}px)`:undefined);
 const hovered=ref(false),pressed=ref(false),focused=ref(false);
 const isSurface=computed(()=>props.owner==='models/surface');
 const surfaceLabel=computed(()=>props.variant.intent==='danger'?'Error':appearanceLabel(props.variant.intent??props.variant.label));
 const ownerName=computed(()=>props.owner.split('/')[1]);
 const usesCaption=computed(()=>['separator','icon','text','caret','accessibility','elevation','scrollbar','track','thumb','overlay','indicator','thumbnail'].includes(ownerName.value));
+// Editing the Hover row must not simulate a pointer over every control.
+const restingState=computed(()=>props.idleState==='hover'?'default':props.idleState);
 const runtimeState=computed<SceneState>(()=>{
  if(!isSurface.value)return 'default';
  if(props.idleState==='disabled')return 'disabled';
  if(pressed.value)return 'pressed';
  if(focused.value)return 'focused';
  if(hovered.value)return 'hover';
- return props.selected?'selected':props.idleState;
+ return restingState.value;
 });
-const buttonColors=computed<CSSProperties>(()=>{
- const styles:CSSProperties={};
+function surfaceColors(control:'button'|'input'):CSSProperties {
+ const target=backgroundTarget(props.variant.key,control);
+ const styles:CSSProperties={...previewLayers(store.config,store.previewAppearance,target),'--preview-backdrop-filter':backdropFilter.value};
+ const prefix=control==='button'?`--${dsPrefix}-button-surface`:'--preview-input';
  for(const state of SCENE_STATES){
   const paths=appearanceStatePaths(props.variant,state);
+  // The field keeps its neutral surface. Only its border conveys the row's intent.
+  const base=control==='button'?paths:props.neutral&&appearanceStatePaths(props.neutral,state);
   for(const channel of ['background','foreground','border'] as const){
-   const path=paths[channel];
+   const path=channel==='border'?paths.border:base?.[channel];
    if(!path)continue;
    const color=catalog.resolved(path,props.context.mode);
-   if(typeof color==='string')styles[`--${dsPrefix}-button-surface-${state}-${channel}`]=color;
+   if(typeof color==='string')styles[`${prefix}-${state}-${channel}`]=color;
   }
  }
  return styles;
-});
+}
+const buttonColors=computed(()=>surfaceColors('button'));
+const inputColors=computed(()=>surfaceColors('input'));
 const colors=computed(()=>{
  const paths=appearanceStatePaths(props.variant,runtimeState.value);
  return Object.fromEntries(Object.entries(paths).map(([channel,path])=>[channel,catalog.resolved(path,props.context.mode)])) as Record<string,string|undefined>;
@@ -93,7 +113,7 @@ const paint=computed<CSSProperties>(()=>{
  const inversePath='theme/default/archetypes/text/inverse/foreground';
  const productInverse=inversePath.replace('/default/',`/${props.context.product}/`);
  const inverse=props.variant.key.includes('/polarity/inverse')?catalog.resolved(catalog.index.value.has(productInverse)?productInverse:inversePath,props.context.mode):undefined;
- return {backgroundColor:background,color:foreground??icon??(typeof inverse==='string'?inverse:undefined),borderColor:border,borderWidth:border?'1px':undefined};
+ return {...layers.value,'--preview-backdrop-filter':backdropFilter.value,backgroundColor:background,color:foreground??icon??(typeof inverse==='string'?inverse:undefined),borderColor:border,borderWidth:border?'1px':undefined};
 });
 function pointer(value:boolean){hovered.value=value;if(!value)pressed.value=false;}
 function press(value:boolean){pressed.value=value;}
@@ -106,8 +126,24 @@ function activate(){emit('activate');}
  background: transparent; color: inherit; font: inherit; cursor: pointer;
  text-align: start; align-content: start; border-radius: 12px; flex: 1 0 auto;
 }
-.appearance-palette-sample.is-surface {
- width: 100%; min-width: 0; flex: 0 0 auto;
+.appearance-surface-pair {
+ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 8px;
+}
+.appearance-palette-sample.is-surface { width: 100%; min-width: 0; }
+@mixin input-surface($state) {
+ --input-background: var(--preview-input-#{$state}-background);
+ --input-foreground: var(--preview-input-#{$state}-foreground);
+ --input-border: var(--preview-input-#{$state}-border);
+}
+@each $state in default, pressed, focused, selected {
+ .appearance-surface-pair:where([data-rest="#{$state}"]) .appearance-surface-input { @include input-surface($state); }
+}
+.appearance-surface-pair .appearance-surface-input {
+ &:hover { @include input-surface(hover); }
+ &:focus-within { @include input-surface(focused); }
+ &:active { @include input-surface(pressed); }
+ &:has(> input:disabled) { @include input-surface(disabled); }
+ :deep(input::placeholder) { color: inherit; }
 }
 .appearance-palette-sample.is-archetype:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .appearance-archetype-paint {

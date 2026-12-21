@@ -11,11 +11,11 @@
   </div>
   <div class="surface-prominence-tone">
    <Field label="Border offset" title="Default for treatments without their own Default Border offset">
-    <NumericTokenCell :model-value="model.borderToneOffset??1" type="number" size="sm" :validate="validateTone" aria-label="Surface border tone offset" @update:model-value="writeBorder">
-     <template v-if="(model.borderToneOffset??1)>0" #leading-slot><span aria-hidden="true">+</span></template>
+    <NumericTokenCell :model-value="borderOffset" type="number" size="sm" :validate="validateTone" aria-label="Surface border tone offset" @update:model-value="writeBorder">
+     <template v-if="borderOffset>0" #leading-slot><span aria-hidden="true">+</span></template>
     </NumericTokenCell>
    </Field>
-   <Button v-if="(model.borderToneOffset??1)!==1" class="surface-tone-reset" size="sm" intent="action" treatment="transparent" aria-label="Reset Surface border tone offset" @click="writeBorder(1)">Reset</Button>
+   <Button v-if="borderOffset!==DEFAULT_SURFACE_BORDER_TONE_OFFSET" class="surface-tone-reset" size="sm" intent="action" treatment="transparent" aria-label="Reset Surface border tone offset" @click="writeBorder(DEFAULT_SURFACE_BORDER_TONE_OFFSET)">Reset</Button>
   </div>
  </section>
 </template>
@@ -24,13 +24,14 @@ import {computed} from 'vue';
 import {Field,Button} from '@alma-tokens/ds-vue';
 import NumericTokenCell from './NumericTokenCell.vue';
 import {useThemeBuilderStore} from '../../store';
-import {defaultSurfaceModel,effectiveProminenceTones,type SurfaceProminence} from '../../surface-model';
+import {DEFAULT_SURFACE_BORDER_TONE_OFFSET,defaultSurfaceModel,effectiveProminenceTones,type SurfaceProminence} from '../../surfaceModel';
 import {ALMA_SURFACE_MODEL_ROOT} from '../../domain';
 const props=defineProps<{intent:string;treatment:string}>(),store=useThemeBuilderStore();
 const scope=defineModel<string>('scope',{default:'global'});
 const levels=['low','medium','high']as const,defaults=defaultSurfaceModel().tones;
 const path=computed(()=>`${ALMA_SURFACE_MODEL_ROOT}/intent/${props.intent}${scope.value==='treatment'?`/treatment/${props.treatment}`:''}`);
 const model=computed(()=>store.config.themes.surfaceModel?.version===3?store.config.themes.surfaceModel:defaultSurfaceModel());
+const borderOffset=computed(()=>model.value.borderToneOffset??DEFAULT_SURFACE_BORDER_TONE_OFFSET);
 const effective=computed(()=>scope.value==='global'?model.value.tones:effectiveProminenceTones(model.value,path.value));
 const local=(level:SurfaceProminence)=>Object.hasOwn((scope.value==='intent'?model.value.overrides[props.intent]?.tones:model.value.overrides[props.intent]?.treatments?.[props.treatment])??{},level);
 const humanize=(value:string)=>value.replace(/^./,c=>c.toUpperCase());
@@ -53,7 +54,7 @@ function reset(level:SurfaceProminence){store.editTokens(()=>{const current=edit
   }
   :deep(.#{$prefix}-field__label) { font-size: type.$font-size-2; line-height: type.$line-height-2; color: var(--workspace-muted); font-weight: 400; }
   :deep(.#{$prefix}-input) {
-    --input-height: var(--#{$prefix}-sizing-size-4);
+    --input-height: var(--#{$prefix}-sizing-size-5);
     --input-radius: #{$spacing-4};
     gap: 0; padding-inline: $spacing-4 $spacing-3;
     box-shadow: none;
@@ -70,7 +71,7 @@ function reset(level:SurfaceProminence){store.editTokens(()=>{const current=edit
 }
 .surface-tone-reset {
   position: absolute; inset-inline-end: $spacing-8; inset-block-start: $spacing-2;
-  height: var(--#{$prefix}-sizing-size-4); min-height: var(--#{$prefix}-sizing-size-4);
+  height: var(--#{$prefix}-sizing-size-5); min-height: var(--#{$prefix}-sizing-size-5);
   font-size: type.$font-size-2; opacity: 0;
 }
 .surface-prominence-tone:hover .surface-tone-reset, .surface-prominence-tone:focus-within .surface-tone-reset { opacity: 1; }

@@ -1,11 +1,12 @@
 import {catalogEntries,type CatalogId} from './catalog/entries';
-import fixture from '../fixtures/workbench-figma-components.json';
-import {CONTROL_SIZES} from '../../semantic-path';
-import type {DensityModeId,PlatformModeId,ThemeConfiguration} from '../theme-axes';
+import type {ButtonInset,RadiusStrategy} from '@alma-tokens/ds-vue';
+import fixture from '../fixtures/workbenchFigmaComponents.json';
+import {CONTROL_SIZES} from '../../semanticPath';
+import type {DensityModeId,PlatformModeId,ThemeConfiguration} from '../themeAxes';
 
 /** Versioned Vue consumer knowledge. These records never register Core tokens. */
 export type ComponentId='button'|'input'|'textInput'|'passwordInput'|'icon'|'tooltip'|'card';
-export type Variant=Record<string,string>;
+export type Variant=Record<string,string> & {RadiusStrategy?:RadiusStrategy;InsetInlineStart?:ButtonInset;InsetInlineEnd?:ButtonInset};
 export interface ComponentSpecification {
  id:ComponentId;name:string;category:string;figmaId:string;axes:{id:string;values:string[]}[];
  variants:{nodeId:string;selection:Variant}[];defaults:Variant;slots:string[];
@@ -39,6 +40,28 @@ export const COMPONENT_SPECIFICATIONS:ComponentSpecification[]=definitions.map((
   const size=spec.axes.find(axis=>axis.id==='Size'),values=size?CONTROL_SIZES.filter(value=>!size.values.includes(value)):[...CONTROL_SIZES];
   if(size)size.values.push(...values);else{spec.axes.push({id:'Size',values:[...CONTROL_SIZES]});spec.defaults.Size='md';}
   spec.adapterAxes=[{id:'Size',values,source:'Core 43 Control geometry; not an authored Figma variant'}];
+  if(id==='button'||id==='input'){
+   const strategies:RadiusStrategy[]=['system','full','harmonic'];
+   const radius=spec.axes.find(axis=>axis.id==='RadiusStrategy');
+   const extra=strategies.filter(value=>!radius?.values.includes(value));
+   if(radius)radius.values.push(...extra);
+   else{
+    spec.axes.push({id:'RadiusStrategy',values:strategies});
+    spec.defaults.RadiusStrategy='system';
+    // Existing Input nodes represent the system shape. Keep their Figma links.
+    for(const row of spec.variants)row.selection.RadiusStrategy='system';
+   }
+   spec.adapterAxes.push({id:'RadiusStrategy',values:extra,source:'Vue control radius strategy'});
+  }
+  if(id==='button'){
+   for(const axis of ['InsetInlineStart','InsetInlineEnd'] as const){
+    const values:ButtonInset[]=['default','insetVertical'];
+    spec.axes.push({id:axis,values});
+    spec.defaults[axis]='insetVertical';
+    for(const row of spec.variants)row.selection[axis]='insetVertical';
+    spec.adapterAxes.push({id:axis,values:['default'],source:'Vue Button inline padding'});
+   }
+  }
  }
  return spec;
 });
@@ -63,6 +86,8 @@ export interface WorkbenchPreferences {id:CatalogId;variants:Partial<Record<Comp
 /** Migrate only local preview preferences; editable token configuration is untouched. */
 function migrateButtonSelection(selection:Variant,prominence:unknown):Variant {
  const next={...selection};
+ next.InsetInlineStart??='insetVertical';
+ next.InsetInlineEnd??='insetVertical';
  if(next.Appearance!==undefined){next.Treatment??=next.Appearance;delete next.Appearance;}
  next.Prominence??=['high','medium','low'].includes(String(prominence))?String(prominence):next.Intent==='actionLight'?'medium':'high';
  if(next.Intent==='primary'||next.Intent==='actionLight')next.Intent='action';
@@ -71,5 +96,17 @@ function migrateButtonSelection(selection:Variant,prominence:unknown):Variant {
 }
 export function readWorkbenchPreferences(context?:Pick<ThemeConfiguration,'density'|'platform'>):WorkbenchPreferences{
  const defaults:WorkbenchPreferences={id:'button',variants:{},natural:true,background:'page',zoom:1,product:'default',density:context?.density,platform:context?.platform};
- try{const raw=JSON.parse(localStorage.getItem('alma.components.v1')??'{}');const spec=catalogEntries.find(s=>s.id===raw.id);const variants:WorkbenchPreferences['variants']={};for(const entry of COMPONENT_SPECIFICATIONS){const stored=raw.variants?.[entry.id];if(!stored)continue;const selection=entry.id==='button'?migrateButtonSelection(stored,raw.prominence):stored;if(validateVariant(entry,selection)==='supported')variants[entry.id]=selection;}return {...defaults,id:spec?.id??defaults.id,variants,natural:raw.natural!==false,background:['page','canvas','panel'].includes(raw.background)?raw.background:'page',zoom:[.75,1,1.25,1.5].includes(raw.zoom)?raw.zoom:1,product:typeof raw.product==='string'?raw.product:'default',density:['default','compact','comfortable'].includes(raw.density)?raw.density:defaults.density,platform:['web','desktop','mobile','hmi'].includes(raw.platform)?raw.platform:defaults.platform};}catch{return defaults;}
+ try{
+  const raw=JSON.parse(localStorage.getItem('alma.components.v1')??'{}');
+  const spec=catalogEntries.find(s=>s.id===raw.id);
+  const variants:WorkbenchPreferences['variants']={};
+  for(const entry of COMPONENT_SPECIFICATIONS){
+   const stored=raw.variants?.[entry.id];
+   if(!stored)continue;
+   const selection=entry.id==='button'?migrateButtonSelection(stored,raw.prominence):
+    entry.id==='input'?{RadiusStrategy:entry.defaults.RadiusStrategy,...stored}:stored;
+   if(validateVariant(entry,selection)==='supported')variants[entry.id]=selection;
+  }
+  return {...defaults,id:spec?.id??defaults.id,variants,natural:raw.natural!==false,background:['page','canvas','panel'].includes(raw.background)?raw.background:'page',zoom:[.75,1,1.25,1.5].includes(raw.zoom)?raw.zoom:1,product:typeof raw.product==='string'?raw.product:'default',density:['default','compact','comfortable'].includes(raw.density)?raw.density:defaults.density,platform:['web','desktop','mobile','hmi'].includes(raw.platform)?raw.platform:defaults.platform};
+ }catch{return defaults;}
 }

@@ -33,12 +33,12 @@ const meta = {
         :estimated-size="44"
         :pinned-keys="['0']"
         aria-label="Tokens"
-        style="block-size:calc(8 * var(--${dsPrefix}-sizing-size-7))"
+        style="block-size:calc(8 * var(--${dsPrefix}-sizing-size-8))"
       >
         <template #default="{ item }">
           <div
             :data-token="item.id"
-            :style="{ minBlockSize: item.long ? 'var(--${dsPrefix}-sizing-size-8)' : 'var(--${dsPrefix}-sizing-size-6)', padding: 'var(--${dsPrefix}-sizing-spacing-4)', boxSizing: 'border-box' }"
+            :style="{ minBlockSize: item.long ? 'var(--${dsPrefix}-sizing-size-9)' : 'var(--${dsPrefix}-sizing-size-7)', padding: 'var(--${dsPrefix}-sizing-spacing-4)', boxSizing: 'border-box' }"
           >{{ item.label }}<div v-if="item.long">Token description</div></div>
         </template>
       </VirtualList>`,

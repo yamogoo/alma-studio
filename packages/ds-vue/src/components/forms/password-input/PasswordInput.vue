@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { RadiusStrategy } from '../../../contracts/control'
 import { usePasswordInput } from '@ark-ui/vue/password-input'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
@@ -11,6 +12,7 @@ const props = defineProps<{
   modelValue?: string | number
   defaultValue?: string | number
   size?: InputSize
+  radiusStrategy?: RadiusStrategy
   showLabel: string
   hideLabel: string
 }>()
@@ -36,6 +38,7 @@ defineExpose(inputHandle(field))
     :model-value="modelValue"
     :default-value="defaultValue"
     :size="size"
+    :radius-strategy="radiusStrategy"
     :type="visible ? 'text' : 'password'"
     @update:model-value="emit('update:modelValue', $event)"
   >

@@ -86,5 +86,5 @@ function select(item: MenuItem) {
   border-start-start-radius: 0;
   border-end-start-radius: 0;
 }
-.#{$prefix}-split-button :focus-visible { position: relative; z-index: 1; }
+.#{$prefix}-split-button :focus-visible { position: relative; z-index: var(--#{$prefix}-zindex-raised); }
 </style>

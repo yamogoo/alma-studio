@@ -14,11 +14,11 @@ import {Section,AccordionSection,Field,Button,RangeBar,ScaleBar,TextInput} from 
 
 
 import {elevationShadow} from '../elevation';
-import{computed,ref}from 'vue';import NumericTokenCell from '../components/token-editor/NumericTokenCell.vue';import EnumTokenCell from '../components/token-editor/EnumTokenCell.vue';import{useThemeBuilderStore}from '../store';import{formatTokenValue}from '../token-authoring';import{foundationUnit,thresholdProblem}from '../specialized-editors';import type{FoundationToken}from '../domain';
+import{computed,ref}from 'vue';import NumericTokenCell from '../components/token-editor/NumericTokenCell.vue';import EnumTokenCell from '../components/token-editor/EnumTokenCell.vue';import{useThemeBuilderStore}from '../store';import{formatTokenValue}from '../tokenAuthoring';import{foundationUnit,thresholdProblem}from '../specializedEditors';import type{FoundationToken}from '../domain';
 const store=useThemeBuilderStore();
 const editorSection=ref('setup');
 const previewPath=ref('');const selectedModule=ref("breakpoint");
-const moduleOrder=["breakpoint","container","spacing","sizing","radius","roundness","strokeWidth","stroke","elevation","zIndex"];
+const moduleOrder=["breakpoint","container","spacing","sizing","radius","roundness","strokeWidth","stroke","blur","elevation","zIndex"];
 const modules=computed(()=>{
  const available=Object.keys(groups.value);
  const ordered=[...moduleOrder.filter(id=>available.includes(id)),...available.filter(id=>!moduleOrder.includes(id))];
@@ -33,7 +33,7 @@ const alphaPresets={minimal:[0,50,100],state:[0,4,8,12,16,24,100],surface:[0,40,
 const alphaPresetOptions=[...Object.keys(alphaPresets).map(value=>({value,label:value.charAt(0).toUpperCase()+value.slice(1)})),{value:"custom",label:"Custom"}];
 const alphaPreset=computed({get:()=>store.config.foundations.alphaPreset??"full",set:value=>{store.config.foundations.alphaPreset=value as keyof typeof alphaPresets|"custom";if(value in alphaPresets)store.config.foundations.alphaSteps=[...alphaPresets[value as keyof typeof alphaPresets]]}});
 const groups=computed(()=>Object.groupBy(store.generated.foundations.filter(item=>!["alpha"].includes(item.kind)),item=>item.kind));
-const groupLabel=(kind:string)=>({spacing:"Spacing",sizing:"Sizing",radius:"Roundness",strokeWidth:"Stroke width",elevation:"Elevation",zIndex:"Z-index",breakpoint:"Breakpoints",container:"Containers",opacity:"Opacity",motionDuration:"Motion duration",motion:"Motion","window-width":"Width classes","window-height":"Height classes"}[kind]??kind),officialRanges:Record<string,string>={"window-width":"compact < 600dp · medium 600–839dp · expanded 840–1199dp · large 1200–1599dp · extra-large ≥ 1600dp","window-height":"compact < 480dp · medium 480–899dp · expanded ≥ 900dp"};
+const groupLabel=(kind:string)=>({spacing:"Spacing",sizing:"Sizing",radius:"Roundness",strokeWidth:"Stroke width",blur:"Blur",elevation:"Elevation",zIndex:"Z-index",breakpoint:"Breakpoints",container:"Containers",opacity:"Opacity",motionDuration:"Motion duration",motion:"Motion","window-width":"Width classes","window-height":"Height classes"}[kind]??kind),officialRanges:Record<string,string>={"window-width":"compact < 600dp · medium 600–839dp · expanded 840–1199dp · large 1200–1599dp · extra-large ≥ 1600dp","window-height":"compact < 480dp · medium 480–899dp · expanded ≥ 900dp"};
 function normalizeAlpha(){store.config.foundations.alphaSteps=[...new Set(store.config.foundations.alphaSteps.map(value=>Math.max(0,Math.min(100,Math.round(value)))) )].sort((a,b)=>a-b);store.config.foundations.alphaPreset="custom"}
 function updateAlpha(index:number,value:string|number){const next=Number(value);if(Number.isFinite(next)){store.config.foundations.alphaSteps[index]=next;normalizeAlpha()}}
 function removeAlpha(index:number){store.config.foundations.alphaSteps.splice(index,1);normalizeAlpha()}

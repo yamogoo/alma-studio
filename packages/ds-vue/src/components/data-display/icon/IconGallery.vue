@@ -84,12 +84,12 @@ watch(query, () => { page.value = 1 })
 .icon-gallery__search {
   display: grid;
   gap: var(--#{$prefix}-sizing-spacing-4);
-  inline-size: min(100%, 22rem);
+  inline-size: min(100%, var(--#{$prefix}-sizing-icon-gallery));
 }
 
 .icon-gallery__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--#{$prefix}-sizing-icon-column)), 1fr));
   gap: var(--#{$prefix}-sizing-spacing-5);
   padding: 0;
   margin: 0;

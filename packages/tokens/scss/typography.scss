@@ -1,7 +1,7 @@
 @use "./prefix" as *;
 
 @mixin code($size: md) {
-  font-family: var(--#{$prefix}-typography-code-#{$size}-fontfamily);
+  font-family: var(--#{$prefix}-typography-code-#{$size}-fontfamily), 'Geist Mono Variable', monospace;
   font-size: var(--#{$prefix}-typography-code-#{$size}-fontsize);
   font-weight: var(--#{$prefix}-typography-code-#{$size}-fontweight);
   line-height: var(--#{$prefix}-typography-code-#{$size}-lineheight);

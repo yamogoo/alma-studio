@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alma CLI JSON result v1 (proposal)",
+  "description": "Common response envelope and reviewed edit contract. Command payloads can add fields within v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "command", "ok", "data", "diagnostics"],
+  "properties": {
+    "version": { "const": 1 },
+    "command": { "type": "string", "minLength": 1 },
+    "ok": { "type": "boolean" },
+    "data": {},
+    "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
+  },
+  "if": { "properties": { "ok": { "const": true } } },
+  "then": {
+    "properties": {
+      "data": { "type": "object" },
+      "diagnostics": { "type": "array", "not": { "contains": { "$ref": "#/$defs/error" } } }
+    },
+    "allOf": [
+      {
+        "if": { "properties": { "command": { "enum": ["plan", "apply"] } } },
+        "then": { "properties": { "data": { "$ref": "#/$defs/plan" } } }
+      },
+      {
+        "if": { "properties": { "command": { "const": "apply" } } },
+        "then": {
+          "properties": {
+            "data": {
+              "type": "object",
+              "required": ["revision"],
+              "properties": { "revision": { "$ref": "#/$defs/id" } }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "else": {
+    "properties": {
+      "data": { "type": "null" },
+      "diagnostics": { "type": "array", "contains": { "$ref": "#/$defs/error" } }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "error": { "type": "object", "properties": { "severity": { "const": "error" } } },
+    "diagnostic": {
+      "type": "object",
+      "required": ["severity", "code", "message"],
+      "properties": {
+        "severity": { "enum": ["error", "warning", "info"] },
+        "code": { "$ref": "#/$defs/id" },
+        "message": { "$ref": "#/$defs/id" },
+        "path": { "type": "string" },
+        "suggestions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "required": ["planId", "baseRevision", "changed", "changes", "affectedTokens"],
+      "properties": {
+        "planId": { "$ref": "#/$defs/id" },
+        "baseRevision": { "$ref": "#/$defs/id" },
+        "changed": { "type": "boolean" },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path"],
+            "properties": {
+              "path": { "type": "string", "pattern": "^/config(?:/(?:[^~/]|~[01])*)*$" },
+              "before": {},
+              "after": {}
+            },
+            "additionalProperties": false,
+            "minProperties": 2
+          }
+        },
+        "affectedTokens": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "if": { "properties": { "changed": { "const": false } } },
+      "then": { "properties": { "changes": { "type": "array", "maxItems": 0 } } },
+      "else": { "properties": { "changes": { "type": "array", "minItems": 1 } } }
+    }
+  }
+}

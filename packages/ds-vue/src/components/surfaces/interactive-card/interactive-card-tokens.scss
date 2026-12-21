@@ -146,8 +146,8 @@
     --#{$prefix}-interactive-card-border-pressed: var(--#{$prefix}-color-palette-gray-850);
     --#{$prefix}-interactive-card-background-selected: var(--#{$prefix}-color-palette-gray-850);
     --#{$prefix}-interactive-card-border-selected: var(--#{$prefix}-color-palette-gray-850);
-    --#{$prefix}-interactive-card-background-disabled: #09090a;
-    --#{$prefix}-interactive-card-border-disabled: #09090a;
+    --#{$prefix}-interactive-card-background-disabled: var(--#{$prefix}-color-role-neutral-975);
+    --#{$prefix}-interactive-card-border-disabled: var(--#{$prefix}-color-role-neutral-975);
   }
 }
 
@@ -273,5 +273,18 @@
       var(--#{$prefix}-color-palette-deepblue-1000) 12%,
       transparent
     );
+  }
+}
+
+@scope ([data-theme='alma-frost-light'], [data-theme='alma-frost-dark'], [data-alma-preview-canvas]) to ([data-theme]) {
+  @each $intent in neutral, accent {
+    @each $treatment, $surface-treatment in (solid: solid, outline: subtle) {
+      .#{$prefix}-interactive-card[data-intent='#{$intent}'][data-treatment='#{$treatment}'] {
+        @each $state in default, hover, pressed, selected, disabled {
+          --#{$prefix}-interactive-card-background-#{$state}: var(--#{$prefix}-color-surface-#{$intent}-#{$surface-treatment}-low-#{$state}-bg);
+          --#{$prefix}-interactive-card-border-#{$state}: var(--#{$prefix}-color-surface-#{$intent}-#{$surface-treatment}-low-#{$state}-border);
+        }
+      }
+    }
   }
 }

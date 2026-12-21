@@ -3,6 +3,7 @@ import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { expect, fn } from 'storybook/test'
 import Button from './Button.vue'
 import Icon from '../../data-display/icon/Icon.vue'
+import Input from '../../forms/input/Input.vue'
 import source from '../../../contracts/button.json'
 type ButtonArgs = InstanceType<typeof Button>['$props'] & {
   onClick?: (event: MouseEvent) => void
@@ -24,6 +25,8 @@ const meta = {
     treatment: { control: 'inline-radio', options: source.axes.treatment },
     prominence: { control: 'inline-radio', options: source.axes.prominence },
     radiusStrategy: { control: 'inline-radio', options: source.axes.radiusStrategy },
+    insetInlineStart: { control: 'inline-radio', options: source.axes.insetInlineStart },
+    insetInlineEnd: { control: 'inline-radio', options: source.axes.insetInlineEnd },
     state: { control: 'select', options: [undefined, ...source.axes.state] },
     variant: {
       control: false,
@@ -38,6 +41,8 @@ const meta = {
     treatment: 'solid',
     prominence: 'high',
     radiusStrategy: 'system',
+    insetInlineStart: 'insetVertical',
+    insetInlineEnd: 'insetVertical',
     onClick: fn(),
   },
   render: (args) => ({
@@ -76,9 +81,9 @@ export const ExtraLarge: Story = {
     const scope = button.parentElement!
     const originalDensity = scope.getAttribute('data-density')
     const densities = [
-      { name: 'default', height: 56, inline: 24, block: 12, gap: 12, radius: 12, stroke: 1 },
-      { name: 'compact', height: 44, inline: 16, block: 8, gap: 8, radius: 8, stroke: 0.5 },
-      { name: 'comfortable', height: 56, inline: 24, block: 16, gap: 16, radius: 16, stroke: 1.5 },
+      { name: 'default', height: 56, block: 12, gap: 12, radius: 12, stroke: 1 },
+      { name: 'compact', height: 44, block: 8, gap: 8, radius: 8, stroke: 0.5 },
+      { name: 'comfortable', height: 56, block: 16, gap: 16, radius: 16, stroke: 1.5 },
     ]
     const stroke = `--${dsPrefix}-button-surface-stroke`
     try {
@@ -86,7 +91,7 @@ export const ExtraLarge: Story = {
         scope.dataset.density = density.name
         const style = getComputedStyle(button)
         await expect(button.getBoundingClientRect().height).toBe(density.height)
-        await expect(style.paddingInlineStart).toBe(`${density.inline}px`)
+        await expect(style.paddingInlineStart).toBe(style.paddingBlockStart)
         await expect(style.paddingBlockStart).toBe(`${density.block}px`)
         await expect(style.gap).toBe(`${density.gap}px`)
         await expect(style.borderRadius).toBe(`${density.radius}px`)
@@ -95,7 +100,7 @@ export const ExtraLarge: Story = {
 
       scope.dataset.density = 'default'
       const overrides = {
-        [`--${dsPrefix}-sizing-size-8`]: '60px',
+        [`--${dsPrefix}-sizing-size-9`]: '60px',
         [`--${dsPrefix}-sizing-spacing-9`]: '28px',
         [`--${dsPrefix}-sizing-spacing-7`]: '14px',
         [`--${dsPrefix}-sizing-radius-3`]: '10px',
@@ -106,7 +111,7 @@ export const ExtraLarge: Story = {
         for (const [name, value] of Object.entries(overrides)) button.style.setProperty(name, value)
         const style = getComputedStyle(button)
         await expect(button.getBoundingClientRect().height).toBe(60)
-        await expect(style.paddingInlineStart).toBe('28px')
+        await expect(style.paddingInlineStart).toBe(style.paddingBlockStart)
         await expect(style.paddingBlockStart).toBe('14px')
         await expect(style.gap).toBe('14px')
         await expect(style.borderRadius).toBe('10px')
@@ -138,18 +143,21 @@ export const Icons: Story = {
   play: async ({ canvasElement, args }) => {
     const button = canvasElement.querySelector('button')!
     const icons = button.querySelectorAll<HTMLElement | SVGElement>(`.${dsPrefix}-button__slot, .${dsPrefix}-button__slot > svg`)
-    const size = args.size === 'xl' ? 18 : 14
+    const size = args.size === 'xl' ? 18 : 16
     const expectSize = async (expected: number) => {
       for (const icon of icons) {
         const { width, height } = icon.getBoundingClientRect()
         await expect(width).toBe(expected)
         await expect(height).toBe(expected)
+        const buttonRect = button.getBoundingClientRect()
+        const iconRect = icon.getBoundingClientRect()
+        await expect(Math.abs(iconRect.y + iconRect.height / 2 - buttonRect.y - buttonRect.height / 2)).toBeLessThan(0.5)
       }
     }
     await expect(icons.length).toBe(4)
     await expectSize(size)
 
-    const foundationSize = `--${dsPrefix}-sizing-size-3`
+    const foundationSize = `--${dsPrefix}-sizing-size-4`
     const previous = button.style.getPropertyValue(foundationSize)
     try {
       button.style.setProperty(foundationSize, '20px')
@@ -175,6 +183,38 @@ export const ContentSlots: Story = {
   },
 }
 export const ExtraLargeIcons: Story = { ...Icons, args: { size: 'xl' } }
+export const WrappedIconSlots: Story = {
+  render: (args) => ({
+    components: { Button, Icon },
+    setup: () => ({ args, sizes: source.axes.size }),
+    template: `<div style="display:grid;justify-items:start">
+      <Button v-for="size in sizes" :key="size" v-bind="args" :size="size">
+        <template #leading-slot><Icon><Icon name="check" /></Icon></template>
+        <Icon><Icon name="play" /></Icon>{{ size }}
+        <template #trailing-slot><Icon><Icon name="arrow-down" /></Icon></template>
+      </Button>
+    </div>`,
+  }),
+  play: async ({ canvas }) => {
+    const buttons = canvas.getAllByRole('button')
+    await expect(buttons.length).toBe(source.axes.size.length)
+    for (const button of buttons) {
+      const bounds = button.getBoundingClientRect()
+      const center = bounds.y + bounds.height / 2
+      const slots = button.querySelectorAll(`.${dsPrefix}-button__slot, .${dsPrefix}-button__label`)
+      await expect(slots.length).toBe(3)
+      for (const slot of slots) {
+        const wrapper = slot.firstElementChild!
+        const icon = wrapper.querySelector('svg')!
+        for (const element of [slot, wrapper, icon]) {
+          const rect = element.getBoundingClientRect()
+          await expect(Math.abs(rect.y + rect.height / 2 - center)).toBeLessThan(0.5)
+        }
+      }
+    }
+  },
+}
+
 export const IntentsAndTreatments: Story = {
   parameters: {
     // Authored Debug subtle/transparent foregrounds fall below AA in dark mode.
@@ -220,5 +260,64 @@ export const LegacyAppearance: Story = {
     prominence: undefined,
     radiusStrategy: undefined,
     variant: 'transparent',
+  },
+}
+
+export const HarmonicRadius: Story = {
+  render: () => ({
+    components: { Button, Input },
+    template: `<div data-harmonic-examples style="display:grid;justify-items:start;gap:var(--${dsPrefix}-sizing-spacing-7)">
+      <Button as="div" size="lg" intent="neutral" treatment="subtle" aria-label="System parent">
+        Button
+        <template #trailing-slot><Button size="sm" intent="action" treatment="solid" radius-strategy="harmonic">Action</Button></template>
+      </Button>
+      <Button as="div" size="md" intent="neutral" treatment="subtle" radius-strategy="full" aria-label="Capsule parent">
+        Button
+        <template #trailing-slot><Button size="sm" intent="action" treatment="solid" radius-strategy="harmonic">Action</Button></template>
+      </Button>
+      <Input size="md" aria-label="Collection"><template #trailing-slot><Button size="sm" intent="action" treatment="transparent" radius-strategy="harmonic">Clear</Button></template></Input>
+      <Button as="div" size="xl" intent="neutral" treatment="subtle" aria-label="Nested parent">
+        <template #trailing-slot>
+          <Button as="div" size="lg" intent="neutral" treatment="solid" radius-strategy="harmonic" aria-label="Middle control">
+            <template #trailing-slot><Button size="sm" intent="action" treatment="solid" radius-strategy="harmonic">Action</Button></template>
+          </Button>
+        </template>
+      </Button>
+      <Button as="div" size="lg" intent="neutral" treatment="subtle" aria-label="Small parent radius" style="--${dsPrefix}-control-radius-base:var(--${dsPrefix}-sizing-radius-1)">
+        <template #trailing-slot><Button size="sm" intent="action" treatment="solid" radius-strategy="harmonic">Action</Button></template>
+      </Button>
+      <Button size="sm" intent="action" treatment="solid" radius-strategy="harmonic">Standalone harmonic</Button>
+      <Button size="sm" intent="action" treatment="solid" radius-strategy="system">Standalone system</Button>
+    </div>`,
+  }),
+  play: async ({ canvasElement }) => {
+    const container = canvasElement.querySelector<HTMLElement>('[data-harmonic-examples]')!
+    const assertRadius = async (parent: HTMLElement, child: HTMLElement) => {
+      const outer = getComputedStyle(parent)
+      const inner = getComputedStyle(child)
+      if (parent.classList.contains(`${dsPrefix}-button`)) {
+        await expect(outer.paddingInlineEnd).toBe(outer.paddingBlockStart)
+      }
+      await expect(inner.paddingInlineStart).toBe(inner.paddingBlockStart)
+      const height = parent.getBoundingClientRect().height
+      const inset = Math.min(parseFloat(outer.paddingInlineEnd) + parseFloat(outer.borderInlineEndWidth),
+        Math.max(0, (height - child.getBoundingClientRect().height) / 2))
+      const expected = Math.max(0, Math.min(parseFloat(outer.borderTopLeftRadius), height / 2) - inset)
+      await expect(parseFloat(inner.borderTopLeftRadius)).toBeCloseTo(expected, 3)
+    }
+    const children = Array.from(container.querySelectorAll<HTMLElement>(`.${dsPrefix}-button[data-radius-strategy="harmonic"]`))
+    try {
+      for (const density of ['default', 'compact', 'comfortable']) {
+        container.dataset.density = density
+        for (const child of children) {
+          const parent = child.parentElement?.closest<HTMLElement>(`.${dsPrefix}-button, .${dsPrefix}-input`)
+          if (parent) await assertRadius(parent, child)
+        }
+        const standalone = container.querySelectorAll<HTMLElement>(':scope > button')
+        await expect(getComputedStyle(standalone[0]).borderRadius).toBe(getComputedStyle(standalone[1]).borderRadius)
+      }
+    } finally {
+      delete container.dataset.density
+    }
   },
 }

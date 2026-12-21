@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { Button, Field, IconButton, Input, Menu, SearchIcon, Section, SegmentedControl, Select, Text } from '@alma-tokens/ds-vue';
+import { Button, Field, IconButton, Menu, SearchInput, Section, SegmentedControl, Select, Text } from '@alma-tokens/ds-vue';
+import { useFontCatalog } from '../fontCatalog';
 import { useThemeBuilderStore } from '../store';
-import { typographyRoleLabel, typographyRoleOrder, typographyRowLabel, useTypographyWorkspace } from '../typography-workspace';
-import { appearancePath } from '../token-architecture';
+import { typographyRoleLabel, typographyRoleOrder, typographyRowLabel, useTypographyWorkspace } from '../typographyWorkspace';
+import { appearancePath } from '../tokenArchitecture';
 import type { TypographyCalibration, TypographyRow } from '../domain';
-import type { AppearanceModeId } from '../theme-axes';
+import type { AppearanceModeId } from '../themeAxes';
 import DependencyInspector from '../components/token-editor/DependencyInspector.vue';
 import DocumentationTabs from '../documentation/DocumentationTabs.vue';
 import { typographyDocumentation } from '../documentation/tokenDocumentation';
@@ -13,6 +14,8 @@ import { typographyDocumentation } from '../documentation/tokenDocumentation';
 defineProps<{ workspace?: boolean }>();
 const store = useThemeBuilderStore();
 const editor = useTypographyWorkspace();
+const fonts = useFontCatalog();
+void fonts.load();
 const content = ref<HTMLElement>();
 const query = ref('');
 const selectedRole = ref('display');
@@ -46,8 +49,10 @@ function selectAppearance(value: string) {
 
 function previewStyle(row: TypographyRow) {
   const fallback = row.role === 'code' ? 'ui-monospace, SFMono-Regular, Consolas, monospace' : 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  const bundledFamily = row.fontFamily === "Geist" || row.fontFamily === "Geist Mono"
+    ? `${JSON.stringify(row.fontFamily + " Variable")}, ` : "";
   return {
-    fontFamily: `${JSON.stringify(row.fontFamily)}, ${fallback}`,
+    fontFamily: `${bundledFamily}${JSON.stringify(row.fontFamily)}, ${fallback}`,
     fontSize: `${row.fontSize}px`,
     lineHeight: `${row.lineHeight}px`,
     fontWeight: row.fontWeight,
@@ -123,10 +128,7 @@ defineExpose({
     <div class="token-editor-layout typography-layout has-archetype-navigation">
       <div class="token-editor-toolbar typography-toolbar">
         <div class="token-editor-search">
-          <Input v-model="query" type="search" intent="plain" placeholder="Search" aria-label="Search typography styles">
-            <template #leading-slot><SearchIcon /></template>
-            <template #trailing-slot><kbd title="Global search shortcut" aria-hidden="true">⌘K</kbd></template>
-          </Input>
+          <SearchInput v-model="query" shortcut="⌘K" aria-label="Search typography styles" />
         </div>
         <div class="typography-appearance">
           <SegmentedControl :model-value="store.previewAppearance" :items="lightDark" size="md" label="Typography appearance" @update:model-value="selectAppearance" />
@@ -144,14 +146,14 @@ defineExpose({
         <Text as="h2" variant="title-md" class="typography-title" :style="{ fontWeight: store.config.typography.weights.semiBold ?? 600 }">Typography</Text>
         <section v-for="group in groups" :key="group.id" :data-typography-role="group.id" :aria-label="group.label + ' styles'">
           <article v-for="row in group.rows" :key="row.id" :data-workspace-token="row.id" class="typography-style-editor" @focusin="activateRow(row)" @click="activateRow(row)">
-            <div class="typography-specimen" :data-surface="store.previewMode" :style="{ ...surfaceStyle, ...previewStyle(row) }">{{ editor.specimenText || typographyRowLabel(row) }}</div>
+            <div class="typography-specimen" :data-surface="store.previewMode" :style="{ ...surfaceStyle, ...previewStyle(row) }">{{ editor.specimenText || (row.role === 'subhead' ? typographyRowLabel(row).toUpperCase() : typographyRowLabel(row)) }}</div>
             <div class="typography-row-actions">
               <Button v-if="store.config.typography.calibration?.[row.id]" size="sm" intent="action" treatment="transparent" :aria-label="'Reset ' + typographyRowLabel(row)" @click="editor.resetCalibration(row.id)">Reset style</Button>
               <IconButton size="sm" intent="action" treatment="transparent" :label="'Inspect ' + typographyRowLabel(row)" @click="inspected = row.id">⋯</IconButton>
             </div>
             <div class="typography-style-controls typography-main-metrics">
               <Field label="Font">
-                <Select :model-value="row.fontFamily" :items="editor.fontOptions(row.fontFamily)" searchable creatable search-placeholder="Search fonts" :aria-label="typographyRowLabel(row) + ' font family'" @update:model-value="editor.setCalibration(row.id, 'fontFamily', $event)" />
+                <Select :model-value="row.fontFamily" :items="fonts.options" searchable virtualized creatable search-placeholder="Search fonts" :aria-label="typographyRowLabel(row) + ' font family'" @update:model-value="editor.setCalibration(row.id, 'fontFamily', $event)" />
                 <Button v-if="modified(row, 'fontFamily')" class="typography-reset" size="sm" intent="action" treatment="transparent" :aria-label="'Reset ' + typographyRowLabel(row) + ' font family'" @click="editor.resetCalibration(row.id, 'fontFamily')">Reset</Button>
               </Field>
               <Field label="Size">
@@ -193,7 +195,7 @@ defineExpose({
   @include controls.compact-controls;
 }
 .typography-layout.has-archetype-navigation {
-  grid-template-columns: minmax(0, 1fr) calc(2 * var(--#{$prefix}-sizing-size-8) + var(--#{$prefix}-sizing-size-6));
+  grid-template-columns: minmax(0, 1fr) calc(2 * var(--#{$prefix}-sizing-size-9) + var(--#{$prefix}-sizing-size-7));
 }
 .typography-layout > .token-editor-toolbar { margin-bottom: 0; }
 .typography-layout.has-archetype-navigation:not(.is-tree-layout) > .token-editor-content { padding: $spacing-7 $spacing-9 $spacing-9 $spacing-7; }
@@ -209,8 +211,8 @@ defineExpose({
   padding: $spacing-1;
   background: var(--workspace-hover);
 }
-.typography-appearance :deep(.#{$prefix}-segmented-control) { background: transparent; padding: 0; height: var(--#{$prefix}-sizing-size-5); }
-.typography-appearance :deep(.#{$prefix}-button) { min-width: var(--#{$prefix}-sizing-size-6); height: var(--#{$prefix}-sizing-size-5); min-height: var(--#{$prefix}-sizing-size-5); }
+.typography-appearance :deep(.#{$prefix}-segmented-control) { background: transparent; padding: 0; height: var(--#{$prefix}-sizing-size-6); }
+.typography-appearance :deep(.#{$prefix}-button) { min-width: var(--#{$prefix}-sizing-size-7); height: var(--#{$prefix}-sizing-size-6); min-height: var(--#{$prefix}-sizing-size-6); }
 .typography-style-editor { position: relative; display: grid; gap: 0; padding: 0; border: 0; min-width: 0; }
 .typography-specimen {
   display: flex;
@@ -247,8 +249,8 @@ defineExpose({
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: 0;
-  min-height: var(--#{$prefix}-sizing-size-3);
-  height: var(--#{$prefix}-sizing-size-3);
+  min-height: var(--#{$prefix}-sizing-size-4);
+  height: var(--#{$prefix}-sizing-size-4);
   padding: 0 $spacing-2;
   font-size: var(--#{$prefix}-typography-caption-sm-fontsize);
   opacity: 0;

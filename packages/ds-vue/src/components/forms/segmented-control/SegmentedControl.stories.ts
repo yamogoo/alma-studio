@@ -32,7 +32,7 @@ const meta = {
     size: { control: 'select', options: ['md', 'lg'] },
     radiusStrategy: {
       control: 'inline-radio',
-      options: ['system', 'capsule'],
+      options: ['system', 'capsule', 'full', 'harmonic'],
       description: 'Capsule is the default. System uses radius-2 with corners inset for the items and indicator.',
     },
   },

@@ -1,0 +1,59 @@
+@use 'sass:list';
+@use '../prefix' as *;
+
+// Runtime vocabulary. Each recipe has a duration and an easing so that
+// CSS and the optional Motion driver can consume the same local overrides.
+$patterns: (
+  state-press: (80, exit),
+  state-change: (120, standard),
+  selection-move: (200, enter),
+  content-change: (content, standard),
+  layout-resize: (resize, standard),
+  disclosure-expand: (200, enter),
+  disclosure-collapse: (160, exit),
+  hint-enter: (120, enter),
+  hint-exit: (80, exit),
+  floating-enter: (160, enter),
+  floating-exit: (120, exit),
+  dialog-enter: (240, enter),
+  dialog-exit: (180, exit),
+  scrim-enter: (160, enter),
+  scrim-exit: (120, exit),
+  sheet-enter: (300, enter),
+  sheet-exit: (240, exit),
+  toast-enter: (160, enter),
+  toast-exit: (120, exit),
+  navigation-change: (resize, standard),
+  loading-spin: (750, linear),
+  loading-pending: (1280, symmetric),
+  decoration-loop: (3750, linear),
+  gesture-follow: (0, linear),
+  focus-show: (0, linear),
+  static-none: (0, linear),
+);
+
+@mixin tokens {
+  @each $ms in 0, 80, 120, 160, 180, 200, 240, 300, 320, 750, 1280, 3750 {
+    --#{$prefix}-motion-duration-d#{$ms}: #{$ms}ms;
+  }
+  --#{$prefix}-motion-duration-content: var(--#{$prefix}-motion-duration-d160);
+  --#{$prefix}-motion-duration-resize: var(--#{$prefix}-motion-duration-d320);
+  --#{$prefix}-motion-easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --#{$prefix}-motion-easing-enter: cubic-bezier(0, 0, 0.2, 1);
+  --#{$prefix}-motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
+  --#{$prefix}-motion-easing-linear: linear;
+  --#{$prefix}-motion-easing-symmetric: cubic-bezier(0.45, 0, 0.55, 1);
+  --#{$prefix}-motion-parameter-floating-offset: var(--#{$prefix}-sizing-spacing-4);
+  --#{$prefix}-motion-parameter-dialog-scale: 0.98;
+  --#{$prefix}-motion-parameter-navigation-inactive: var(--#{$prefix}-opacity-alpha-72);
+
+  @each $pattern, $timing in $patterns {
+    $duration: list.nth($timing, 1);
+    $easing: list.nth($timing, 2);
+    @if $duration != content and $duration != resize {
+      $duration: d#{$duration};
+    }
+    --#{$prefix}-motion-pattern-#{$pattern}-duration: var(--#{$prefix}-motion-duration-#{$duration});
+    --#{$prefix}-motion-pattern-#{$pattern}-easing: var(--#{$prefix}-motion-easing-#{$easing});
+  }
+}

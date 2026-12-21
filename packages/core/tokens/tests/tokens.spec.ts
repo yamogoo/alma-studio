@@ -13,7 +13,7 @@ import { publicName, publicCssName, PUBLIC_NAMING_VERSION } from "../src/publicN
 describe("core token helpers", () => {
   it("places appearance channels after role and state facets in naming schema 3", () => {
     const surface = { id: "surface", family: "appearance", category: "color", owner: "surface", archetype: "surface", intent: "neutralInverse", treatment: "subtle", prominence: "low", state: "hover", property: "foreground" } as const;
-    expect(PUBLIC_NAMING_VERSION).toBe("3.0.0");
+    expect(PUBLIC_NAMING_VERSION).toBe("3.1.0");
     expect(publicName(surface, { prefix: "alma" })).toBe("alma.color.surface.neutralinverse.subtle.low.hover.fg");
     expect(publicCssName(publicName({ ...surface, property: "border" }, { prefix: "brand" }))).toBe("--brand-color-surface-neutralinverse-subtle-low-hover-border");
     expect(publicName({ id: "canvas", family: "appearance", category: "color", owner: "canvas", property: "background" }, { prefix: "alma" })).toBe("alma.color.canvas.bg");

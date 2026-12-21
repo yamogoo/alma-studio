@@ -1,0 +1,51 @@
+@use "../../../tokens/scss/prefix" as *;
+
+// Keep author positioning (fixed, sticky, absolute) and clip the lens alone.
+:where(:has(> [data-material-layer])) { position: relative; }
+:has(> [data-material-layer]) {
+  isolation: isolate;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:has(> [data-material-layer]:not([data-renderer='standard'])) {
+  background: transparent !important;
+}
+[data-material-layer] {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  &[data-renderer='standard'] {
+    background-color: var(--#{$prefix}-color-canvas-bg);
+    background-image: linear-gradient(var(--#{$prefix}-material-color), var(--#{$prefix}-material-color));
+  }
+  &[data-renderer='frostedGlass'] {
+    -webkit-backdrop-filter: var(--#{$prefix}-material-filter);
+    backdrop-filter: var(--#{$prefix}-material-filter);
+  }
+  // The analytical renderer starts its canvas at the shadow offset even with shadow disabled.
+  &[data-renderer='webgl'] > canvas { top: 0 !important; left: 0 !important; filter: saturate(var(--#{$prefix}-material-saturation)); }
+  &:not([data-renderer='webgl']) > canvas { visibility: hidden; }
+  &:not([data-renderer='standard'])::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    // Transparent mixing multiplies the authored alpha once. The frost veil follows the theme.
+    background-color: var(--#{$prefix}-material-protection);
+    --#{$prefix}-material-veil: color-mix(in srgb, var(--#{$prefix}-color-canvas-bg) var(--#{$prefix}-material-frost), transparent);
+    --#{$prefix}-material-tint: color-mix(in srgb, var(--#{$prefix}-material-color) var(--#{$prefix}-material-opacity), transparent);
+    background-image: linear-gradient(var(--#{$prefix}-material-tint), var(--#{$prefix}-material-tint)),
+      linear-gradient(var(--#{$prefix}-material-veil), var(--#{$prefix}-material-veil));
+  }
+}
+
+// Keep Alma's focus geometry, with a solid semantic foreground over variable pixels.
+@media (forced-colors: none) {
+  :has(> [data-material-layer]:not([data-renderer='standard'])) {
+    &.#{$prefix}-button:is(:focus-visible, [data-button-state='focused']),
+    .#{$prefix}-button:is(:focus-visible, [data-button-state='focused']) {
+      outline-color: var(--#{$prefix}-color-text-primary-fg);
+    }
+  }
+}

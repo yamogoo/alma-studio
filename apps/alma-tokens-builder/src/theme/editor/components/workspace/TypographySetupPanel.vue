@@ -2,16 +2,19 @@
 import { computed, ref } from 'vue';
 import { Button, Field, Select, Text, TextInput } from '@alma-tokens/ds-vue';
 import NumericTokenCell from '../token-editor/NumericTokenCell.vue';
+import { useFontCatalog } from '../../fontCatalog';
+import FontCatalogControls from './FontCatalogControls.vue';
 import WorkspaceDialog from './WorkspaceDialog.vue';
 import { useThemeBuilderStore } from '../../store';
-import { useTypographyWorkspace } from '../../typography-workspace';
-import { applyTypographyPreset, typographyPresets, type TypographyPresetId } from '../../domain';
+import { useTypographyWorkspace } from '../../typographyWorkspace';
+import { typographyPresets, type TypographyPresetId } from '../../domain';
 
 const store = useThemeBuilderStore();
 const editor = useTypographyWorkspace();
 const typography = computed(() => store.config.typography);
 const requestedPreset = ref<TypographyPresetId>();
 const presets = typographyPresets.map(({ id, name }) => ({ value: id, label: name }));
+const catalog = useFontCatalog();
 const fonts = [{ key: 'displayFont', label: 'Display' }, { key: 'headingFont', label: 'Heading' }, { key: 'sansFont', label: 'Body' }, { key: 'monoFont', label: 'Mono' }] as const;
 const lineHeights = [{ value: 'normal', label: 'Normal' }, { value: 'grid-4', label: 'Grid 4' }, { value: 'grid-8', label: 'Grid 8' }, { value: 'optical', label: 'Optical' }];
 const baseSizes = computed(() => [...new Set([12, 13, 14, 15, 16, 18, 20, 24, typography.value.baseSize])].sort((a,b) => a-b).map(value => ({ value: String(value), label: `${value}px` })));
@@ -22,7 +25,7 @@ function setNumber(key: 'baseSize' | 'scale', value: string | number) {
   if (String(value).trim() && Number.isFinite(number) && number > 0) typography.value[key] = number;
 }
 function applyPreset() {
-  if (requestedPreset.value) store.editTokens(() => applyTypographyPreset(store.config, requestedPreset.value!));
+  if (requestedPreset.value) void store.applyProjectEdit({kind:'typography',id:requestedPreset.value});
   requestedPreset.value = undefined;
 }
 </script>
@@ -37,9 +40,9 @@ function applyPreset() {
       <Field label="Line height mode"><Select v-model="typography.lineHeightMode" :items="lineHeights" aria-label="Line height mode" /></Field>
     </section>
     <section class="typography-setup__group" aria-label="Font roles">
-      <Text as="h3" variant="label-sm">Fonts</Text>
+      <FontCatalogControls><Text as="h3" variant="label-sm">Fonts</Text></FontCatalogControls>
       <Field v-for="font in fonts" :key="font.key" :label="font.label">
-        <Select :model-value="typography[font.key] ?? typography.sansFont" :items="editor.fontOptions(typography[font.key] ?? typography.sansFont)" searchable creatable search-placeholder="Search fonts" :aria-label="font.label + ' foundation font'" @update:model-value="typography[font.key] = String($event)" />
+        <Select :model-value="typography[font.key] ?? typography.sansFont" :items="catalog.options" searchable virtualized creatable search-placeholder="Search fonts" :aria-label="font.label + ' foundation font'" @update:model-value="typography[font.key] = String($event)" />
       </Field>
     </section>
     <section class="typography-setup__group" aria-label="Font weights">
@@ -96,7 +99,8 @@ function applyPreset() {
 .typography-setup__defaults { padding-block: $spacing-9 + $spacing-2 $spacing-10 + $spacing-2; gap: $spacing-5; border-top: 0; }
 .typography-setup__group[aria-label="Font roles"] { padding-block: $spacing-4 $spacing-5; }
 .typography-setup__group:is([aria-label="Font weights"], [aria-label="Letter spacing"]) h3 { padding-bottom: $spacing-5; }
-.typography-setup__group h3 { padding-bottom: $spacing-4; font-size: type.$font-size-2; line-height: type.$line-height-2; }
+.typography-setup__group > h3 { padding-bottom: $spacing-4; }
+.typography-setup__group h3 { font-size: type.$font-size-2; line-height: type.$line-height-2; }
 .typography-setup__group :deep(.#{$prefix}-field) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.96fr);

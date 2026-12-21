@@ -1,3 +1,4 @@
+import { metric } from '../../../storybook/metric'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fn, within } from 'storybook/test'
@@ -16,7 +17,7 @@ const meta = {
     },
   },
   argTypes: {
-    radiusStrategy: { control: 'inline-radio', options: ['system', 'large'] },
+    radiusStrategy: { control: 'inline-radio', options: ['system', 'large', 'full', 'harmonic'] },
   },
   args: {
     'onUpdate:modelValue': fn(),
@@ -48,9 +49,16 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const trigger = canvas.getByRole('combobox', { name: 'Language' })
-    await expect(trigger).toHaveStyle({ borderRadius: '12px' })
+    await expect(trigger).toHaveStyle({ borderRadius: metric(trigger, 'var($radius-control)') + 'px' })
+    const assertCentered = async (container: HTMLElement) => {
+      const bounds = container.getBoundingClientRect()
+      const icon = container.querySelector(`.${dsPrefix}-select__indicator svg`)!.getBoundingClientRect()
+      await expect(Math.abs(icon.y + icon.height / 2 - bounds.y - bounds.height / 2)).toBeLessThan(0.5)
+    }
+    await assertCentered(trigger)
     await userEvent.click(trigger)
     const body = within(canvasElement.ownerDocument.body)
+    await assertCentered(await body.findByRole('option', { name: 'English' }))
     await userEvent.click(await body.findByRole('option', { name: 'Français' }))
     await expect(canvas.getByRole('status')).toHaveTextContent('fr')
   },
@@ -59,7 +67,8 @@ export const SystemRadius: Story = {
   args: { radiusStrategy: 'system' },
   play: async ({ canvas, args }) => {
     const trigger = canvas.getByRole('combobox', { name: 'Language' }).closest(`.${dsPrefix}-select__trigger`)
-    await expect(trigger).toHaveStyle({ borderRadius: args.radiusStrategy === 'system' ? '8px' : '12px' })
+    await expect(trigger).toHaveAttribute('data-radius-strategy', args.radiusStrategy)
+    await expect(trigger).toHaveStyle({ borderRadius: metric(trigger!, 'var($radius-control)') + 'px' })
   },
 }
 export const Disabled: Story = { args: { disabled: true } }

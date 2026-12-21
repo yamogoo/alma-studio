@@ -5,7 +5,7 @@
         <LabeledCheckbox :model-value="previewOpen" size="md" label="Show live preview" @update:model-value="emit('update:previewOpen',$event)"/>
         <InfoButton size="lg" label="About live preview"><template #content>Shows the generated platform theme, foundations and typography while editing.</template></InfoButton>
       </ListItem>
-      <ListItem divider orientation="horizontal" justify-content="space-between">
+      <ListItem v-if="!store.projectName" divider orientation="horizontal" justify-content="space-between">
         <LabeledCheckbox v-model="store.config.settings!.persistLocalConfig" size="md" label="Save draft on this device"/>
         <InfoButton size="lg" label="About project configuration"><template #content>Saves the editable project in this browser. Export a project file to move it to another device.</template></InfoButton>
       </ListItem>

@@ -1,6 +1,7 @@
 import type {PublicTokenCategory,PublicTokenFamily} from '@alma-tokens/core-tokens/public-naming';
-import type {generateTokenDocument} from '../token-io';
-import type {ComponentRecipeRecord} from '../component-recipes';
+import type {generateTokenDocument,AppearanceExportOptions} from '../tokenIo';
+import type {ComponentRecipeRecord} from '../componentRecipes';
+import type {FacetExclusions} from './facets';
 
 /** DTCG types are the normative 2025.10 vocabulary; opaque strings are not tokens. */
 export type TokenType = 'color'|'dimension'|'number'|'fontFamily'|'fontWeight'|'duration'|'cubicBezier'|'strokeStyle'|'typography'|'shadow'|'gradient'|'border'|'transition';
@@ -19,7 +20,9 @@ export interface TokenMetadata {
 export interface AliasValue { alias: string; property?: string[] }
 export interface SourceToken { metadata: TokenMetadata; type: TokenType; value: unknown; variants?: Record<string,Record<string,unknown>>; extensions?: Record<string,unknown> }
 export interface Registry {
- tokens: SourceToken[]; componentRecipes?:ComponentRecipeRecord[]; appearanceContexts?:Record<string,ReturnType<typeof generateTokenDocument>['appearanceContext']>; axes: Record<string,{default:string; contexts:string[]}>;
+ surfaceMaterials?: import('@alma-tokens/tokens/materials').MaterialConfig;
+ backgrounds?: import('@alma-tokens/tokens/backgrounds').BackgroundCollection;
+ tokens: SourceToken[]; componentRecipes?:ComponentRecipeRecord[]; appearanceContexts?:Record<string,ReturnType<typeof generateTokenDocument>['appearanceContext'] & {sourceAppearance?:string;minimumContrast?:number}>; axes: Record<string,{default:string; contexts:string[]}>;
  coreVersion: number; profile: {id:string;version:number}; breakpoints: Record<string,number>;
  diagnostics: Diagnostic[];
 }
@@ -31,7 +34,7 @@ export interface SetDefinition { sources: Array<Document|Reference>; description
 export interface Modifier { contexts: Record<string,Array<Document|Reference>>; default?:string; description?:string }
 export interface Resolver { version:'2025.10'; $schema:string; sets:Record<string,SetDefinition>; modifiers:Record<string,Modifier>; resolutionOrder:Reference[] }
 export interface NamingOptions { prefix:string; productPrefixes?:Record<string,string> }
-export interface ExportOptions extends NamingOptions { layers?:Layer[]; product?:string; aliasPolicy?:'preserve'|'resolve'; context?:Record<string,string>; timestamp?:string }
+export interface ExportOptions extends NamingOptions,AppearanceExportOptions { excludedFacets?:FacetExclusions; layers?:Layer[]; product?:string; aliasPolicy?:'preserve'|'resolve'; context?:Record<string,string>; timestamp?:string }
 export const EXTENSION='org.alma';
 export const isObject=(value:unknown):value is Record<string,unknown>=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 export const isAlias=(value:unknown):value is AliasValue=>isObject(value)&&typeof value.alias==='string';

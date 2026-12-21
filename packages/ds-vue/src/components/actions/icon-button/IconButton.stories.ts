@@ -1,3 +1,4 @@
+import { metric } from '../../../storybook/metric'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { expect, fn } from 'storybook/test'
@@ -51,14 +52,16 @@ export const Sizes: Story = {
     </div>`,
   }),
   play: async ({ canvas, args }) => {
-    const sides = { xs: 16, sm: 28, md: 36, lg: 44, xl: 56 }
+    const sides = { xs: 'min(var($size-4), calc(var($archetype-control-md-height) / 2 - var($spacing-2)))',
+      sm: 'var($archetype-control-sm-height)', md: 'var($archetype-control-md-height)',
+      lg: 'var($archetype-control-lg-height)', xl: 'var($size-9)' }
     for (const size of sizes) {
       const button = canvas.getByRole('button', { name: args.label + ' ' + size })
       const { width, height } = button.getBoundingClientRect()
-      await expect(width).toBe(sides[size])
-      await expect(height).toBe(sides[size])
+      await expect(width).toBe(metric(button, sides[size]))
+      await expect(height).toBe(metric(button, sides[size]))
       const glyph = button.querySelector<SVGElement>(`.${dsPrefix}-icon-button__glyph`)!
-      const glyphSize = size === 'xs' ? 10 : size === 'xl' ? 18 : 14
+      const glyphSize = size === 'xs' ? 10 : size === 'xl' ? 18 : 16
       const glyphBounds = glyph.getBoundingClientRect()
       await expect(glyphBounds.width).toBe(glyphSize)
       await expect(glyphBounds.height).toBe(glyphSize)

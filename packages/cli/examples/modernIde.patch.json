@@ -1,0 +1,8 @@
+{
+  "patchVersion": 1,
+  "selection": { "appearance": "dark", "density": "compact" },
+  "colors": { "method": "oklch", "seeds": { "accent": "#635BFF" } },
+  "foundations": { "radiusBase": 6 },
+  "typography": { "sansFont": "Inter" },
+  "themes": { "strictContrast": "AA" }
+}

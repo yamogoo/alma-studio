@@ -26,7 +26,7 @@
 <script setup lang="ts" generic="T">
 import {computed,reactive,watch} from 'vue';
 import {Button,IconButton,Icon,ExpandAllIcon} from '@alma-tokens/ds-vue';
-import type {AxisNode} from '../../axis-tree';
+import type {AxisNode} from '../../axisTree';
 const props=defineProps<{nodes:AxisNode<T>[];collection:string}>();
 const selection=defineModel<string>({required:true});
 const expanded=reactive(new Set<string>());

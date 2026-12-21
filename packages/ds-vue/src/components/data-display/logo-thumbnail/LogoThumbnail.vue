@@ -28,8 +28,8 @@ withDefaults(defineProps<{ label?: string; size?: 'md' }>(), { size: 'md' })
   color: var(--#{$prefix}-color-card-neutral-solid-fg);
 }
 .#{$prefix}-logo-thumbnail[data-size='md'] {
-  inline-size: var(--#{$prefix}-sizing-size-8);
-  block-size: var(--#{$prefix}-sizing-size-8);
+  inline-size: var(--#{$prefix}-sizing-size-9);
+  block-size: var(--#{$prefix}-sizing-size-9);
   border-radius: var(--#{$prefix}-sizing-radius-3);
   padding: var(--#{$prefix}-sizing-spacing-5);
 }

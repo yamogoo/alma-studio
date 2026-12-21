@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, waitFor } from 'storybook/test'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import Code from './code/Code.vue'
+import AlmaBrand from './alma-brand/AlmaBrand.vue'
+import Image from './image/Image.vue'
 import LogoThumbnail from './logo-thumbnail/LogoThumbnail.vue'
 import PaletteStripItem from './palette-preview/PaletteStripItem.vue'
 import PaletteSwatch from './swatch/PaletteSwatch.vue'
@@ -30,8 +32,22 @@ export const CodeSample: Story = {
     const normalize = (value: string) => value.replace(/["']/g, '').replace(/\s*,\s*/g, ',').trim()
     for (const property of ['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing']) {
       const token = `--${dsPrefix}-typography-code-md-${property.replaceAll('-', '')}`
-      await expect(normalize(style.getPropertyValue(property))).toBe(normalize(style.getPropertyValue(token)))
+      const fallback = property === 'font-family' ? ',Geist Mono Variable,monospace' : ''
+      await expect(normalize(style.getPropertyValue(property))).toBe(normalize(style.getPropertyValue(token)) + fallback)
     }
+  },
+}
+
+export const CodeFigure: Story = {
+  render: () => ({
+    components: { Code },
+    setup: () => ({ code: JSON.stringify({ style: 'base-nova', rsc: true, tailwind: { config: '', css: 'app/globals.css', baseColor: 'neutral', cssVariables: true } }, null, 2) }),
+    template: '<Code title="components.json" language="json" :code="code" :line-numbers="false" :active-line="8" />',
+  }),
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('figcaption')).toHaveTextContent('components.json')
+    await expect(canvasElement.querySelector('[data-code-highlight="8"]')).toBeInTheDocument()
+    await waitFor(() => expect(canvasElement.querySelector('.token.property')).toBeInTheDocument())
   },
 }
 
@@ -52,5 +68,23 @@ export const ValuesAndSwatches: Story = {
       <ValueField label="Layer" value="12" align="start" />
       <StaticField value="100%" align="start" prominence="low" />
     </div>`,
+  }),
+}
+
+export const CompanyLogos: Story = {
+  render: () => ({
+    components: { AlmaBrand },
+    template: `<div class="story-row">
+      <AlmaBrand logo="google_mark_default" size="lg" />
+      <AlmaBrand logo="github_mark_monochrome" size="lg" />
+      <AlmaBrand logo="stripe_standard_default" size="lg" />
+    </div>`,
+  }),
+}
+
+export const Thumbnails: Story = {
+  render: () => ({
+    components: { Image },
+    template: '<div class="story-row"><Image size="sm" /><Image /><Image size="lg" /></div>',
   }),
 }

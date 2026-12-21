@@ -18,9 +18,9 @@ defineProps<{ caption?: string; striped?: boolean }>()
 @use "../../../../../tokens/scss/prefix" as *;
 
 .#{$prefix}-table-scroll { min-inline-size: 0; overflow: auto; }
-.#{$prefix}-table { inline-size: 100%; border-collapse: collapse; text-align: start; }
+.#{$prefix}-table { inline-size: 100%; border-collapse: collapse; font-size: var(--#{$prefix}-typography-body-md-fontsize); line-height: var(--#{$prefix}-typography-body-md-lineheight); text-align: start; }
 .#{$prefix}-table caption { padding: var(--#{$prefix}-sizing-spacing-4); text-align: start; color: var(--#{$prefix}-color-text-secondary-fg); }
-.#{$prefix}-table :deep(:is(th, td)) { padding: var(--#{$prefix}-sizing-spacing-4) var(--#{$prefix}-sizing-spacing-5); text-align: start; border-block-end: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--#{$prefix}-color-separator-subtle-border); }
-.#{$prefix}-table :deep(th) { font-weight: var(--#{$prefix}-typography-label-md-fontweight); }
+.#{$prefix}-table :deep(:is(th, td)) { padding: var(--#{$prefix}-sizing-spacing-6); text-align: start; border-block-end: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--#{$prefix}-color-separator-subtle-border); }
+.#{$prefix}-table :deep(th) { height: var(--#{$prefix}-sizing-size-row); font-weight: var(--#{$prefix}-typography-label-md-fontweight); }
 .#{$prefix}-table[data-striped='true'] :deep(tbody tr:nth-child(even)) { background: var(--#{$prefix}-color-panel-bg); }
 </style>

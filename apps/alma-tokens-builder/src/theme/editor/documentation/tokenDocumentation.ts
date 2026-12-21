@@ -1,9 +1,11 @@
-import {SEMANTIC_AXES,semanticAxes} from '../../semantic-path';
+import {BACKGROUND_EFFECT_OWNERS,backgroundEffectCssName} from '../backgroundEffects';
+import {SEMANTIC_AXES,semanticAxes} from '../../semanticPath';
 import {contractMetadata,foundationMetadata} from '../dtcg/registry';
 import {publicName,publicColorChannel,segment} from '../dtcg/naming';
 import {cssName} from '../dtcg/css';
 import {dsPrefix} from '@alma-tokens/tokens/prefix';
 import type {ApiRow,ReferenceDocumentation} from './types';
+import {describeColorRole} from '../colorRole';
 
 const appearanceDescriptions:Record<string,string>={
   surface:'Surface is the core semantic model for styling interactive surfaces in Alma. Three independent facets define the visual appearance.',
@@ -46,6 +48,7 @@ const geometryDescriptions:Record<string,string>={
   accessibility:'Accessibility geometry defines dimensions used to make interaction and focus indicators visible.',
   elevation:'Elevation depth is inherited from the Foundation elevation scale for Low, Medium and High.',
 };
+const neutralInverseDescription = 'Uses the Neutral palette with reversed polarity for contrasting surfaces and their content.';
 const facetDescriptions:Record<string,string>={
   intent:'The semantic purpose communicated by the appearance.',
   treatment:'The visual treatment of the surface. Solid, subtle and transparent use their own color and opacity relationships.',
@@ -95,14 +98,22 @@ export function ownerDocumentation(root:string,paths:readonly string[],kind:'app
     patterns.add(channel&&publicPattern.endsWith(`-${channel}`)?`${publicPattern.slice(0,-channel.length)}<channel>`:publicPattern);
   }
   const facetOrder=kind==='appearance'?['role','intent','treatment','prominence','state','polarity','mode','size','density','channel']:['intent','treatment','prominence','state','polarity','mode','size','density','role','property'];
-  const rows:ApiRow[]=facetOrder.filter(facet=>values.has(facet)).map(facet=>({name:humanize(facet),type:union(values.get(facet)!),description:facetDescriptions[facet],...(isSurface&&facet==='prominence'?{default:'"low"'}:{})}));
+  const rows:ApiRow[]=facetOrder.filter(facet=>values.has(facet)).map(facet=>({name:humanize(facet),type:union(values.get(facet)!),description:isSurface&&facet==='intent'?facetDescriptions[facet]+' Neutral inverse: '+neutralInverseDescription:facetDescriptions[facet],...(isSurface&&facet==='prominence'?{default:'"low"'}:{})}));
   const syntax=[...patterns];
+  if(kind==='appearance'){
+    const effects=BACKGROUND_EFFECT_OWNERS.filter(key=>key===owner||key.startsWith(owner+'/'));
+    if(effects.length){
+      syntax.push(...effects.map(key=>backgroundEffectCssName(key)));
+      rows.push({name:'Effect',type:'"blur"',description:'Background backdrop blur radius, set independently for each appearance using a Foundation blur reference. Select None to disable the filter.'});
+    }
+  }
   return {title,description,details:isSurface?['Intent — the semantic purpose.','Treatment — the visual treatment (Solid, Subtle, Transparent).','Prominence — the level of visual emphasis (Low, Medium, High).']:undefined,
     syntax:syntax.length?syntax:undefined,sections:[{column:'Facet',rows}]};
 }
 
 const foundationDescriptions:Record<string,string>={
   spacing:'Spacing defines the primitive distances used for gaps, padding and insets.',
+  blur:'Blur sets the three backdrop filter radii independently of component sizing.',
   sizing:'Sizing defines reusable primitive dimensions for interface elements.',
   radius:'Radius defines the primitive corner rounding scale for geometric relationships.',
   roundness:'Roundness defines the corner shape calibration used by interface elements.',
@@ -131,11 +142,25 @@ export function foundationDocumentation(id:string,title:string,items:readonly {n
   }),sections:[{column:'Facet',rows:[...families].map(([family,steps])=>({name:family,type:union(steps),description:`Declared steps of this Foundation scale. Values use ${unit||'unitless numbers'}.`,example:items.find(item=>item.name.startsWith(family+'/'))?.name}))}]};
 }
 
-const typographyDescriptions:Record<string,string>={display:'Display typography gives large, prominent text a distinct hierarchy.',heading:'Heading typography establishes the hierarchy of page and section headings.',title:'Title typography identifies grouped content and interface regions.',label:'Label typography identifies controls, fields and concise interface actions.',body:'Body typography supports comfortable reading of continuous and supporting content.',caption:'Caption typography presents secondary information and annotations.',code:'Code typography presents source code and technical values with its own font calibration.'};
+const typographyDescriptions:Record<string,string>={display:'Display typography gives large, prominent text a distinct hierarchy.',heading:'Heading typography establishes the hierarchy of page and section headings.',title:'Title typography identifies grouped content and interface regions.',subhead:'Subhead typography introduces sections and groups with widely spaced, typically uppercase text.',label:'Label typography identifies controls, fields and concise interface actions.',body:'Body typography supports comfortable reading of continuous and supporting content.',caption:'Caption typography presents secondary information and annotations.',code:'Code typography presents source code and technical values with its own font calibration.'};
 export function typographyDocumentation(role:string,title:string,ids:readonly string[]):ReferenceDocumentation {
   return {title,description:typographyDescriptions[role]??`${title} typography defines calibrated text styles for the declared semantic role.`,syntax:ids.length?['fontfamily','fontsize','fontweight','lineheight','letterspacing'].map(property=>`--${dsPrefix}-typography-${role.toLowerCase()}-<size>-${property}`):[],sections:[{column:'Facet',rows:[{name:'Style',type:union(ids),description:'The generated typography style identities within this role.'},{name:'Font family',type:'string',description:'The resolved font family used by a style.'},{name:'Font size',type:'dimension',description:'The calibrated size of the text.'},{name:'Font weight',type:'number',description:'The font weight used by the style.'},{name:'Line height',type:'dimension',description:'The height allocated to each line of text.'},{name:'Letter spacing',type:'dimension',description:'The spacing adjustment between characters.'}]}]};
 }
 
+
 export function colorDocumentation(primitiveFamilies:readonly string[],roleFamilies:readonly string[]):ReferenceDocumentation {
-  return {title:'Colors',description:'Colors define primitive tonal palettes and semantic color roles. Theme appearance references these palettes, allowing the same semantic identities to resolve across different appearances.',syntax:[`--${dsPrefix}-color-palette-<palette>-<step>`,`--${dsPrefix}-color-role-<role>-<step>`],sections:[{column:'Facet',rows:[{name:'Palette',type:union(primitiveFamilies),description:'Generated primitive palette families.'},{name:'Role',type:union(roleFamilies),description:'Semantic color roles bound to the generated palettes.'},{name:'Step',type:'number',description:'A declared tone step within the selected palette.'}]}]};
+  return {
+    title: 'Colors',
+    description: 'Colors define primitive tonal palettes and semantic color roles. Theme appearance references these palettes, allowing the same semantic identities to resolve across different appearances.',
+    details: [
+      ...roleFamilies.map(role => `${humanize(role)} — ${describeColorRole(role)}`),
+      `Neutral inverse (Surface intent) — ${neutralInverseDescription}`,
+    ],
+    syntax: [`--${dsPrefix}-color-palette-<palette>-<step>`, `--${dsPrefix}-color-role-<role>-<step>`],
+    sections: [{column:'Facet',rows:[
+      {name:'Palette',type:union(primitiveFamilies),description:'Generated primitive palette families.'},
+      {name:'Role',type:union(roleFamilies),description:'Semantic color roles bound to the generated palettes.'},
+      {name:'Step',type:'number',description:'A declared tone step within the selected palette.'},
+    ]}],
+  };
 }

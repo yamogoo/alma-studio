@@ -5,7 +5,7 @@ import Checkbox from './Checkbox.vue'
 
 const meta = {
   id: 'alma-checkbox',
-  title: 'Components/Forms/Checkbox',
+  title: 'Components/Actions/Checkbox',
   component: Checkbox,
   args: { 'aria-label': 'Checkbox', 'onUpdate:modelValue': fn() },
   argTypes: {

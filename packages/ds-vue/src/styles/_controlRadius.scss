@@ -1,0 +1,35 @@
+@use '../../../tokens/scss/prefix' as *;
+
+// Component-local geometry. Keep parent context distinct so nested controls
+// can resolve their own size without overriding the parent's token values.
+@mixin control($base, $height, $inset: var(--#{$prefix}-sizing-spacing-0)) {
+  --#{$prefix}-control-radius-base: #{$base};
+  --#{$prefix}-control-height: #{$height};
+  --#{$prefix}-control-inset: #{$inset};
+  --#{$prefix}-control-radius: var(--#{$prefix}-control-radius-base);
+
+  border-radius: var(--#{$prefix}-control-radius);
+
+  &[data-radius-strategy='harmonic'] {
+    --#{$prefix}-control-inner-block-inset: max(
+      var(--#{$prefix}-sizing-spacing-0),
+      calc((var(--#{$prefix}-control-parent-height, var(--#{$prefix}-control-height)) - var(--#{$prefix}-control-height)) / 2)
+    );
+    --#{$prefix}-control-inner-inset: min(
+      var(--#{$prefix}-control-parent-inset, var(--#{$prefix}-sizing-spacing-0)),
+      var(--#{$prefix}-control-inner-block-inset)
+    );
+    --#{$prefix}-control-radius: max(
+      var(--#{$prefix}-sizing-spacing-0),
+      calc(var(--#{$prefix}-control-parent-radius, var(--#{$prefix}-control-radius-base)) - var(--#{$prefix}-control-inner-inset))
+    );
+  }
+}
+
+// Resolve these aliases at the slot boundary, before the nested control
+// declares its own radius, height and inset. This also supports deeper nesting.
+@mixin context($inset: var(--#{$prefix}-control-inset)) {
+  --#{$prefix}-control-parent-radius: min(var(--#{$prefix}-control-radius), calc(var(--#{$prefix}-control-height) / 2));
+  --#{$prefix}-control-parent-height: var(--#{$prefix}-control-height);
+  --#{$prefix}-control-parent-inset: #{$inset};
+}

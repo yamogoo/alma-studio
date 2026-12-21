@@ -79,6 +79,7 @@ function onFocusOut(event: FocusEvent) {
 
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
+@use "../../../styles/backgroundEffects" as effects;
 
 .#{$prefix}-action-message {
   --message-bg: var(--#{$prefix}-color-message-neutral-bg);
@@ -87,9 +88,10 @@ function onFocusOut(event: FocusEvent) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--#{$prefix}-sizing-spacing-6);
+  gap: var(--#{$prefix}-sizing-spacing-2) var(--#{$prefix}-sizing-spacing-6);
   border: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--message-border);
-  background: var(--message-bg);
+  @include effects.backdrop(message);
+  background-color: var(--message-bg);
   color: var(--message-fg);
 }
 .#{$prefix}-action-message[data-intent='info'] {
@@ -113,8 +115,8 @@ function onFocusOut(event: FocusEvent) {
   --message-fg: var(--#{$prefix}-color-message-success-fg);
 }
 .#{$prefix}-action-message[data-size='md'] {
-  padding: var(--#{$prefix}-sizing-archetype-popover-md-paddingblock) var(--#{$prefix}-sizing-archetype-popover-md-paddinginline);
-  border-radius: var(--#{$prefix}-sizing-archetype-popover-md-radius);
+  padding: var(--#{$prefix}-sizing-spacing-6) var(--#{$prefix}-sizing-spacing-control);
+  border-radius: var(--#{$prefix}-sizing-radius-control);
 }
 .#{$prefix}-action-message[data-size='sm'] {
   padding: var(--#{$prefix}-sizing-archetype-popover-sm-paddingblock) var(--#{$prefix}-sizing-archetype-popover-sm-paddinginline);

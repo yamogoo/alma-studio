@@ -16,9 +16,9 @@ for(const name of ['colors','foundations','typography','md3']){
   mkdirSync(target,{recursive:true});
   execFileSync('tar',['-xzf',archive,'-C',target,'--strip-components=1']);
 }
-// The only runtime dependency belongs to the MD3 adapter and carries its own upstream license.
+// The color and MD3 generators share the upstream Material color utility dependency.
 const materialRoot=join(consumer,'node_modules','@material');mkdirSync(materialRoot,{recursive:true});
-symlinkSync(resolve(root,'generators/md3/node_modules/@material/material-color-utilities'),join(materialRoot,'material-color-utilities'),'dir');
+symlinkSync(resolve(root,'generators/colors/node_modules/@material/material-color-utilities'),join(materialRoot,'material-color-utilities'),'dir');
 const program=`
 import assert from 'node:assert/strict';
 import {createColorConfig,generateColors} from '@alma-tokens/colors';
@@ -26,8 +26,12 @@ import {createFoundationSystemConfig,generateFoundations} from '@alma-tokens/fou
 import {createTypographyConfig,generateTypography} from '@alma-tokens/typography';
 import {generateMaterialTheme,materialThemeToDtcg} from '@alma-tokens/md3';
 assert(generateColors(createColorConfig()).length>10);
+assert(generateColors(createColorConfig({profile:'hct'})).some(token=>token.step===500&&token.hex==='#6750A4'));
 assert.equal(generateFoundations(createFoundationSystemConfig()).find(t=>t.name==='sizing/9').value,56);
-assert(generateTypography(createTypographyConfig()).length>10);
+const desktop=generateFoundations(createFoundationSystemConfig({profile:'desktop'}));
+assert.equal(desktop.find(t=>t.name==='sizing/3').value,12);
+assert.equal(desktop.find(t=>t.name==='sizing/4').value,16);
+assert.deepEqual(generateTypography(createTypographyConfig()).filter(row=>row.role==='subhead').map(row=>row.size),['sm']);
 const theme=generateMaterialTheme();
 assert.equal(theme.schemes.light.primary,'#65558f');
 assert.equal(materialThemeToDtcg(theme).md.sys.color.primary.$type,'color');
@@ -40,7 +44,7 @@ import {createColorConfig,generateColors} from '@alma-tokens/colors';
 import {createFoundationSystemConfig,generateFoundations} from '@alma-tokens/foundations';
 import {createTypographyConfig,generateTypography} from '@alma-tokens/typography';
 import {generateMaterialTheme,materialThemeToDtcg, type MaterialTheme} from '@alma-tokens/md3';
-const colors=generateColors(createColorConfig());
+const colors=generateColors(createColorConfig({profile:'hct'}));
 const foundations=generateFoundations(createFoundationSystemConfig());
 const typography=generateTypography(createTypographyConfig());
 const theme:MaterialTheme=generateMaterialTheme({sourceColor:'#123456'});

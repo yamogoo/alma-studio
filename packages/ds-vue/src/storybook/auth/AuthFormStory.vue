@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import '@fontsource-variable/geist'
-import GoogleMarkDefault from 'alma-brands/vue/icons/GoogleMarkDefault'
+import AlmaBrand from '../../components/data-display/alma-brand/AlmaBrand.vue'
 import Button from '../../components/actions/button/Button.vue'
 import LoginForm from '../../components/templates/auth/LoginForm.vue'
 import RegistrationForm from '../../components/templates/auth/RegistrationForm.vue'
@@ -21,7 +21,7 @@ const notice = ref('')
     <component :is="form" v-bind="$attrs">
       <template #provider>
         <Button variant="transparent" @click="notice = 'Google sign-in is unavailable in this example.'">
-          <template #leading-slot><GoogleMarkDefault :size="14" decorative /></template>
+          <template #leading-slot><AlmaBrand logo="google_mark_default" :size="14" decorative /></template>
           Login with Google
         </Button>
       </template>

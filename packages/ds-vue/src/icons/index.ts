@@ -51,4 +51,5 @@ export const icons = {
   'arrow-down': ArrowDown,
   'arrow-down-bold': ArrowDownBold,
 } as const
-export type IconName = keyof typeof icons
+export type AlmaIconName = keyof typeof icons
+export type IconName = AlmaIconName | `${string}:${string}`

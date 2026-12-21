@@ -1,11 +1,11 @@
 import type {ThemeBuilderConfig} from '../domain';
-import {resolveFigmaOpacity} from '../../color-materialization';
-import {serializeTokenPath} from '../../semantic-path';
+import {resolveFigmaOpacity} from '../../colorMaterialization';
+import {serializeTokenPath} from '../../semanticPath';
 import {readRegistry} from './registry';
 import {prepareRegistry,resolvePackage} from './package';
 import {flatten,put,resolveGraph,stableJson} from './graph';
 import {publicComponentRecipes,COMPONENT_RECIPES_FILE} from './recipes';
-import {EXTENSION,fail,isObject,type Document,type Registry,type SourceToken} from './types';
+import {EXTENSION,fail,isObject,type Document,type Registry,type SourceToken,type ExportOptions} from './types';
 
 const collectionsOrder=['Foundations','Colors','Color Roles','Opacity','Theme','Geometry','Typography','Platform'];
 const MAX_VARIABLES=5000;
@@ -21,7 +21,7 @@ export interface FigmaVariablesExport {
  composedColorValues:number;
 }
 
-function collectionName(token:SourceToken):string {
+export function collectionName(token:SourceToken):string {
  const m=token.metadata;
  switch(m.family){
   case 'foundation':return 'Foundations';
@@ -90,9 +90,11 @@ function modeLabel(registry:Registry,axis:string|undefined,id:string):string {
 }
 
 /** Native Figma Variables mode documents, with one JSON file for every collection/mode. */
-export function prepareFigmaVariables(config:ThemeBuilderConfig):FigmaVariablesExport {
- const registry=readRegistry(config,'srgb');
- const options={prefix:'alma'};
+export function prepareFigmaVariables(config:ThemeBuilderConfig,options:ExportOptions={prefix:'alma'}):FigmaVariablesExport {
+ return prepareFigmaRegistry(readRegistry(config,'srgb',options),options,config.settings?.includeSemanticAxis!==false);
+}
+
+export function prepareFigmaRegistry(registry:Registry,options:ExportOptions,includeAxes=true):FigmaVariablesExport {
  const prepared=prepareRegistry(registry,options);
  const groups=new Map<string,SourceToken[]>();
  for(const token of prepared.tokens){const collection=collectionName(token),group=groups.get(collection)??[];group.push(token);groups.set(collection,group);}
@@ -103,13 +105,13 @@ export function prepareFigmaVariables(config:ThemeBuilderConfig):FigmaVariablesE
    const name=tokens.length>MAX_VARIABLES?`${base} ${start/MAX_VARIABLES+1}`:base,chunk=tokens.slice(start,start+MAX_VARIABLES);
    const names=new Set<string>(),prefixes=new Set<string>();
    for(const token of chunk){
-    const variable=variableName(token,config.settings?.includeSemanticAxis!==false);
+    const variable=variableName(token,includeAxes);
     if(names.has(variable))fail('figma-name-collision',token.metadata.id,`Duplicate name in ${name}: ${variable}.`,'Enable explicit semantic axes or repair the duplicate path.');
     names.add(variable);
     const parts=variable.split('/');for(let i=1;i<parts.length;i++)prefixes.add(parts.slice(0,i).join('/'));
    }
    for(const token of chunk){
-    let variable=variableName(token,config.settings?.includeSemanticAxis!==false);
+    let variable=variableName(token,includeAxes);
     if(prefixes.has(variable)){
      let leaf=variable+'/root';while(names.has(leaf)||prefixes.has(leaf))leaf+='_';
      variable=leaf;names.add(variable);
@@ -168,7 +170,7 @@ export function prepareFigmaVariables(config:ThemeBuilderConfig):FigmaVariablesE
  const qualifiedNames=new Map([...locations].map(([id,location])=>[id,`${location.collection}/${location.name}`]));
  const recipes=publicComponentRecipes(registry,options,prepared.tokens,qualifiedNames);
  if(recipes)files[COMPONENT_RECIPES_FILE]=stableJson(recipes);
- files['manifest.json']=stableJson({format:'figma-variables-dtcg',collections:ordered,tokenCount:prepared.tokens.length,aliasBindings,composedColorValues,variables:Object.fromEntries(qualifiedNames),...recipes?{componentRecipes:COMPONENT_RECIPES_FILE}:{}});
+ files['manifest.json']=stableJson({format:'figma-variables-dtcg',collections:ordered,tokenCount:prepared.tokens.length,aliasBindings,composedColorValues,variables:Object.fromEntries(qualifiedNames),...options.excludedFacets?{excludedFacets:options.excludedFacets}:{},...recipes?{componentRecipes:COMPONENT_RECIPES_FILE}:{}});
  files['README.md']=[
   '# Alma Figma Variables',
   '',

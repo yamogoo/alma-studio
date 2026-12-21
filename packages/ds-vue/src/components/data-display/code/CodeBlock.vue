@@ -1,33 +1,52 @@
 <script setup lang="ts">
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
-
-import { Clipboard } from '@ark-ui/vue/clipboard'
-import Button from '../../actions/button/Button.vue'
-import Text from '../text/Text.vue'
 import Code from './Code.vue'
-withDefaults(defineProps<{ code: string; language?: string; title?: string; lineNumbers?: boolean; startLine?: number; copyCode?: string; copyLabel?: string; copiedLabel?: string }>(), { lineNumbers: true, startLine: 1, copyLabel: 'Copy code', copiedLabel: 'Copied' })
+
+// The existing CodeBlock API delegates to the same figure and clipboard as Code.
+withDefaults(defineProps<{
+  code?: string
+  size?: 'sm' | 'md'
+  language?: string
+  title?: string
+  lineNumbers?: boolean
+  startLine?: number
+  activeLine?: number
+  copyable?: boolean
+  copyCode?: string
+  copyLabel?: string
+  copiedLabel?: string
+}>(), { lineNumbers: true, startLine: 1, copyable: true, copyLabel: 'Copy code', copiedLabel: 'Copied' })
 </script>
 
 <template>
-  <figure :class="`${dsPrefix}-code-block`">
-    <Clipboard.Root :model-value="copyCode ?? code">
-      <figcaption :class="`${dsPrefix}-code-block__header`">
-        <Text v-if="title || language" variant="label-md">{{ title ?? language }}</Text>
-        <Clipboard.Context v-slot="api">
-          <Clipboard.Trigger as-child>
-            <Button size="sm" intent="action" treatment="transparent">{{ api.copied ? copiedLabel : copyLabel }}</Button>
-          </Clipboard.Trigger>
-        </Clipboard.Context>
-      </figcaption>
-    </Clipboard.Root>
-    <Code :code="code" :language="language" :line-numbers="lineNumbers" :start-line="startLine" />
+  <figure v-if="$slots.default" :class="`${dsPrefix}-code-block`" data-slot="code-block" :data-size="size ?? 'md'">
+    <slot />
   </figure>
+  <Code v-else v-bind="$props" :class="`${dsPrefix}-code-block`">
+    <template v-if="$slots['trailing-slot']" #trailing-slot><slot name="trailing-slot" /></template>
+  </Code>
 </template>
 
-<style scoped lang="scss">
+<style lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
+@use "../../../../../tokens/scss/typography";
 
-.#{$prefix}-code-block { display: grid; min-inline-size: 0; gap: var(--#{$prefix}-sizing-spacing-3); margin: 0; }
-.#{$prefix}-code-block__header { display: flex; align-items: center; justify-content: space-between; }
-.#{$prefix}-code-block__header > :last-child { margin-inline-start: auto; }
+.#{$prefix}-code-block[data-size] {
+  --#{$prefix}-code-block-inset: var(--#{$prefix}-sizing-spacing-8);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--#{$prefix}-sizing-radius-floating);
+  background: var(--#{$prefix}-color-control-secondary-bg);
+  color: var(--#{$prefix}-color-text-primary-fg);
+  @include typography.code;
+  &[data-size='sm'] {
+    --#{$prefix}-code-block-inset: var(--#{$prefix}-sizing-spacing-7);
+    border-radius: var(--#{$prefix}-sizing-radius-container);
+    @include typography.code(sm);
+  }
+}
 </style>

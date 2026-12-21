@@ -29,7 +29,16 @@
     ],
     "radiusStrategy": [
       "system",
-      "full"
+      "full",
+      "harmonic"
+    ],
+    "insetInlineStart": [
+      "default",
+      "insetVertical"
+    ],
+    "insetInlineEnd": [
+      "default",
+      "insetVertical"
     ],
     "state": [
       "default",

@@ -1,8 +1,8 @@
 <template><ReferenceTokenCell :model-value="modelValue" :candidates="candidateList" :resolved="displayValue" :palette-reference="paletteReference" :type="type??'color'" :mode="mode" :status="invalid?'invalid':status" :invalid="invalid" :label="label" :compact="compact" :readonly="readonly" :resettable="resettable" :clearable="clearable" :unit="unit" :validate="validate" @update:model-value="$emit('update:modelValue',$event)" @reset="$emit('reset')" @clear="$emit('clear')"><slot/></ReferenceTokenCell></template>
 <script setup lang="ts">
 import {computed} from 'vue';
-import {useTokenAuthoring} from '../../use-token-authoring';
-import type {EditorTokenType,EditorValueStatus} from '../../token-authoring';
+import {useTokenAuthoring} from '../../useTokenAuthoring';
+import type {EditorTokenType,EditorValueStatus} from '../../tokenAuthoring';
 import ReferenceTokenCell from './ReferenceTokenCell.vue';
 const props=defineProps<{modelValue?:string;options:readonly {value:string|number;label:string}[];target?:string;mode?:string;resolved?:unknown;type?:EditorTokenType;status?:EditorValueStatus;label?:string;unit?:string;compact?:boolean;readonly?:boolean;resettable?:boolean;clearable?:boolean}>();
 defineEmits<{'update:modelValue':[value:string];reset:[];clear:[]}>();const catalog=useTokenAuthoring();

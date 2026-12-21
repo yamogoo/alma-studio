@@ -12,7 +12,7 @@ withDefaults(defineProps<{ label: string; orientation?: 'horizontal' | 'vertical
 
 .#{$prefix}-button-group { display: inline-flex; isolation: isolate; }
 .#{$prefix}-button-group[data-orientation='vertical'] { flex-direction: column; }
-.#{$prefix}-button-group :deep(> .#{$prefix}-button:focus-visible) { position: relative; z-index: 1; }
+.#{$prefix}-button-group :deep(> .#{$prefix}-button:focus-visible) { position: relative; z-index: var(--#{$prefix}-zindex-raised); }
 .#{$prefix}-button-group[data-orientation='horizontal'] :deep(> .#{$prefix}-button:not(:first-child)) {
   margin-inline-start: calc(-1 * var(--#{$prefix}-sizing-archetype-separator-default-borderwidth));
   border-start-start-radius: 0;

@@ -2,7 +2,7 @@ import type {ThemeBuilderConfig} from '../domain';
 import {cssName} from './css';
 import {preparePackage,prepareRegistry,resolvePackage} from './package';
 import {resolveGraph,serializeToken,stableJson} from './graph';
-import type {NamingOptions,Registry} from './types';
+import type {ExportOptions,Registry} from './types';
 
 const identity=(path:string)=>path.replace(/\.\$root$/,'');
 
@@ -23,6 +23,8 @@ function serialize(prepared:ReturnType<typeof prepareRegistry>):string {
   `export const tokenValues = ${stableJson(values).trim()} as const;`,
   `export const tokenVariants = ${stableJson(variants).trim()} as const;`,
   `export const tokenAxes = ${stableJson(prepared.registry.axes).trim()} as const;`,
+  ...(prepared.registry.backgrounds?[`export const backgrounds = ${stableJson(prepared.registry.backgrounds).trim()} as const;`]:[]),
+  ...(prepared.componentRecipes?.surfaceMaterials?[`export const surfaceMaterials = ${stableJson(prepared.componentRecipes.surfaceMaterials.config).trim()} as const;`]:[]),
   ...(prepared.componentRecipes?[`export const componentRecipes = ${stableJson(prepared.componentRecipes).trim()} as const;`]:[]),
   'export type TokenPath = keyof typeof tokenNames;',
   'export type TokenName = (typeof tokenNames)[TokenPath];',
@@ -30,10 +32,10 @@ function serialize(prepared:ReturnType<typeof prepareRegistry>):string {
  ].join('\n\n');
 }
 
-export function registryTypeScript(registry:Registry,options:NamingOptions):string {
+export function registryTypeScript(registry:Registry,options:ExportOptions):string {
  return serialize(prepareRegistry(registry,options));
 }
 
-export function exportRegistryTypeScript(config:ThemeBuilderConfig,options:NamingOptions):string {
+export function exportRegistryTypeScript(config:ThemeBuilderConfig,options:ExportOptions):string {
  return serialize(preparePackage(config,options));
 }

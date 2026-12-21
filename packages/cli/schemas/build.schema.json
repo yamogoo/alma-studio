@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alma CLI build v1 (proposal)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["buildVersion", "targets"],
+  "properties": {
+    "buildVersion": { "const": 1 },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/target" }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "\\S" },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "out"],
+      "properties": {
+        "format": {
+          "enum": [
+            "graph", "composition", "document", "component-recipes",
+            "css", "scss", "typescript", "dtcg", "resolved",
+            "figma", "figma-plugin", "figma-modes"
+          ]
+        },
+        "out": {
+          "description": "Portable path below the output directory. Check filesystem containment at runtime.",
+          "type": "string",
+          "pattern": "\\S",
+          "not": { "pattern": "^/|/$|//|(?:^|/)\\.{1,2}(?:/|$)|[:\\\\\u0000-\u001f]" }
+        },
+        "contrast": { "type": "boolean", "default": false },
+        "prefix": { "$ref": "#/$defs/name" },
+        "appearance": { "$ref": "#/$defs/name" },
+        "density": { "enum": ["default", "compact", "comfortable"] },
+        "platform": { "enum": ["web", "desktop", "mobile", "hmi"] },
+        "exclude": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/name" }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "format": { "enum": ["graph", "composition", "document"] } } },
+          "then": { "properties": { "exclude": false, "prefix": false } }
+        },
+        {
+          "if": { "properties": { "format": { "enum": ["composition", "document", "component-recipes"] } } },
+          "then": { "properties": { "contrast": false } }
+        },
+        {
+          "if": { "properties": { "format": { "enum": ["resolved", "figma", "figma-plugin"] } } },
+          "else": { "properties": { "appearance": false, "density": false, "platform": false } }
+        }
+      ]
+    }
+  }
+}

@@ -4,16 +4,21 @@ import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import Text from '../text/Text.vue'
 </script>
 
-<template><Text as="kbd" :class="`${dsPrefix}-kbd`" variant="code-sm" color="secondary"><slot /></Text></template>
+<template><Text as="kbd" :class="`${dsPrefix}-kbd`" variant="label-sm" color="secondary"><slot /></Text></template>
 
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
 
 .#{$prefix}-kbd {
-  display: inline-block;
-  padding-inline: var(--#{$prefix}-sizing-spacing-3);
-  border: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--#{$prefix}-color-panel-border);
-  border-radius: var(--#{$prefix}-sizing-radius-2);
-  background: var(--#{$prefix}-color-panel-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--#{$prefix}-sizing-spacing-4);
+  min-width: var(--#{$prefix}-sizing-size-compact);
+  height: var(--#{$prefix}-sizing-size-compact);
+  padding-inline: var(--#{$prefix}-sizing-spacing-4);
+  border: 0;
+  border-radius: var(--#{$prefix}-sizing-radius-small);
+  background: var(--#{$prefix}-color-control-secondary-bg);
 }
 </style>

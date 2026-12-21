@@ -4,7 +4,9 @@
   min-width: var(--#{$prefix}-sizing-control-mintouch);
   min-height: var(--#{$prefix}-sizing-control-mintouch);
   padding: 0;
-  border-radius: 50%;
+  --#{$prefix}-control-radius-base: var(--#{$prefix}-sizing-radius-full);
+  border-radius: var(--#{$prefix}-control-radius);
+  --#{$prefix}-control-inset: var(--#{$prefix}-sizing-spacing-0);
   flex: none;
 
   &[data-button-contract='surface'] {
@@ -12,12 +14,13 @@
     min-width: var(--#{$prefix}-button-surface-height);
     aspect-ratio: 1;
     padding: 0;
+    --#{$prefix}-control-inset: var(--#{$prefix}-sizing-spacing-0);
   }
 
   &[data-icon-button-size='xs'] {
     /* Leave room for two stacked steppers inside a medium Input at every density. */
     --#{$prefix}-button-surface-height: min(
-      var(--#{$prefix}-sizing-size-3),
+      var(--#{$prefix}-sizing-size-4),
       calc(var(--#{$prefix}-sizing-archetype-control-md-height) / 2 - var(--#{$prefix}-sizing-spacing-2))
     );
     --#{$prefix}-button-surface-radius: var(--#{$prefix}-sizing-radius-1);

@@ -1,0 +1,10 @@
+@use "../../../../../../packages/tokens/scss/prefix" as *;
+
+@mixin checkerboard($color: var(--#{$prefix}-color-text-secondary-fg)) {
+  $cell: 8px;
+  background-image: repeating-conic-gradient(
+    transparent 0 25%,
+    color-mix(in srgb, $color calc(var(--#{$prefix}-opacity-alpha-8) * 100%), transparent) 25% 50%
+  );
+  background-size: ($cell * 2) ($cell * 2);
+}

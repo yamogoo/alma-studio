@@ -1,0 +1,12 @@
+{
+  "buildVersion": 1,
+  "targets": [
+    { "format": "graph", "out": "alma-token-graph.json" },
+    { "format": "css", "out": "web/theme.css", "prefix": "alma", "contrast": true },
+    { "format": "typescript", "out": "web/tokens.ts", "prefix": "alma", "contrast": true },
+    { "format": "dtcg", "out": "alma-dtcg.zip" },
+    { "format": "resolved", "out": "dark.json", "appearance": "dark", "density": "compact", "platform": "desktop" },
+    { "format": "component-recipes", "out": "components.json" },
+    { "format": "figma-modes", "out": "figma.zip" }
+  ]
+}

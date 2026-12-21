@@ -8,7 +8,7 @@
 
 
 
-    aria-label="Color role"
+    :aria-label="label ?? 'Color role'"
     @update:modelValue="onSelectValue"
     @open="onOpen"
     @close="onClose"
@@ -30,7 +30,7 @@
         </template>
       </TextInput>
     </template>
-    <template #trigger-leading="{ option }">
+    <template v-if="!compact" #trigger-leading="{ option }">
       <VariableIcon v-if="selectedRole === 'custom'" />
       <SemanticRoleIcon
         v-else-if="option"
@@ -68,11 +68,13 @@ import {
   VariableIcon,
 } from "@alma-tokens/ds-vue";
 
-import {isUnassignedColorRole,NO_COLOR_ROLE} from '../color-role';
+import {isUnassignedColorRole,NO_COLOR_ROLE} from '../colorRole';
 import SemanticRoleIcon from "./SemanticRoleIcon.vue";
 
 const props = defineProps<{
   modelValue: string;
+  label?: string;
+  compact?: boolean;
   currentColor?: string;
   roleSwatchByRole?: Record<string, string>;
 }>();
@@ -103,7 +105,7 @@ const options = computed<SelectOption[]>(() => [
   },
   ...SEMANTIC_ROLE_OPTIONS.map((option) => ({
     value: option.value,
-    label: option.label,
+    label: props.compact ? option.label.toLowerCase() : option.label,
     dividerBefore: GROUP_DIVIDER_ROLES.has(option.value),
   })),
 ]);

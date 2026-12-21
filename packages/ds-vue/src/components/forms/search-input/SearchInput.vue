@@ -1,10 +1,50 @@
 <script setup lang="ts">
-import {ref} from 'vue'
-import Input, { type InputSize } from '../input/Input.vue'
+import type { RadiusStrategy } from '../../../contracts/control'
+import { ref } from 'vue'
+import { dsPrefix } from '@alma-tokens/tokens/prefix'
+import TextInput from '../text-input/TextInput.vue'
+import type { InputSize } from '../input/Input.vue'
 import SearchIcon from '../../../icons/glyphs/SearchIcon.vue'
-import {inputHandle,type InputHandle} from '../../../composables/input'
-defineOptions({inheritAttrs:false})
-defineProps<{modelValue?:string; size?: InputSize}>();defineEmits<{'update:modelValue':[value:string]}>()
-const field=ref<InputHandle>();defineExpose(inputHandle(field))
+import Kbd from '../../data-display/kbd/Kbd.vue'
+import { inputHandle, type InputHandle } from '../../../composables/input'
+
+defineOptions({ inheritAttrs: false })
+withDefaults(defineProps<{
+  modelValue?: string
+  size?: InputSize
+  radiusStrategy?: RadiusStrategy
+  intent?: 'primary' | 'plain' | 'accent'
+  placeholder?: string
+  clearLabel?: string
+  /** Render a native button when search opens a separate dialog. */
+  trigger?: boolean
+  shortcut?: string
+}>(), { intent: 'plain', placeholder: 'Search' })
+const emit = defineEmits<{ 'update:modelValue': [value: string]; clear: [] }>()
+const field = ref<InputHandle>()
+defineExpose(inputHandle(field))
 </script>
-<template><Input ref="field" v-bind="$attrs" type="search" :model-value="modelValue" :size="size" @update:model-value="$emit('update:modelValue',$event)"><template #leading-slot><slot name="leading-slot"><SearchIcon aria-hidden="true"/></slot></template><template v-if="$slots['trailing-slot']" #trailing-slot><slot name="trailing-slot"/></template></Input></template>
+
+<template>
+  <TextInput
+    ref="field"
+    v-bind="$attrs"
+    :class="`${dsPrefix}-search-input`"
+    :as="trigger ? 'button' : 'input'"
+    type="search"
+    :model-value="modelValue"
+    :size="size"
+    :radius-strategy="radiusStrategy"
+    :intent="intent"
+    :placeholder="placeholder"
+    :clear-label="trigger ? undefined : clearLabel"
+    @update:model-value="emit('update:modelValue', $event)"
+    @clear="emit('clear')"
+  >
+    <template #leading-slot><slot name="leading-slot"><SearchIcon aria-hidden="true" /></slot></template>
+    <template v-if="shortcut || $slots['trailing-slot']" #trailing-slot>
+      <slot name="trailing-slot" />
+      <Kbd v-if="shortcut" :title="`Keyboard shortcut: ${shortcut}`" aria-hidden="true">{{ shortcut }}</Kbd>
+    </template>
+  </TextInput>
+</template>

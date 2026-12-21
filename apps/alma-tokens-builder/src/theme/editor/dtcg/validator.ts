@@ -1,4 +1,4 @@
-import {validateFormat,validateResolver,type SchemaValidator} from './schema-validators.js';
+import {validateFormat,validateResolver,type SchemaValidator} from './schemaValidators.js';
 import {flatten,resolveGraph,put,lookup,pointerParts,mergeDocuments} from './graph';
 import {EXTENSION,isObject,ExportError,type Diagnostic,type Document,type Resolver} from './types';
 

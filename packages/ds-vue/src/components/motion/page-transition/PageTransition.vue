@@ -2,7 +2,8 @@
 import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, watch } from 'vue'
+import { play, timing, useMotionDriver } from '../../../composables/motion'
 
 const props = withDefaults(defineProps<{
   as?: string
@@ -11,8 +12,49 @@ const props = withDefaults(defineProps<{
   ready?: boolean
   duration?: number
   inactiveOpacity?: number
-}>(), { as: 'div', direction: null, axis: 'x', ready: true, inactiveOpacity: 0.72 })
+}>(), { as: 'div', direction: null, axis: 'x', ready: true })
 const offset = computed(() => props.direction === 'back' ? '-100%' : '100%')
+const enabled = computed(() => props.ready && props.direction !== null && (props.duration === undefined || props.duration > 0))
+const { driver, reduced } = useMotionDriver(enabled)
+const running = new Map<Element, (complete: boolean) => void>()
+function transition(element: Element, done: () => void, entering: boolean) {
+  const el = element as HTMLElement
+  const options = timing(el, 'navigation-change')
+  if (props.duration !== undefined) options.ms = props.duration
+  const css = getComputedStyle(el)
+  const sign = (props.direction === 'back' ? -1 : 1) * (entering ? 1 : -1)
+  const distance = sign * (props.axis === 'x' && css.direction === 'rtl' ? -100 : 100)
+  const offscreen = (props.axis === 'x' ? 'translateX(' : 'translateY(') + distance + '%)'
+  const inactive = css.getPropertyValue('--page-inactive-opacity').trim()
+  const original = { transform: el.style.transform, opacity: el.style.opacity, pointerEvents: el.style.pointerEvents }
+  const frames = (hidden: string, visible: string) => entering ? [hidden, visible] : [visible, hidden]
+  const playback = play(driver.value, el, {
+    transform: frames(offscreen, css.transform),
+    opacity: frames(inactive, css.opacity),
+  }, options)
+  if (!playback) return done()
+  if (!entering) el.style.pointerEvents = 'none'
+  function finish(complete: boolean) {
+    if (running.get(el) !== finish) return
+    running.delete(el)
+    playback?.cancel()
+    Object.assign(el.style, original)
+    if (complete) done()
+  }
+  running.set(el, finish)
+  playback.finished.then(() => finish(true))
+}
+function cancel(el: Element) { running.get(el)?.(false) }
+function settle() { for (const finish of running.values()) finish(true) }
+watch(driver, settle)
+onBeforeUnmount(settle)
+const hooks = computed(() => driver.value ? {
+  css: false,
+  onEnter: (el: Element, done: () => void) => transition(el, done, true),
+  onLeave: (el: Element, done: () => void) => transition(el, done, false),
+  onEnterCancelled: cancel,
+  onLeaveCancelled: cancel,
+} : { css: enabled.value && !reduced.value })
 </script>
 
 <template>
@@ -26,21 +68,25 @@ const offset = computed(() => props.direction === 'back' ? '-100%' : '100%')
       '--page-inactive-opacity': inactiveOpacity,
     }"
   >
-    <Transition :name="`${dsPrefix}-page`" :css="ready && direction !== null"><slot /></Transition>
+    <Transition :name="`${dsPrefix}-page`" v-bind="hooks"><slot /></Transition>
   </component>
 </template>
 
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
 
-.#{$prefix}-page-transition { display: grid; min-inline-size: 0; overflow: clip; }
+.#{$prefix}-page-transition {
+  --page-inactive-opacity: var(--#{$prefix}-motion-parameter-navigation-inactive);
+  --page-direction: 1;
+  &:dir(rtl) { --page-direction: -1; }
+  display: grid; min-inline-size: 0; overflow: clip; }
 .#{$prefix}-page-transition > :deep(*) { grid-area: 1 / 1; min-inline-size: 0; }
 .#{$prefix}-page-enter-active,
 .#{$prefix}-page-leave-active {
-  transition: transform var(--page-duration, var(--#{$prefix}-motion-duration-resize)) var(--#{$prefix}-motion-easing-standard),
-    opacity var(--page-duration, var(--#{$prefix}-motion-duration-resize)) var(--#{$prefix}-motion-easing-standard);
+  transition: transform var(--page-duration, var(--#{$prefix}-motion-pattern-navigation-change-duration)) var(--#{$prefix}-motion-pattern-navigation-change-easing),
+    opacity var(--page-duration, var(--#{$prefix}-motion-pattern-navigation-change-duration)) var(--#{$prefix}-motion-pattern-navigation-change-easing);
 }
 .#{$prefix}-page-leave-active { pointer-events: none; }
-.#{$prefix}-page-enter-from { transform: translate(var(--page-enter-x), var(--page-enter-y)); opacity: var(--page-inactive-opacity); }
-.#{$prefix}-page-leave-to { transform: translate(calc(-1 * var(--page-enter-x)), calc(-1 * var(--page-enter-y))); opacity: var(--page-inactive-opacity); }
+.#{$prefix}-page-enter-from { transform: translate(calc(var(--page-direction) * var(--page-enter-x)), var(--page-enter-y)); opacity: var(--page-inactive-opacity); }
+.#{$prefix}-page-leave-to { transform: translate(calc(-1 * var(--page-direction) * var(--page-enter-x)), calc(-1 * var(--page-enter-y))); opacity: var(--page-inactive-opacity); }
 </style>

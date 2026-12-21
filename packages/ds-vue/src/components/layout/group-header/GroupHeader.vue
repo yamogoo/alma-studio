@@ -11,7 +11,7 @@ withDefaults(defineProps<{ title?: string; align?: 'start' | 'center' | 'end' | 
   <ark.div :class="`${dsPrefix}-group-header`" :data-align="align">
     <span :class="`${dsPrefix}-group-header__rule ${dsPrefix}-group-header__rule--start`" aria-hidden="true" />
     <Text v-if="title" variant="label-sm">{{ title }}</Text>
-    <Skeleton v-else :width="`var(--${dsPrefix}-sizing-size-8)`" radius="pill" size="sm" />
+    <Skeleton v-else :width="`var(--${dsPrefix}-sizing-size-9)`" radius="pill" size="sm" />
     <span :class="`${dsPrefix}-group-header__rule ${dsPrefix}-group-header__rule--end`" aria-hidden="true" />
   </ark.div>
 </template>

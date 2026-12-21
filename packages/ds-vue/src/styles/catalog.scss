@@ -1,18 +1,22 @@
 @use "../../../tokens/scss/prefix" as *;
+@use "./controlRadius" as radius;
 
 .#{$prefix}-native-field {
   --field-height: var(--#{$prefix}-sizing-archetype-control-md-height);
   --field-padding: var(--#{$prefix}-sizing-input-md-paddingleft);
   --field-radius: var(--#{$prefix}-sizing-input-md-radius);
-  --field-background: var(--#{$prefix}-color-surface-neutral-solid-low-default-bg);
-  --field-border: var(--#{$prefix}-color-surface-neutral-solid-low-hover-border);
+  --field-background: var(--#{$prefix}-color-control-input-bg);
+  --field-border: var(--#{$prefix}-color-control-input-border);
 
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: var(--field-height);
-  padding: var(--#{$prefix}-sizing-spacing-3) var(--field-padding);
+  padding: var(--#{$prefix}-sizing-spacing-4) var(--field-padding);
+  font-size: var(--#{$prefix}-typography-body-md-fontsize);
+  line-height: var(--#{$prefix}-typography-body-md-lineheight);
   border: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--field-border);
-  border-radius: var(--field-radius);
+  @include radius.control(var(--field-radius), var(--field-height), var(--field-padding));
+  &[data-radius-strategy="full"] { --#{$prefix}-control-radius-base: var(--#{$prefix}-sizing-radius-full); }
   background: var(--field-background);
   color: var(--#{$prefix}-color-text-primary-fg);
 }
@@ -29,7 +33,7 @@
 .#{$prefix}-native-field:disabled { color: var(--#{$prefix}-color-text-disabled-fg); cursor: not-allowed; }
 .#{$prefix}-form-label { font: var(--#{$prefix}-typography-label-md-fontweight) var(--#{$prefix}-typography-label-md-fontsize)/var(--#{$prefix}-typography-label-md-lineheight) var(--#{$prefix}-typography-label-md-fontfamily); }
 
-.#{$prefix}-catalog-positioner { z-index: 2100; }
+.#{$prefix}-catalog-positioner { z-index: var(--#{$prefix}-zindex-floating); }
 .#{$prefix}-catalog-option {
   display: flex;
   align-items: center;
@@ -62,3 +66,36 @@
 }
 .#{$prefix}-dialog__positioner:is([data-side='start'], [data-side='end']) > .#{$prefix}-dialog__content { max-height: 100dvh; }
 .#{$prefix}-dialog__positioner:is([data-side='top'], [data-side='bottom']) > .#{$prefix}-dialog__content { width: 100%; }
+
+.#{$prefix}-message-scroller,
+.#{$prefix}-conversation-message,
+.#{$prefix}-marker,
+.#{$prefix}-action-message,
+.#{$prefix}-attachment,
+.#{$prefix}-avatar__fallback,
+.#{$prefix}-breadcrumb,
+.#{$prefix}-list-item {
+  font-size: var(--#{$prefix}-typography-body-md-fontsize);
+  line-height: var(--#{$prefix}-typography-body-md-lineheight);
+}
+
+.#{$prefix}-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--#{$prefix}-sizing-spacing-6);
+  font: var(--#{$prefix}-typography-label-md-fontweight) var(--#{$prefix}-typography-label-md-fontsize)/var(--#{$prefix}-typography-label-md-fontsize) var(--#{$prefix}-typography-label-md-fontfamily);
+  &[data-disabled='true'] { opacity: var(--#{$prefix}-opacity-disabled); }
+}
+
+.#{$prefix}-button.#{$prefix}-toggle.#{$prefix}-button--sm[data-button-contract='surface'] {
+  --#{$prefix}-button-surface-padding-inline: var(--#{$prefix}-sizing-spacing-control);
+  font-size: var(--#{$prefix}-typography-toggle-fontsize);
+  line-height: var(--#{$prefix}-typography-toggle-lineheight);
+  border: var(--#{$prefix}-sizing-strokewidth-2) solid transparent;
+}
+
+.#{$prefix}-button.#{$prefix}-date-trigger[data-button-contract='surface'] {
+  padding-inline-end: var(--#{$prefix}-sizing-spacing-6);
+  font-weight: var(--#{$prefix}-typography-body-md-fontweight);
+  &[data-empty] { color: var(--#{$prefix}-color-text-secondary-fg); }
+}

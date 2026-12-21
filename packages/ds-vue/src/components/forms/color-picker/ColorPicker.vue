@@ -126,13 +126,14 @@ defineExpose({ open: () => { if (!props.disabled) open.value = true }, close: ()
         intent="action"
         treatment="subtle"
         :size="size"
+        :radius-strategy="radiusStrategy"
         :disabled="disabled"
         :aria-label="swatchAriaLabel ?? `Select color ${hex.toUpperCase()}`"
       >
         <Swatch :hex="hex" :alpha="alpha" :size="size" aria-hidden="true" />
         <template v-if="triggerMode === 'full'">
           <span :class="`${dsPrefix}-color-picker__trigger-hex`">{{ hex.toUpperCase() }}</span>
-          <Icon name="arrow-down" :size="8" />
+          <Icon name="arrow-down" />
         </template>
       </Button>
     </Popover.Trigger>

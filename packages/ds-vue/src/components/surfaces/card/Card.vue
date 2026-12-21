@@ -6,5 +6,5 @@ defineOptions({ name: 'Card' })
 defineSlots<{ default(): unknown }>()
 </script>
 <template>
-  <ark.div :class="`${dsPrefix}-card`"><slot /></ark.div>
+  <ark.div data-slot="card" :class="`${dsPrefix}-card`"><slot /></ark.div>
 </template>

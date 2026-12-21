@@ -1,56 +1,79 @@
 @use '../../../../../tokens/scss/prefix' as *;
-@use '../../../../../tokens/scss/foundation/motion/basic' as *;
 
-@property --#{$prefix}-beam-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0turn;
+@property --#{$prefix}-beam-progress {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
 }
 
 .#{$prefix}-beam {
-  --#{$prefix}-beam-duration: #{$motion-duration-loop * 3};
-  --#{$prefix}-beam-width: var(--#{$prefix}-sizing-strokewidth-3);
+  --#{$prefix}-beam-color: color-mix(in oklch, var(--#{$prefix}-color-role-warning-500), var(--#{$prefix}-color-role-danger-500));
+  --#{$prefix}-beam-duration: var(--#{$prefix}-motion-pattern-decoration-loop-duration);
+  --#{$prefix}-beam-width: var(--#{$prefix}-sizing-strokewidth-2);
 
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--#{$prefix}-zindex-raised);
   border-radius: inherit;
   pointer-events: none;
-  filter: drop-shadow(0 0 var(--#{$prefix}-sizing-spacing-4) var(--#{$prefix}-beam-color));
 
-  &[data-size='sm'] { --#{$prefix}-beam-width: var(--#{$prefix}-sizing-strokewidth-2); }
+  @supports (overflow-clip-margin: 1em) {
+    overflow: clip;
+    overflow-clip-margin: var(--#{$prefix}-sizing-spacing-9);
+  }
+
+  &[data-size='sm'] { --#{$prefix}-beam-width: var(--#{$prefix}-sizing-strokewidth-1); }
   &[data-size='lg'] { --#{$prefix}-beam-width: var(--#{$prefix}-sizing-strokewidth-4); }
   &[data-disabled] { display: none; }
 
-  &::before {
-    content: '';
+  // Only the narrow rim is visible, even as the light rounds a corner.
+  &__edge {
     position: absolute;
     inset: 0;
     border-radius: inherit;
+    overflow: hidden;
     padding: var(--#{$prefix}-beam-width);
-    background: conic-gradient(
-      from var(--#{$prefix}-beam-angle),
-      transparent 0turn .74turn,
-      color-mix(in srgb, var(--#{$prefix}-beam-color) calc(var(--#{$prefix}-opacity-alpha-24) * 100%), transparent) .84turn,
-      color-mix(in srgb, var(--#{$prefix}-beam-color) calc(var(--#{$prefix}-opacity-alpha-64) * 100%), transparent) .93turn,
-      var(--#{$prefix}-beam-color) .97turn,
-      transparent 1turn
-    );
-    mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+    mask: linear-gradient(var(--#{$prefix}-color-mask-fill) 0 0) content-box, linear-gradient(var(--#{$prefix}-color-mask-fill) 0 0);
     mask-composite: exclude;
-    animation: #{$prefix}-beam-travel var(--#{$prefix}-beam-duration) linear infinite;
   }
 
-  &[data-paused]::before { animation-play-state: paused; }
+  &__edge::before, &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    offset-path: border-box;
+    offset-distance: calc(61% + var(--#{$prefix}-beam-progress));
+  }
+
+  &__edge::before {
+    width: min(100%, calc(2 * var(--#{$prefix}-sizing-size-9)));
+    height: min(100%, var(--#{$prefix}-sizing-size-9));
+    background: radial-gradient(ellipse closest-side, var(--#{$prefix}-beam-color), 40%, transparent);
+  }
+
+  // Keep the halo outside the card and soften its ends as the tangent turns.
+  &::after {
+    width: min(100%, calc(5 * var(--#{$prefix}-sizing-spacing-9)));
+    height: var(--#{$prefix}-sizing-spacing-9);
+    offset-anchor: 50% 96%;
+    background: radial-gradient(ellipse 50% 100% at 50% 100%, var(--#{$prefix}-beam-color), 32%, transparent);
+    filter: blur(var(--#{$prefix}-sizing-spacing-3));
+    opacity: var(--#{$prefix}-opacity-alpha-40);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: #{$prefix}-beam-travel var(--#{$prefix}-beam-duration) var(--#{$prefix}-motion-pattern-decoration-loop-easing) infinite;
+    &[data-paused] { animation-play-state: paused; }
+  }
+
+  @supports not (offset-path: border-box) {
+    &__edge::before, &::after { top: 100%; left: 65%; }
+    &__edge::before { transform: translate(-50%, -50%); }
+    &::after { transform: translateX(-50%) rotate(180deg); }
+  }
 }
 
 @keyframes #{$prefix}-beam-travel {
-  to { --#{$prefix}-beam-angle: 1turn; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .#{$prefix}-beam::before {
-    animation: none;
-    background: var(--#{$prefix}-beam-color);
-  }
+  to { --#{$prefix}-beam-progress: 100%; }
 }

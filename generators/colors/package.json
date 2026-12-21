@@ -16,7 +16,8 @@
   },
   "files": [
     "dist",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "scripts": {
     "build": "node ../../scripts/build-generator.mjs",
@@ -27,5 +28,8 @@
   "devDependencies": {
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "@material/material-color-utilities": "0.3.0"
   }
 }

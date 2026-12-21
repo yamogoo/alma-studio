@@ -8,7 +8,7 @@ withDefaults(defineProps<{
   size?: 'sm' | 'md' | 'lg'
   radius?: 'sm' | 'md' | 'lg' | 'pill' | 'round'
   block?: boolean
-}>(), { width: '100%', size: 'md', radius: 'md', block: true })
+}>(), { width: '100%', size: 'md', radius: 'pill', block: true })
 </script>
 
 <template>
@@ -31,7 +31,7 @@ withDefaults(defineProps<{
   max-inline-size: 100%;
   height: var(--skeleton-height);
   border-radius: var(--#{$prefix}-sizing-radius-2);
-  background: var(--#{$prefix}-color-panel-border);
+  background: var(--#{$prefix}-color-control-secondary-bg);
 }
 .#{$prefix}-skeleton[data-block='true'] { display: block; }
 .#{$prefix}-skeleton[data-size='sm'] { --skeleton-height: var(--#{$prefix}-sizing-spacing-6); }

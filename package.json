@@ -12,6 +12,7 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "build:web": "turbo run build --filter=alma-tokens-builder...",
+    "start": "pnpm --filter alma-tokens-builder start",
     "preview": "pnpm --filter alma-tokens-builder preview",
     "build:generators": "turbo run build --filter=./generators/*",
     "graph:update": "graphify update .",

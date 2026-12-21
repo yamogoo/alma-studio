@@ -1,0 +1,15 @@
+@use "../../prefix" as *;
+
+// Neutral and validation swatches for the Vue profile.
+@mixin primitives {
+  --#{$prefix}-color-ink-50: oklch(.985 0 0);
+  --#{$prefix}-color-ink-100: oklch(.97 0 0);
+  --#{$prefix}-color-ink-200: oklch(.922 0 0);
+  --#{$prefix}-color-ink-400: oklch(.708 0 0);
+  --#{$prefix}-color-ink-500: oklch(.556 0 0);
+  --#{$prefix}-color-ink-800: oklch(.269 0 0);
+  --#{$prefix}-color-ink-900: oklch(.205 0 0);
+  --#{$prefix}-color-ink-950: oklch(.145 0 0);
+  --#{$prefix}-color-ink-error-light: oklch(0.577 0.245 27.325);
+  --#{$prefix}-color-ink-error-dark: oklch(0.704 0.191 22.216);
+}

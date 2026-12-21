@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSlotHosts } from './slotHosts';
 import { dsPrefix } from '@alma-tokens/ds-vue'
 
 import { ref } from 'vue';
@@ -6,9 +7,12 @@ import {
   Breadcrumb, Button, Carousel, Command, HistoryPanel, MainMenu, MainMenuItem, Menubar, NavigationMenu,
   Pagination, Tab, Tabs, Text, type MenuItem,
 } from '@alma-tokens/ds-vue';
-import type { ComponentName } from './entries';
+import type { CatalogExampleProps } from './entries';
 
-defineProps<{ name: ComponentName }>();
+const props = defineProps<CatalogExampleProps>();
+const kit = useSlotHosts(props, {
+  Carousel, Command, MainMenu, MainMenuItem, Tab, Tabs,
+});
 
 const items = [
   { value: 'overview', label: 'Overview' },
@@ -32,39 +36,39 @@ const result = ref('');
 <template>
   <Breadcrumb v-if="name === 'Breadcrumb'" :items="trail" />
   <template v-else-if="name === 'Carousel'">
-    <Carousel v-model="page" label="Accent palettes" :style="`--${dsPrefix}-carousel-slide-size: 72%`">
+    <kit.Carousel v-model="page" label="Accent palettes" :style="`--${dsPrefix}-carousel-slide-size: 72%`">
       <li v-for="slide in slides" :key="slide.name" class="example-panel example-stack">
         <div class="example-color" :style="{ background: slide.color }"></div>{{ slide.name }}
       </li>
       <template #controls="{ page: activePage, pageCount, scrollTo }">
         <Pagination :model-value="activePage" :count="pageCount" label="Palette pages" @update:model-value="scrollTo" />
       </template>
-    </Carousel>
+    </kit.Carousel>
   </template>
-  <Command v-else-if="name === 'Command'" title="Command palette" :items="commands" @select="result = $event.label">
+  <kit.Command v-else-if="name === 'Command'" title="Command palette" :items="commands" @select="result = $event.label" v-bind="variant">
     <template #trigger><Button size="md">Find a command</Button></template>
-  </Command>
+  </kit.Command>
   <template v-else-if="name === 'HistoryPanel'">
-    <HistoryPanel :can-undo="edits > 0" :can-redo="edits < 2" @undo="edits--" @redo="edits++" />
+    <HistoryPanel v-bind="variant" :can-undo="edits > 0" :can-redo="edits < 2" @undo="edits--" @redo="edits++" />
     <output>{{ edits }} applied changes</output>
   </template>
-  <MainMenu v-else-if="name === 'MainMenu' || name === 'MainMenuItem'" aria-label="Workspace sections">
-    <MainMenuItem v-for="item in items" :key="item.value" :label="item.label" :active="selected === item.value" @click="selected = item.value" />
-  </MainMenu>
+  <kit.MainMenu v-else-if="name === 'MainMenu' || name === 'MainMenuItem'" aria-label="Workspace sections">
+    <kit.MainMenuItem v-for="item in items" :key="item.value" :label="item.label" :active="selected === item.value" v-bind="name === 'MainMenuItem' ? variant : undefined" @click="selected = item.value" />
+  </kit.MainMenu>
   <Menubar v-else-if="name === 'Menubar'" label="Workspace commands" :groups="groups" @select="result = $event.label" />
   <NavigationMenu v-else-if="name === 'NavigationMenu'" label="Workspace navigation" :groups="navigation" />
   <template v-else-if="name === 'Pagination'">
-    <Pagination v-model="page" :count="5" label="Collection pages" variant="numbered" />
+    <Pagination v-model="page" :count="5" label="Collection pages" variant="numbered" v-bind="variant" />
     <output>Page {{ page }} of 5</output>
   </template>
   <template v-else-if="name === 'Tab' || name === 'Tabs'">
-    <Tabs v-model="selected" :items="items" label="Workspace views">
+    <kit.Tabs v-bind="name === 'Tabs' ? variant : undefined" v-model="selected" :items="items" label="Workspace views">
       <template v-if="name === 'Tab'" #tabs>
-        <Tab v-for="item in items" :key="item.value" :value="item.value">{{ item.label }}</Tab>
+        <kit.Tab v-bind="variant" v-for="item in items" :key="item.value" :value="item.value">{{ item.label }}</kit.Tab>
       </template>
       <template #overview><div class="example-panel">Collection overview</div></template>
       <template #settings><div class="example-panel">Collection settings</div></template>
-    </Tabs>
+    </kit.Tabs>
   </template>
   <Text v-if="result" role="status">Selected {{ result }}</Text>
 </template>

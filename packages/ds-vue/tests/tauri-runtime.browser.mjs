@@ -72,8 +72,8 @@ try {
         const probe = document.createElement('i'); probe.style.display = 'block'; probe.style.width = `var(${variable})`; el.append(probe)
         return getComputedStyle(probe).width
       }, `--${prefix}-${variable}`)
-      assert.equal(await measure('#desktop', 'sizing-size-6'), '36px')
-      assert.equal(await measure('#mobile', 'sizing-size-6'), '44px')
+      assert.equal(await measure('#desktop', 'sizing-size-7'), '36px')
+      assert.equal(await measure('#mobile', 'sizing-size-7'), '44px')
       assert.equal(await measure('#nested', 'sizing-archetype-control-md-height'), await measure('#explicit', 'sizing-archetype-control-md-height'))
       assert.notEqual(await measure('#desktop', 'sizing-archetype-control-md-height'), await measure('#mobile', 'sizing-archetype-control-md-height'))
       const features = await page.evaluate(() => ({
