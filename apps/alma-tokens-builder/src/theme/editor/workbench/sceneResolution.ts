@@ -4,7 +4,7 @@ import {backgroundEffectOwner,backgroundBlur} from '../backgroundEffects';
 import type {CSSProperties} from 'vue';
 import type {ThemeBuilderConfig} from '../domain';
 import type {useThemeBuilderStore} from '../store';
-import {appearancePath,canonicalTokenPath,resolveGeometryToken} from '../tokenArchitecture';
+import {appearancePath,surfaceOpacityRoleId,canonicalTokenPath,resolveGeometryToken} from '../tokenArchitecture';
 import {createColorMaterializer} from '../../colorMaterialization';
 import {SURFACE_MODEL_ROOT} from '../../semanticPath';
 import type {SpecimenContext,SpecimenDependency} from './resolveSpecimen';
@@ -39,6 +39,13 @@ export function resolveApplicationScene(g:Generated,config:ThemeBuilderConfig,co
   for(const [kind,treatment,intent]of [['navigation','transparent','action'],['cards','solid','accent']] as const){
    const slot=kind+':'+state;
    for(const channel of ['background','foreground','border'])color(slot,channel==='foreground'?'color':channel==='border'?'borderColor':channel,`${SURFACE_MODEL_ROOT}/intent/${intent}/treatment/${treatment}/prominence/${kind==='cards'?'low':'medium'}/state/${state}/${channel}`);
+   const root=surfaceOpacityRoleId(treatment,state,'root');
+   const role=config.opacity.find(role=>role.id===root);
+   if(role)try{
+    const value=materializer.resolveOpacityRatio(root);
+    output.styles[slot].opacity=value;
+    output.dependencies.push({slot,property:'opacity',path:root,value,reference:role.reference,chain:[root,role.reference],source:'token'});
+   }catch(error){output.errors.push(String(error));}
    type(slot,'label','md');dimension(slot,'borderWidth','component/default/archetypes/separator/default/borderWidth');
    if(kind==='navigation'){
     dimension(slot,'minHeight','component/default/archetypes/item/size/md/height');dimension(slot,'borderRadius','component/default/archetypes/item/size/md/radius');dimension(slot,'paddingInline','component/default/archetypes/view/inset/size/sm');dimension(slot,'paddingBlock','component/default/archetypes/view/inset/size/xs');

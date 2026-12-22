@@ -1,5 +1,8 @@
 <script lang="ts">
-import { computed, defineComponent, h, useId, nextTick, onBeforeUpdate, reactive, ref, watch, type Component, type PropType, type VNode } from 'vue';
+import { inject, type ComputedRef, computed, defineComponent, h, useId, nextTick, onBeforeUpdate, reactive, ref, watch, type Component, type PropType, type VNode } from 'vue';
+import {WORKBENCH_GLYPHS} from '../icons';
+import MotionHost from '../motion/MotionHost.vue';
+import {effective, type Playback, type Durations} from '../motion/rules';
 import MaterialStage from '../MaterialStage.vue';
 import * as kit from '@alma-tokens/ds-vue';
 import { kitProps, sizingAttrs } from './contentSizing';
@@ -18,12 +21,17 @@ export default defineComponent({
     itemId: { type: String, required: true },
     interactive: Boolean,
     sample: Boolean,
+    playback: Object as PropType<Playback>,
+    durations: Object as PropType<Durations>,
+    onMotionStatus: Function as PropType<(v:import('../motion/rules').Status)=>void>,
+    onPickTarget: Function as PropType<(v:import('../motion/rules').Target)=>void>,
     onInteraction: Function as PropType<(key: string, value?: string) => void>,
     specimen: Object as PropType<Node>,
     tree: { type: Object as PropType<Instance>, required: true },
     definitions: { type: Object as PropType<Record<string, Definition>>, required: true },
   },
   setup(props, { slots: content }) {
+    const durations=inject<ComputedRef<Durations>>('alma:motion-durations');
     const rules = computed(() => {
       const styles = props.tree.scopeStyles?.light;
       return styles ? '@scope {' + kit.surfaceButtonRules(styles) + '}' : '';
@@ -161,7 +169,11 @@ export default defineComponent({
       if (['field', 'spinner', 'iconButton', 'switch'].includes(node.component)) attrs.label ??= node.label;
       if (node.component === 'iconButton' || node.component === 'icon') {
         if (node.glyph === 'search') attrs.icon = kit.SearchIcon;
-        else attrs.name ??= node.glyph;
+        else {
+          const glyph=WORKBENCH_GLYPHS.find(icon=>icon.id===node.glyph);
+          if(glyph && node.component==='icon' && !['check','eye'].includes(glyph.id)) attrs.icon=glyph.component;
+          else attrs.name ??= node.glyph;
+        }
       }
       if (['button','badge','text','link','toggle','label'].includes(node.component) && !slots.default) slots.default = () => node.label ?? entry.label;
       if (node.component === 'text' && node.label && node.slots.default?.length)
@@ -170,6 +182,17 @@ export default defineComponent({
         attrs['data-action-scope'] = node.scope;
         const event = props.definitions[instance(node.scope)?.id ?? '']?.events[node.event];
         attrs[event?.on === 'submit' ? 'onSubmit' : 'onClick'] = () => dispatch(node);
+      }
+      if (node.component==='button'||node.component==='iconButton') {
+        const definition=props.definitions[instance(node.scope)?.id ?? ''];
+        const motion=definition && effective(props.definitions,definition,node.id);
+        if (motion?.length || (props.playback && node.id==='root')) {
+          if (attrs.state==='default')delete attrs.state;
+          if (attrs.pressed===false && !hasChoice(node,'pressed')) delete attrs.pressed;
+          return h(MotionHost,{key:node.path,path:node.path,values:node.props,rules:motion??[],
+            durations:props.durations??durations?.value,play:props.playback,onStatus:props.onMotionStatus,onPick:props.onPickTarget},
+            {default:()=>h(components[entry.name],attrs,slots)});
+        }
       }
       return h(components[entry.name], attrs, slots);
     }

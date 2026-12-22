@@ -645,7 +645,7 @@
       },
       "profiles": {
         "desktop": {
-          "version": 7,
+          "version": 8,
           "values": {
             "spacing/4": 4,
             "spacing/5": 6,
@@ -661,7 +661,7 @@
           }
         },
         "mobile": {
-          "version": 7,
+          "version": 8,
           "values": {
             "spacing/4": 4,
             "spacing/5": 6,
@@ -677,7 +677,7 @@
           }
         },
         "web": {
-          "version": 7,
+          "version": 8,
           "values": {
             "spacing/4": 4,
             "spacing/5": 6,
@@ -693,7 +693,7 @@
           }
         },
         "hmi": {
-          "version": 7,
+          "version": 8,
           "values": {
             "spacing/4": 6,
             "spacing/5": 8,
@@ -1262,7 +1262,7 @@
           "Popover"
         ],
         "unsupported": [],
-        "profileVersion": 7,
+        "profileVersion": 8,
         "preset": "alma-default",
         "profile": "desktop",
         "profileSource": "foundations.profile",

@@ -16,6 +16,7 @@ import {walkScopes} from '../../workbench/product/contracts/scopeContext';
 import {scopeExample,exampleItem,exampleCode} from '../../workbench/product/contracts/scopeExample';
 import {readTokenFile} from '../../importSafety';
 import {saveFile,sourceDocument,exportComposition,importScopeAssignments,importPattern} from '../../workbench/product/contracts/scopeDelivery';
+import {durationTokens} from '../../workbench/motion/rules';
 import ScopedComposition from '../../workbench/product/ScopedComposition.vue';
 import ThemeScopeRows from './ThemeScopeRows.vue';
 import TokenReferenceField from './TokenReferenceField.vue';
@@ -56,7 +57,7 @@ const containers=computed(()=>{
 });
 watch(containers,rows=>{if(!rows.some(r=>r.path===target.value))target.value=''});
 watch(itemId,()=>target.value='');
-const delivery=computed(()=>data.value&&({product:product.value,itemId:itemId.value,definitionId:definitionId.value,data:data.value}));
+const delivery=computed(()=>data.value&&({product:product.value,itemId:itemId.value,definitionId:definitionId.value,data:data.value,durations:durationTokens(store.generated.foundations)}));
 const samples=computed(()=>{
  const compiled=data.value;
  if(!compiled)return [];

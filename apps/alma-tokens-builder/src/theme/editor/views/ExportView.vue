@@ -1,5 +1,11 @@
 <template><Section as="div" layout="content" class="tb-view export-workspace"><div v-if="!workspace" class="matrix-tools"><EnumTokenCell v-model="tab" :options="[{value:'export',label:'Export'},{value:'import',label:'Import'}]" label="Data workflow"/></div>
  <template v-if="tab==='export'">
+  <div class="matrix-tools" v-if="store.project&&store.project.output!=='Legacy'">
+   <strong>{{store.project.output}}</strong>
+   <EnumTokenCell v-if="outputTargets.length&&registryKind&&!web" :model-value="outputTarget" :options="outputTargets" label="Export target" @update:model-value="pickedTarget=$event"/>
+   <span v-else-if="web">{{outputTargets.map(t=>t.label).join(' · ')}}</span>
+   <Button size="sm" intent="neutral" treatment="transparent" @click="store.openSettings('Output')">Output settings</Button>
+  </div>
   <Field label="Export format"><EnumTokenCell v-model="format" :options="formatOptions" label="Export format"/></Field>
   <LabeledCheckbox v-if="format==='css'" v-model="bundle" label="Web package (ZIP)"/>
   <template v-if="web">
@@ -98,9 +104,14 @@ const supportsContrast=computed(()=>styles.value||['graph','dtcg-public','figma'
 const includeContrast=computed(()=>supportsContrast.value&&contrast.value);
 const registry=shallowRef<FacetSummary>(),registryError=shallowRef<unknown>(),excludedFacets=toRef(settings,'excludedFacets',{});
 const registryKind=computed(()=>format.value==='figma'?'srgb-linked':format.value==='dtcg-public'||styles.value||format.value==='component-recipes'?'oklch':undefined);
+const pickedTarget=ref('');
+const outputTargets=computed(()=>store.project?.output==='Targeted'
+ ?store.project.targets.filter(t=>t.enabled&&store.project?.outputIds?.includes(t.id)).map(t=>({value:t.id,label:t.name})) :[]);
+const outputTarget=computed(()=>outputTargets.value.find(t=>t.value===pickedTarget.value)?.value??
+ outputTargets.value.find(t=>t.value===store.project?.defaultTargetId)?.value??outputTargets.value[0]?.value??'');
 const selection=computed<ExportSelection>(()=>({
  appearanceIds:supportsContrast.value?themeExport.appearances.map(option=>option.value):undefined,
- config:store.config,contrast:includeContrast.value,figma:registryKind.value==='srgb-linked',excludedFacets:excludedFacets.value,
+ config:store.config,targetId:registryKind.value?outputTarget.value||undefined:undefined,contrast:includeContrast.value,figma:registryKind.value==='srgb-linked',excludedFacets:excludedFacets.value,
 }));
 watch([selection,registryKind,active],([input,kind,enabled],_,onCleanup)=>{
  registryError.value=undefined;

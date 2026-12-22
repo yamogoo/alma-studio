@@ -19,6 +19,7 @@ export const vLayerSource: FunctionDirective<Preview> = (el, _, vnode) => { el[s
 
 const catalog = new Map<string, typeof catalogEntries[number]>(catalogEntries.map(entry => [entry.name, entry]));
 function elementLabel(el: Element) {
+  if (el.hasAttribute('data-motion-visual')) return 'Visual · ' + el.localName;
   const slot = el.getAttribute('data-slot');
   const outlet = el.getAttribute('data-outlet');
   if (el.getAttribute('data-builtin') === 'label') return 'Text · ' + el.localName;

@@ -252,7 +252,10 @@ $own-interaction: ':where(:not(:has(:is(button, [role="button"], [data-button-in
   to { background-position: var(--#{$prefix}-gradient-idle-target); }
 }
 
-@mixin gradient-state($treatment, $state: '') {
+@mixin surface-state($treatment, $name: default) {
+  $state: if(sass($name == default): ''; else: '-#{$name}');
+  $fallback: if(sass($name == disabled): var(--#{$prefix}-opacity-disabled); else: 1);
+  opacity: var(--#{$prefix}-opacity-surface-#{$treatment}-#{$name}-root, #{$fallback});
   $source: --#{$prefix}-effect-background-surface-treatment-#{$treatment};
   $control: --#{$prefix}-effect-background-button-treatment-#{$treatment};
   @each $key, $fallback in (image: none, size: auto, repeat: no-repeat, position: center) {
@@ -272,14 +275,14 @@ $own-interaction: ':where(:not(:has(:is(button, [role="button"], [data-button-in
 @each $treatment in "solid", "subtle", "transparent" {
   .#{$prefix}-button[data-button-contract='surface'][data-button-treatment='#{$treatment}'] {
     @include effects.backdrop(surface-treatment-#{$treatment}, button-treatment-#{$treatment});
-    @include gradient-state($treatment);
+    @include surface-state($treatment);
     &:not([data-button-state]):is([aria-pressed=true],[aria-checked=true]), &[data-button-state=selected] {
-      @include gradient-state($treatment, '-selected');
+      @include surface-state($treatment, selected);
     }
-    &:not([data-button-state]):hover, &[data-button-state=hover] { @include gradient-state($treatment, '-hover'); }
-    &:not([data-button-state]):focus-visible, &[data-button-state=focused] { @include gradient-state($treatment, '-focused'); }
-    &:not([data-button-state]):active, &[data-button-state=pressed] { @include gradient-state($treatment, '-pressed'); }
-    &:disabled, &[data-button-state=disabled] { @include gradient-state($treatment, '-disabled'); }
+    &:not([data-button-state]):hover, &[data-button-state=hover] { @include surface-state($treatment, hover); }
+    &:not([data-button-state]):focus-visible, &[data-button-state=focused] { @include surface-state($treatment, focused); }
+    &:not([data-button-state]):active, &[data-button-state=pressed] { @include surface-state($treatment, pressed); }
+    &:disabled, &[data-button-state=disabled] { @include surface-state($treatment, disabled); }
   }
 }
 }

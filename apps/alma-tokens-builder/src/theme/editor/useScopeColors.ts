@@ -2,7 +2,7 @@ import {computed,ref,shallowRef,watch} from 'vue';
 import {useThemeBuilderStore} from './store';
 import {requestService} from './services';
 import {emptyScopes,type ThemeScopes} from './themeScopes';
-import {scopeRegistry,type ScopeData} from './scopeColors';
+import {activeSyntaxScopes,scopeRegistry,type ScopeData} from './scopeColors';
 
 export function useScopeDefinitions(){
  const store=useThemeBuilderStore();
@@ -46,6 +46,6 @@ export function useScopeColors(always:boolean|(()=>boolean)=false){
   }catch(e){if(!abort.signal.aborted)error.value=String(e)}
   finally{if(!abort.signal.aborted)busy.value=false}
  },{immediate:true});
- const data=computed(()=>styles.value&&({...styles.value,scopes:scopes.value}));
+ const data=computed(()=>styles.value&&({...styles.value,scopes:activeSyntaxScopes(store.config,scopes.value)}));
  return {scopes,data,registry,busy,error,edit,colors};
 }

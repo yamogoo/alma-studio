@@ -3,7 +3,7 @@ import {backgroundEffectTokens} from './backgroundEffects';
 import {createColorMaterializer} from '../colorMaterialization';
 import {computed,type ComputedRef} from 'vue';
 import {useThemeBuilderStore} from './store';
-import {appearancePath,resolveGeometryToken} from './tokenArchitecture';
+import {appearancePath,resolveGeometryToken,surfaceOpacityRoleId} from './tokenArchitecture';
 import type {EditorTokenType,InspectedToken,ReferenceCandidate} from './tokenAuthoring';
 import {referenceProblem,inspectToken} from './tokenAuthoring';
 const geometryCache=new WeakMap<Map<string,InspectedToken>,Map<string,unknown>>();
@@ -35,5 +35,9 @@ export function useTokenAuthoring(){
   if(token.type==='dimension'){let cache=geometryCache.get(index!.value);if(!cache){cache=new Map();geometryCache.set(index!.value,cache)}const key=path+'|'+mode;if(!cache.has(key)){try{cache.set(key,resolveGeometryToken([...store.generated.components,...store.generated.themeGeometry],store.generated.foundations,path,['default','compact','comfortable'].includes(mode)?mode as 'default':store.config.axes!.selection.density))}catch{cache.set(key,undefined)}}return cache.get(key)}
  }
  function candidates(options:readonly {value:string|number;label:string}[],type:EditorTokenType,mode='light',target=''):ReferenceCandidate[]{return options.map(option=>{const path=String(option.value),token=index!.value.get(path),reason=token?token.type!==type?'Incompatible token type.':target?referenceProblem(index!.value,target,path,mode):undefined:'Target is absent from the generated inventory.';return {path,label:option.label,type:token?.type??type,resolved:resolved(path,mode),mode,theme:token?.theme,palette:token?.palette,compatible:!reason&&resolved(path,mode)!==undefined,reason:reason??(resolved(path,mode)===undefined?'The source value is unresolved.':undefined)}})}
- return {index:index!,resolved,candidates,problem:(target:string,source:string,mode:string)=>referenceProblem(index!.value,target,keyColorReference(source),mode),inspect:(path:string,mode:string)=>inspectToken(index!.value,keyColorReference(path),mode)};
+ function surfaceRootOpacity(treatment:string,state:string){
+  const value=resolved(surfaceOpacityRoleId(treatment,state,'root'));
+  return typeof value==='number'?value:1;
+ }
+ return {index:index!,resolved,surfaceRootOpacity,candidates,problem:(target:string,source:string,mode:string)=>referenceProblem(index!.value,target,keyColorReference(source),mode),inspect:(path:string,mode:string)=>inspectToken(index!.value,keyColorReference(path),mode)};
 }

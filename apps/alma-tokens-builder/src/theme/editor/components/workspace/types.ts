@@ -2,6 +2,7 @@ import type { ResolvedSpecimen, SpecimenContext } from '../../workbench/resolveS
 
 export interface ContextItem {id:string;label:string}
 export interface PreviewSelection {
+  extensionId?: string;
   path?:string;paths?:string[];entity?:string;label?:string;text?:string;
   specimen?: Pick<ResolvedSpecimen, 'dependencies' | 'state' | 'recipeColor' | 'recipeGeometry'>;
   density?: SpecimenContext['density'];

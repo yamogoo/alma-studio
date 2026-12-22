@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { nextTick, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, useId, useTemplateRef } from 'vue';
 import { Tabs } from '@alma-tokens/ds-vue';
 import ApiDocumentation from './ApiDocumentation.vue';
 import type { ReferenceDocumentation } from './types';
 
-const props = withDefaults(defineProps<{ documentation?: ReferenceDocumentation; label: string; scrollOnChange?: boolean }>(), { scrollOnChange: true });
+const props = withDefaults(defineProps<{ motion?:boolean; documentation?: ReferenceDocumentation; label: string; scrollOnChange?: boolean }>(), { scrollOnChange: true });
 const section = defineModel<string>({ default: 'setup' });
-const sections = [{ value: 'setup', label: 'Setup' }, { value: 'api', label: 'API' }];
+const sections = computed(()=>[{ value:'setup', label:'Setup' }, ...(props.motion?[{value:'motion',label:'Motion'}]:[]), {value:'api',label:'API'}]);
 const panelId = `${useId()}-documentation-panel`;
 const tabIds = { trigger: (value: string) => `${panelId}-${value}` };
 const panel = useTemplateRef<HTMLElement>('panel');
@@ -22,7 +22,7 @@ async function selectSection(value: string) {
 <template>
   <Tabs v-if="documentation" :model-value="section" @update:model-value="selectSection" :items="sections" :label="label" list-only :panel-id="panelId" :ids="tabIds" class="documentation-section-tabs" />
   <div ref="panel" :id="documentation ? panelId : undefined" :role="documentation ? 'tabpanel' : undefined" :aria-labelledby="documentation ? tabIds.trigger(section) : undefined" class="documentation-section-panel">
-    <div v-show="!documentation || section === 'setup'" class="documentation-setup-panel"><slot /></div>
+    <div v-show="!documentation || section !== 'api'" class="documentation-setup-panel"><slot /></div>
     <slot v-if="section === 'api'" name="api-actions" />
     <ApiDocumentation v-if="documentation && section === 'api'" :key="documentation.title" :documentation="documentation" />
   </div>

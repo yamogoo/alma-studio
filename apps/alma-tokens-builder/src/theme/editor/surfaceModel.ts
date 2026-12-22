@@ -16,7 +16,8 @@ export interface LegacySurfaceModelConfig extends SurfaceModelPreservation {
 }
 
 export type SurfaceStateToneOffsets = Record<Exclude<InteractionState, 'default'>, number>;
-export type SurfaceStateChannel = 'background' | 'foreground' | 'border';
+export const colorChannels = ['background', 'foreground', 'border'] as const;
+export type SurfaceStateChannel = typeof colorChannels[number];
 /** Foreground states shift from Default Foreground; authored Border states shift from Default Background. */
 export type SurfaceChannelToneOffsets = Partial<Record<Exclude<SurfaceStateChannel, 'background'>, Partial<SurfaceStateToneOffsets>>>;
 export interface SurfaceTreatmentStatePattern {

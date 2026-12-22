@@ -39,19 +39,23 @@ try {
   const stale = await context.newPage();
   await stale.goto(page.url());
   await stale.getByLabel('Open settings').click();
+  await stale.getByRole('dialog').getByRole('button', {name:'Output',exact:true}).click();
   const option = 'Include axis names in token paths';
   await page.getByLabel('Open settings').click();
+  await page.getByRole('dialog').getByRole('button', {name:'Output',exact:true}).click();
   await page.getByText(option).click();
-  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').getByRole('button', {name:'Apply',exact:true}).click();
   await page.getByText('Project saved', { exact: true }).waitFor({ state: 'attached' });
   await page.goto(projectsUrl);
   await page.getByRole('link', { name: /Ocean/ }).waitFor();
   await stale.getByText(option).click();
+  await stale.getByRole('dialog').getByRole('button', {name:'Apply',exact:true}).click();
   await stale.getByText(/Project changed in another tab/).waitFor();
   await stale.close();
 
   await page.getByRole('link', { name: /Ocean/ }).click();
   await page.getByLabel('Open settings').click();
+  await page.getByRole('dialog').getByRole('button', {name:'Output',exact:true}).click();
   assert.equal(await page.getByRole('checkbox', { name: option }).isChecked(), false);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Export', exact: true }).click();

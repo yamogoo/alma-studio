@@ -1,7 +1,7 @@
 <template>
  <div v-if="compact" class="appearance-opacity-control" :class="{'is-stacked':stacked}" :data-overridden="!!local" :title="reference||'Inherited full opacity'">
   <span v-if="locked&&!stacked" class="appearance-opacity-readonly">{{rawReference}}</span>
-  <Select v-else :disabled="locked" :model-value="locked?rawReference:globalRole?.reference??localValue" :items="locked?[{value:rawReference,label:rawReference}]:globalRole?foundationOptions:localOptions" :aria-label="`${globalRole?'Global':mode} opacity for ${path}`" @update:model-value="writeCompact"><template v-if="stacked" #trigger-leading><img :src="opacityIcon" alt=""/></template></Select>
+  <Select v-else :class="{'token-field':stacked}" :disabled="locked" :model-value="locked?rawReference:globalRole?.reference??localValue" :items="locked?[{value:rawReference,label:rawReference}]:globalRole?foundationOptions:localOptions" :aria-label="`${globalRole?'Global':mode} opacity for ${path}`" @update:model-value="writeCompact"><template v-if="stacked" #trigger-leading><img :src="opacityIcon" alt=""/></template></Select>
   <small v-if="keyChannel" class="key-color-reference">→ {{keyOpacity}}</small>
   <small v-else-if="!locked&&globalRole&&(local||rawReference!==globalRole.reference)">Effective · {{rawReference}}</small>
   <small v-else-if="local&&!locked">Override</small>
@@ -26,11 +26,12 @@ import {metaChannel} from '../../metaColors';
 import {semanticAxes,SURFACE_MODEL_ROOT} from '../../../semanticPath';
 import type {ThemeMode,AlphaSelection} from '../../domain';
 
-const props=defineProps<{path:string;mode:ThemeMode;keyColor?:string;compact?:boolean;stacked?:boolean;readonly?:boolean;scope?:'global'|'local'}>();
+const props=defineProps<{baseOpacity?:string|null;path:string;mode:ThemeMode;keyColor?:string;compact?:boolean;stacked?:boolean;readonly?:boolean;scope?:'global'|'local'}>();
+const emit=defineEmits<{'update:baseOpacity':[value:string]}>();
 const store=useThemeBuilderStore(),catalog=useTokenAuthoring();
 const locked=computed(()=>props.readonly);
 const local=computed(()=>{
- const value=store.config.themes.transparency.overrides[props.path]?.[props.mode];
+ const value=store.activeTarget?.overrides.opacity?.[props.path]?.[props.mode]??store.config.themes.transparency.overrides[props.path]?.[props.mode];
  return value==='inherit'?undefined:value;
 });
 const semanticRole=computed(()=>{
@@ -60,11 +61,11 @@ const resolvedOpacity=computed(()=>{
 const steps=computed(()=>[...new Set([...store.config.foundations.alphaSteps,100])].sort((a,b)=>b-a));
 const foundationOptions=computed(()=>steps.value.map(value=>({value:`opacity/${value}`,label:`opacity/${value}`})));
 const options=computed(()=>[{value:'inherit',label:'Use semantic opacity'},...steps.value.map(value=>({value:value>=100?'opaque':`alpha/${value}`,label:value+'%'}))]);
-const localValue=computed(()=>local.value==='opaque'?'opacity/100':local.value?.replace(/^alpha\//,'opacity/')??'inherit');
-const localOptions=computed(()=>[{value:'inherit',label:local.value?'Use inherited opacity':keyChannel.value??rawReference.value},...foundationOptions.value.map((option,index)=>index===0?{...option,dividerBefore:true}:option)]);
+const localValue=computed(()=>props.baseOpacity??(local.value==='opaque'?'opacity/100':local.value?.replace(/^alpha\//,'opacity/')??'inherit'));
+const localOptions=computed(()=>[{value:'inherit',label:local.value||props.baseOpacity?'Use inherited opacity':keyChannel.value??rawReference.value},...foundationOptions.value.map((option,index)=>index===0?{...option,dividerBefore:true}:option)]);
 function set(value:string){
  if(locked.value)return;
- if(!options.value.some(option=>option.value===value))return;
+ if(!options.value.some(option=>option.value===value)||store.targetValue(props.path,props.mode,value==='inherit'?undefined:value,'opacity'))return;
  store.editTokens(()=>{
   const records=store.config.themes.transparency.overrides;
   if(value==='inherit'){
@@ -80,6 +81,8 @@ function set(value:string){
 }
 function writeCompact(value:string){
  if(locked.value)return;
+ if(store.editTarget){set(value==='opacity/100'?'opaque':value.replace(/^opacity\//,'alpha/'));return;}
+ if(props.baseOpacity!==undefined){emit('update:baseOpacity',value);return;}
  const role=globalRole.value;
  if(role){
   if(foundationOptions.value.some(option=>option.value===value))store.editTokens(()=>{role.reference=value;});
@@ -88,10 +91,8 @@ function writeCompact(value:string){
 </script>
 <style scoped lang="scss">
 @use "../../../../../../../packages/tokens/scss/prefix" as *;
-@use "../../../../../../../packages/tokens/scss/foundation/metrics/spacing.scss" as *;
-@use "../../../../../../../packages/tokens/scss/foundation/typography/metrics.scss" as type;
 .appearance-opacity-control { width: 90px; min-width: 0; display: grid; align-content: center; gap: 2px; }
-.appearance-opacity-control :deep(.#{$prefix}-select .#{$prefix}-select__trigger) {
+.appearance-opacity-control:not(.is-stacked) :deep(.#{$prefix}-select .#{$prefix}-select__trigger) {
  min-height: 28px; width: 100%; padding-inline: 4px; gap: 4px;
  border: 1px solid var(--workspace-border); border-radius: 6px;
  background: transparent; color: var(--workspace-muted); font: var(--shell-font); letter-spacing: normal;
@@ -101,17 +102,4 @@ function writeCompact(value:string){
 .appearance-opacity-readonly { display:block; min-height:28px; padding:6px 4px; box-sizing:border-box; font:var(--shell-font); letter-spacing:normal; color:var(--workspace-muted); }
 .appearance-opacity-control small { font-size: 10px; color: var(--workspace-muted); }
 .appearance-opacity-control.is-stacked { width: 100%; }
-.appearance-opacity-control.is-stacked :deep(.#{$prefix}-select__trigger) {
- min-height: var(--#{$prefix}-sizing-size-5); height: var(--#{$prefix}-sizing-size-5);
- padding-inline: $spacing-4 $spacing-3; gap: $spacing-4;
- border: 0; border-radius: $spacing-4; color: var(--workspace-text);
- background: var(--workspace-hover); font-size: type.$font-size-2; line-height: type.$line-height-2;
-}
-.appearance-opacity-control.is-stacked :deep(.#{$prefix}-select__leading) { display: flex; flex: none; align-items: center; }
-.appearance-opacity-control.is-stacked :deep([data-part='value-text']) { flex: 1; text-align: start; }
-.appearance-opacity-control.is-stacked :deep([data-part='indicator']) {
- display: block; flex: none; width: $spacing-5; height: $spacing-7;
- background: url('../../../../assets/navigation/tokenSelector.svg') center no-repeat;
-}
-.appearance-opacity-control.is-stacked :deep([data-part='indicator'] svg) { visibility: hidden; }
 </style>

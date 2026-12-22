@@ -4,12 +4,14 @@
       <WorkspaceSearchButton @search="searchOpen=true"/>
       <IconButton size="sm" intent="action" treatment="transparent" label="Undo" :disabled="!store.history.length" @click="store.undo"><UndoIcon/></IconButton>
       <IconButton size="sm" intent="action" treatment="transparent" label="Redo" :disabled="!store.future.length" @click="store.redo"><RedoIcon/></IconButton>
-      <IconButton size="sm" intent="action" treatment="transparent" label="Open settings" @click="settingsOpen=true"><SettingsIcon/></IconButton>
+      <IconButton size="sm" intent="action" treatment="transparent" label="Open settings" @click="store.openSettings()"><SettingsIcon/></IconButton>
     </WorkspaceHeader></template>
     <WorkspaceSidebar :inert="previewFocused||undefined" :items="sidebarItems" :active="store.step" :selection="editor?.selection" :contexts="contextItems" :collapsed="compactNavigation" @search="searchOpen=true" @select="selectStep" @context="selectSidebarContext" @update:collapsed="setNavigationCollapsed"/>
     <EditorPage :inert="previewFocused||undefined" ref="page" :hide-header="store.step==='preview'" :title="activeStep.label" :trail="themeTrail" :context="store.step==='validation'?'Errors':undefined" @home="selectStep('platform')">
       <template #toolbar><EditorToolbar :label="activeStep.label+' workspace controls'">
-        <Select v-if="store.step==='themes'&&themeBranch==='appearance'" :model-value="editor?.selection??'appearance'" :items="defaultThemeEditors" label="Default token editor" @update:model-value="selectContext($event)"/>
+        <Select v-if="store.step==='themes'&&themeBranch==='appearance'&&!editor?.selection?.startsWith('ui/')" :model-value="editor?.selection??'appearance'" :items="defaultThemeEditors" label="Default token editor" @update:model-value="selectContext($event)"/>
+        <IconButton v-if="compactNavigation&&store.step==='themes'&&themeBranch==='appearance'" size="sm" intent="neutral"
+          treatment="transparent" label="Duplicate current theme" @click="selectContext('duplicate/'+activeUiTheme)"><CopyIcon/></IconButton>
         <template v-if="store.step==='validation'">
           <ValidationAutoFix/>
           <Button intent="action" treatment="transparent" size="sm" @click="diagnosticsOpen=true">Diagnostics · {{diagnostics.length}}</Button>
@@ -29,17 +31,17 @@
     <template #overlays>
       <WorkspaceDialog v-if="searchOpen" title="Go to token or editor" @close="searchOpen=false"><WorkspaceCommandPalette v-model="searchQuery" :entries="commandEntries" :total="commandEntries.length" @activate="activateCommand"/></WorkspaceDialog>
       <WorkspaceDialog v-if="diagnosticsOpen" title="Diagnostics" @close="diagnosticsOpen=false"><DiagnosticsCenter :items="diagnostics" :contrast="store.contrast" :can-navigate="item=>!!item.path" @navigate="openDiagnostic"/></WorkspaceDialog>
-      <SettingsMenu v-model="settingsOpen" v-model:preview-open="previewOpen"/>
+      <SettingsMenu v-model:follow-preview="followPreview" :model-value="!!store.settingsSection" @update:model-value="store.settingsSection=undefined" @export="selectStep('export')" v-model:preview-open="previewOpen"/>
     </template>
   </AppShell>
 </template>
 <script setup lang="ts">
 import {provide as provideScopeNavigation} from 'vue';
 import {computed,nextTick,onMounted,onUnmounted,ref,watch} from 'vue';
-import {Button,IconButton,Tabs,Select,SettingsIcon,UndoIcon,RedoIcon,useTheme} from '@alma-tokens/ds-vue';
+import {useTheme,Button,CopyIcon,IconButton,Tabs,Select,SettingsIcon,UndoIcon,RedoIcon} from '@alma-tokens/ds-vue';
 import {useThemeBuilderStore} from './store';
 import {useThemeExport} from './themeExport';
-import {ALMA_EXTENDED_ROOT,almaCodeRoleSchema,type StepId} from './domain';
+import {ALMA_MODULES_ROOT,activeCodeRoles,type StepId} from './domain';
 import {useTokenAuthoring} from './useTokenAuthoring';
 import {contractCssName} from './dtcg/css';
 import type {BreadcrumbMenu,WorkspaceEditor} from './components/workspace/types';
@@ -88,12 +90,23 @@ import WorkspaceDialog from './components/workspace/WorkspaceDialog.vue';
 import WorkspaceCommandPalette from './components/workspace/WorkspaceCommandPalette.vue';
 import DiagnosticsCenter from './components/workspace/DiagnosticsCenter.vue';
 import SettingsMenu from './SettingsMenu.vue';
-const store=useThemeBuilderStore(),layout=loadWorkspaceLayout(),sidebarCollapsed=ref(layout.collapsed),previewOpen=ref(layout.preview),previewWidth=ref(layout.width),previewFocused=ref(false),viewport=ref(window.innerWidth),editor=ref<WorkspaceEditor>(),page=ref<{content?:HTMLElement}>(),settingsOpen=ref(false),searchOpen=ref(false),diagnosticsOpen=ref(false),searchQuery=ref('');
+const store=useThemeBuilderStore(),layout=loadWorkspaceLayout(),sidebarCollapsed=ref(layout.collapsed),previewOpen=ref(layout.preview),previewWidth=ref(layout.width),previewFocused=ref(false),viewport=ref(window.innerWidth),editor=ref<WorkspaceEditor>(),page=ref<{content?:HTMLElement}>(),searchOpen=ref(false),diagnosticsOpen=ref(false),searchQuery=ref('');
+// Follow the selected appearance in one direction only. A pinned shell
+// preference must never change the document, its preview or the undo stack.
+const {setThemeMode}=useTheme();
+const followPreview=ref(true);
+const followKey='alma.workspace.followPreview';
+try { followPreview.value=localStorage.getItem(followKey)!=='false'; } catch { /* Session only. */ }
+watch(followPreview,value=>{
+  try { localStorage.setItem(followKey,String(value)); } catch { /* Session only. */ }
+});
+watch([followPreview,()=>store.previewMode],([follow,mode])=>{
+  if(follow)setThemeMode(mode);
+},{immediate:true});
 const codeCatalog=useTokenAuthoring();
 const codeColors=computed(()=>{
- if(!store.config.themes.extended.code.enabled)return [];
- return almaCodeRoleSchema.flatMap(role=>{
-  const path=`${ALMA_EXTENDED_ROOT}/${role.id}`,value=codeCatalog.resolved(path,store.previewMode);
+ return activeCodeRoles(store.config.themes.modules.code).flatMap(role=>{
+  const path=`${ALMA_MODULES_ROOT}/${role.id}`,value=codeCatalog.resolved(path,store.previewMode);
   return typeof value==='string'?[[contractCssName(path,'color',store.config),value] as const]:[];
  });
 });
@@ -104,12 +117,7 @@ watch(codeColors,(colors,_,onCleanup)=>{
  for(const [name,value] of colors)style.setProperty(name,value);
  onCleanup(()=>{for(const {name,value,priority} of previous){if(value)style.setProperty(name,value,priority);else style.removeProperty(name);}});
 },{immediate:true});
-const {resolvedTheme,setThemeMode}=useTheme();
-let restoringAppearance=true;
-store.previewMode=resolvedTheme.value;
-watch(resolvedTheme,mode=>{if(store.previewMode!==mode)store.previewMode=mode;});
-watch(()=>store.previewMode,mode=>{if(!restoringAppearance&&resolvedTheme.value!==mode)setThemeMode(mode);});
-const steps=[{id:'preview' as const,label:'Editor',icon:LayoutIcon},{id:'icons' as const,label:'Icons',icon:IconLibrary},{id:'assets' as const,label:'Assets',icon:AssetsIcon},{id:'platform' as const,label:'Platform',icon:BookEmptyIcon},{id:'foundations' as const,label:'Foundations',icon:ComponentIcon},{id:'typography' as const,label:'Typography',icon:TextIcon},{id:'colors' as const,label:'Colors',icon:PaletteIcon},{id:'themes' as const,label:'Themes',icon:ColorPaletteIcon},{id:'validation' as const,label:'Validation',icon:ShieldCheckedIcon},{id:'geometry' as const,label:'Geometry',icon:VariableIcon},{id:'settings' as const,label:'Settings',icon:SettingsIcon},{id:'export' as const,label:'Export',icon:DownloadIcon}];
+const steps=[{id:'preview' as const,label:'Editor',icon:LayoutIcon},{id:'icons' as const,label:'Icons',icon:IconLibrary},{id:'assets' as const,label:'Assets',icon:AssetsIcon},{id:'platform' as const,label:'Platform',icon:BookEmptyIcon},{id:'foundations' as const,label:'Foundations',icon:ComponentIcon},{id:'typography' as const,label:'Typography',icon:TextIcon},{id:'colors' as const,label:'Colors',icon:PaletteIcon},{id:'themes' as const,label:'Themes',icon:ColorPaletteIcon},{id:'validation' as const,label:'Validation',icon:ShieldCheckedIcon},{id:'geometry' as const,label:'Geometry',icon:VariableIcon},{id:'settings' as const,label:'Config',icon:VariableIcon},{id:'export' as const,label:'Export',icon:DownloadIcon}];
 const sidebarItems=computed(()=>{
   const counts:Record<StepId,number|typeof store.validationCounts>={platform:3,foundations:store.generated.foundations.length,typography:store.generated.typography.length,colors:store.config.colors.sources.length,themes:APPEARANCE_OWNERS.length,validation:store.validationCounts,geometry:store.generated.components.length,icons:editor.value?.itemCount??iconCount,assets:Object.keys(store.config.assets??{}).length,preview:catalogEntries.length,settings:1,export:EXPORT_FORMAT_OPTIONS.length};
   return steps.map(step=>({...step,count:counts[step.id]}));
@@ -124,6 +132,7 @@ function setNavigationCollapsed(value: boolean) {
 const activeView=computed(()=>views[store.step]),activeStep=computed(()=>steps.find(step=>step.id===store.step)!),compactNavigation=computed(()=>viewport.value<980||(store.step==='preview'?canvasNavigationCollapsed.value:sidebarCollapsed.value)),contextItems=computed(()=>editor.value?.navigation??[]),contextLabel=computed(()=>contextItems.value.find(item=>item.id===editor.value?.selection)?.label??'');
 const themeExport=useThemeExport();
 const themeBranch=computed(()=>themeBranches.find(item=>item.id===editor.value?.selection)?.id??'appearance');
+const activeUiTheme=computed(()=>editor.value?.selection?.startsWith('ui/')?editor.value.selection.slice(3):store.previewMode);
 const themeTrail=computed<BreadcrumbMenu[]|undefined>(()=>store.step==='themes'?[
   {
     label:'Theme',value:themeExport.activeGroup.id,
@@ -135,11 +144,16 @@ const themeTrail=computed<BreadcrumbMenu[]|undefined>(()=>store.step==='themes'?
     items:themeBranches.map(({id,label})=>({value:id,label:label[0].toUpperCase()+label.slice(1)})),
     select(id){if(id!==themeBranch.value)void selectContext(id);},
   },
+  ...(themeBranch.value==='appearance'?[{
+    label:'UI theme',value:activeUiTheme.value,
+    items:themeExport.uiThemes.map(({id,name})=>({value:id,label:name})),
+    select(id:string){void selectContext('ui/'+id);},
+  }]:[]),
 ]:undefined);
 const kitDetail = computed(() => store.step === 'preview' && !!editor.value?.preview?.entity);
 // Below the docked layout breakpoint, parameters cover the workbench. Open them on demand.
 const compactParameters = ref(false);
-const overlay = computed(() => kitDetail.value && viewport.value < 1180);
+const overlay = computed(() => (kitDetail.value && viewport.value < 1180) || (store.step==='themes' && viewport.value < 980));
 const panelOpen = computed({
   get: () => overlay.value ? compactParameters.value : previewOpen.value,
   set: (open: boolean) => {
@@ -148,17 +162,17 @@ const panelOpen = computed({
   },
 });
 watch(overlay, () => { compactParameters.value = false; });
-const hasPreview=computed(()=>kitDetail.value || store.step!=='settings'&&store.step!=='assets'&&!(store.step==='themes'&&['materials','scopes'].includes(editor.value?.preview?.entity??''))&&store.step!=='validation'&&store.step!=='icons'&&store.step!=='preview');
-const previewTitle=computed(()=>store.step==='colors'?'Color scales':kitDetail.value?'Component preview':store.step==='themes'&&editor.value?.preview?.entity==='extended-roles'?'Role preview':store.step==='themes'&&editor.value?.preview?.entity==='extensions'&&store.config.themes.extended.code.enabled?'Code preview':'Application preview');
+const hasPreview=computed(()=>kitDetail.value || store.step!=='settings'&&store.step!=='assets'&&!(store.step==='themes'&&['materials','scopes','ui'].includes(editor.value?.preview?.entity??''))&&store.step!=='validation'&&store.step!=='icons'&&store.step!=='preview');
+const previewTitle=computed(()=>store.step==='colors'?'Color scales':kitDetail.value?'Component preview':store.step==='themes'&&editor.value?.preview?.entity==='extended-roles'?'Token preview':store.step==='themes'&&editor.value?.preview?.entity==='modules'&&store.config.themes.modules.code.enabled?'Code preview':'Application preview');
 function navigationEntry(){
-  return {section:store.step,context:editor.value?.selection,theme:store.step==='themes'?themeExport.activeGroup.id:undefined};
+  return {section:store.step,context:editor.value?.selection,appearance:store.step==='themes'?store.previewAppearance:undefined,theme:store.step==='themes'?themeExport.activeGroup.id:undefined};
 }
 const navigationHistory=ref([navigationEntry()]);
 const historyIndex=ref(0);
 function recordNavigation(){
   const entry=navigationEntry();
   const current=navigationHistory.value[historyIndex.value];
-  if(current?.section===entry.section&&current.context===entry.context&&current.theme===entry.theme)return;
+  if(current?.section===entry.section&&current.context===entry.context&&current.theme===entry.theme&&current.appearance===entry.appearance)return;
   navigationHistory.value=[...navigationHistory.value.slice(0,historyIndex.value+1),entry];
   historyIndex.value=navigationHistory.value.length-1;
 }
@@ -166,15 +180,17 @@ async function navigateHistory(direction:number){
   const index=historyIndex.value+direction,entry=navigationHistory.value[index];
   if(!entry)return;
   historyIndex.value=index;await selectStep(entry.section,false);
-  if(entry.theme)themeExport.selectGroup(entry.theme);
+  if(entry.appearance&&store.config.axes?.appearance[entry.appearance])store.previewAppearance=entry.appearance;
+  else if(entry.theme)themeExport.selectGroup(entry.theme);
   if(entry.context)await selectContext(entry.context,false);
 }
 provideScopeNavigation('openThemeScope',async(id:string)=>{await selectStep('themes',false);await selectContext('scopes/'+id)});
 async function selectSidebarContext(section:string,id:string){await selectStep(section,false);await selectContext(id);}
 const searchResults=computed(()=>searchOpen.value&&searchQuery.value.trim()?workspaceSearch(store.generated,store.config,searchQuery.value):{items:[],total:0});
-const commandEntries=computed(()=>[...steps.filter(step=>step.label.toLowerCase().includes(searchQuery.value.toLowerCase())).map(step=>({key:'section:'+step.id,label:step.label,detail:step.id==='preview'?'UI Kit · Product DS':'Editor'})),...searchResults.value.items.map((item,i)=>({key:'token:'+i,label:item.label,detail:item.detail}))]);
+import {sections} from './projectInteraction';
+const commandEntries=computed(()=>[...sections.filter(label=>('settings project '+label).toLowerCase().includes(searchQuery.value.toLowerCase())).map(label=>({key:'project:'+label,label,detail:'Settings · '+(label==='Editor'?'Preferences':'Project')})),...steps.filter(step=>step.label.toLowerCase().includes(searchQuery.value.toLowerCase())).map(step=>({key:'section:'+step.id,label:step.label,detail:step.id==='preview'?'UI Kit · Product DS':'Editor'})),...searchResults.value.items.map((item,i)=>({key:'token:'+i,label:item.label,detail:item.detail}))]);
 const externalDiagnostics=ref<WorkspaceDiagnostic[]>([]),diagnostics=computed(()=>diagnosticInventory(store.issues,store.contrast,[],externalDiagnostics.value));
-async function selectStep(id:string,record=true){if(!steps.some(step=>step.id===id))return;previewFocused.value=false;store.step=id as StepId;await nextTick();if(page.value?.content)page.value.content.scrollTop=0;if(record)recordNavigation();}
+async function selectStep(id:string,record=true){if(id==='projectSettings'){store.openSettings();return;}if(!steps.some(step=>step.id===id))return;previewFocused.value=false;store.step=id as StepId;await nextTick();if(page.value?.content)page.value.content.scrollTop=0;if(record)recordNavigation();}
 async function selectContext(id:string,record=true){await editor.value?.navigate?.(id);await nextTick();if(page.value?.content)page.value.content.scrollTop=0;if(record)recordNavigation();}
 async function inspectContrast(appearance:string,path:string){
  store.previewAppearance=appearance;
@@ -186,11 +202,11 @@ async function inspectContrast(appearance:string,path:string){
  page.value?.content?.focus({preventScroll:true});
 }
 async function openDestination(entry:SearchDestination){searchOpen.value=false;diagnosticsOpen.value=false;await selectStep(entry.section,false);if(entry.contextId)await selectContext(entry.contextId,false);if(entry.id)await editor.value?.reveal?.(entry.id);await nextTick();recordNavigation();}
-function activateCommand(key:string){if(key.startsWith('section:'))void selectStep(key.slice(8));else{const entry=searchResults.value.items[Number(key.slice(6))];if(entry)void openDestination(entry);}searchOpen.value=false;}
+function activateCommand(key:string){const section=sections.find(s=>'project:'+s===key);if(section){searchOpen.value=false;store.openSettings(section);return;}if(key.startsWith('section:'))void selectStep(key.slice(8));else{const entry=searchResults.value.items[Number(key.slice(6))];if(entry)void openDestination(entry);}searchOpen.value=false;}
 function openDiagnostic(item:WorkspaceDiagnostic){const entry=workspaceSearch(store.generated,store.config,item.path,200).items.find(entry=>entry.id===item.path);if(entry)void openDestination(entry);}
 function tokenNavigation(event:Event){const detail=(event as CustomEvent<{path:string}>).detail;if(detail?.path){const entry=workspaceSearch(store.generated,store.config,detail.path,200).items.find(entry=>entry.id===detail.path);if(entry)void openDestination(entry);}}
 function externalDiagnostic(event:Event){const detail=(event as CustomEvent<WorkspaceDiagnostic&{clear?:boolean}>).detail;if(!detail?.id)return;externalDiagnostics.value=externalDiagnostics.value.filter(item=>item.id!==detail.id);if(!detail.clear)externalDiagnostics.value.push(detail);}
-function keys(event:KeyboardEvent){if(event.key==='Escape'){searchOpen.value=false;diagnosticsOpen.value=false;settingsOpen.value=false;previewFocused.value=false;}if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();searchOpen.value=!searchOpen.value;}if(!(event.target as HTMLElement)?.closest('input,textarea,select,[contenteditable="true"]')&&(event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?store.redo():store.undo();}}
+function keys(event:KeyboardEvent){if(store.settingsSection)return;if(event.key==='Escape'){searchOpen.value=false;diagnosticsOpen.value=false;previewFocused.value=false;}if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();searchOpen.value=!searchOpen.value;}if(!(event.target as HTMLElement)?.closest('input,textarea,select,[contenteditable="true"]')&&(event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?store.redo():store.undo();}}
 function resize(){viewport.value=window.innerWidth;}
 watch(panelOpen,open=>{if(!open)previewFocused.value=false;});
 watch([sidebarCollapsed,previewOpen,previewWidth],()=>{try{localStorage.setItem(WORKSPACE_LAYOUT_STORAGE_KEY,JSON.stringify({collapsed:sidebarCollapsed.value,preview:previewOpen.value,width:previewWidth.value}));}catch{}});
@@ -203,7 +219,7 @@ onMounted(async () => {
   let saved: string | null = null;
   try { saved = localStorage.getItem('alma.workspace.section.v2'); } catch { /* Storage is optional. */ }
   store.step = saved === 'components' ? 'preview' : steps.find(step => step.id === saved)?.id ?? 'themes';
-  restoringAppearance = false;
+
   await nextTick();
   if (saved === 'components') await selectContext('kit', false);
   navigationHistory.value = [navigationEntry()];

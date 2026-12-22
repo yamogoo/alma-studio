@@ -1,8 +1,8 @@
 import { ALMA_COLOR_TREATMENTS, ALMA_INTERACTION_STATES, colorPrimitiveName, generateFoundations,
   type StateColorStrategy, type ThemeBuilderConfig, type TransparencyPreset } from '../domain';
-import { DEFAULT_SURFACE_BORDER_TONE_OFFSET, editableSurfaceTreatmentPattern, effectiveSurfaceTreatmentPattern, usesOpacityStateGeneration } from '../surfaceModel';
+import { colorChannels, DEFAULT_SURFACE_BORDER_TONE_OFFSET, editableSurfaceTreatmentPattern, effectiveSurfaceTreatmentPattern, usesOpacityStateGeneration } from '../surfaceModel';
 import { setPaletteSeed } from '../specializedEditors';
-import { surfaceOpacityRoleId } from '../tokenArchitecture';
+import { SURFACE_OPACITY_CHANNELS, surfaceOpacityRoleId } from '../tokenArchitecture';
 
 export type TokenEdit = (config: ThemeBuilderConfig) => void;
 type Field = {
@@ -62,7 +62,6 @@ export function tokenCode(config: ThemeBuilderConfig) {
   const foundations = generateFoundations(config.foundations);
   const references = foundations.filter(token => token.kind === 'opacity').map(token => token.name);
   const roles = new Map(config.opacity.map(role => [role.id, role.reference]));
-  const channels = ['background', 'foreground', 'border'] as const;
   for (const treatment of ALMA_COLOR_TREATMENTS) {
     const label = treatment[0].toUpperCase() + treatment.slice(1);
     const pattern = effectiveSurfaceTreatmentPattern(config.themes.statePattern, treatment, config.themes.transparency);
@@ -70,7 +69,7 @@ export function tokenCode(config: ThemeBuilderConfig) {
     group(label + ' · State pattern');
     add(treatment + '/strategy', choice<StateColorStrategy>('strategy', pattern.strategy, ['auto', 'tone-shift', 'alpha-overlay'],
       (draft, value) => { editable(draft).strategy = value; }));
-    for (const channel of channels) {
+    for (const channel of colorChannels) {
       lines.push('');
       for (const state of ALMA_INTERACTION_STATES) {
         const path = [treatment, channel, state].join('/');
@@ -89,7 +88,7 @@ export function tokenCode(config: ThemeBuilderConfig) {
       }
     }
     group(label + ' · Opacity');
-    for (const channel of channels) {
+    for (const channel of SURFACE_OPACITY_CHANNELS) {
       if (channel !== 'background') lines.push('');
       for (const state of ALMA_INTERACTION_STATES) {
         const id = surfaceOpacityRoleId(treatment, state, channel);

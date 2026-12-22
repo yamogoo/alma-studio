@@ -24,6 +24,10 @@ export const useThemeExport=defineStore('theme-export',()=>{
   }
   return groups;
  });
+ const uiThemes=computed(()=>[
+  {id:'light',name:'Light'},{id:'dark',name:'Dark'},
+  ...(store.config.themes.default?.scopes?.definitions.filter(item=>item.domain==='ui')??[]),
+ ]);
  const activeGroup=computed(()=>groups.value.find(theme=>theme.modes.includes(store.previewAppearance))??groups.value[0]);
  function selectGroup(id:string){
   const group=groups.value.find(item=>item.id===id);
@@ -45,5 +49,5 @@ export const useThemeExport=defineStore('theme-export',()=>{
   if(store.projectName){store.projectSettings.excludedThemes=ids;return;}
   try {localStorage.setItem(storageKey,JSON.stringify(ids));} catch { /* Keep the in-memory choice. */ }
  });
- return {groups,activeGroup,selectGroup,appearances,checked,locked,toggle};
+ return {groups,uiThemes,activeGroup,selectGroup,appearances,checked,locked,toggle};
 });

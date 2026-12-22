@@ -9,7 +9,9 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(process.env.BUILDER_URL ?? server.resolvedUrls.local[0]);
-  await page.getByRole('button', { name: 'Colors', exact: true }).click();
+  const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+  const colors = navigation.getByRole('button', { name: 'Colors', exact: true });
+  await colors.click();
   const card = id => page.locator(`[data-palette-id="${id}"]`);
   const name = id => card(id).locator('.palette-name input');
   const linked = id => card(id).getByRole('img', { name: /^Linked to / });
@@ -17,6 +19,36 @@ try {
 
   await linked('action').waitFor();
   await linked('neutral').waitFor();
+  const cards = page.locator('[data-palette-id]:visible');
+  const scales = page.locator('.color-scale:visible');
+  const warning = page.locator('.color-scale[aria-label="Warning"]');
+  await warning.waitFor();
+  const paletteCount = await cards.count();
+  assert.ok(paletteCount > 1);
+  const checkPalette = async () => {
+    assert.equal(await cards.count(), paletteCount);
+    assert.equal(await scales.count(), paletteCount);
+  };
+  const inspectWarning = async () => {
+    await warning.getByRole('button').filter({ hasText: /^500$/ }).click();
+    await page.locator('.palette-swatch-inspector').getByText('yellow/500').waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  };
+  await inspectWarning();
+  await checkPalette();
+  await colors.click();
+  await navigation.getByRole('button', { name: /^warning · yellow$/i }).click();
+  await checkPalette();
+  const search = page.locator('.palette-toolbar input');
+  await search.fill('warning');
+  await inspectWarning();
+  assert.equal(await search.inputValue(), 'warning');
+  assert.equal(await cards.count(), 1);
+  assert.equal(await scales.count(), 1);
+  await search.fill('');
+  await checkPalette();
+
   const scale = page.getByLabel('Scale for all colors', { exact: true }).first();
   for (const [label, count] of [['Step 50 · 21 tones', 21], ['Step 50 + 25 and 975 · 23 tones', 23]]) {
     await scale.click();

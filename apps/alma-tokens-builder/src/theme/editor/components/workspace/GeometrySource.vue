@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { ArrowForward } from '@alma-tokens/ds-vue';
+import {activeTargets,sizeLabel} from '../../projectInteraction';
+import { Button,ArrowForward } from '@alma-tokens/ds-vue';
 import { useThemeBuilderStore } from '../../store';
 import { useTokenAuthoring } from '../../useTokenAuthoring';
 import { foundationUnit, thresholdProblem } from '../../specializedEditors';
@@ -81,8 +82,12 @@ watch(source, reveal, { flush: 'post' });
         </div>
       </template>
       <div v-else-if="source === 'platform/interaction/minTargetSize'" class="step">
-        <span>Minimum interaction target</span>
-        <NumericTokenCell :model-value="platformSettings.minTargetSize" :min="1" unit="px"
+        <span>Minimum target size</span>
+        <template v-if="store.project">
+          <span v-for="t in activeTargets(store.project,store.activeTarget?.id)" :key="t.id">{{t.name}} · {{sizeLabel(t)}}</span>
+          <Button size="sm" @click="store.openSettings('Target Size')">Edit settings</Button>
+        </template>
+        <NumericTokenCell v-else :model-value="platformSettings.minTargetSize" :min="1" unit="px"
           aria-label="Minimum interaction target" @update:model-value="editTarget"/>
       </div>
       <p v-else>{{ source }} · {{ catalog.resolved(source, density) }} px</p>

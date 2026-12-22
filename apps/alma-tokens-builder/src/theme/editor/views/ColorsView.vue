@@ -19,6 +19,7 @@
           <div class="palette-grid">
             <article
               v-for="source in visibleSources"
+              ref="paletteCards"
               :key="source.id"
               :data-palette-id="source.id"
               class="palette-card"
@@ -225,7 +226,12 @@ const globalScaleOptions = computed(() => globalScale.value === 'custom'
  : scaleOptions);
 const documentation=computed(()=>colorDocumentation([...new Set(store.generated.colors.map(token=>token.name.slice(0,token.name.lastIndexOf('/'))))],[...new Set(store.generated.colorRoles.map(token=>token.name.slice(0,token.name.lastIndexOf('/'))))]));
 const editorSection=ref('setup');
-const roleSwatchByRole=computed(()=>Object.fromEntries(store.config.colors.sources.map(source=>[source.role.trim().toLowerCase(),source.hex]))),visibleSources=computed(()=>store.config.colors.sources.filter(source=>(!selectedSource.value||source.id===selectedSource.value)&&`${source.name} ${source.role}`.toLowerCase().includes(query.value.toLowerCase())));
+const roleSwatchByRole=computed(()=>Object.fromEntries(store.config.colors.sources.map(source=>[source.role.trim().toLowerCase(),source.hex])));
+const paletteCards = ref<HTMLElement[]>([]);
+const visibleSources = computed(() => {
+ const search = query.value.toLowerCase();
+ return store.config.colors.sources.filter(source => `${source.name} ${source.role}`.toLowerCase().includes(search));
+});
 const tokenGroups=computed(()=>{const groups=new Map<string,ColorToken[]>();for(const token of store.generated.colors){const prefix=colorPrimitiveName(token.name.slice(0,token.name.lastIndexOf('/'))),items=groups.get(prefix)??[];items.push(token);groups.set(prefix,items)}for(const items of groups.values())items.sort((a,b)=>a.step-b.step);return groups});
 const tokens=(source:SourceColor)=>tokenGroups.value.get(colorPrimitiveName(source.name))??[],roles=(source:SourceColor)=>store.generated.colorRoles.filter(role=>colorPrimitiveName(role.sourceRef.slice(0,role.sourceRef.lastIndexOf('/')))===colorPrimitiveName(source.name)).map(role=>role.name);
 const usages=computed(()=>new Map(store.config.colors.sources.map(source=>{
@@ -363,22 +369,25 @@ function remove(){const source=sourceById(removing.value);if(!source||usage(sour
 function navigateToken(path:string){usageSource.value='';window.dispatchEvent(new CustomEvent('alma:token-navigate',{detail:{path}}))}
 function onDragStart(id:string,event:DragEvent){if((event.target as HTMLElement).closest('input,button,[role=dialog]')){event.preventDefault();return}draggedSourceId.value=id;event.dataTransfer?.setData('text/plain',id)}function onDragOver(event:DragEvent){if(draggedSourceId.value)event.preventDefault()}function onDragEnd(){draggedSourceId.value=null}function onDrop(index:number,event:DragEvent){event.preventDefault();const from=store.config.colors.sources.findIndex(source=>source.id===draggedSourceId.value);onDragEnd();if(from<0||from===index)return;store.editTokens(()=>{const[source]=store.config.colors.sources.splice(from,1);store.config.colors.sources.splice(index,0,source)})}
 function selectTone(sourceId:string,name:string){const token=store.generated.colors.find(token=>token.name===name);if(token)selectedSwatch.value={...token,sourceId}}
-function navigate(id:string) {
+async function navigate(id:string) {
  editorSection.value='setup';
  closePalette();
  selectedSource.value=id==='all'?'':id;
  query.value='';
+ await nextTick();
+ paletteCards.value.find(card => card.dataset.paletteId === id)?.scrollIntoView({block:'nearest'});
 }
 function reveal(id:string) {
  const token=store.generated.colors.find(token=>token.name===id);
- const source=token?store.config.colors.sources.find(source=>colorPrimitiveName(token.name.slice(0,token.name.lastIndexOf('/')))===colorPrimitiveName(source.name)):sourceById(id);
- if(source) {
-  navigate(source.id);
-  if(token) {
-   openPalette(source.id);
-   selectedSwatch.value={...token,sourceId:source.id};
-  }
- } else navigate(id);
+ if(!token)return navigate(id);
+ const family=colorPrimitiveName(token.name.slice(0,token.name.lastIndexOf('/')));
+ const matches=(source:SourceColor)=>colorPrimitiveName(source.name)===family;
+ const source=visibleSources.value.find(matches)??store.config.colors.sources.find(matches);
+ if(!source)return;
+ editorSection.value='setup';
+ if(!visibleSources.value.includes(source))query.value='';
+ openPalette(source.id);
+ selectedSwatch.value={...token,sourceId:source.id};
 }
 defineExpose({
  preview:computed(()=>({path:currentSwatch.value?.name,paths:visibleSources.value.flatMap(source=>tokens(source).map(token=>token.name)),entity:detailsSource.value||selectedSource.value,label:currentSwatch.value?.name})),

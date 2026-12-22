@@ -110,6 +110,7 @@ export interface Definition {
   directProps?: string[];
   /** Optional extension to v1. Keys are stable edge IDs, independent of API names. */
   projections?: Record<string, Projection>;
+  motion?: import('../../motion/rules').MotionRule[];
   kitOwner?: string;
   inheritedApi?: string;
   slots: Slot[];
@@ -283,4 +284,4 @@ export function sources(def: Definition, layer: Layer, ctx: Context): Record<str
 }
 export const slotIcons = ['check', 'arrow-right', 'arrow-down', 'arrow-up', 'close', 'delete', 'eye', 'eye-off', 'help',
   'play', 'reset', 'moon', 'sun', 'menu', 'shuffle', 'lamp', 'function', 'console', 'drag-handle'] as const;
-export const glyphs = ['search', ...slotIcons];
+export const glyphs = ['search','dashedCircle','arrowDown','cross','eyeOff','heart','plus','settings', ...slotIcons];

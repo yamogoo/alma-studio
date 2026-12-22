@@ -1,8 +1,8 @@
 import {deriveSurfaceBorders} from "./surfaceBorder";
-import {rgbToOklch} from "./domain";
+import {ALMA_MODULES_ROOT,almaCodeRoleSchema,rgbToOklch} from "./domain";
 import {appearanceReference,canonicalSemanticPath,relationshipModelPath,semanticAxes,SURFACE_MODEL_ROOT} from "../semanticPath";
 import type {ColorToken,FoundationToken,ResolvedAlias,ThemeBuilderConfig,ThemeMode,ValidationIssue} from "./domain";
-import {appearancePath,canonicalTokenPath,CONCRETE_COMPONENTS,concreteAppearanceSlots} from "./tokenArchitecture";
+import {appearancePath,surfaceOpacityRoleId,canonicalTokenPath,CONCRETE_COMPONENTS,concreteAppearanceSlots} from "./tokenArchitecture";
 
 export const CONTRAST_CONTRACT_VERSION=1;
 export const FOREGROUND_PAIRING_VERSION=2;
@@ -47,11 +47,13 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
     }
     if(local==="accessibility/focusRing/border"||local==="accessibility/focus-ring/border")for(const surface of ["canvas/background","page/background","sidebar/mode/default/background"])if(tokens.has(contrastPath(surface)))add(path,contrastPath(surface),"nonText");
   }
-  for(const token of theme)if(token.extension==="code"&&!/\/(background|border|selection)$/.test(token.id)){
-    const background=theme.find(item=>item.id==="code/surface/background");
-    if(background)add(appearancePath(token),appearancePath(background),"text");
+  const inactiveCodePaths=new Set<string>();
+  for(const {id,contrastAgainst} of almaCodeRoleSchema){
+    const path=ALMA_MODULES_ROOT+'/'+id;
+    if(!tokens.has(path)){inactiveCodePaths.add(path);continue;}
+    if(id==='code/surface/background')backdrops[path]=contrastPath("page/background");
+    if(contrastAgainst&&tokens.has(ALMA_MODULES_ROOT+'/'+contrastAgainst))add(path,ALMA_MODULES_ROOT+'/'+contrastAgainst,"text");
   }
-  for(const token of theme)if(token.id==="code/surface/background")backdrops[appearancePath(token)]=contrastPath("page/background");
   for(const token of theme)if(token.extension==="material"&&/\/foreground\/[^/]+$/.test(token.id)){
     const background=theme.find(item=>item.id===token.id.replace("/foreground/","/background/"));if(background)add(appearancePath(token),appearancePath(background),"text",token.id.endsWith("/disabled"));
   }
@@ -74,8 +76,14 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
     for(const mode of ["light","dark"] as const)if(backdrops[token[mode]])backdrops[path]=backdrops[token[mode]];
   }
   }
-  for(const pair of custom?.pairs??[])pairs.push({...pair,foreground:contrastPath(pair.foreground),background:contrastPath(pair.background),backdrop:pair.backdrop?contrastPath(pair.backdrop):undefined});
-  for(const [path,parent]of Object.entries(custom?.backdrops??{}))backdrops[contrastPath(path)]=contrastPath(parent);
+  // Suspend authored checks while their module tokens are absent. Keep unknown paths diagnosable.
+  for(const pair of custom?.pairs??[]){
+    if(inactiveCodePaths.has(pair.foreground)||inactiveCodePaths.has(pair.background)||(pair.backdrop&&inactiveCodePaths.has(pair.backdrop)))continue;
+    pairs.push({...pair,foreground:contrastPath(pair.foreground),background:contrastPath(pair.background),backdrop:pair.backdrop?contrastPath(pair.backdrop):undefined});
+  }
+  for(const [path,parent]of Object.entries(custom?.backdrops??{})){
+    if(!inactiveCodePaths.has(path)&&!inactiveCodePaths.has(parent))backdrops[contrastPath(path)]=contrastPath(parent);
+  }
   return{version:CONTRAST_CONTRACT_VERSION,pairs,backdrops};
 }
 
@@ -93,14 +101,10 @@ export function seedForeground(hex: string): string {
 }
 
 export function evaluateContrast(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA"):ContrastResult[]{
-  return evaluateRegistered(graph,contrastRegistry(graph.theme,custom),level);
+  return createContrastEvaluator(graph,contrastRegistry(graph.theme,custom),level, true)();
 }
 
-function evaluateRegistered(graph:ContrastGraph,registry:ReturnType<typeof contrastRegistry>,level:ContrastLevel,selection?:Set<string>):ContrastResult[]{
-  return createContrastEvaluator(graph,registry,level)(selection);
-}
-
-export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<typeof contrastRegistry>,level:ContrastLevel="AA"){
+export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<typeof contrastRegistry>,level:ContrastLevel="AA", includeRoot=false){
   let replacement: {path:string;mode:ThemeMode;value:string}|undefined;
   let dependencies: ReadonlySet<string> | undefined;
   let affected = false;
@@ -121,6 +125,21 @@ export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<
     const value=color(path,mode);if(!value)return;if(value.a===1)return value;
     const parent=parentOverride??registry.backdrops[path];if(!parent)return;const background=surface(parent,mode,undefined,next);return background?over(value,background):undefined;
   };
+  // Check the rendered group in reports. Tone generation operates on the original colors.
+  const compositePair = (pair:ContrastPair, mode:ThemeMode) => {
+    const background=surface(pair.background,mode,pair.backdrop), foreground=color(pair.foreground,mode);
+    if(!background || !foreground)return {background,ink:undefined};
+    const ink=over(foreground,background);
+    if(!includeRoot || !pair.background.startsWith(SURFACE_MODEL_ROOT+'/'))return {background,ink};
+    const {treatment,state}=semanticAxes(pair.background);
+    const ref=treatment && state && opacity.get(surfaceOpacityRoleId(treatment,state,'root'));
+    const alpha=ref ? numeric.get(ref) : 1;
+    if(alpha===1)return {background,ink};
+    const path=pair.backdrop??registry.backdrops[pair.background];
+    const backdrop=path && surface(path,mode);
+    if(!backdrop || alpha===undefined || !Number.isFinite(alpha) || alpha<0 || alpha>1)return {background:undefined,ink:undefined};
+    return {background:over({...background,a:alpha},backdrop), ink:over({...ink,a:alpha},backdrop)};
+  };
   const entries=registry.pairs.flatMap(pair=>(["light","dark"] as const).map(mode=>({pair,mode})));
   const byKey=new Map<string,typeof entries>();
   for(const entry of entries){const key=`${entry.pair.id}|${entry.mode}`,items=byKey.get(key)??[];items.push(entry);byKey.set(key,items);}
@@ -134,27 +153,27 @@ export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<
     const minimum=threshold(pair.kind,level),base={...pair,mode,minimum,ratio:null};
     if(!["text","largeText","nonText"].includes(pair.kind))return{...base,status:"unchecked" as const,reason:"Unknown contrast requirement"};
     if(pair.inactive||pair.required===false)return{...base,status:"exempt" as const,reason:pair.inactive?"Inactive UI":"No contrast requirement declared"};
-    const background=surface(pair.background,mode,pair.backdrop),foreground=color(pair.foreground,mode);
+    const {background,ink}=compositePair(pair,mode);
     if(affected)matched.add(index);
-    if(!background||!foreground)return{...base,status:"unchecked" as const,reason:!background?"Background or its underlay is unresolved":"Foreground or opacity is unresolved"};
-    const a=luminance(over(foreground,background)),b=luminance(background),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    if(!background||!ink)return{...base,status:"unchecked" as const,reason:!background?"Background or its underlay is unresolved":"Foreground or opacity is unresolved"};
+    const a=luminance(ink),b=luminance(background),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
     return{...base,ratio,status:ratio>=minimum?"pass" as const:"fail" as const};
     });
     dependencies=undefined;
     return changedColors ? results.filter((_,i)=>matched.has(i)) : results;
   };
-  return Object.assign(evaluate,{color,surface});
+  return Object.assign(evaluate,{color,surface,compositePair});
 }
 
 /** Diagnostic export uses the very same foreground and compositing evaluator as WCAG validation. */
 export function contrastReport(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA"){
-  const registry=contrastRegistry(graph.theme,custom),evaluate=createContrastEvaluator(graph,registry,level);
+  const registry=contrastRegistry(graph.theme,custom),evaluate=createContrastEvaluator(graph,registry,level,true);
   return evaluate().map(result=>({
     tokenPath:result.foreground,theme:result.mode,surfaceContext:result.backdrop??registry.backdrops[result.background]??result.background,
     foregroundPath:result.foreground,backgroundPath:result.background,kind:result.kind,
     foreground:evaluate.color(result.foreground,result.mode)??null,
     background:evaluate.color(result.background,result.mode)??null,
-    compositedBackground:evaluate.surface(result.background,result.mode,result.backdrop)??null,
+    compositedBackground:evaluate.compositePair(result,result.mode).background??null,
     contrastRatio:result.ratio,requiredRatio:result.minimum,status:result.status,reason:result.reason,
   }));
 }

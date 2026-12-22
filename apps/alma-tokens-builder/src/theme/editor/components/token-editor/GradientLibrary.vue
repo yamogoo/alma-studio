@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, toRaw } from 'vue';
-import { Button, IconButton, Input, PlusIcon, SegmentedControl, Text, TextInput } from '@alma-tokens/ds-vue';
+import { Button, IconButton, Input, SegmentedControl } from '@alma-tokens/ds-vue';
 import { defaultMotion, gradientCss, gradientStates, gradientVariant, roleVariable,
   type GradientLayer, type GradientMotion, type GradientState, type GradientVariant } from '@alma-tokens/tokens/backgrounds';
 import { useThemeBuilderStore } from '../../store';
@@ -9,15 +9,29 @@ import { layerCss } from './gradientEditing';
 import { gradientPresets, makeLayer } from '../../gradientSurface';
 import GradientMotionEditor from './GradientMotionEditor.vue';
 import GradientLayerEditor from './GradientLayerEditor.vue';
+import type { ExtensionGroup } from '../../domain';
+import { accentTone, groupContains, unlinkToken } from '../../themeTokens';
+import AppearanceChannelTable from './AppearanceChannelTable.vue';
+import TokenCreator from './TokenCreator.vue';
 import NumericTokenCell from './NumericTokenCell.vue';
 
-const emit = defineEmits<{preview: [id: string]; states: [id: string]}>();
-const props = defineProps<{query?: string; brand?: boolean}>();
-const newName = ref('');
+const emit = defineEmits<{created:[path:string]; preview: [id: string]; states: [id: string]}>();
+const props = defineProps<{query?: string; brand?: boolean; group?:ExtensionGroup}>();
+const collapsed = ref(false);
 const selected = defineModel<string>({ required: true });
 const store = useThemeBuilderStore();
 const entries = computed(() => Object.entries(store.config.themes.gradients ?? {}));
-const filtered = computed(() => entries.value.filter(([, item]) => item.name.toLowerCase().includes(props.query?.trim().toLowerCase() ?? '')));
+const filtered = computed(() => entries.value.filter(([id, item]) => groupContains(props.group,'gradient',id) && item.name.toLowerCase().includes(props.query?.trim().toLowerCase() ?? '')));
+const rows = computed(() => filtered.value.map(([key,item]) => ({key,state:key,item})));
+const columns = ['layers','settings'];
+function toggle(id:string) {
+  collapsed.value = id === current.value?.[0] && !collapsed.value;
+  selected.value = id;
+}
+function created(path:string) {
+  collapsed.value = false;
+  emit('created',path);
+}
 const current = computed(() => filtered.value.find(([id]) => id === selected.value) ?? filtered.value[0]);
 const roles = computed(() => new Map(store.generated.colorRoles.map(role => [role.name, role.hex])));
 const variables = computed(() => Object.fromEntries([...roles.value].map(([name, hex]) => [roleVariable(name), hex])));
@@ -63,6 +77,7 @@ function preview(value: string) {
 }
 const live = ref<GradientState>('default');
 watch(() => current.value?.[0], id => {
+  collapsed.value = false;
   state.value = 'default';
   index.value = 0;
   emit('preview', id ?? '');
@@ -75,21 +90,14 @@ function key(layer: GradientLayer) {
   if (!keys.has(layer)) keys.set(layer, ++nextKey);
   return keys.get(layer)!;
 }
-function accent(step: number) {
-  const name = 'accent/' + step;
-  return roles.value.has(name) ? name : store.generated.colorRoles.find(role => role.step === step)?.name ?? store.generated.colorRoles[0].name;
-}
-function add(preset?: typeof gradientPresets[number]) {
+function add(preset: typeof gradientPresets[number]) {
   store.editTokens(() => {
     const library = store.config.themes.gradients ??= {};
-    const label = newName.value.trim() || preset?.name;
-    const id = libraryId(label || 'gradient', 'gradient', library);
-    const name = label || id.replace('gradient', 'Gradient').replace('-', ' ');
-    const layer = preset ? structuredClone(preset.layer) : makeLayer([accent(400), accent(800)], 135);
-    library[id] = { name, layers: [layer] };
+    const id = libraryId(preset.name, 'gradient', library);
+    library[id] = { name:preset.name, layers:[structuredClone(preset.layer)] };
     selected.value = id;
+    collapsed.value = false;
   });
-  newName.value = '';
 }
 function rename(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -100,10 +108,10 @@ function rename(event: Event) {
 function remove() {
   if (!current.value || uses.value.length) return;
   const id = current.value[0];
-  store.editTokens(() => { delete store.config.themes.gradients![id]; });
+  store.editTokens(() => { delete store.config.themes.gradients![id]; unlinkToken(store.config,'gradient',id); });
 }
 function overlay() {
-  const color = accent(100);
+  const color = accentTone(store.generated.colorRoles,100);
   const layer = makeLayer([color, color], 0, 'radial');
   layer.x = 25;
   layer.y = 20;
@@ -129,30 +137,35 @@ function removeLayer() {
 
 <template>
   <section class="gradient-library" :style="variables" :aria-label="brand ? 'Brand Gradients' : 'Gradient Surface'">
-    <header v-if="brand">
-      <Text as="h2" variant="title-md">Brand Gradients</Text>
-      <form @submit.prevent="add()">
-        <TextInput v-model="newName" size="sm" aria-label="New gradient name" placeholder="Gradient name"/>
-        <Button type="submit" size="sm" intent="action" :disabled="!roles.size || !!query">
-          <template #leading-slot><PlusIcon/></template>Add gradient
-        </Button>
-      </form>
-    </header>
-    <header v-else>
-      <div><h2>Gradient Surface</h2><p>Assign a gradient in Surface or Button background settings.</p></div>
-      <Button size="sm" :disabled="!roles.size || !!query" @click="add()">Add gradient</Button>
-    </header>
+    <TokenCreator v-if="!group" :title="brand?'Brand Gradients':'Gradient Surface'" initial="gradient" @created="created"/>
+    <p>Layers and states are shared across Light and Dark.</p>
     <template v-if="gradient">
-      <nav aria-label="Saved gradients">
-        <button v-for="[id, item] in filtered" :key="id" type="button" :aria-pressed="id === current[0]" @click="selected = id">
-          <span class="swatch"><span :style="{backgroundImage: gradientCss(item)}"/></span>{{ item.name }}
-        </button>
-      </nav>
-      <div class="gradient-detail" :key="current[0]">
+      <AppearanceChannelTable label="Saved gradients" heading="Appearance" :rows="rows" :channels="columns">
+        <template #name="{row}">
+          <button type="button" class="gradient-name" :aria-pressed="row.key===current[0] && !collapsed"
+            @click="collapsed=false; selected=row.key">
+            <span class="swatch"><span :style="{backgroundImage: gradientCss(row.item)}"/></span>{{row.item.name}}
+          </button>
+        </template>
+        <template #default="{row,channel}">
+          <div v-if="channel==='layers'" class="layer-summary">
+            <span v-for="(layer,i) in row.item.layers" :key="i">
+              <span class="swatch"><span :style="{backgroundImage:layerCss(layer)}"/></span>
+              {{layer.type}} · {{layer.hidden?'Hidden':(layer.opacity??100)+'%'}}
+            </span>
+          </div>
+          <div v-else class="settings-buttons">
+            <Button size="sm" treatment="subtle" :aria-expanded="row.key===current[0] && !collapsed" @click="toggle(row.key)">
+              {{row.key===current[0] && !collapsed?'Close':'Edit'}}
+            </Button>
+            <Button v-if="brand && row.key===current[0] && !collapsed" size="sm" treatment="transparent" @click="emit('states',row.key)">Edit states</Button>
+          </div>
+        </template>
+        <template #detail="{row}">
+      <div v-if="row.key===current[0] && !collapsed" class="gradient-detail" :key="current[0]">
         <div class="name">
           <Input :model-value="gradient.name" aria-label="Gradient name" @change="rename"
             @keydown.enter="($event.target as HTMLInputElement).blur()"/>
-          <Button v-if="brand" size="sm" treatment="subtle" @click="emit('states', current[0])">Edit states</Button>
           <Button size="sm" treatment="transparent" :disabled="!!uses.length" @click="remove">Delete gradient</Button>
         </div>
         <p v-if="uses.length">Used by {{ uses.join(', ') }}. Unlink to delete.</p>
@@ -223,10 +236,12 @@ function removeLayer() {
           <GradientLayerEditor :key="key(active)" :layer="active"/>
         </div>
       </div>
+        </template>
+      </AppearanceChannelTable>
     </template>
     <p v-else-if="query">No matching gradients</p>
     <p v-else-if="!roles.size">Assign color roles before creating gradients.</p>
-    <section v-else class="empty">
+    <section v-else-if="!group" class="empty">
       <h3>Start with a preset</h3>
       <div class="gallery">
         <button v-for="preset in presets" :key="preset.name" type="button" @click="add(preset)">
@@ -240,21 +255,26 @@ function removeLayer() {
 <style scoped lang="scss">
 @use '../../workbench/previewCheckerboard' as preview;
 .gradient-library, .gradient-detail, .stack, .empty { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:12px; align-content:start; }
-.gradient-library { padding-block:8px; container:library / inline-size; }
-header, .name, .buttons, nav, .layer, .opacity label { display:flex; gap:6px; align-items:center; min-width:0; }
-header, nav, .name { flex-wrap:wrap; }
-header form { display:grid; grid-template-columns:minmax(110px,200px) auto; gap:12px; align-items:center; }
+.gradient-library { container:library / inline-size; }
+header, .name, .buttons, .layer, .opacity label { display:flex; gap:6px; align-items:center; min-width:0; }
+header, .name, .buttons { flex-wrap:wrap; }
+
 header, .opacity label { justify-content:space-between; }
 h2,h3,p { margin:0; }
 p, small { color:var(--workspace-muted); font:var(--shell-font); }
 .name > :first-child { flex:1; max-width:320px; }
-nav { border-bottom:1px solid var(--workspace-border); padding-bottom:12px; }
-nav button, .select-layer, .gallery button {
+.gradient-detail { padding:12px 8px 20px; border-bottom:1px solid var(--workspace-border); }
+.settings-buttons { display:flex; gap:6px; flex-wrap:wrap; }
+.layer-summary { display:grid; gap:4px; }
+.layer-summary > span { display:flex; gap:8px; align-items:center; text-transform:capitalize; }
+.gradient-library .gradient-name { display:grid; grid-template-columns:minmax(0,1fr); width:100%; }
+.gradient-library .gradient-name .swatch { width:100%; height:34px; }
+.gradient-name, .select-layer, .gallery button {
   display:flex; align-items:center; gap:8px; border:0; padding:5px 8px; color:inherit; font:inherit;
   border-radius:8px; background:transparent; cursor:pointer; overflow-wrap:anywhere; text-align:start;
 }
-nav button:is(:hover,[aria-pressed=true]), .layer.active, .gallery button:hover { background:var(--workspace-control); }
-nav button[aria-pressed=true], .layer.active .select-layer { font-weight:600; }
+.gradient-name:is(:hover,[aria-pressed=true]), .layer.active, .gallery button:hover { background:var(--workspace-control); }
+.gradient-name[aria-pressed=true], .layer.active .select-layer { font-weight:600; }
 .swatch, .checker { @include preview.checkerboard; overflow:hidden; border-radius:10px; }
 .swatch { flex:none; width:30px; height:24px; border-radius:5px; }
 .swatch span, .gradient-preview { display:block; height:100%; box-shadow:inset 0 0 0 1px var(--workspace-border); border-radius:inherit; }

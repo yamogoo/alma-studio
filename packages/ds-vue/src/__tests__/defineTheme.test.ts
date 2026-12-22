@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
-import { defaultTheme, defineTheme, token, type AlmaThemeInput } from '@alma-tokens/ds-vue/theme'
+import { defaultTheme, defineTheme, token, type AlmaDefineTheme } from '@alma-tokens/ds-vue/theme'
 import { brandTheme, editorTheme } from '../storybook/theme/alma.theme'
 import { axes } from '../contracts/visual'
 import button from '../contracts/button.json'
@@ -8,7 +8,7 @@ import button from '../contracts/button.json'
 const role = 'color.role.accent.650'
 const surface = 'color.surface.accent.solid.high.default.bg'
 const height = 'sizing.archetype.control.md.height'
-const fromJS = (input: unknown) => defineTheme(input as AlmaThemeInput)
+const fromJS = (input: unknown) => defineTheme(input as AlmaDefineTheme)
 
 it('rejects aliases across geometry families in theme patches', () => {
   const radius = 'sizing.archetype.control.md.radius'
@@ -36,7 +36,7 @@ it('merges only explicit leaves, preserves mode precedence and isolates same-nam
     name: 'editor', extends: editorTheme,
     components: { Button: { defaults: { intent: undefined, prominence: 'medium' } } },
     tokens: { [role]: '#123456', [height]: '0px', [surface]: undefined },
-  } satisfies AlmaThemeInput
+  } satisfies AlmaDefineTheme
   const child = defineTheme(input)
   const sibling = defineTheme({ name: 'editor', extends: editorTheme, modes: {
     dark: { tokens: { [role]: 'oklch(50% 0.2 270 / 50%)' } },
@@ -99,4 +99,51 @@ it('inherits gradient definitions and binds backgrounds independently of colors'
   expect(css).toContain('--alma-effect-background-button-treatment-solid-image:none')
   expect(css).not.toContain('undefined;')
   expect(() => defineTheme({ name:'bad', backgrounds:{card:{image:'missing'}} })).toThrow(/Unknown image/)
+})
+
+it('regenerates palettes and typography from the base and binds extensions in both modes', async () => {
+  const { themeScopes, almaFrostTheme } = await import('../theme')
+  const cssName = (suffix: string) => '--' + dsPrefix + '-' + suffix
+  const reference = (suffix: string) => 'var(' + cssName(suffix) + ')'
+  const base = defineTheme({
+    name: 'Base', base: almaFrostTheme, colors: { lime: '#D7F75B', ocean: '#123456' },
+    roles: { accent: 'lime' }, font: { sans: 'Inter', mono: 'IBM Plex Mono', baseSize: 16 },
+    extends: { roles: { promo: 'ocean' }, tokens: { 'brand.gap': '8px', 'brand.ink': { path: 'color.role.promo.500' } } },
+  })
+  const child = defineTheme({
+    name: 'Child', base, colors: { ocean: '#ABCDEF' }, roles: { accent: 'ocean' },
+    font: { baseSize: 18 }, modes: { dark: { font: { sans: 'Arial' }, tokens: { [role]: '#121212' } } },
+    extends: { tokens: { 'brand.border': token('color.role.accent.500') } },
+  })
+  expect(base.value('brand.gap')).toBe('8px')
+  expect(child.value('brand.gap')).toBe('8px')
+  expect(child.value('color.role.promo.500')).toBe(reference('color-palette-ocean-500'))
+  expect(child.value('color.palette.ocean.500')).toBe('#ABCDEF')
+  expect(base.value(role)).toBe(reference('color-palette-lime-650'))
+  expect(child.value(role)).toBe(reference('color-palette-ocean-650'))
+  expect(child.value(role, 'dark')).toBe('#121212')
+  expect(child.value('brand.border')).toBe(reference('color-role-accent-500'))
+  expect(themeScopes(child).light).toMatchObject({
+    [cssName('color-palette-ocean-500')]: '#ABCDEF',
+    [cssName('color-role-promo-500')]: reference('color-palette-ocean-500'),
+    [cssName('brand-ink')]: reference('color-role-promo-500'),
+    [cssName('typography-body-md-fontfamily')]: '"Inter"',
+    [cssName('typography-body-md-fontsize')]: '18px',
+    [cssName('effect-background-page-blur')]: '12px',
+  })
+  expect(themeScopes(child).dark[cssName('typography-body-md-fontfamily')]).toBe('"Arial"')
+  expect(themeScopes(base).dark[cssName('color-palette-ocean-500')]).toBe('#123456')
+  expect(Object.isFrozen(child.overrides.extends?.tokens)).toBe(true)
+})
+
+it('validates generated settings, extension references and CSS values', () => {
+  for (const patch of [
+    { colors: { blue: '#zzz' } }, { roles: { accent: 'missing' } },
+    { extends: { roles: { accent: 'blue' } } },
+    { extends: { tokens: { 'color.role.accent.500': '#fff' } } },
+    { extends: { tokens: { danger: '1px;}</style>' } } },
+    { extends: { tokens: { self: { path: 'self' } } } },
+    { font: { sans: '</style>' } }, { font: { baseSize: -1 } },
+    { base: defaultTheme, extends: defaultTheme },
+  ]) expect(() => fromJS({ name: 'bad', ...patch })).toThrow()
 })

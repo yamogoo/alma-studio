@@ -1,3 +1,4 @@
+import {checkRules,effective} from '../../motion/rules';
 import type {ScopeData} from '../../../scopeColors';
 import {parseTokenJson} from '../../../importSafety';
 import {copy,mergeLayer,validId} from './model';
@@ -8,6 +9,8 @@ import type {Context,Product} from './model';
 
 export type ScopeDelivery={
  itemId:string; definitionId:string; product:Product; data:ScopeData;
+ specimen?:{theme:string;density:string;platform:string};
+ durations?:import('../../motion/rules').Durations;
 };
 export function saveFile(name:string,body:string) {
  const link=document.createElement('a');
@@ -118,7 +121,18 @@ export function importPattern(raw:string,host:Product,scopes:ThemeScopes,ctx:Con
  return {product,itemId,definitionId,name:layer.definitions[definitionId].name,scopes:assigned};
 }
 
-export async function exportComposition(delivery:ScopeDelivery){
+export async function exportComposition(delivery:ScopeDelivery,filename='composition.html',sheet=''){
+ const product=compositionProduct(delivery.product,delivery.definitionId);
+ const definitions=mergeLayer(product).definitions;
+ for(const def of Object.values(definitions)){
+  for(const part of new Set(['root',...(def.motion??[]).map(r=>r.part??'root')])){
+   const rules=effective(definitions,def,part);
+   if(!rules.length)continue;
+   if(!def.parts.some(p=>p.id===part&&['button','iconButton'].includes(p.component)))throw Error('Missing motion target · '+part);
+   const issue=checkRules(rules,delivery.durations??{});
+   if(issue)throw Error(issue);
+  }
+ }
  async function read(file:string){
   const response=await fetch(import.meta.env.BASE_URL+'system/composition/'+file);
   if(!response.ok || response.headers.get('Content-Type')?.includes('text/html'))throw Error('Build the Web runtime before exporting HTML.');
@@ -128,8 +142,8 @@ export async function exportComposition(delivery:ScopeDelivery){
  const {scopes}=delivery.data;
  const instance=scopes.instances[delivery.itemId]??{};
  const data={...delivery.data,scopes:{...scopes,instances:{[delivery.itemId]:instance}}};
- const json=JSON.stringify({...delivery,product:compositionProduct(delivery.product,delivery.definitionId),data}).replaceAll('<','\\u003c');
- saveFile('composition.html','<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Alma composition</title><style>'+
-  css.replace(/<\/style/gi,'<\\/style')+'</style><body><main id="app"></main><script type="application/json" id="composition">'+
+ const json=JSON.stringify({...delivery,product,data}).replaceAll('<','\\u003c');
+ saveFile(filename,'<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Alma composition</title><style>'+
+  (css+'\n'+sheet).replace(/<\/style/gi,'<\\/style')+'</style><body><main id="app"></main><script type="application/json" id="composition">'+
   json+'</script><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script></body></html>');
 }

@@ -37,6 +37,33 @@ The editor opens the existing draft by default. Select **Projects** to create or
 
 [ProjectDocument](apps/alma-tokens-builder/src/draftStorage.ts) stores the full editable config and export settings in the versioned `alma.project` format. Generated tokens are rebuilt on open. Storage is specific to the browser profile, host and port. Use the same address each time and export a token graph before clearing site data or moving to another device.
 
+### Project settings
+
+Open **Settings → Project → Platforms**. Choose a primary target, add a preset or duplicate a target. **Input & States** controls device capabilities and state rules. **Target Size** shows the effective minimum and lets you test two adjacent buttons. **Accessibility** summarizes focus and contrast checks. Review the changes and select **Apply** to create one undo step. **Cancel** discards the draft. **Preferences → Editor** controls the interface theme, live preview and device draft saving. **Interface theme → Follow preview** keeps the shell in sync with the selected appearance by default. Choose **Light**, **Dark** or **System** to control the shell independently on this device.
+
+Projects without `settings.interaction` keep their existing output and states. Select **Use platform recommendations** to review a migration. If the old platform minimum and the selected axis disagree, choose which value to use. Version 1 stores each target's ID, preset version, input profile and overrides. Disabling a target keeps its settings. Deleting it removes its overrides.
+
+In **Themes → Alma → default → Surface**, **Shared** shows the intersection of the enabled targets for that role. Add Mobile · Touch alongside Desktop to see five shared states. Select Desktop to view Hover. Use **Override for this target** for an exception. **Mixed** marks bindings that vary between targets. The preview selector leaves the project's primary target and output selection unchanged.
+
+In **Theme Transitions**, choose **Blend**, a duration and curve, then select two appearances. Pause or scrub the sample and interact with Button, Input and Menu. The sample handles Canvas and the Action / Solid / Low surface. Text and background pairs with uncertain contrast switch together. Forced colors and reduced motion use instant theme changes.
+
+**Output → Shared** uses common rules. **Targeted** gives each selected target its own folder in the Web ZIP. For example, Desktop includes Hover and Mobile · Touch omits it. Use the corresponding target selector for individual registry exports. The editable project retains the authored states in either mode.
+
+For a targeted Web build with a `desktop` folder, load its `alma.css` and use the matching browser adapter. With split stylesheets include `project.css` once alongside the generated styles.
+
+```js
+import { mountProject } from './desktop/project.js'
+
+const model = await fetch(new URL('./desktop/project.json', import.meta.url)).then(r => r.json())
+const controller = mountProject(document.documentElement, model)
+controller.switchTheme('dark')
+// Call controller.dispose() when the owning scope unmounts.
+```
+
+Set `data-theme` on the owning element for the initial appearance. Mount an independent controller for a separate local theme. The adapter tracks pointer events and changes to `data-theme`. CSS alone cannot distinguish a synthetic hover after touch from mouse input or drive the transition clock.
+
+For a shared Web build, set `data-alma-target` on the mounted root to the target ID, or use `data-platform` for an axis with one target. Put `data-alma-hit` on the actual button and size the visual inside it separately. A 32 × 32 px visual can then sit inside a 44 × 44 px Mobile target. The minimum comes from the target override or its preset. Rotary-only input has no coordinate minimum. Values in pt, dp or mm need an appropriate platform adapter.
+
 ### Editor
 
 Open **Editor → UI Kit** to edit a component. The first visit opens **Button**. Later visits reopen the last selected component. Choose a name in the list or type in the component picker next to **UI Kit**. From anywhere in the workspace, press **⌘/Ctrl+K** and search for a component by name.
@@ -117,6 +144,10 @@ Select a sample in **Editor → Product DS → Edit** and choose **Make componen
 On the **Product DS** canvas, a reusable component appears alongside groups of variants. Each sample changes one public input or state using the component’s own bindings. Click a sample to try its value on the instance. Click it again to release the selection. **More properties** shows additional choices. In **Interact**, these changes last until you leave the mode.
 
 **Facet map → Component API** connects the live preview to its facets, states and props. Expand a group and try a value to see the result. A checkmark publishes the input directly. Clear it to keep the input private across all instances. **Apply changes** saves visibility and mappings. Test values stay in the dialog. Click a facet name to edit its connections.
+
+Open **Editor → UI Kit → Button → Motion** and choose **Press feedback**. Hold the specimen with the pointer or Space to scale its visual layer to 93%. In **Graph**, drag the Pressed port to **Icon · Leading** and choose **Add rule** to move the icon down by 1 px. You can also use **+ Add motion** with the keyboard. **Pin state**, **Replay** and playback speed only affect the preview. **Rules** and **Graph** edit the same definition. Select a linked Product DS definition to override or disable a rule locally. **Inherit** removes that local change.
+
+Use **Export HTML** in Motion after building the Web runtime. Open the file offline to try the component. CSS, API declarations and the Vue property mapping alone do not include the interaction adapter. A missing duration token can be replaced with explicit milliseconds in the inspector. To verify the production build, run `node tests/componentMotion.browser.mjs` in `apps/alma-tokens-builder`. Set `SHOTS` to keep screenshots and HTML in a chosen folder.
 
 For **Input**, open **UI Kit → API → Facet map** to customize the published appearance, value, validation and native field properties. Use **Interact** to test the contract and **Export Vue TS** to generate `Input.api.ts`.
 
@@ -251,7 +282,7 @@ provideMaterialScene({ source, reducedTransparency })
 
 const product = defineTheme({
   name: 'Collections',
-  extends: defaultTheme,
+  base: defaultTheme,
   materials: {
     floatingChrome: {
       kind: 'liquidGlass', refraction: 0.16, dispersion: 0.15, frost: 0.1,
@@ -573,13 +604,25 @@ The **Templates** section includes `LoginForm` and `RegistrationForm`. The host 
 
 ColorPicker supports HEX and RGB input, HLS and RGB surfaces, opacity, and horizontal layout. ColorInput shares the picker and preserves partial values during editing.
 
-`Code` uses PrismJS with shared code typography, a filename or language header, a copy action and an optional highlighted line. Use `title`, `lineNumbers`, `startLine`, `activeLine` and `copyCode` for file and paginated output previews. `CodeBlock` delegates to the same component. `inline` displays compact references without figure chrome. In the editor, **Themes → Alma → extends → Code Colors** exposes the Code Colors palette for Light and Dark, including a live language preview. The runtime and exports use the `--alma-color-extension-code-syntax-*` token family.
+`Code` uses PrismJS with shared code typography, a filename or language header, a copy action and an optional highlighted line. Use `title`, `lineNumbers`, `startLine`, `activeLine` and `copyCode` for file and paginated output previews. `CodeBlock` delegates to the same component. `inline` displays compact references without figure chrome. In **Themes → Alma → modules**, enable **Code Colors** to edit `theme.modules.code` for Light and Dark with a live language preview. The module is shared with AlmaFrost. Use the right menu to show all colors, **Surface** or **Syntax**. Remove a row to exclude that token from both modes and inherited syntax themes. **Removed tokens** lets you restore it with its saved values. Disabling the module excludes the entire palette from generated tokens and keeps your edits. The runtime and exports use the `--alma-color-extension-code-syntax-*` token family.
 
 In **Themes → Alma → extends**, choose a parent in the right sidebar under **UI themes** or **Syntax themes**. Select **Create child theme**, name it and override only the colors that should differ. **Save theme** adds it below its parent. Select the child to create another level. **Source** shows which theme supplies each color. To restore inheritance, choose **Edit**, open the color picker and select **Reset to inherited**. Use **Open theme scopes** to assign the theme to a root or container.
 
-**Custom roles** in `extends` supports adding independent background, foreground and border channels, each with a color and an optional opacity reference for Light and Dark. Nested roles copy the parent role's channel configuration. Interactive roles inherit Alma state generation, and their authored opacity references are carried into the generated states.
+In **Themes → Alma → default**, choose **Light** or **Dark** in the sidebar. The copy button next to a theme opens an editable snapshot of its effective key colors. Give the copy a name and choose **Save theme**. A copy of Dark keeps Dark as its base. Future keys follow the base, and **Reset to inherited** reconnects an individual key. These UI themes are shared across appearance families. Assign them with **Open theme scopes**. Only custom themes can be deleted. If one is in use, select a replacement first.
+
+Choose **Color**, **Semantic**, **Effect** or **Gradient** in the creation form. Switching type keeps the name until you add the token. Gradients have shared layers and states across modes. In **extends**, choose **Add section**, name it and create a group. Create tokens there or use **Manage tokens** to include existing ones. Groups contain references, so renaming or deleting a group or section preserves its tokens. Editing a token updates every group containing it.
+
+In **Themes → Alma → extends → Custom roles**, use **Add channel** to add Background, Foreground, Border or Effect. When only one channel is available the button names it directly. The theme selector switches static roles, interactive states, key colors and effects together. Turn on **Interactive** to edit Default, Hover, Pressed, Focused, Selected and Disabled in the active mode. Color channels have independent opacity controls. The preview shows text on a swatch only when Background and Foreground are paired. **Add nested role** copies the current channels and state settings.
+
+In **Themes → Alma → default → Meta → Effects**, create a Shadow, Glow or Blur. Set Light and Dark values independently. Shadows and glows use a color role, opacity, blur and spread. Shadows also have X and Y offsets. Blur applies a CSS filter to the sample. Renaming a label keeps its reference stable.
+
+In **Surface → Setup → Tokens**, choose **Add Effect** for the selected intent, treatment and prominence. Select a Meta effect in Default. Other states can inherit Default, select a different effect or use **None**. In **Elevation**, each level selects a shadow. The three built-in `meta.effects.shadow` entries multiply the corresponding Foundation depth by the configured X, Y, blur and spread factors and retain the level’s shadow color. New effects use pixels.
+
+The token document exposes the versioned `effects` library and bindings. When effects are authored, the DTCG package includes `effects.json` and resolved documents include `org.alma.effects`. CSS and SCSS export separate shadow and filter variables, such as `--alma-effect-surface-action-solid-low-hover-shadow` and `--alma-effect-surface-action-solid-low-hover-filter`. Apply them to `box-shadow` and `filter` respectively.
 
 **Themes → Alma → default** opens the archetype editor. The page toolbar also selects composition mappings, semantic opacity roles, component appearance and relationships. In Surface, **Global Settings** follows **Setup**. The Alma Solid Hover offsets are +1 for Background, +3 for Foreground and −3 for Border.
+
+In **Surface → Global Settings → Opacity**, set **Root** for each state of Solid, Subtle or Transparent. Root starts at `opacity/100` and applies once to the whole surface, including text, border and effects. For example, setting Transparent Hover to `opacity/40` changes `--alma-opacity-surface-transparent-hover-root` while preserving each color’s opacity. The setting is shared across intents, prominence levels and appearances. Interactive custom roles use Solid. Root has no tone offset.
 
 Input and its aliases support `size="sm"`, `size="md"` (default), and `size="lg"`. The small variant uses a compact 30px height and 4px radius at standard density.
 
@@ -614,7 +657,31 @@ Generated audit reports can be stored locally in `reports/` and are ignored by G
 
 ### Vue theme presets
 
-In the builder, open **Settings → defineTheme** just above **Export**. Copy `alma.theme.ts` and pass its named export `almaTheme` to `AlmaThemeProvider`. The preset follows the active theme group and includes Vue palette and role colors, supported Product DS defaults, materials, gradients, assets and background bindings. Use **Export** for the complete token system.
+Open **Config → defineTheme**. Choose the base theme, edit the fonts and seed colors, then select a palette for each role. These edits use the project's shared settings. **Extends** adds roles and tokens to the Vue preset. Enter a literal such as `8px` or a reference such as `$color.role.promo.500`. Copy `alma.theme.ts` and pass its named export `almaTheme` to `AlmaThemeProvider`. The preset also includes supported Product DS defaults, materials, gradients, assets and background bindings. Use **Export** for the complete token system.
+
+```ts
+import { defaultTheme, defineTheme } from '@alma-tokens/ds-vue/theme'
+
+const productTheme = defineTheme({
+  name: 'Product',
+  base: defaultTheme,
+  font: { sans: 'Inter', mono: 'IBM Plex Mono', baseSize: 16, scale: 1.25 },
+  colors: { lime: '#D7F75B', ocean: '#245AC4' },
+  roles: { accent: 'lime', action: 'ocean' },
+  extends: {
+    roles: { promo: 'ocean' },
+    tokens: { 'brand.gap': '8px', 'brand.ink': { path: 'color.role.promo.500' } },
+  },
+})
+
+const violetTheme = defineTheme({
+  name: 'Violet',
+  base: productTheme,
+  colors: { ocean: '#7444C0' },
+})
+```
+
+`base` accepts `defaultTheme`, `almaFrostTheme` or a previously defined theme. Changing `ocean` regenerates its scale and updates both `action` and `promo`. HCT is the default. Set `colorProfile` for the theme or use `{ hex: '#245AC4', algorithm: 'oklch' }` for one seed. Explicit `tokens` override generated values and mode overrides take precedence. The browser resolves `var(--alma-brand-ink)` within the provider. Load the chosen font files in your application. Display and heading follow `sans` unless specified separately.
 
 Copy [alma.theme.ts](packages/ds-vue/src/storybook/theme/alma.theme.ts) next to your Vue component. The **Foundations / Theme presets** story uses this same file. In a Vue 3.5 project with Vite, the Vue plugin and Sass, the main DS import loads the runtime profile and component styles once. Omit separate imports of `styles.css`, `styles.scss` and the tokens CSS.
 
@@ -623,7 +690,7 @@ import { defaultTheme, defineTheme, token } from '@alma-tokens/ds-vue/theme'
 
 export const brandTheme = defineTheme({
   name: 'brand',
-  extends: defaultTheme,
+  base: defaultTheme,
   defaults: { control: { size: 'md' } },
   tokens: {
     'color.role.accent.650': token('color.palette.blue.500'),
@@ -642,7 +709,7 @@ export const brandTheme = defineTheme({
 
 export const editorTheme = defineTheme({
   name: 'editor',
-  extends: brandTheme,
+  base: brandTheme,
   defaults: { control: { size: 'sm' } },
   components: { Button: { defaults: { radiusStrategy: 'system' } } },
 })
@@ -675,7 +742,7 @@ import { brandTheme, editorTheme } from './alma.theme'
 </template>
 ```
 
-`defineTheme({ name })` inherits Alma. Each preset extends one immutable object. A provider selects its complete `theme` or the nearest injected theme, then applies `overrides`. Extract local patches with `satisfies AlmaThemeOverrides`. Omitted and undefined fields inherit, references replace a whole leaf, and null is invalid. Names are labels and may repeat.
+`defineTheme({ name })` inherits Alma. Each preset inherits from one immutable base. Older presets using `extends: parentTheme` still work. A provider selects its complete `theme` or the nearest injected theme, then applies `overrides`. Extract local patches with `satisfies AlmaThemeOverrides`. Omitted and undefined fields inherit, references replace a whole leaf, and null is invalid. Names are labels and may repeat.
 
 The UI Kit picker, component overrides, project import and export, and `defineTheme` check the token family of each reference. For example, a corner radius accepts `radius/3` or a control radius alias. A `sizing/3` or `spacing/3` reference fails even if it resolves to the same pixel value. In theme code, use `token('sizing.archetype.control.sm.radius')` to reference another control radius.
 

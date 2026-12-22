@@ -1,3 +1,4 @@
+import { initialInteraction } from '../projectInteraction';
 import {
   applySystemPreset,
   applyAlmaCarrierPreset,
@@ -51,6 +52,7 @@ export function initialize({ draft }: { draft?: { version: 1 | 2; config: unknow
   if (!draft) {
     const initial = defaultConfig();
     applySystemPreset(initial, 'alma-default');
+    initial.settings!.interaction=initialInteraction(initial);
     return { config: normalizeEditorConfig(initial), presets, migrated: false };
   }
   const savedConfig = draft.config as ThemeBuilderConfig;
@@ -60,9 +62,6 @@ export function initialize({ draft }: { draft?: { version: 1 | 2; config: unknow
   );
   const updatedAppearanceInventory =
     savedConfig.axes && normalizeThemeAppearances(savedConfig.axes) !== savedConfig.axes;
-  const upgradedCodeColors =
-    restored.systemPresetId === 'alma-default' && !restored.themes.extended.code.enabled;
-  if (upgradedCodeColors) restored.themes.extended.code.enabled = true;
   if (draft.version === 1 && restored.foundations.alphaSteps.includes(4)) {
     // Only replace the former global default. Local opacity overrides and other authored values survive.
     for (const role of restored.opacity) {
@@ -123,7 +122,7 @@ export function initialize({ draft }: { draft?: { version: 1 | 2; config: unknow
     draft.version === 1 ||
     upgradedDefaultOpacity ||
     upgradedBorderOpacity ||
-    upgradedCodeColors ||
+    !savedConfig.themes.modules ||
     updatedAppearanceInventory ||
     removedSubheadCalibration,
   );

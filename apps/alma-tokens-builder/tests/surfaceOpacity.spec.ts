@@ -65,3 +65,18 @@ it.each(['light','dark'] as const)('caps Alma %s Surface backgrounds at 80% acro
  const hover=`${SURFACE_MODEL_ROOT}/intent/action/treatment/transparent/prominence/low/state/hover/background`;
  expect(materializer.resolve(hover,mode).a).toBeCloseTo(.08);
 },15000);
+
+it('backfills only missing root roles and keeps the entire group separate from color alpha',()=>{
+ const draft=defaultConfig();
+ const id='opacity/surface/treatment/transparent/state/hover/root';
+ draft.opacity=draft.opacity.filter(role=>!role.id.endsWith('/root'));
+ draft.opacity.push({id,reference:'opacity/40'});
+ const restored=normalizeEditorConfig(normalizeEditorConfig(draft));
+ const roots=restored.opacity.filter(role=>role.id.endsWith('/root'));
+ expect(roots).toHaveLength(18);
+ expect(roots.filter(role=>role.reference!=='opacity/100')).toEqual([{id,reference:'opacity/40'}]);
+ expect(restored.opacity.filter(role=>!role.id.endsWith('/root'))).toEqual(draft.opacity.filter(role=>!role.id.endsWith('/root')));
+ const document=generateTokenDocument(restored,false);
+ expect(document.opacity.find(role=>role.id===id)).toMatchObject({reference:'opacity/40',$type:'number'});
+ expect(document.theme.some(row=>row.light.opacityRef===id||row.dark.opacityRef===id)).toBe(false);
+},15000);

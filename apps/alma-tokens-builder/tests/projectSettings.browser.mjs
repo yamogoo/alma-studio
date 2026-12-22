@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {preview} from 'vite';
+const server=await preview({preview:{host:'127.0.0.1',port:0}});
+const browser=await chromium.launch();
+const page=await browser.newPage({viewport:{width:1440,height:920},colorScheme:'light',hasTouch:true});
+page.setDefaultTimeout(12000);
+const errors=[];
+page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true}).first();
+const dialog=page.getByRole('dialog',{name:'Settings',exact:true});
+const click=name=>button(name,dialog).click();
+const sidebar=page.getByRole('navigation',{name:'Primary navigation'});
+const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+'.png',animations:'disabled'})};
+const field=(name,scope=dialog)=>scope.locator('[data-part=trigger][aria-label="'+name+'"]').first();
+async function select(name,value,scope){
+ await field(name,scope).click();
+ await page.getByRole('option',{name:value,exact:true}).click();
+}
+try{
+ await page.goto(server.resolvedUrls.local[0]);
+ await button('default',sidebar).click();
+ await button('Surface',page.getByRole('navigation',{name:'Appearance archetypes'})).click();
+ const rows=page.locator('.surface-state-matrix [data-state-row]');
+ await rows.nth(5).waitFor();
+ await button('Settings',sidebar).click();
+ await click('+ Mobile · Touch');
+ await shot('platforms');
+ assert.match(await dialog.innerText(),/Shared · 5 states/);
+ await click('Cancel');
+ assert.equal(await rows.count(),6);
+ await button('Open settings').click();
+ await click('+ Mobile · Touch');
+ await click('Target Size');
+ await dialog.getByText('Minimum target size · 44 px').waitFor();
+ const rect=await button('Test target 1').boundingBox();
+ assert.equal(rect.width,44);
+ assert.equal(rect.height,44);
+ await page.mouse.click(rect.x+2,rect.y+22);
+ await page.touchscreen.tap(rect.x+22,rect.y+42);
+ await button('Test target 2').click();
+ await dialog.getByText(/Activations · 2 \/ 1/).waitFor();
+ await click('Input & States');
+ await shot('inputSettings');
+ await click('Apply');
+ await button('1 platform-specific state').waitFor();
+ assert.equal(await page.locator('.surface-state-matrix .target-scope').count(),1);
+ assert.equal(await rows.count(),5);
+ await select('Preview target','Desktop · 6 states',page);
+ assert.equal(await rows.count(),6);
+ await select('Preview target','Mobile · Touch · 5 states',page);
+ assert.equal(await rows.count(),5);
+ await button('Undo').click();
+ await rows.nth(5).waitFor();
+ await button('Redo').click();
+ await rows.nth(5).waitFor({state:'hidden'});
+ await page.waitForTimeout(750);
+ await page.reload();
+ await button('default',sidebar).click();
+ await button('Surface',page.getByRole('navigation',{name:'Appearance archetypes'})).click();
+ await button('1 platform-specific state').waitFor();
+ await button('Open settings').click();
+ await click('+ HMI · Rotary + Confirm');
+ await click('Target Size');
+ await dialog.getByText(/Minimum target size · N\/A/).waitFor();
+ await click('Theme Transitions');
+ await select('Customize target','Desktop');
+ await select('Theme transition mode','Blend');
+ await dialog.getByLabel('Duration (ms)').fill('400');
+ await dialog.getByRole('textbox',{name:'Easing',exact:true}).fill('linear');
+ await page.addStyleTag({content:`
+ .transition-sample [data-alma-paint]{--project-state-easing:linear;
+ --project-state-transition:transform 80ms linear;transform:scale(1)}
+ .transition-sample [data-alma-paint]:active{transform:scale(.93)}`});
+ await dialog.locator('[data-alma-project].transition-sample').waitFor();
+ const range=dialog.getByLabel('Theme progress');
+ await range.fill('50');
+ const sample=button('Button',dialog);
+ await sample.hover();
+ await sample.evaluate(b=>b.getAnimations().filter(a=>a.transitionProperty==='--project-weight-hover').forEach(a=>a.finish()));
+ await page.mouse.down();
+ assert.equal(await range.inputValue(),'50');
+ const frames=await sample.evaluate(b=>{
+   const slider=document.querySelector('[aria-label="Theme progress"]');
+   const owner=b.closest('.transition-sample');
+   const animations=b.getAnimations().filter(a=>['transform','--project-weight-pressed'].includes(a.transitionProperty));
+   if(animations.length!==2)throw Error('Missing sample state timing '+getComputedStyle(b).transition);
+   return [40,80].map(ms=>{
+    slider.value=String((200+ms)/4);
+    slider.dispatchEvent(new Event('input',{bubbles:true}));
+    for(const a of animations){a.pause();a.currentTime=ms}
+    const style=getComputedStyle(b);
+    return [parseFloat(getComputedStyle(owner).getPropertyValue('--project-theme')),parseFloat(style.getPropertyValue('--project-weight-pressed')),new DOMMatrix(style.transform).a,style.backgroundColor];
+   });
+ });
+ console.log('Editor theme %, pressed %, scale, color',frames);
+ assert.deepEqual(frames.map(row=>row.slice(0,3)),[[60,50,.965],[70,100,.93]]);
+ assert.notEqual(frames[0][3],frames[1][3]);
+ await page.mouse.up();
+ await range.fill('50');
+ await shot('transitions');
+ await click('Resume');
+ await page.waitForFunction(()=>document.querySelector('[aria-label="Theme progress"]').value==='100');
+ await page.setViewportSize({width:375,height:720});
+ await click('‹ Sections');
+ await click('Platforms');
+ await shot('settings-mobile');
+ assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await click('Cancel');
+ assert.deepEqual(errors,[]);
+} catch(e) {
+ await shot('failure');
+ console.error((await dialog.count()?await dialog.innerText():await page.locator('body').innerText()).slice(0,620));
+ throw e;
+} finally{await browser.close();await server.close()}

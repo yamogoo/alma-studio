@@ -1,6 +1,6 @@
 import { createApp, h, ref } from 'vue'
 
-import { dsPrefix, Button, Badge, IconButton, Input, AlmaThemeProvider, Dialog, applyTheme, defaultTheme, defineTheme } from '@alma-tokens/ds-vue'
+import { dsPrefix, Text, Button, Badge, IconButton, Input, AlmaThemeProvider, Dialog, applyTheme, defaultTheme, defineTheme } from '@alma-tokens/ds-vue'
 import { brandTheme, editorTheme } from '../src/storybook/theme/alma.theme'
 
 createApp({
@@ -14,6 +14,11 @@ createApp({
   ],
 }).mount('#base')
 
+const generated = defineTheme({
+  name: 'generated', base: defaultTheme, font: { sans: 'Arial', baseSize: 19 },
+  colors: { ocean: '#123456' }, roles: { accent: 'ocean' },
+  extends: { roles: { promo: 'ocean' }, tokens: { 'brand.ink': { path: 'color.role.promo.500' } } },
+})
 const palette = defineTheme({ name: 'brand', tokens: { 'color.palette.deepblue.650': '#126456' } })
 const geometry = defineTheme({ name: 'custom', extends: brandTheme, tokens: {
   'sizing.archetype.control.md.height': '51px',
@@ -46,6 +51,10 @@ createApp({
         action('custom'),
         h(AlmaThemeProvider, { theme: defaultTheme }, () => action('resetSize', { intent: 'accent', size: 'md' })),
       ]),
+    ]),
+    h(AlmaThemeProvider, { theme: generated, mode: mode.value }, () => [
+      h(Text, { id: 'generated' }, () => 'Preview'),
+      h(AlmaThemeProvider, { theme: defaultTheme }, () => h(Text, { id: 'plainText' }, () => 'Reset')),
     ]),
     h(AlmaThemeProvider, { theme: palette }, () => action('palette', { intent: 'accent' })),
     h(AlmaThemeProvider, { overrides: { defaults: { control: { size: 'md' } } } }, () => action('sizeOnly', { intent: 'accent' })),

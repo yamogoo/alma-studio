@@ -59,6 +59,30 @@ export const backgroundOwners = [
 ] as const
 export type BackgroundOwner = typeof backgroundOwners[number]
 export type BackgroundTarget = BackgroundOwner | `${'button' | 'input'}/${'solid' | 'subtle' | 'transparent'}`
+export interface BackgroundAppearance {
+  /** Maximum alpha; existing more transparent states retain their opacity. */
+  opacity?: string;
+  /** Foundation blur reference. Omit to disable backdrop filtering. */
+  blur?: string;
+}
+
+export const backgroundEffectId = (owner: BackgroundOwner) => `effect/background/${owner.replace(/^surface\//,'surface/treatment/')}/blur`;
+export function defaultBackgrounds(theme: 'alma' | 'alma-frost'): Record<string, BackgroundAppearance> {
+  const backgrounds: Record<string, BackgroundAppearance> = {};
+  for (const owner of backgroundOwners) {
+    if (owner === 'canvas' || ['track','thumb','indicator','highlight','scrollbar'].includes(owner)) continue;
+    const id = backgroundEffectId(owner);
+    if (theme === 'alma') {
+      backgrounds[id] = {opacity: 'opacity/80'};
+      continue;
+    }
+    const blur = owner.startsWith('surface/') || owner === 'page' ? 'blur/1'
+      : owner === 'modal' || owner === 'popover' ? 'blur/3' : 'blur/2';
+    backgrounds[id] = {opacity: 'opacity/40', blur};
+  }
+  return backgrounds;
+}
+
 export interface BackgroundLayers { gradient?: string; image?: string }
 export type BackgroundBindings = Partial<Record<BackgroundTarget, BackgroundLayers>>
 export interface BackgroundCollection extends PaintLibrary { appearances: Record<string, BackgroundBindings> }

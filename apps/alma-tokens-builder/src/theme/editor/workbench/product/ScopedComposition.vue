@@ -12,14 +12,15 @@ import type {ScopeDelivery} from './contracts/scopeDelivery';
 const props=defineProps<{delivery:ScopeDelivery}>();
 const tree=computed(()=>{
  const {itemId,definitionId,product,data}=props.delivery;
- return resolve(product,{catalog:productCatalog,dimensions:{},variants:{}},definitionId,{},scopeInput(data,itemId));
+ return resolve(product,{catalog:productCatalog,dimensions:{},variants:{}},definitionId,{},props.delivery.specimen?undefined:scopeInput(data,itemId));
 });
 const definitions=computed(()=>mergeLayer(props.delivery.product).definitions);
 const css=(role:string)=>'var(--'+dsPrefix+'-color-'+role+')';
 </script>
 <template>
- <div class="scope-output" :style="delivery.data.seeds">
-  <CompositionPreview :tree="tree" :definitions="definitions" :item-id="delivery.itemId">
+ <div class="scope-output" :style="delivery.specimen?undefined:delivery.data.seeds"
+   :data-theme="delivery.specimen?.theme" :data-density="delivery.specimen?.density" :data-platform="delivery.specimen?.platform" >
+  <CompositionPreview :durations="delivery.durations" :tree="tree" :definitions="definitions" :item-id="delivery.itemId">
   <div v-if="delivery.itemId===exampleItem" class="scope-samples" v-bind="scopeAttrs(tree,tree.rootThemes)">
    <Button intent="accent" treatment="solid" prominence="high">Action</Button>
    <span data-sample="indicator" :style="{background:css('indicator-bg')}">Indicator</span>
@@ -30,6 +31,7 @@ const css=(role:string)=>'var(--'+dsPrefix+'-color-'+role+')';
  </div>
 </template>
 <style scoped>
+.scope-output[data-theme] :deep(.composition-preview){justify-items:center;min-height:240px;overflow:visible}
 .scope-output {min-width:0;overflow:auto}
 .scope-samples{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px}
 .scope-samples span{border-radius:6px;padding:8px}

@@ -1965,6 +1965,135 @@ export const internal: string[] = [
   'sizing-spacing-9',
   'sizing-spacing-control',
   'sizing-tab-icongap',
+  'typography-auth-label-fontsize',
+  'typography-base-lineheightstep',
+  'typography-base-size',
+  'typography-body-lg-fontfamily',
+  'typography-body-lg-fontsize',
+  'typography-body-lg-fontweight',
+  'typography-body-lg-letterspacing',
+  'typography-body-lg-lineheight',
+  'typography-body-md-fontfamily',
+  'typography-body-md-fontsize',
+  'typography-body-md-fontweight',
+  'typography-body-md-letterspacing',
+  'typography-body-md-lineheight',
+  'typography-body-sm-fontfamily',
+  'typography-body-sm-fontsize',
+  'typography-body-sm-fontweight',
+  'typography-body-sm-letterspacing',
+  'typography-body-sm-lineheight',
+  'typography-caption-lg-fontfamily',
+  'typography-caption-lg-fontsize',
+  'typography-caption-lg-fontweight',
+  'typography-caption-lg-letterspacing',
+  'typography-caption-lg-lineheight',
+  'typography-caption-md-fontfamily',
+  'typography-caption-md-fontsize',
+  'typography-caption-md-fontweight',
+  'typography-caption-md-letterspacing',
+  'typography-caption-md-lineheight',
+  'typography-caption-sm-fontfamily',
+  'typography-caption-sm-fontsize',
+  'typography-caption-sm-fontweight',
+  'typography-caption-sm-letterspacing',
+  'typography-caption-sm-lineheight',
+  'typography-code-lg-fontfamily',
+  'typography-code-lg-fontsize',
+  'typography-code-lg-fontweight',
+  'typography-code-lg-letterspacing',
+  'typography-code-lg-lineheight',
+  'typography-code-md-fontfamily',
+  'typography-code-md-fontsize',
+  'typography-code-md-fontweight',
+  'typography-code-md-letterspacing',
+  'typography-code-md-lineheight',
+  'typography-code-sm-fontfamily',
+  'typography-code-sm-fontsize',
+  'typography-code-sm-fontweight',
+  'typography-code-sm-letterspacing',
+  'typography-code-sm-lineheight',
+  'typography-display-fontfamily',
+  'typography-display-lg-fontfamily',
+  'typography-display-lg-fontsize',
+  'typography-display-lg-fontweight',
+  'typography-display-lg-letterspacing',
+  'typography-display-lg-lineheight',
+  'typography-display-md-fontfamily',
+  'typography-display-md-fontsize',
+  'typography-display-md-fontweight',
+  'typography-display-md-letterspacing',
+  'typography-display-md-lineheight',
+  'typography-display-sm-fontfamily',
+  'typography-display-sm-fontsize',
+  'typography-display-sm-fontweight',
+  'typography-display-sm-letterspacing',
+  'typography-display-sm-lineheight',
+  'typography-field-lineheight',
+  'typography-heading-lg-fontfamily',
+  'typography-heading-lg-fontsize',
+  'typography-heading-lg-fontweight',
+  'typography-heading-lg-letterspacing',
+  'typography-heading-lg-lineheight',
+  'typography-heading-md-fontfamily',
+  'typography-heading-md-fontsize',
+  'typography-heading-md-fontweight',
+  'typography-heading-md-letterspacing',
+  'typography-heading-md-lineheight',
+  'typography-heading-sm-fontfamily',
+  'typography-heading-sm-fontsize',
+  'typography-heading-sm-fontweight',
+  'typography-heading-sm-letterspacing',
+  'typography-heading-sm-lineheight',
+  'typography-input-sm-fontsize',
+  'typography-input-sm-letterspacing',
+  'typography-input-sm-lineheight',
+  'typography-label-lg-fontfamily',
+  'typography-label-lg-fontsize',
+  'typography-label-lg-fontweight',
+  'typography-label-lg-letterspacing',
+  'typography-label-lg-lineheight',
+  'typography-label-md-fontfamily',
+  'typography-label-md-fontsize',
+  'typography-label-md-fontweight',
+  'typography-label-md-letterspacing',
+  'typography-label-md-lineheight',
+  'typography-label-sm-fontfamily',
+  'typography-label-sm-fontsize',
+  'typography-label-sm-fontweight',
+  'typography-label-sm-letterspacing',
+  'typography-label-sm-lineheight',
+  'typography-mono-fontfamily',
+  'typography-prose-lineheight',
+  'typography-sans-fontfamily',
+  'typography-subhead-sm-fontfamily',
+  'typography-subhead-sm-fontsize',
+  'typography-subhead-sm-fontweight',
+  'typography-subhead-sm-letterspacing',
+  'typography-subhead-sm-lineheight',
+  'typography-tab-lg-fontweight',
+  'typography-tab-xl-fontsize',
+  'typography-tab-xl-fontweight',
+  'typography-title-lg-fontfamily',
+  'typography-title-lg-fontsize',
+  'typography-title-lg-fontweight',
+  'typography-title-lg-letterspacing',
+  'typography-title-lg-lineheight',
+  'typography-title-md-fontfamily',
+  'typography-title-md-fontsize',
+  'typography-title-md-fontweight',
+  'typography-title-md-letterspacing',
+  'typography-title-md-lineheight',
+  'typography-title-sm-fontfamily',
+  'typography-title-sm-fontsize',
+  'typography-title-sm-fontweight',
+  'typography-title-sm-letterspacing',
+  'typography-title-sm-lineheight',
+  'typography-toggle-fontsize',
+  'typography-toggle-lineheight',
+  'typography-ui-fontsize',
+  'typography-ui-lineheight',
+  'typography-weight-medium',
 ]
 export const base: string = `0:oklch(1 0 0)
 5:oklch(0.96777947 0.0153486 257.196094)
@@ -2210,6 +2339,108 @@ export const base: string = `0:oklch(1 0 0)
 1958:12px
 1959:16px
 1960:24px
+1963:var($2089)
+1967:21px
+1968:400
+1969:0.2px
+1970:24px
+1972:14px
+1973:400
+1974:normal
+1975:20px
+1977:14px
+1978:400
+1979:normal
+1980:20px
+1982:16px
+1983:400
+1984:0px
+1985:24px
+1987:12px
+1988:400
+1989:normal
+1990:16px
+1992:10px
+1993:400
+1994:0px
+1995:16px
+1997:15px
+1998:400
+1999:0.2px
+2000:23px
+2002:14px
+2003:400
+2004:0.2px
+2005:21px
+2007:11px
+2008:400
+2009:0.2px
+2010:18px
+2013:150px
+2014:500
+2015:-0.02px
+2016:150px
+2018:56px
+2019:500
+2020:-0.02px
+2021:64px
+2023:35px
+2024:500
+2025:-0.02px
+2026:44px
+2027:1.375
+2029:46px
+2030:600
+2031:-0.02px
+2032:56px
+2034:35px
+2035:500
+2036:-0.02px
+2037:44px
+2039:27px
+2040:500
+2041:-0.02px
+2042:36px
+2043:0.71875rem
+2044:0.1px
+2045:1rem
+2047:17px
+2048:600
+2049:0.2px
+2050:25px
+2052:14px
+2053:500
+2054:normal
+2055:20px
+2057:12px
+2058:500
+2059:normal
+2060:16px
+2062:1.625
+2065:11px
+2066:400
+2067:2.36px
+2068:16px
+2069:var($1973)
+2070:24px
+2071:var($2040)
+2073:32px
+2074:400
+2075:0.2px
+2076:44px
+2078:22px
+2079:400
+2080:0.2px
+2081:32px
+2083:16px
+2084:500
+2085:normal
+2086:22px
+2087:0.8rem
+2088:var($2090)
+2089:15px
+2090:1.75
+2091:500
 1816:oklch(.985 0 0)
 1814:oklch(.97 0 0)
 1815:oklch(.922 0 0)
@@ -2466,6 +2697,33 @@ export const base: string = `0:oklch(1 0 0)
 406:var($214)
 407:var($215)
 386:var($194)
+1964:4px
+1965:16px
+1966:var($2063)
+1971:var($2063)
+1976:var($2063)
+1981:var($2063)
+1986:var($2063)
+1991:var($2063)
+1996:var($2061)
+2001:var($2061)
+2006:var($2061)
+2011:'Geist Variable', 'Geist', sans-serif
+2012:var($2011)
+2017:var($2011)
+2022:var($2011)
+2028:var($2063)
+2033:var($2063)
+2038:var($2063)
+2046:var($2063)
+2051:var($2063)
+2056:var($2063)
+2061:'Geist Mono Variable', 'Geist Mono', monospace
+2063:'Geist Variable', 'Geist', sans-serif
+2064:var($2063)
+2072:var($2063)
+2077:var($2063)
+2082:var($2063)
 1728:var($1852)
 1729:var($1863)
 1730:var($1727)

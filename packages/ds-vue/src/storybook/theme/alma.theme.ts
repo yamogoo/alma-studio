@@ -2,7 +2,7 @@ import { defaultTheme, defineTheme, token } from '@alma-tokens/ds-vue/theme'
 
 export const brandTheme = defineTheme({
   name: 'brand',
-  extends: defaultTheme,
+  base: defaultTheme,
   defaults: { control: { size: 'md' } },
   tokens: {
     'color.role.accent.650': token('color.palette.blue.500'),
@@ -21,7 +21,7 @@ export const brandTheme = defineTheme({
 
 export const editorTheme = defineTheme({
   name: 'editor',
-  extends: brandTheme,
+  base: brandTheme,
   defaults: { control: { size: 'sm' } },
   components: { Button: { defaults: { radiusStrategy: 'system' } } },
 })

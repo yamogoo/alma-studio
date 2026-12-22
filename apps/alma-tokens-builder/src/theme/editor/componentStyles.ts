@@ -20,8 +20,8 @@ const ring = {
   outlineStyle: 'solid', outlineColor: color('accessibility/focusRing/border'),
   outlineWidth: geometry('accessibility/focusRing/borderWidth'), outlineOffset: geometry('accessibility/focusRing/offset'),
 };
-const transition = { transitionProperty: 'background-color, color, border-color', transitionDuration: '120ms', transitionTimingFunction: 'cubic-bezier(0.4,0,0.2,1)' };
-const press = { transitionDuration: '80ms', transitionTimingFunction: 'cubic-bezier(0.4,0,1,1)' };
+export const controlTransition = { transitionProperty: 'background-color, color, border-color', transitionDuration: '120ms', transitionTimingFunction: 'cubic-bezier(0.4,0,0.2,1)' };
+export const press = { transitionDuration: '80ms', transitionTimingFunction: 'cubic-bezier(0.4,0,1,1)' };
 const disabled = { cursor: 'not-allowed', transitionDuration: '0ms' };
 const full = radius('full');
 const font = (row: string, fields = ['fontFamily', 'fontWeight', 'fontSize', 'lineHeight', 'letterSpacing']) =>
@@ -58,7 +58,7 @@ function icon(): RecipeStyles {
 function button(): RecipeStyles {
   const styles = recipe({
     root: { ...inline, boxSizing: 'border-box', cursor: 'pointer', borderStyle: 'none',
-      strokePlacement: 'inside', ...font('label-md'), ...transition },
+      strokePlacement: 'inside', ...font('label-md'), ...controlTransition },
     label: { ...inline, gap: 'inherit', minWidth: 0 }, leading: side, trailing: side,
     icon: { ...inline, color: 'inherit' },
   }, sizes(CONTROL_SIZES, size => {
@@ -238,7 +238,7 @@ function list(select: boolean): RecipeStyles {
     positioner: { zIndex: 2100 }, groupLabel: { color: text('secondary'), ...font('caption-md') },
     separator: { background: color('separator/strong') },
     item: { display: 'flex', alignItems: 'center', width: '100%', cursor: 'pointer', textAlign: 'start',
-      borderWidth: 0, background: 'transparent', color: text('primary'), ...font('label-md'), ...transition },
+      borderWidth: 0, background: 'transparent', color: text('primary'), ...font('label-md'), ...controlTransition },
     leading: side, trailing: side, itemLabel: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' },
     meta: { color: text('secondary'), ...font('caption-md', ['fontSize']), whiteSpace: 'nowrap' },
   }, { md: {

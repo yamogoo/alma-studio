@@ -36,7 +36,7 @@ export function preparePackage(config:ThemeBuilderConfig,options:ExportOptions):
 export function prepareRegistry(registry:Registry,options:ExportOptions):PreparedPackage {
  assertValid(registry.diagnostics);
  // A geometry-only registry has no paint library or color dependencies to publish.
- if(registry.backgrounds && !registry.tokens.some(token=>token.type==='color')) registry={...registry,backgrounds:undefined};
+ if((registry.backgrounds||registry.effects) && !registry.tokens.some(token=>token.type==='color')) registry={...registry,backgrounds:undefined,effects:undefined};
  const tokens=selectTokens(registry,options),names=resolveNames(tokens,options),files:Record<string,Document>={},baseFiles=new Set<string>();
  const counts={total:tokens.length,layers:{} as Record<string,number>,categories:{} as Record<string,number>};
  for(const t of tokens){const m=t.metadata;counts.layers[m.layer]=(counts.layers[m.layer]??0)+1;counts.categories[m.category]=(counts.categories[m.category]??0)+1;
@@ -76,6 +76,7 @@ export function resolvePackage(prepared:PreparedPackage,context:Record<string,st
  const output=aliasPolicy==='resolve'?resolvedDocument(doc):doc;
  const appearance=prepared.registry.appearanceContexts?.[context.appearance??prepared.registry.axes.appearance?.default];
  if(prepared.componentRecipes||appearance)output.$extensions={...isObject(output.$extensions)?output.$extensions:{},...prepared.componentRecipes?{[COMPONENT_RECIPES_EXTENSION]:prepared.componentRecipes}:{},...appearance?{'org.alma.appearance':appearance}:{}};
+ if(prepared.registry.effects)output.$extensions={...isObject(output.$extensions)?output.$extensions:{},'org.alma.effects':prepared.registry.effects};
  if(prepared.registry.backgrounds)output.$extensions={...isObject(output.$extensions)?output.$extensions:{},'org.alma.backgrounds':prepared.registry.backgrounds};
  return output;
 }
@@ -103,10 +104,11 @@ export async function buildPackage(prepared:PreparedPackage,options:ExportOption
  }
  const verification={combinations:combinations.length,tokenComparisons},files:Record<string,string>=Object.fromEntries(Object.entries(prepared.files).map(([p,d])=>[p,stableJson(d)]));
  files['theme.resolver.json']=stableJson(prepared.resolver);
+ if(prepared.registry.effects)files['effects.json']=stableJson(prepared.registry.effects);
  if(prepared.registry.backgrounds)files['backgrounds.json']=stableJson(prepared.registry.backgrounds);
  if(prepared.componentRecipes)files[COMPONENT_RECIPES_FILE]=stableJson(prepared.componentRecipes);
  files['naming-audit.json']=stableJson({schemaVersion:PUBLIC_NAMING_VERSION,diagnostics:prepared.diagnostics.map(d=>({...d,blocksExport:d.severity==='error'})),mappings:prepared.tokens.map(t=>({id:t.metadata.id,sourcePath:t.metadata.sourcePath,publicName:prepared.names.byId.get(t.metadata.id),layer:t.metadata.layer,category:t.metadata.category,severity:'info',problem:null,recommendedAction:'Keep the stable source identity; use this public translation.',blocksExport:false}))});
- const registryChecksum=await sha256(stableJson({tokens:prepared.tokens,axes:prepared.registry.axes,profile:prepared.registry.profile,...(prepared.registry.backgrounds?{backgrounds:prepared.registry.backgrounds}:{}),appearanceContexts:prepared.registry.appearanceContexts,surfaceMaterials:prepared.componentRecipes?.surfaceMaterials,componentRecipes:prepared.componentRecipes?.recipes}));
+ const registryChecksum=await sha256(stableJson({tokens:prepared.tokens,effects:prepared.registry.effects,axes:prepared.registry.axes,profile:prepared.registry.profile,...(prepared.registry.backgrounds?{backgrounds:prepared.registry.backgrounds}:{}),appearanceContexts:prepared.registry.appearanceContexts,surfaceMaterials:prepared.componentRecipes?.surfaceMaterials,componentRecipes:prepared.componentRecipes?.recipes}));
  const checksums=Object.fromEntries(await Promise.all(Object.entries(files).map(async([p,s])=>[p,await sha256(s)])));
  const manifest={exportSchemaVersion:EXPORT_SCHEMA_VERSION,dtcgFormatVersion:'2025.10',generator:{name:packageInfo.name,version:packageInfo.version},almaContractVersion:prepared.registry.coreVersion,foundationProfile:prepared.registry.profile,exportProfile:{prefix:options.prefix,product:options.product??'all',layers:options.layers??LAYERS,excludedFacets:options.excludedFacets??{}},timestamp:options.timestamp??'1970-01-01T00:00:00.000Z',registryChecksum,namingSchemaVersion:PUBLIC_NAMING_VERSION,contexts:prepared.registry.axes,appearanceContexts:prepared.registry.appearanceContexts,breakpoints:prepared.registry.breakpoints,counts:prepared.counts,...prepared.componentRecipes?{componentRecipes:{file:COMPONENT_RECIPES_FILE,count:prepared.componentRecipes.recipes.length,schemaVersion:prepared.componentRecipes.schemaVersion}}:{},validation:{status:'passed',warnings:prepared.diagnostics.filter(d=>d.severity==='warning').length,...verification},checksums,reverseLookup:Object.fromEntries(prepared.names.byName),notes:['manifest.json is Alma metadata, not a DTCG standard document.','Desktop and Mobile use the source typography metrics; no responsive scaling is synthesized.','Dependencies of selected tokens and recipes are included.','Foundation profile belongs to this export; other profiles require their own package.']};
  files['manifest.json']=stableJson(manifest);
@@ -128,9 +130,11 @@ export async function buildDiff(current:Document,baseline:Document,scope?:Export
  };
  for(const [path,token]of next)if(stableJson(old.get(path))!==stableJson(token))put(tokens,path,token);
  const recipeMetadata=(document:Document)=>isObject(document.$extensions)?document.$extensions[COMPONENT_RECIPES_EXTENSION]??null:null;
+ const effectMetadata=(document:Document)=>isObject(document.$extensions)?document.$extensions['org.alma.effects']??null:null;
+ const effects=effectMetadata(current),effectChange=stableJson(effects)!==stableJson(effectMetadata(baseline));
  const backgroundMetadata=(document:Document)=>isObject(document.$extensions)?document.$extensions['org.alma.backgrounds']??null:null;
  const backgrounds=backgroundMetadata(current),backgroundChange=stableJson(backgrounds)!==stableJson(backgroundMetadata(baseline));
  const recipes=recipeMetadata(current),recipeChange=stableJson(recipes)!==stableJson(recipeMetadata(baseline));
- return {tokens,metadata:{feature:'alma-dtcg-diff',version:1,baselineChecksum:await sha256(stableJson(baseline)),removed:[...old].filter(([path,token])=>!next.has(path)&&inScope(token)).map(([path])=>path).sort(),partial:true,...partialScope?{excludedFacets:scope!.excludedFacets}:{},...recipeChange?{componentRecipes:recipes}:{},...backgroundChange?{backgrounds}:{}}};
+ return {tokens,metadata:{feature:'alma-dtcg-diff',version:1,baselineChecksum:await sha256(stableJson(baseline)),removed:[...old].filter(([path,token])=>!next.has(path)&&inScope(token)).map(([path])=>path).sort(),partial:true,...partialScope?{excludedFacets:scope!.excludedFacets}:{},...recipeChange?{componentRecipes:recipes}:{},...backgroundChange?{backgrounds}:{},...effectChange?{effects}:{}}};
 }
 export function exportDiagnostics(error:unknown):Diagnostic[]{return error instanceof ExportError?error.diagnostics:[{severity:'error',code:'export',id:'registry',message:error instanceof Error?error.message:String(error),correction:'Repair the source graph before downloading.'}];}

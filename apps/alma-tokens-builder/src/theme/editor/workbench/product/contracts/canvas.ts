@@ -4,7 +4,7 @@ import { cardParts, slotIcons, slotList, type CardPart, entries, fieldInput, liv
 import { allowsMultiple, fieldControls, fieldSlots, slotsByComponent } from '../slots';
 import { kitId, inheritApi } from './publication';
 import { part } from './examples';
-import { copy, definition, mergeLayer, type Context, type Definition, type Part, type Product, type Slot } from './model';
+import { copy, definition, glyphs, mergeLayer, type Context, type Definition, type Part, type Product, type Slot } from './model';
 import { recursive, resolve } from './resolve';
 import { childClip, type ComponentClip } from '../clipboard';
 import { resolveSlotSizes } from '../slotSize';
@@ -54,7 +54,7 @@ function appendSpecimen(p: Product, d: Definition, root: string, source: BrandIt
   function visit(key: string, node: BrandItem | SlotComponent): Part {
     const child = part(key, node.component, node.component === 'icon' ? undefined : node.name);
     child.name = entries.get(node.component)!.label;
-    if (node.component === 'icon' && slotIcons.some(icon => icon === node.name)) child.glyph = node.name;
+    if (node.component === 'icon' && glyphs.includes(node.name)) child.glyph = node.name;
     if (node.image) child.image = node.image;
     d.parts.push(child);
     const props = 'axes' in node ? variantAt(node.axes, index).props : node.props;

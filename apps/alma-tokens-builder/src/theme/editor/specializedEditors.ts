@@ -125,6 +125,8 @@ export function changeColorScale(config: ThemeBuilderConfig, steps: readonly num
   }
  };
  const {themes} = config;
+ for (const effect of Object.values(themes.default?.meta?.effects ?? {}))
+  if (!effect.level && effect.type!=='blur') for (const mode of ['light','dark'] as const) effect[mode].color=reference(effect[mode].color);
  for (const gradient of Object.values(themes.gradients ?? {}))
   for (const layer of gradientLayers(gradient)) for (const stop of layer.stops) stop.color = reference(stop.color);
  for (const alias of [...themes.aliases,...(themes.default?.bindings??[]),...(themes.componentOverrides ?? [])]) modes(alias);
@@ -135,7 +137,7 @@ export function changeColorScale(config: ThemeBuilderConfig, steps: readonly num
  for (const value of Object.values(themes.stateOverrides ?? {})) modes(value);
  for (const value of Object.values(themes.surfaceBases?.branches ?? {})) modes(value);
  for (const role of themes.extended.roles) for (const value of Object.values(role.values)) modes(value);
- for (const value of Object.values(themes.extended.code.overrides ?? {})) modes(value);
+ for (const value of Object.values(themes.modules.code.overrides ?? {})) modes(value);
  for (const appearance of Object.values(config.axes?.appearance ?? {})) {
   for (const [id,value] of Object.entries(appearance.colorOverrides)) appearance.colorOverrides[id] = reference(value);
  }

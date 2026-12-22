@@ -1,3 +1,4 @@
+import {activeTargets, resolveStates, type SettingsSection} from './projectInteraction';
 import {copiedInstances,type ScopeCopy} from './themeScopes';
 import type { Brand, StoredBrand } from './workbench/product/brand';
 import { type ProjectSettings, createDraftStorage, projectId, projectDocument } from '../../draftStorage';
@@ -6,7 +7,7 @@ import { serializeTokenPath } from '../semanticPath';
 import { getStrictContrastMode, contrastLevelFor } from './contrast';
 import { shallowRef, computed, ref, watch, onScopeDispose, nextTick } from 'vue';
 import { defineStore } from 'pinia';
-import { type ThemeMode, type StepId, type SystemPresetId, type ThemeBuilderConfig } from './domain';
+import { ALMA_EXTENDED_SURFACE_ROOT, ALMA_SURFACE_MODEL_ROOT, type ThemeMode, type StepId, type SystemPresetId, type ThemeBuilderConfig } from './domain';
 
 export { normalizeConfig, normalizeEditorConfig } from './normalizeConfig';
 import {
@@ -16,7 +17,7 @@ import {
   type ProjectInfo,
   type ProjectEdit,
 } from './services';
-type HistoryEntry = { config: string } | { brand: StoredBrand | undefined; config?: string };
+type HistoryEntry = { themeExtensions: ProjectSettings['themeExtensions'] } | { config: string } | { brand: StoredBrand | undefined; config?: string };
 const snapshot = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 function systemPresetSlice(config: ThemeBuilderConfig): string {
   const { previewMode: _, starter: __, ...platform } = config.platform;
@@ -40,6 +41,40 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
   const saveError = ref('');
   let revision = 0;
   const config = ref<ThemeBuilderConfig>() as import('vue').Ref<ThemeBuilderConfig>;
+  const settingsSection=ref<SettingsSection>();
+  function openSettings(section:SettingsSection='Platforms'){ settingsSection.value=section; }
+  const saveDraft=ref(true);
+  const project=computed(()=>config.value?.settings?.interaction);
+  const previewTarget=ref('');
+  const showInactive=ref(false);
+  const overrideMode=ref(false);
+  const activeTarget=computed(()=>project.value && previewTarget.value ? activeTargets(project.value,previewTarget.value)[0] : undefined);
+  const editTarget=computed(()=>overrideMode.value ? activeTarget.value : undefined);
+  watch(previewTarget,()=>{overrideMode.value=false;showInactive.value=false;},{flush:'sync'});
+  watch(project,()=>{if(!activeTarget.value)previewTarget.value='';});
+  function visibleStates(owner:string,contract:readonly string[],includeInactive=false){
+    const {shared}=resolveStates(project.value,owner,contract,activeTarget.value?.id);
+    if(!includeInactive)return shared;
+    const {inactive}=resolveStates(project.value,owner,contract);
+    return contract.filter(state=>shared.includes(state)||inactive.includes(state));
+  }
+  function targetValue(path:string,mode:ThemeMode,value?:string,kind:'cells'|'opacity'='cells'){
+    const target=editTarget.value;
+    if(!target||![ALMA_EXTENDED_SURFACE_ROOT,ALMA_SURFACE_MODEL_ROOT].some(root=>path.startsWith(root+'/')))return false;
+    editTokens(()=>{
+      const records=target.overrides[kind]??={};
+      const pair=records[path]??={};
+      if(value!==undefined)pair[mode]=value;
+      else { delete pair[mode]; if(!Object.keys(pair).length)delete records[path]; }
+    });
+    return true;
+  }
+  function setSaveDraft(enabled:boolean){
+    if(enabled===saveDraft.value)return;
+    saveDraft.value=enabled;
+    try{localStorage.setItem('alma.device.autosave',String(enabled));}catch{}
+    if(enabled&&!projectId)persistSnapshot();
+  }
   const systemPresets = shallowRef<ProjectInfo['presets']>([]);
   const step = ref<StepId>('platform'),
     previewAppearance = ref('light'),
@@ -89,7 +124,7 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
   }
 
   watch(
-    [config, previewAppearance, retry],
+    [config, previewAppearance, activeTarget, retry],
     (_, __, onCleanup) => {
       if (!config.value) return;
       const controller = new AbortController();
@@ -102,7 +137,7 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
               'build',
               {
                 config: config.value,
-                appearance: previewAppearance.value,
+                appearance: previewAppearance.value, targetId: activeTarget.value?.id,
               },
               controller.signal,
             );
@@ -141,9 +176,9 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
         revision = await storage.save(projectId, revision, projectDocument(value, settings));
         message.value = 'Project saved';
       } else {
-        if (value.settings?.persistLocalConfig) await storage.write(value, settings.brand);
-        else await storage.clear();
-        message.value = value.settings?.persistLocalConfig ? 'Draft saved on this device' : 'Automatic saving is off';
+        if (saveDraft.value) await storage.write(value, settings.brand, settings.themeExtensions);
+
+        message.value = saveDraft.value ? 'Draft saved on this device' : 'Automatic saving is off';
       }
       saveError.value = '';
       if (pending === saving) unsaved = false;
@@ -159,7 +194,7 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
     window.addEventListener('beforeunload', beforeUnload);
     onScopeDispose(() => window.removeEventListener('beforeunload', beforeUnload));
   }
-  watch(projectId ? projectSettings : () => projectSettings.value.brand, () => {
+  watch(projectId ? projectSettings : () => [projectSettings.value.brand, projectSettings.value.themeExtensions], () => {
     if (restoring) return;
     settingsChanged = true;
     schedulePersist();
@@ -239,16 +274,25 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
         message.value = 'Could not read the local draft: ' + serviceMessage(error);
         return undefined;
       });
+      if (draft && 'themeExtensions' in draft) projectSettings.value.themeExtensions = draft.themeExtensions;
       if (draft && 'brand' in draft) projectSettings.value.brand = draft.brand;
       const initial = await requestService('initialize', { draft: draft && { version: draft.version, config: draft.config } });
       config.value = initial.config;
+      if(!projectId){
+        saveDraft.value=initial.config.settings?.persistLocalConfig!==false;
+        try{
+          const saved=localStorage.getItem('alma.device.autosave');
+          if(saved!==null)saveDraft.value=saved==='true';
+          else localStorage.setItem('alma.device.autosave',String(saveDraft.value));
+        }catch{}
+      }
       systemPresets.value = initial.presets;
       previewAppearance.value = initialPreviewAppearance(config.value);
       previous = JSON.stringify(config.value);
       resetSystemPresetBaseline();
       await nextTick();
       if (draft) message.value = projectId ? 'Project loaded' : 'Saved draft restored';
-      if (initial.migrated && (projectId || initial.config.settings?.persistLocalConfig)) persistSnapshot();
+      if (initial.migrated && (projectId || saveDraft.value)) persistSnapshot();
     } catch (error) {
       buildError.value = serviceMessage(error);
       validating.value = false;
@@ -289,13 +333,23 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
     future.value = [];
     projectSettings.value.brand = { ...brand, kitRevision: 1 };
   }
+  function editThemeExtensions(value: ProjectSettings['themeExtensions']) {
+    commitPending();
+    history.value.push({ themeExtensions: projectSettings.value.themeExtensions });
+    if (history.value.length > 50) history.value.shift();
+    future.value = [];
+    projectSettings.value.themeExtensions = value;
+  }
   function restoreEntry(direction: 'undo' | 'redo') {
     typingKey = undefined;
     commitPending();
     const [from, to] = direction === 'undo' ? [history.value, future.value] : [future.value, history.value];
     const entry = from.pop();
     if (!entry) return;
-    if ('brand' in entry) {
+    if ('themeExtensions' in entry) {
+      to.push({ themeExtensions: projectSettings.value.themeExtensions });
+      projectSettings.value.themeExtensions = entry.themeExtensions;
+    } else if ('brand' in entry) {
       to.push({ brand: projectSettings.value.brand, ...(entry.config ? { config: JSON.stringify(config.value) } : {}) });
       projectSettings.value.brand = entry.brand;
       if (entry.config) apply(entry.config);
@@ -401,7 +455,8 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
     commitPending();
   });
   return {
-    projectName, projectSettings, editBrand, showProjects, saveError, retrySave: persistSnapshot,
+    settingsSection,openSettings,saveDraft,setSaveDraft,project,previewTarget,activeTarget,editTarget,overrideMode,showInactive,visibleStates,targetValue,
+    projectName, projectSettings, editThemeExtensions, editBrand, showProjects, saveError, retrySave: persistSnapshot,
     resetCount,
     defaults,
     shapeWarnings,

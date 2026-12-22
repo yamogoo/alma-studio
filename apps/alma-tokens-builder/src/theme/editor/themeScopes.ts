@@ -131,6 +131,8 @@ function references(scopes:ThemeScopes,id:string) {
 }
 export const themeUses=(scopes:ThemeScopes,id:string)=>references(scopes,id).map(ref=>ref.label);
 export function deleteTheme(scopes:ThemeScopes,id:string,replacement?:string) {
+  if (['light','dark','day','night'].includes(id) || !scopes.definitions.some(def=>def.id===id))
+    throw Error('Only custom themes can be deleted.');
   const refs=references(scopes,id);
   if(refs.length && (!replacement || replacement===id)) throw Error('Choose a replacement for '+id);
   for(const ref of refs) ref.set(replacement!);

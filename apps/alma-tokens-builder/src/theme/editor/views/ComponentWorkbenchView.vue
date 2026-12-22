@@ -1,13 +1,13 @@
 <template>
-<div class="components-workbench" :class="{'workbench-with-inspector': editorSection === 'setup'}">
+<div class="components-workbench" :class="{'workbench-with-inspector': editorSection !== 'api'}">
  <nav class="workbench-catalog editor-inspector" aria-label="Component catalog">
   <Button size="sm" intent="action" treatment="transparent" @click="emit('overview')">
    <template #leading-slot><span aria-hidden="true">←</span></template>All components
   </Button>
-  <SegmentedControl v-if="editorSection === 'setup'" class="catalog-mode" size="sm" width-strategy="fill"
+  <SegmentedControl v-if="editorSection !== 'api'" class="catalog-mode" size="sm" width-strategy="fill"
    v-model="catalogMode" label="Component navigation" :items="catalogModes"/>
   <ComponentLayers v-if="showLayers" :key="selected" :id="selected" :frame="previewFrame" :stage="runtimeStage"
-   :selection="canvas?.selected" @select="canvas?.selectLayer($event)" />
+   :selection="canvas?.selected" @select="motion ? motionEditor?.layer($event) : canvas?.selectLayer($event)" />
   <OriginFilter v-show="!showLayers" v-model="typeFilter">
    <TextInput size="sm" treatment="subtle" v-model="search" placeholder="Search components" aria-label="Search component catalog"/>
   </OriginFilter>
@@ -33,7 +33,7 @@
    <Select :model-value="selected" :items="componentOptions" label="UI Kit component" searchable virtualized
     search-placeholder="Find a component" @update:model-value="chooseComponent"/>
   </div>
-  <DocumentationTabs v-model="editorSection" :documentation="documentation" label="Component editor sections">
+  <DocumentationTabs :motion="selected==='button'" v-model="editorSection" :documentation="documentation" label="Component editor sections">
   <template #api-actions>
    <div v-if="supported" class="workbench-toolbar">
     <Button size="sm" intent="accent" @click="emit('map', selected)">Facet map</Button>
@@ -52,15 +52,18 @@
    <Field class="workbench-background-field" label="Background">
     <EnumTokenCell v-model="preferences.background" :options="backgroundOptions" label="Specimen background"/>
    </Field>
-   <Button v-if="supported && !editing" size="sm" treatment="subtle" :aria-pressed="interacting" @click="interacting = !interacting">{{ interacting ? 'Back to Setup' : 'Interact' }}</Button>
-   <Button v-if="hasSlots && !interacting" size="sm" intent="action" treatment="subtle" :aria-pressed="editing" @click="toggleCanvas">{{ editing ? 'Done' : 'Edit canvas' }}</Button>
+   <Button v-if="!motion && supported && !editing" size="sm" treatment="subtle" :aria-pressed="interacting" @click="interacting = !interacting">{{ interacting ? 'Back to Setup' : 'Interact' }}</Button>
+   <Button v-if="!motion && hasSlots && !interacting" size="sm" intent="action" treatment="subtle" :aria-pressed="editing" @click="toggleCanvas">{{ editing ? 'Done' : 'Edit canvas' }}</Button>
    <Button size="sm" intent="action" treatment="transparent" @click="reset">Reset specimen</Button>
    <Button v-if="tokenSpecimen" size="sm" intent="action" treatment="transparent" :aria-expanded="inspectorOpen" @click="inspectorOpen=true">Inspector</Button>
   </div>
   <p v-if="setup.error" role="alert">{{ setup.error }}</p>
-  <div v-if="interacting" ref="runtimeStage" class="workbench-stage" :data-theme="store.previewAppearance" :data-background="preferences.background" :style="backgroundStyle">
+  <MotionEditor v-if="motion" ref="motionEditor" :product="authored" :context="apiContext" :id="contractId" :item="item"
+    :variant="variant" :content="content" :zoom="preferences.zoom" :bg="backgroundStyle" :plane="preferences.background"
+    :density="density" :platform="platform" :sheet="(themeResult?.css??'')+(useCompiled?stageSheet?.css??'':'')" :edit-state="editState" @save="emit('product',$event)" @stage="runtimeStage=$event"/>
+  <div v-else-if="interacting" ref="runtimeStage"  class="workbench-stage" :data-theme="store.previewAppearance" :data-background="preferences.background" :style="backgroundStyle">
    <div v-layer-source class="workbench-stage__zoom" :data-theme="store.previewAppearance" :data-density="density" :style="{ zoom: preferences.zoom }">
-    <CompositionPreview :key="selected" :tree="liveTree" :definitions="mergeLayer(authored).definitions" :item-id="contractId" interactive sample @interaction="interact" />
+    <CompositionPreview :key="selected" :tree="liveTree" :definitions="mergeLayer(liveProduct).definitions" :item-id="contractId" interactive sample @interaction="interact" />
    </div>
   </div>
   <ComponentCanvas v-else ref="canvas" :key="selected" :item="item" :path="path" :editing="editing" :zoom="preferences.zoom"
@@ -84,16 +87,17 @@
    @load="loadPreview"
   />
   </ComponentCanvas>
-  <details v-if="materialOwner && !interacting" class="material-settings">
+  <details v-if="!motion && materialOwner && !interacting" class="material-settings">
    <summary>Material · {{ materialOwner }} · {{ materialId ?? 'Inherit' }}</summary>
    <MaterialEditor :key="materialOwner" :owner="materialOwner" />
   </details>
-  <RecipeOverrides v-if="visualRecipe && !interacting" :recipe="visualRecipe" class="material-settings"/>
+  <RecipeOverrides v-if="!motion && visualRecipe && !interacting" :recipe="visualRecipe" class="material-settings"/>
   <p v-if="adjustment"  class="workbench-adjustment" role="status">{{adjustment}}</p>
   </template>
   </DocumentationTabs>
  </div>
- <aside v-if="editorSection === 'setup'" class="workbench-inspector editor-inspector" aria-label="Component inspector">
+ <aside v-if="motion" id="motion-inspector" class="workbench-inspector editor-inspector" aria-label="Motion inspector"/>
+ <aside v-else-if="editorSection === 'setup'" class="workbench-inspector editor-inspector" aria-label="Component inspector">
   <section v-if="interacting" class="workbench-fields" aria-label="Public properties">
    <strong>Properties · Interact</strong>
    <template v-for="(field, key) in publicFields" :key="key">
@@ -108,9 +112,12 @@
   <Tabs v-model="inspector" :items="inspectorTabs" label="Editor sections" list-only/>
   <section v-if="inspector === 'properties'" class="workbench-fields">
    <template v-if="tokenSpecimen">
+    <TargetScope v-if="specimenStates.length" :contract="specimenContract" :owner="selected"/>
+    <small v-if="stateWarning">{{stateWarning}}</small>
     <Field v-if="specimenStates.length" label="Preview State">
      <EnumTokenCell :model-value="variant.State" :options="specimenStates" label="Specimen state" @update:model-value="change('State', $event)"/>
     </Field>
+    <Button v-if="selected==='button'" size="sm" treatment="subtle" @click="editState=true;editorSection='motion'">Edit motion</Button>
     <section v-if="resolved?.recipeColor && resolved.recipeGeometry && resolved.focus && variant.State !== 'default'"
       class="focus-settings" aria-label="Focus ring">
      <strong>Focus ring</strong>
@@ -197,6 +204,8 @@ import { previewCall } from '../workbench/product/contracts/componentApi';
 import { resolve } from '../workbench/product/contracts/resolve';
 import { booleanDomain } from '../workbench/product/contracts/projection';
 import PreviewValue from '../workbench/product/contracts/PreviewValue.vue';
+import {motionSample} from '../workbench/motion/specimen';
+import MotionEditor from '../workbench/motion/MotionEditor.vue';
 import CompositionPreview from '../workbench/product/CompositionPreview.vue';
 import { readTokenFile } from '../importSafety';
 import { diagnostic, pack, unpack, validate } from '../workbench/product/contracts/document';
@@ -216,6 +225,7 @@ const emit = defineEmits<{ source: [target: OriginTarget]; product: [product: Pr
 const heading = useTemplateRef('heading');
 const density = computed(() => props.density);
 const platform = computed(() => props.platform);
+import TargetScope from '../components/token-editor/TargetScope.vue';
 const store = useThemeBuilderStore();
 const preferences = reactive(readWorkbenchPreferences(store.config.axes?.selection));
 const selected = computed(() => props.componentId);
@@ -239,7 +249,9 @@ const trialProps = ref<Call>({});
 const apiDefinition = computed(() => componentApi(authored.value.definitions[contractId.value], props.apiContext));
 const publicFields = computed(() => publicAxes(apiDefinition.value));
 const liveCall = computed(() => previewCall(apiDefinition.value, trialProps.value));
-const liveTree = computed(() => resolve(authored.value, props.apiContext, contractId.value, liveCall.value));
+const liveProduct = computed(() => selected.value==='button' && authored.value.definitions[contractId.value]?.motion?.length
+ ? motionSample(authored.value,contractId.value,props.apiContext,item.value,variant.value,content.value) : authored.value);
+const liveTree = computed(() => resolve(liveProduct.value, props.apiContext, contractId.value, liveCall.value));
 function interact(key: string, value?: string) {
   const states = trialProps.value.state ??= {};
   if (value === undefined) delete states[key];
@@ -279,11 +291,15 @@ function downloadApi(format: 'ts' | 'json') {
   } catch (error) { apiError.value = String(error); }
 }
 const editorSection=ref('setup');
+const editState=ref(false);
+const motionEditor=useTemplateRef('motionEditor');
+const motion=computed(()=>editorSection.value==='motion'&&selected.value==='button');
+watch(motion,value=>{if(value){editing.value=false;interacting.value=false}else editState.value=false});
 const catalogModes = [{ value: 'library', label: 'Library' }, { value: 'layers', label: 'Layers' }];
 const catalogMode = ref('library');
-const showLayers = computed(() => editorSection.value === 'setup' && catalogMode.value === 'layers');
+const showLayers = computed(() => editorSection.value !== 'api' && catalogMode.value === 'layers');
 const tokenSpecimen = computed(() => entry.value.tokenSpecimen);
-const { fields, setField, state, stateOptions, image, logo, exampleProps, applyExample, resetExample } = useCatalogSetup(selected);
+const { fields, setField, state, stateOptions, image, logo, exampleProps, applyExample, resetExample } = useCatalogSetup(selected,store.visibleStates);
 const sizingControls = computed(() => sizingAxes(selected.value, true));
 type Sizing = Pick<SpecimenContext, 'typography' | 'iconSize'>;
 const sizes = reactive<Partial<Record<CatalogId, Sizing>>>({});
@@ -566,8 +582,15 @@ function change(axis: string, value: string) {
 }
 
 const sizeOrder = ['xl', 'lg', 'md', 'sm', 'xs'];
-const specimenStates = computed(() => spec.value.axes.find(axis => axis.id === 'State')
-  ?.values.map(value => ({ value, label: value })) ?? []);
+const specimenContract = computed(()=>spec.value.axes.find(axis=>axis.id==='State')?.values??[]);
+const specimenStates = computed(() => store.visibleStates(selected.value,specimenContract.value).map(value => ({ value, label: value })));
+const stateWarning=ref('');
+watch(specimenStates,options=>{
+ if(variant.value.State&&options.length&&!options.some(o=>o.value===variant.value.State)){
+  stateWarning.value=variant.value.State+' is unavailable for this platform.';
+  change('State',options.find(o=>o.value.toLowerCase()==='default')?.value??options[0].value);
+ }
+});
 const propertyAxes = computed(() => spec.value.axes
   .filter(axis => axis.id !== 'State')
   .filter(axis => selected.value !== 'icon' || axis.id !== 'Tone' || axis.values.length > 1)

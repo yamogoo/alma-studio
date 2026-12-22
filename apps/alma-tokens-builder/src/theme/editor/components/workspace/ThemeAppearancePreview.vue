@@ -11,6 +11,12 @@
     </ul>
     <p v-else class="theme-preview-empty">No key colors yet.</p>
    </template>
+   <ul v-else-if="owner==='meta/effects'" class="key-color-grid">
+    <li v-for="(effect,key) in effects" :key="key">
+     <div class="effect-sample" :style="preview(key,context.mode,context.density)">Aa</div>
+     <strong>{{effect.label}}</strong><code>{{key}}</code>
+    </li>
+   </ul>
    <template v-else-if="owner==='meta/gradient'">
     <ul v-if="gradients.length" class="key-color-grid" :style="roleColors">
      <li v-for="[id,item] in gradients" :key="id" :data-gradient-key="id">
@@ -52,9 +58,11 @@ import {usePreviewBackground,type PreviewBackground} from '../../workbench/usePr
 import type {SpecimenContext} from '../../workbench/resolveSpecimen';
 import type {PreviewSelection} from './types';
 import {semanticAxes} from '../../../semanticPath';
-import {contractCssName} from '../../dtcg/css';
+import {contractCssName,surfaceRootCssName} from '../../dtcg/css';
 import {elevationDepthPath} from '../../elevation';
 import {colorSwatchValue,formatTokenValue} from '../../tokenAuthoring';
+import {effectCollection,effectDeclarations} from '../../metaEffects';
+import {useEffectPreview} from '../../useEffectPreview';
 import {metaColors,metaColorPath} from '../../metaColors';
 import {backgroundDeclarations, gradientCss, gradientStates, libraryDeclarations, roleVariable} from '@alma-tokens/tokens/backgrounds';
 import {paintLibrary,gradientPreview} from '../../backgroundLayers';
@@ -62,6 +70,7 @@ import {backgroundEffectOwner,backgroundEffectCssName,backgroundBlur} from '../.
 
 const props=defineProps<{owner:AppearancePreviewOwner;context:SpecimenContext;background:PreviewBackground;selection?:PreviewSelection;pane?:string}>();
 const store=useThemeBuilderStore(),catalog=useTokenAuthoring();
+const {effects,preview}=useEffectPreview();
 const gradients=computed(()=>Object.entries(store.config.themes.gradients??{}));
 const gradientId=computed(()=>props.selection?.path?.split('/')[4]);
 const surface=computed(()=>gradientId.value && store.config.themes.gradients?.[gradientId.value]);
@@ -74,7 +83,7 @@ const previewStyle=computed<CSSProperties>(()=>{
  return {'--preview-page':appearancePreviewBackground(catalog.resolved,mode,product),color:foreground??'var(--workspace-text)','--preview-checker-color':color};
 });
 const variants=computed<AppearanceVariant[]>(()=>{
- if(props.owner==='meta/gradient')return [];
+ if(props.owner==='meta/gradient'||props.owner==='meta/effects')return [];
  if(props.owner!=='meta/color')return appearancePalette(store.generated.canonicalTheme,props.owner,props.context.product);
  return metaColors(store.config).map(({name,label})=>{
   const key=metaColorPath(name);
@@ -101,6 +110,13 @@ const neutralSurface=computed(()=>isSurface.value?visibleVariants.value.find(var
 const selectedKey=ref('');
 function activate(variant:AppearanceVariant){selectedKey.value=selectedKey.value===variant.key?'':variant.key;}
 const paletteCode=computed(()=>{
+ if(props.owner==='meta/effects'){
+  const declarations=effectDeclarations(effectCollection(store.config),props.context.mode,'alma',id=>{
+   if(id.startsWith('colors/roles/'))return 'var('+roleVariable(id.slice('colors/roles/'.length))+')';
+   return 'var('+contractCssName(id,id.startsWith('component/')?'sizing':'color')+')';
+  });
+  return [':root {',...[...declarations].map(([name,value])=>'  '+name+': '+value+';'),'}'].join('\n');
+ }
  if(props.owner==='meta/gradient'){
   const declarations=libraryDeclarations({gradients:store.config.themes.gradients},'alma');
   return [':root {',...[...declarations].map(([name,value])=>'  '+name+': '+value+';'),'}'].join('\n');
@@ -128,6 +144,10 @@ const paletteCode=computed(()=>{
   }
   return [`  /* ${variant.label} */`,...declarations].join('\n');
  });
+ const treatment=isSurface.value && visibleVariants.value[0]?.treatment;
+ if(treatment)groups.unshift(SCENE_STATES.map(state=>
+  `  ${surfaceRootCssName(treatment,state)}: ${catalog.surfaceRootOpacity(treatment,state)};`
+ ).join('\n'));
  return [':root {',groups.join('\n\n'),'}'].join('\n');
 });
 </script>
@@ -164,4 +184,5 @@ const paletteCode=computed(()=>{
 .gradient-sample { display:grid; grid-template-columns:68px minmax(0,1fr); align-items:center; gap:8px; }
 .gradient-sample div { height:40px; border-radius:10px; box-shadow:inset 0 0 0 1px var(--workspace-border); }
 .theme-preview-empty { margin:0; font-size:13px; }
+.effect-sample {display:grid;place-items:center;margin:1rem;min-height:3rem;background:var(--workspace-panel);border-radius:.5rem}
 </style>

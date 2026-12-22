@@ -3,7 +3,7 @@ import {isMetaColor} from './metaColors';
 import {componentStyles} from './componentStyles';
 import type {RecipeStyles} from './recipeStyles';
 import {deriveSurfaceBorders} from './surfaceBorder';
-import {surfaceStateStrategy} from './surfaceModel';
+import {colorChannels,surfaceStateStrategy} from './surfaceModel';
 import {interactiveBaseBranches} from "./interactiveInheritance";
 import {isUnassignedColorRole} from './colorRole';
 import {CARD_GEOMETRY_CONTRACT_VERSION,CARD_DENSITIES,CARD_PROPERTIES,CARD_SIZES,effectiveCardGeometry} from './cardGeometry';
@@ -234,10 +234,22 @@ RECIPES.push({
     mobile: { direction: "vertical" },
   },
 });
-const states = TOKEN_INTERACTION_STATES;
-const channels = ["background", "foreground", "border"] as const;
+export const SURFACE_OPACITY_CHANNELS = [...colorChannels, "root"] as const;
+export type SurfaceOpacityChannel = typeof SURFACE_OPACITY_CHANNELS[number];
 export function surfaceOpacityRoleId(treatment: string, state: string, channel: string): string {
   return `opacity/surface/treatment/${treatment}/state/${state}/${channel}`;
+}
+/** Older presets and projects contain only per-color opacity. Keep all existing bindings. */
+export function withSurfaceRootOpacity(roles: SemanticOpacityToken[]): SemanticOpacityToken[] {
+  const ids = new Set(roles.map(role => role.id));
+  const result = [...roles];
+  for (const treatment of COLOR_TREATMENTS) {
+    for (const state of TOKEN_INTERACTION_STATES) {
+      const id = surfaceOpacityRoleId(treatment, state, "root");
+      if (!ids.has(id)) result.push({id, reference: "opacity/100"});
+    }
+  }
+  return result;
 }
 export function createSemanticOpacity(disabledStep=38): SemanticOpacityToken[] {
   const backgrounds = {
@@ -250,14 +262,15 @@ export function createSemanticOpacity(disabledStep=38): SemanticOpacityToken[] {
     subtle: [24, 32, 40, 40, 40, 12],
     transparent: [100, 100, 100, 100, 100, 100],
   };
-  return (["solid", "subtle", "transparent"] as const).flatMap((appearance) =>
-    channels.flatMap((channel) =>
-      states.map((state, index) => ({
+  const roles = COLOR_TREATMENTS.flatMap((appearance) =>
+    colorChannels.flatMap((channel) =>
+      TOKEN_INTERACTION_STATES.map((state, index) => ({
         id: surfaceOpacityRoleId(appearance,state,channel),
         reference: `opacity/${channel === "background" ? backgrounds[appearance][index] : channel === "border" ? borders[appearance][index] : state === "disabled" ? disabledStep : 100}`,
       })),
     ),
   );
+  return withSurfaceRootOpacity(roles);
 }
 export function productAppearancePath(path: string): string {
   const local = path.replace(/^color\//, "");

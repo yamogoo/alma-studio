@@ -1,5 +1,5 @@
 import type {ContrastResult} from './contrast';
-import {ALMA_EXTENDED_ROOT, canonicalThemeAliases, type ThemeBuilderConfig, type ThemeMode} from './domain';
+import {ALMA_MODULES_ROOT, canonicalThemeAliases, type ThemeBuilderConfig, type ThemeMode} from './domain';
 import {appearancePath} from './tokenArchitecture';
 import {appearanceColorIsOverridden, resetAppearanceReference} from './tokenAuthoringMutations';
 
@@ -18,7 +18,7 @@ export function planContrastResets(config: ThemeBuilderConfig, checks: readonly 
   const resets = new Map<string, () => void>();
   const paths = new Set<string>();
   const appearances = config.axes?.appearance;
-  const {transparency, extended, aliases} = config.themes;
+  const {transparency, modules, aliases} = config.themes;
   let defaults: typeof aliases | undefined;
 
   for (const check of checks) {
@@ -42,8 +42,8 @@ export function planContrastResets(config: ThemeBuilderConfig, checks: readonly 
       }
 
       // Only remove the effective color source, keeping any underlying defaults.
-      const code = extended.code.overrides;
-      const codeId = path.startsWith(ALMA_EXTENDED_ROOT + '/code/') ? path.slice(ALMA_EXTENDED_ROOT.length + 1) : undefined;
+      const code = modules.code.overrides;
+      const codeId = path.startsWith(ALMA_MODULES_ROOT + '/code/') ? path.slice(ALMA_MODULES_ROOT.length + 1) : undefined;
       const alias = codeId ? undefined : aliases.find(item => appearancePath(item) === path);
       const id = codeId ?? alias?.id;
       if (!id) continue;

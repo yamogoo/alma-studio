@@ -3,6 +3,8 @@
 </template>
 
 <script setup lang="ts">
+import {effectReference,elevationEffect} from '../metaEffects';
+import {useEffectPreview} from '../useEffectPreview';
 import {computed} from 'vue';
 import type {ThemeMode} from '../domain';
 import {ELEVATION_DEPTH_REFERENCES, elevationDepthPath, elevationOpacityStep, elevationShadow} from '../elevation';
@@ -19,11 +21,16 @@ const props = defineProps<{
 }>();
 const store = useThemeBuilderStore();
 const catalog = useTokenAuthoring();
+const {preview}=useEffectPreview();
 const mode = computed(() => props.mode ?? store.previewMode);
 const density = computed(() => props.density ?? store.config.axes!.selection.density);
 const role = (path: string) => appearancePreviewRole(catalog.resolved, mode.value, props.product ?? 'default', path);
 const backgroundColor = computed(() => role('panel/background'));
 const boxShadow = computed(() => {
+  if (props.level && (!props.product || props.product==='default')) {
+    const key=effectReference(store.config.themes.default?.elevationEffects?.[props.level],'default',mode.value,elevationEffect(props.level));
+    return preview(key,mode.value,density.value).boxShadow??'none';
+  }
   const path = props.foundation ?? (props.level && elevationDepthPath(props.level));
   if (!path) return 'none';
   const depth = catalog.resolved(path, density.value);

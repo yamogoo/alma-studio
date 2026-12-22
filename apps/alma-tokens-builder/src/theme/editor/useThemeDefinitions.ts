@@ -24,7 +24,7 @@ export function useThemeDefinitions({scopes,registry,edit,error,colors}:ReturnTy
   if(!d)return registry.value.values(current.value);
   const base=definitions.value.find(theme=>theme.id===d.extends)??registry.value.lookup(d.domain,domains[d.domain].defaultId);
   const values={...registry.value.values(base)};
-  for(const [key,ref] of Object.entries(d.values)) values[key]={ref,from:d.id};
+  for(const [key,ref] of Object.entries(d.values)) if(Object.hasOwn(values,key))values[key]={ref,from:d.id};
   return values;
  });
  const filteredRoles=computed(()=>Object.entries(source.value).filter(([key,v])=>
@@ -37,14 +37,15 @@ export function useThemeDefinitions({scopes,registry,edit,error,colors}:ReturnTy
  }
 
  function startEdit(){
-  draft.value=copy(current.value);
+  draft.value=copy(scopes.value.definitions.find(d=>d.id===current.value.id)??current.value);
  }
  function create(kind:'blank'|'duplicate'|'child'='blank'){
   const duplicate=kind==='duplicate';
   search.value='';
   const def=current.value;
   draft.value={id:crypto.randomUUID(),name:duplicate?def.name+' copy':'',domain:domain.value,
-   extends:kind==='child'?def.id:duplicate?def.extends:undefined,values:duplicate?copy(def.values):{}};
+   extends:kind==='child'?def.id:duplicate?(editable.value?def.extends:def.id):undefined,
+   values:duplicate?Object.fromEntries(Object.entries(registry.value.values(def)).map(([key,row])=>[key,row.ref])):{}};
   deleting.value=false;
  }
  function save(){

@@ -39,5 +39,5 @@ export function scopeStyles(config:ThemeBuilderConfig) {
    vars[name]=opacity===1?ref:'rgb(from '+ref+' r g b / calc(alpha * '+opacity+'))';
   }
  }
- return {styles,seeds,palette,manifest:colorManifest(config.colors,dsPrefix),builtins:registry.definitions.filter(d=>!scopes.definitions.includes(d))};
+ return {styles,seeds,palette,manifest:colorManifest(config.colors,dsPrefix),builtins:registry.definitions.filter(d=>!scopes.definitions.some(theme=>theme.id===d.id))};
 }

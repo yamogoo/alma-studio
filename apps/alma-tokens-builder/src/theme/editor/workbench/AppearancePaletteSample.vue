@@ -39,6 +39,8 @@ import {useTokenAuthoring} from '../useTokenAuthoring';
 import {useThemeBuilderStore} from '../store';
 import {previewLayers,backgroundTarget} from '../backgroundLayers';
 import {backgroundEffectOwner,backgroundBlur} from '../backgroundEffects';
+import {effectReference} from '../metaEffects';
+import {useEffectPreview} from '../useEffectPreview';
 import {elevationDepthPath} from '../elevation';
 import ElevationSample from '../components/ElevationSample.vue';
 import type {SpecimenContext} from './resolveSpecimen';
@@ -55,6 +57,7 @@ const props=defineProps<{
 }>();
 const emit=defineEmits<{activate:[]}>();
 const catalog=useTokenAuthoring(),store=useThemeBuilderStore();
+const {preview:previewEffect}=useEffectPreview();
 const effectOwner=computed(()=>backgroundEffectOwner(`theme/default/${props.owner}${props.owner==='models/surface'?`/treatment/${props.variant.treatment}`:''}/background`));
 const layers=computed(()=>previewLayers(store.config,store.previewAppearance,effectOwner.value));
 const blur=computed(()=>effectOwner.value?backgroundBlur(store.config,store.previewAppearance,effectOwner.value,store.generated.foundations):0);
@@ -77,8 +80,14 @@ const runtimeState=computed<SceneState>(()=>{
 function surfaceColors(control:'button'|'input'):CSSProperties {
  const target=backgroundTarget(props.variant.key,control);
  const styles:CSSProperties={...ring.value,...previewLayers(store.config,store.previewAppearance,target,control === 'button' ? runtimeState.value : 'default',store.generated.colorRoles),'--preview-backdrop-filter':backdropFilter.value};
+ if(control==='button'){
+  styles.opacity=catalog.surfaceRootOpacity(props.variant.treatment!,runtimeState.value);
+  const key=effectReference(store.config.themes.default?.surfaceEffects?.[props.variant.key],runtimeState.value,props.context.mode);
+  Object.assign(styles,previewEffect(key,props.context.mode,props.context.density));
+ }
  const prefix=control==='button'?`--${dsPrefix}-button-surface`:'--preview-input';
  for(const state of SCENE_STATES){
+  if(control==='input')styles[`--preview-input-${state}-opacity`]=catalog.surfaceRootOpacity(props.variant.treatment!,state);
   const paths=appearanceStatePaths(props.variant,state);
   // The field keeps its neutral surface. Only its border conveys the row's intent.
   const base=control==='button'?paths:props.neutral&&appearanceStatePaths(props.neutral,state);
@@ -132,6 +141,7 @@ function activate(){emit('activate');}
 }
 .appearance-palette-sample.is-surface { width: 100%; min-width: 0; }
 @mixin input-surface($state) {
+ opacity: var(--preview-input-#{$state}-opacity, 1);
  --input-background: var(--preview-input-#{$state}-background);
  --input-foreground: var(--preview-input-#{$state}-foreground);
  --input-border: var(--preview-input-#{$state}-border);

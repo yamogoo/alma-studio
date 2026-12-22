@@ -4,7 +4,7 @@ import { useMaterial } from '../../../composables/material'
 import type { MaterialValues } from '@alma-tokens/tokens/materials'
 import { ark } from '@ark-ui/vue/factory'
 import { useAlmaTheme } from '../../../composables/useAlmaTheme'
-import { computed, getCurrentInstance } from 'vue'
+import { computed, getCurrentInstance, inject, provide, h, type Slots } from 'vue'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import { buttonAttributes, buttonClasses, type ButtonContract } from '../../../contracts/button'
@@ -66,9 +66,18 @@ defineSlots<{
 }>()
 
 const surface = useMaterial('Button', props)
+// A composition can decorate this Button's paint layer. Never pass the boundary on to slotted buttons.
+const layer = inject<((attrs:Record<string,unknown>, children:Slots)=>ReturnType<typeof h>) | null>('alma:button-visual', null)
+if (layer) provide('alma:button-visual', null)
+const Paint = (_:unknown, {slots}:{slots:Slots}) => {
+  if (!layer) return slots.default?.()
+  const data = Object.fromEntries(Object.entries(attributes()).filter(([k])=>k.startsWith('data-')))
+  return layer({...data, class: buttonClasses(visual.value)}, slots)
+}
 </script>
 <template>
-  <component :is="as === 'div' ? ark.div : ark.button" :type="as === 'button' ? type : undefined" :role="as === 'div' ? 'group' : undefined" :class="buttonClasses(visual)" v-bind="attributes()">
+  <component :is="as === 'div' ? ark.div : ark.button" :type="as === 'button' ? type : undefined" :role="as === 'div' ? 'group' : undefined" :class="buttonClasses(visual)" v-bind="attributes()" :data-motion-hit="layer ? true : undefined">
+    <Paint>
     <MaterialLayer v-if="surface" :surface="surface" />
     <span v-if="$slots['leading-slot']" :class="`${dsPrefix}-button__slot`" data-slot="leading" v-on="slotEvents"
       ><slot name="leading-slot"
@@ -77,6 +86,7 @@ const surface = useMaterial('Button', props)
     <span v-if="$slots['trailing-slot']" :class="`${dsPrefix}-button__slot`" data-slot="trailing" v-on="slotEvents"
       ><slot name="trailing-slot"
     /></span>
+    </Paint>
   </component>
 </template>
 

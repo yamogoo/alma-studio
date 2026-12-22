@@ -10,6 +10,10 @@ it('round trips generated inputs without pinning any values and exposes all thre
   const source = tokenCode(config);
   expect(parseTokenCode(source, source.text)).toEqual({ count: 0, problems: [], apply: undefined });
   for (const treatment of ALMA_COLOR_TREATMENTS) {
+    for (const state of ALMA_INTERACTION_STATES) {
+      expect(source.fields.get(`${treatment}/opacity/root/${state}`)?.value).toBe('opacity/100');
+      expect(source.fields.has(`${treatment}/root/${state}`)).toBe(false);
+    }
     for (const channel of ['background', 'foreground', 'border']) {
       for (const state of ALMA_INTERACTION_STATES) {
         expect(source.fields.has(`${treatment}/opacity/${channel}/${state}`)).toBe(true);
@@ -29,11 +33,12 @@ it('edits state generation and opacity together and preserves other treatments a
     .replace('solid/strategy : strategy = auto', 'solid/strategy : strategy = alpha-overlay')
     .replace('solid/background/hover : tone = 1', 'solid/background/hover : tone = -2')
     .replace('solid/foreground/pressed : tone = inherit', 'solid/foreground/pressed : tone = +3')
+    .replace('transparent/opacity/root/hover : opacity = opacity/100', 'transparent/opacity/root/hover : opacity = opacity/0')
     .replace('solid/opacity/border/default : opacity = opacity/100', 'solid/opacity/border/default : opacity = opacity/80')
     .replace('surface/prominence/medium : tone = 1', 'surface/prominence/medium : tone = 3');
   const result = parseTokenCode(source, text);
   expect(result.problems).toEqual([]);
-  expect(result.count).toBe(5);
+  expect(result.count).toBe(6);
   expect(config).toEqual(before);
   const preview = structuredClone(config);
   result.apply!(preview);
@@ -47,6 +52,7 @@ it('edits state generation and opacity together and preserves other treatments a
   expect(pattern.transparent).toBeUndefined();
   expect(config.themes.stateOverrides).toEqual(before.themes.stateOverrides);
   expect(config.themes.surfaceModel).toMatchObject({ tones: { medium: 3 } });
+  expect(config.opacity.find(row => row.id === surfaceOpacityRoleId('transparent','hover','root'))?.reference).toBe('opacity/0');
   const id = surfaceOpacityRoleId('solid', 'default', 'border');
   expect(config.opacity.find(row => row.id === id)?.reference).toBe('opacity/80');
 });

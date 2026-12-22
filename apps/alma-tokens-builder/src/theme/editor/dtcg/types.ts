@@ -20,6 +20,8 @@ export interface TokenMetadata {
 export interface AliasValue { alias: string; property?: string[] }
 export interface SourceToken { metadata: TokenMetadata; type: TokenType; value: unknown; variants?: Record<string,Record<string,unknown>>; extensions?: Record<string,unknown> }
 export interface Registry {
+ interaction?: import('../projectInteraction').Interaction;
+ effects?: import('../metaEffects').EffectCollection;
     recipeOverrides?: import('../recipeStyles').RecipeOverrides;
  surfaceMaterials?: import('@alma-tokens/tokens/materials').MaterialConfig;
  backgrounds?: import('@alma-tokens/tokens/backgrounds').BackgroundCollection;

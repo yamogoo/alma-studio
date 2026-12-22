@@ -57,6 +57,8 @@ body:has(> #app .workspace-app) > .#{$prefix}-select__positioner,
     --input-radius: var(--shell-radius);
     min-height: var(--shell-height);
   }
+  // Compact token pickers share the input surface regardless of their trigger element.
+  .is-compact-color .token-value-trigger.#{$prefix}-button,
   .#{$prefix}-select .#{$prefix}-select__trigger,
   .#{$prefix}-input {
     min-width: 0;
@@ -79,6 +81,18 @@ body:has(> #app .workspace-app) > .#{$prefix}-select__positioner,
     height: $spacing-5;
     background: center no-repeat url('./inspectorChevron.svg');
     > svg { display: none; }
+  }
+  .#{$prefix}-select.token-field {
+    .#{$prefix}-select__trigger { gap: $spacing-4; }
+    .#{$prefix}-select__leading { display: flex; flex: none; align-items: center; }
+    [data-part=value-text] { flex: 1; min-width: 0; text-align: start; }
+    [data-part=indicator] {
+      display: block;
+      flex: none;
+      width: $spacing-5;
+      height: $spacing-7;
+      background: center no-repeat url('../../assets/navigation/tokenSelector.svg');
+    }
   }
   .#{$prefix}-labeled-checkbox, .#{$prefix}-list-item, .#{$prefix}-textarea textarea {
     font: var(--shell-font);

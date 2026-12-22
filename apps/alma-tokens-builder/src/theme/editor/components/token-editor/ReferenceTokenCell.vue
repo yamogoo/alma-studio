@@ -40,9 +40,8 @@ const triggerDescription=computed(()=>[displayValue.value,props.modelValue,statu
 @use "../../../../../../../packages/tokens/scss/prefix" as *;
 
 @use '../../../../../../../packages/tokens/scss/foundation/metrics/spacing.scss' as *;
-@use '../../../../../../../packages/tokens/scss/foundation/typography/metrics.scss' as type;
 .token-reference-cell {container:token-reference / inline-size;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:$spacing-3;}
-.token-reference-cell .token-value-trigger {grid-column:1;min-height:32px;padding-inline:$spacing-4;}
+.token-reference-cell:not(.is-compact-color) .token-value-trigger {grid-column:1;min-height:32px;padding-inline:$spacing-4;}
 .token-reference-cell .token-value-trigger :deep(.#{$prefix}-button__label) {display:flex;align-items:center;gap:$spacing-4;width:100%;min-width:0;white-space:nowrap;}
 .token-reference-cell .token-value-trigger .token-resolved-value {flex:0 0 auto;font-variant-numeric:tabular-nums;overflow:visible;white-space:nowrap;color:var(--workspace-text,var(--#{$prefix}-color-text-primary-fg));}
 .token-reference-cell .token-reference-label {flex:1 1 auto;color:var(--workspace-muted,var(--#{$prefix}-color-text-secondary-fg));font-size:11px;overflow-wrap:normal;}
@@ -66,17 +65,8 @@ const triggerDescription=computed(()=>[displayValue.value,props.modelValue,statu
 .is-compact-color .token-value-trigger.#{$prefix}-button {
   grid-column: 1/-1;
   width: 100%;
-  height: var(--#{$prefix}-sizing-size-5);
-  min-height: var(--#{$prefix}-sizing-size-5);
-  padding: 0 $spacing-3 0 $spacing-4;
   gap: $spacing-4;
-  border: 0;
-  border-radius: $spacing-4;
-  background: var(--workspace-hover);
-  color: var(--workspace-text);
   box-shadow: none;
-  font-size: type.$font-size-2;
-  line-height: type.$line-height-2;
 }
 .is-compact-color .token-value-trigger :deep(.#{$prefix}-button__label) {
   flex: 1;
@@ -97,9 +87,8 @@ const triggerDescription=computed(()=>[displayValue.value,props.modelValue,statu
 }
 .is-compact-color .token-value-trigger:has(.token-reference-label) .token-resolved-value { display: none; }
 .is-compact-color .token-value-trigger .token-reference-label {
-  color: var(--workspace-text);
-  font-size: type.$font-size-2;
-  line-height: type.$line-height-2;
+  color: inherit;
+  font: inherit;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

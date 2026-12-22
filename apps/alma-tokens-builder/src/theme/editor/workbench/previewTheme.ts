@@ -1,3 +1,4 @@
+import {mountProject,type RuntimeModel} from '../projectRuntime.js';
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { dsPrefix } from '@alma-tokens/ds-vue';
 import { requestService } from '../services';
@@ -15,11 +16,12 @@ const installed = new WeakMap<Document, Map<string,Installed>>();
 export function usePreviewTheme(active: Ref<boolean>, previewEdit?: Ref<TokenEdit | undefined>) {
   const store = useThemeBuilderStore();
   const colors = useRuntimeColors();
-  const result = shallowRef<{ css: string; sheets: {id:string; css:string}[]; compositions: CanvasSettings['compositions'] }>();
+  const scopes=new WeakMap<Document,{model:RuntimeModel;controller:ReturnType<typeof mountProject>}>();
+  const result = shallowRef<{ runtime?:RuntimeModel;css: string; sheets: {id:string; css:string}[]; compositions: CanvasSettings['compositions'] }>();
   const pending = ref(false);
   const error = ref('');
   const retry = ref(0);
-  watch([() => store.config, active, retry, () => previewEdit?.value], (_, __, cleanup) => {
+  watch([() => store.config, () => store.activeTarget?.id, active, retry, () => previewEdit?.value], (_, __, cleanup) => {
     if (!active.value) return;
     pending.value = true;
     error.value = '';
@@ -31,7 +33,7 @@ export function usePreviewTheme(active: Ref<boolean>, previewEdit?: Ref<TokenEdi
         const edit = previewEdit?.value;
         const config = edit ? JSON.parse(JSON.stringify(store.config)) : store.config;
         edit?.(config);
-        const next = await requestService('preview', { config, prefix: dsPrefix }, signal);
+        const next = await requestService('preview', { config, prefix: dsPrefix, targetId:store.activeTarget?.id }, signal);
         if (!signal.aborted) result.value = next;
       } catch (cause) {
         if (!signal.aborted) error.value = cause instanceof Error ? cause.message : String(cause);
@@ -64,7 +66,17 @@ export function usePreviewTheme(active: Ref<boolean>, previewEdit?: Ref<TokenEdi
     }
     installed.set(document,next);
     const root = document.documentElement;
+    const current=scopes.get(document);
+    const model=result.value?.runtime;
+    if(current?.model!==model){
+      current?.controller.dispose();
+      scopes.delete(document);
+    }
     root.dataset.theme = store.previewAppearance;
+    if(model&&current?.model!==model){
+      const controller=mountProject(root,model);
+      scopes.set(document,{model,controller});
+    }
     root.dataset.almaPreviewCanvas = '';
     root.dataset.density = density;
     root.dataset.platform = platform;

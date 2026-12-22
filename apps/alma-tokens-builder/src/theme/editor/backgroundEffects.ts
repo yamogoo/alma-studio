@@ -1,4 +1,4 @@
-import {backgroundOwners} from '@alma-tokens/tokens/backgrounds';
+import {backgroundOwners, backgroundEffectId} from '@alma-tokens/tokens/backgrounds';
 import {generateFoundations} from './foundationGeneration';
 import {createColorMaterializer} from '../colorMaterialization';
 import {semanticAxes} from '../semanticPath';
@@ -6,31 +6,9 @@ import type {ColorToken, FoundationToken, ResolvedAlias, ThemeBuilderConfig, The
 import type {AppearanceMode} from './themeAxes';
 import {appearancePath, type SemanticOpacityToken} from './tokenArchitecture';
 
-export interface BackgroundAppearance {
-  /** Maximum alpha; existing more transparent states retain their opacity. */
-  opacity?: string;
-  /** Foundation blur reference. Omit to disable backdrop filtering. */
-  blur?: string;
-}
-
+export { defaultBackgrounds, backgroundEffectId, type BackgroundAppearance } from '@alma-tokens/tokens/backgrounds';
 export const BACKGROUND_EFFECT_OWNERS = backgroundOwners;
 export type BackgroundEffectOwner = typeof BACKGROUND_EFFECT_OWNERS[number];
-
-export function defaultBackgrounds(theme: 'alma' | 'alma-frost'): Record<string, BackgroundAppearance> {
-  const backgrounds: Record<string, BackgroundAppearance> = {};
-  for (const owner of BACKGROUND_EFFECT_OWNERS) {
-    if (owner === 'canvas' || ['track','thumb','indicator','highlight','scrollbar'].includes(owner)) continue;
-    const id = backgroundEffectId(owner);
-    if (theme === 'alma') {
-      backgrounds[id] = {opacity: 'opacity/80'};
-      continue;
-    }
-    const blur = owner.startsWith('surface/') || owner === 'page' ? 'blur/1'
-      : owner === 'modal' || owner === 'popover' ? 'blur/3' : 'blur/2';
-    backgrounds[id] = {opacity: 'opacity/40', blur};
-  }
-  return backgrounds;
-}
 
 export function backgroundEffectOwner(path: string): BackgroundEffectOwner | undefined {
   const [, , kind, owner] = path.split('/');
@@ -38,7 +16,6 @@ export function backgroundEffectOwner(path: string): BackgroundEffectOwner | und
   const key = surface ? `surface/${semanticAxes(path).treatment ?? 'solid'}` : ['archetypes','composed'].includes(kind) ? owner : undefined;
   return BACKGROUND_EFFECT_OWNERS.find(value => value === key);
 }
-export const backgroundEffectId = (owner: BackgroundEffectOwner) => `effect/background/${owner.replace(/^surface\//,'surface/treatment/')}/blur`;
 export const backgroundEffectCssName = (owner: BackgroundEffectOwner, prefix = 'alma') => `--${prefix}-${backgroundEffectId(owner).replaceAll('/', '-')}`;
 
 /** Keep the effect inventory identical in every appearance, including those without blur. */

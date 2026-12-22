@@ -6,6 +6,7 @@ import type { FacetExclusions } from './theme/editor/dtcg/facets';
 
 export type ProjectSettings = {
   brand?: Brand;
+  themeExtensions?: NonNullable<import('@alma-tokens/ds-vue/theme').AlmaThemeOverrides['extends']>;
   excludedThemes?: string[];
   excludedFacets?: FacetExclusions;
   format?: ExportFormat | 'dtcg-public' | 'figma';
@@ -41,7 +42,7 @@ const STORE = 'projects';
 const KEY = 'draft';
 const DRAFT_VERSION = 2;
 
-interface DraftRecord { version: 1 | 2; config: unknown; brand?: Brand }
+interface DraftRecord { version: 1 | 2; config: unknown; brand?: Brand; themeExtensions?: ProjectSettings['themeExtensions'] }
 
 type Project = { id: string; name: string; revision: number; updated: number };
 
@@ -112,7 +113,7 @@ export function createDraftStorage() {
       if (record && record.version !== 1 && record.version !== DRAFT_VERSION) throw new Error('This draft was saved by a newer version of Alma Tokens Builder.');
       return record;
     },
-    async write(config: ThemeBuilderConfig, brand?: Brand) { await transact('readwrite', store => store.put({ version: DRAFT_VERSION, config, brand }, KEY)); },
+    async write(config: ThemeBuilderConfig, brand?: Brand, themeExtensions?: ProjectSettings['themeExtensions']) { await transact('readwrite', store => store.put({ version: DRAFT_VERSION, config, brand, themeExtensions }, KEY)); },
     async clear() { await transact('readwrite', store => store.delete(KEY)); },
   };
 }

@@ -1,9 +1,11 @@
+import { projectContext } from '../projectInteraction';
+import {hasAuthoredEffects} from '../metaEffects';
 import {isMetaColor,metaColorRoot,validMetaName} from '../metaColors';
 import {backgroundCollection} from '../backgroundLayers';
 import {hexToOklchColor, type OklchColorValue} from '@alma-tokens/colors';
 import {getAlmaFoundationProfile} from '@alma-tokens/foundations';
 import {exportAppearances,type AppearanceExportOptions} from '../tokenIo';
-import {generateTypography,generateThemeContract,type ThemeBuilderConfig,type ColorToken,type ColorRoleToken} from '../domain';
+import {ALMA_MODULES_ROOT,ALMA_EXTENDED_ROOT,generateTypography,generateThemeContract,type ThemeBuilderConfig,type ColorToken,type ColorRoleToken} from '../domain';
 import {createThemeAxes,resolveThemeAxes,normalizeThemeAppearances} from '../themeAxes';
 import {CONCRETE_COMPONENTS,THEME_ARCHETYPES,COMPONENT_ARCHETYPES,COLOR_MODELS,productAppearancePath} from '../tokenArchitecture';
 import {canonicalSemanticPath,SIZE_OWNERS} from '../../semanticPath';
@@ -27,6 +29,10 @@ export function extensionMetadata(id:string):TokenMetadata{
 
 /** Source-family adapters are the only legacy grammar boundary. Naming consumes their metadata. */
 export function contractMetadata(id:string,category:'color'|'sizing',config:Pick<ThemeBuilderConfig,'products'>):TokenMetadata {
+ // Keep the public CSS family consumed by Code while retaining the module source path.
+ if (category === 'color' && id.startsWith(ALMA_MODULES_ROOT+'/code/'))
+  return {...extensionMetadata(id), provenance:'themes.modules.code'};
+ if (id.startsWith(ALMA_EXTENDED_ROOT+'/'))return extensionMetadata(id);
  if (category === 'color' && isMetaColor(id) && validMetaName(id.slice(metaColorRoot.length))) {
   return {id, sourcePath:id, owner:'meta', family:'metaColor', category, layer:'semantic',
    property:id.slice(metaColorRoot.length), provenance:'themes.default.meta.color'};
@@ -85,11 +91,14 @@ export function colorScaleTokens(colors:readonly ColorToken[],roles:readonly Col
 }
 
 /** Only the native Figma projection materializes colors before serialization. */
-export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|'srgb-linked'='oklch',options:AppearanceExportOptions={}):Registry {
+export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|'srgb-linked'='oklch',options:AppearanceExportOptions & {
+  onMaterial?:(appearance:string,material:ReturnType<typeof createColorMaterializer>,mode:'light'|'dark')=>void
+ }={}):Registry {
  assertFiniteData(input,'config');
  // Vue drafts may be proxies. Clone the JSON configuration without retaining reactivity.
  const config=JSON.parse(JSON.stringify(input)) as ThemeBuilderConfig;config.settings={...config.settings!,includeSemanticAxis:true};
  config.axes=normalizeThemeAppearances(config.axes??createThemeAxes(config.components.dimensions,config.foundations.profile));
+ projectContext(config);
  const axes=config.axes,selected={...axes.selection},profile=getAlmaFoundationProfile(config.foundations.profile==='ios'?'mobile':config.foundations.profile??'web');
  const {documents,selected:first}=exportAppearances(config,options,'sorted');
  selected.appearance=first.appearanceContext.id;
@@ -105,6 +114,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  for(const t of first.opacity){const p=t.id.split('/');const role=p.slice(1,-1).filter((s,i,a)=>!axisWords.has(s)||!a[i+1]);add(meta(t.id,'opacity','opacity',p.at(-1)!,'semantic',role),'number',alias(t.reference));}
  const colorIds=new Map(first.colors.map(t=>[t.name,`colors/primitive/${t.name}`]));for(const t of first.colorRoles)colorIds.set(t.name,`colors/roles/${t.name}`);
  const materials=new Map([...documents].map(([a,d])=>[a,createColorMaterializer(d.theme.map(t=>({id:t.id,light:t.light.colorRef,dark:t.dark.colorRef,lightColorValue:t.light,darkColorValue:t.dark})),[...d.colors,...d.colorRoles],d.foundations,d.opacity)]));
+ if(options.onMaterial)for(const [id,material] of materials)options.onMaterial(id,material,documents.get(id)!.appearanceContext.colorMode);
  const colorValue=(v:{colorRef:string;opacityRef?:string},appearance:string,id:string)=>{
   const target=colorIds.get(v.colorRef)??v.colorRef;
   if(!v.opacityRef)return v.colorRef.startsWith('#')?colorLiteral(v.colorRef):alias(target);
@@ -128,9 +138,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  const appearanceIds=new Set([...rows.values()].flatMap(theme=>[...theme.keys()]));
  for(const id of [...appearanceIds].sort()){
   if(!rows.get(selected.appearance)!.has(id))fail('context-membership',id,'Token exists only in some appearances.','Declare stable identities across the selected appearance contexts.');
-  let m:TokenMetadata;
-  if(id.startsWith('themes/extends/'))m=extensionMetadata(id);
-  else m=contractMetadata(id,'color',config);
+  const m=contractMetadata(id,'color',config);
   const variants:Record<string,unknown>={},compositions:Record<string,{colorRef:string;opacityRef:string}>={};
   for(const [appearance,d]of documents){
    const row=rows.get(appearance)!.get(id);if(!row)fail('context-membership',id,`Missing in ${appearance}.`,'Keep source context membership consistent.');
@@ -183,7 +191,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  if(config.documentVariables?.variables.some(v=>!v.managed))diagnostics.push({severity:'info',code:'opaque-document',id:'documentVariables',message:'Figma snapshot variables are not the generated semantic registry.',correction:'Use Document variables export for opaque raw snapshots; no ownership is inferred.'});
  diagnostics.push({severity:'info',code:'viewport-equivalence',id:'typography',message:'Desktop and Mobile use identical source metrics; no viewport calibration exists in this model.',correction:'Consumer chooses viewport explicitly; Foundation breakpoints remain metadata.'});
  const backgrounds=backgroundCollection(config,Object.fromEntries([...documents.keys()].map(id=>[id,axes.appearance[id]?.backgroundLayers])));
- return {tokens,recipeOverrides:config.components.recipeOverrides,surfaceMaterials:config.themes.surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},platform:{default:selected.platform,contexts:Object.keys(axes.platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
+ return {tokens,interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials:config.themes.surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},platform:{default:selected.platform,contexts:Object.keys(axes.platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
 }
 export function hexColor(value:string):OklchColorValue{
  if(!/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(value))return fail('color-literal',value,'Unsupported color source.','Provide canonical DTCG color data or a supported sRGB hex literal.');

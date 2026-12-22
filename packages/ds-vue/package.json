@@ -21,8 +21,10 @@
     "./contracts/components": "./contracts/components.json"
   },
   "dependencies": {
+    "@alma-tokens/colors": "workspace:*",
     "@alma-tokens/foundations": "workspace:*",
     "@alma-tokens/tokens": "workspace:*",
+    "@alma-tokens/typography": "workspace:*",
     "@ark-ui/vue": "5.39.3",
     "alma-brands": "1.4.1",
     "alma-icons": "3.16.0",

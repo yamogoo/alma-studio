@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {wirePath} from './wirePath';
 import { computed, ref, useId, watch } from 'vue';
 import { baseProperties, type Call, type Context, type Definition, type Value, type Values } from './model';
 import { previewGroups } from './componentApi';
@@ -31,13 +32,13 @@ watch([plane, origin, groups, managed], (_, __, cleanup) => {
     wires.value = headers.map(el => {
       const box = el.getBoundingClientRect();
       const end = box.left - rect.left - 4, top = box.top + box.height / 2 - rect.top + root.scrollTop;
-      const mid = (x + end) / 2;
+
       if (box.left < from.right) {
         const left = from.left - rect.left - 10, anchor = from.left + from.width / 2 - rect.left;
         const bottom = from.bottom - rect.top + root.scrollTop;
         return { name: el.dataset.group!, path: `M${anchor} ${bottom} C${anchor} ${bottom + 12} ${left} ${bottom} ${left} ${bottom + 14} L${left} ${top - 10} Q${left} ${top} ${end} ${top}` };
       }
-      return { name: el.dataset.group!, path: `M${x} ${y} C${mid} ${y} ${mid} ${top} ${end} ${top}` };
+      return { name: el.dataset.group!, path: wirePath(x,y,end,top) };
     });
   };
   const observer = new ResizeObserver(draw);

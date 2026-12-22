@@ -92,7 +92,7 @@ describe('editable project configuration',()=>{
   config.themes.stateOverrides={example:{...values}};
   config.themes.surfaceBases={version:1,branches:{example:{light:values.light,dark:values.dark}}};
   config.themes.extended.roles=[{id:'example',path:'example',label:'Example',interactive:false,statePattern:'alma-default',channels:['background'],values:{background:{...values}}}];
-  config.themes.extended.code.overrides={example:{light:values.light,dark:values.dark}};
+  config.themes.modules.code.overrides={example:{light:values.light,dark:values.dark}};
   config.axes!.appearance.light.colorOverrides.example=values.light;
   config.products=[{id:'example',name:'Example',slug:'example',tokens:[{id:'example',path:'example',type:'color',light:{ref:values.light,opacityRef:'opacity/12'},dark:{ref:'generated/alpha/neutral/975/24'}}]}];
   config.relationships!.content.card.contentNeutralBase={light:values.light,dark:values.dark};
@@ -104,7 +104,7 @@ describe('editable project configuration',()=>{
   expect(config.themes.stateOverrides.example).toEqual(expected);
   expect(config.themes.surfaceBases.branches.example).toEqual({light:expected.light,dark:expected.dark});
   expect(config.themes.extended.roles[0].values.background).toEqual(expected);
-  expect(config.themes.extended.code.overrides.example).toEqual({light:expected.light,dark:expected.dark});
+  expect(config.themes.modules.code.overrides.example).toEqual({light:expected.light,dark:expected.dark});
   expect(config.axes!.appearance.light.colorOverrides.example).toBe(expected.light);
   expect(config.products[0].tokens[0].light).toEqual({ref:expected.light,opacityRef:'opacity/12'});
   expect(config.products[0].tokens[0].dark.ref).toBe('generated/alpha/neutral/1000/24');

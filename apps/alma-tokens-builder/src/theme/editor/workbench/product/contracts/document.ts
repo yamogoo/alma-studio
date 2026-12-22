@@ -1,3 +1,4 @@
+import {checkRules,effective} from '../../motion/rules';
 import { resolvePreset, presets, spacing } from '@alma-tokens/tokens/layout';
 import validateDefinition from 'virtual:alma-api-schema';
 import { validatePresentation } from '@alma-tokens/core-tokens/product';
@@ -72,6 +73,11 @@ export function validate(p: Product, ctx: Context): Diagnostic[] {
   }
   const layer = mergeLayer(p);
   for (const d of Object.values(layer.definitions)) {
+    for(const part of new Set((d.motion??[]).map(rule=>rule.part??'root'))){
+      if(!d.parts.some(p=>p.id===part && ['button','iconButton'].includes(p.component))) report('motion',d.id,'Missing motion target · '+part);
+      const issue=checkRules(effective(layer.definitions,d,part));
+      if(issue)report('motion',d.id,issue);
+    }
     if (p.validation) {
       for (const key of [...Object.keys(layer.overrides[d.id] ?? {}), ...Object.keys(d.variantOverrides ?? {})])
         report('override', d.id + '/' + key, 'Explicit local override', p.validation === 'extended');
@@ -188,7 +194,7 @@ export function pack(p: Product) {
     const base = get(result.extends?.definitions, id);
     if (!base) continue;
     changes[id] = Object.fromEntries(Object.entries(d).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(base[key as keyof Definition])));
-    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi'] as const)
+    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','motion'] as const)
       if (base[key] !== undefined && d[key] === undefined) Object.assign(changes[id], { [key]: null });
     if (base.host && !d.host) Object.assign(changes[id], { host: null });
     delete result.definitions[id];
@@ -201,13 +207,14 @@ export function unpack(raw: ReturnType<typeof pack>) {
     const base = get(p.extends?.definitions, id);
     if (!base) throw Error('Restore the pinned definition ' + id + ' before applying structural changes.');
     const def = { ...base, ...change };
-    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi'] as const)
+    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','motion'] as const)
       if (def[key] === null) delete def[key];
     if (def.host === null) delete def.host;
     p.definitions[id] = def;
   }
   for (const layer of [p.extends, p]) for (const def of Object.values(layer?.definitions ?? {})) {
     const id = def?.id;
+    if(def?.motion!==undefined && (!Array.isArray(def.motion)||checkRules(def.motion))) throw Error('Invalid motion rules · '+id);
     if (!validateDefinition(def)) {
       const error = validateDefinition.errors?.[0];
       throw Error('Invalid component API ' + id + ' ' + error?.instancePath + ' ' + error?.message);

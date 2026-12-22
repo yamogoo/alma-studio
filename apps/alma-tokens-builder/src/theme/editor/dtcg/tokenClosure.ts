@@ -1,3 +1,5 @@
+import {resolveStates} from '../projectInteraction';
+import {elevationDepthPath} from '../elevation';
 import {fail,isAlias,isObject,type SourceToken,type Registry,type ExportOptions} from './types';
 import {gradientLayers} from '@alma-tokens/tokens/backgrounds';
 import {requestedToken} from './facets';
@@ -15,9 +17,15 @@ function tokenDependencies(token:SourceToken):string[]{
 export function tokenClosure(registry:Registry,options:ExportOptions,dependencies:readonly string[] = []):SourceToken[]{
  const available=registry.tokens.filter(token=>!token.metadata.product||!options.product||options.product==='all'||token.metadata.product===options.product);
  const byId=new Map(available.map(token=>[token.metadata.id,token]));
- const selected=new Set(available.filter(token=>requestedToken(token,options)).map(token=>token.metadata.id));
+ const selected=new Set(available.filter(token=>requestedToken(token,options)&&(!token.metadata.state||resolveStates(registry.interaction,token.metadata.id,[token.metadata.state]).shared.length)).map(token=>token.metadata.id));
  for(const id of dependencies)selected.add(id);
  if(!selected.size)fail('empty-selection','selection','No tokens match the selected facets.','Select at least one nonempty token facet.');
+ for(const effect of Object.values(registry.effects?.library??{})){
+  if(effect.level){
+   selected.add(elevationDepthPath(effect.level));
+   selected.add('theme/default/archetypes/elevation/'+effect.level+'/background');
+  }else if(effect.type!=='blur')for(const mode of ['light','dark'] as const)selected.add('colors/roles/'+effect[mode].color);
+ }
  for (const gradient of Object.values(registry.backgrounds?.gradients ?? {}))
   for (const layer of gradientLayers(gradient)) for (const stop of layer.stops) selected.add('colors/roles/' + stop.color);
  // Set iteration also visits newly included IDs, so dependencies are closed transitively.

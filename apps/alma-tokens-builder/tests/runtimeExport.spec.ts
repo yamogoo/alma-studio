@@ -71,6 +71,8 @@ describe('public runtime export',()=>{
   expect(css).toContain('--alma-typography-subhead-sm-lineheight: 16px;');
   expect(css).toContain('--alma-typography-subhead-sm-letterspacing: 2.36px;');
   expect(css).toContain('--alma-opacity-alpha-4:');
+  expect(css).toContain('--alma-opacity-surface-transparent-hover-root: var(--alma-opacity-alpha-100);');
+  expect(custom).toContain('--example-ds-opacity-surface-solid-disabled-root: var(--example-ds-opacity-alpha-100);');
   expect(css).not.toMatch(/--alma-(?:colors-|foundations-|theme-default-|component-default-)/);
   expect(custom).not.toContain('--alma-');
   expect(css).toContain('[data-theme="dark"]');

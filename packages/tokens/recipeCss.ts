@@ -8,6 +8,7 @@ export interface VisualRecipe {
   responsive?: Record<string, unknown>
 }
 export interface WebOptions {
+  conditionalHover?: boolean
   prefix: string
   resolve: (id: string, field?: string) => string | undefined
   background?: (id: string) => Record<string, string> | undefined
@@ -36,9 +37,11 @@ const native: Record<string, string> = {
   disabled: ':disabled,[aria-disabled=true],[data-disabled]:not([data-disabled=false])',
   highlighted: '[data-highlighted]', indeterminate: ':indeterminate',
 }
-function stateSelector(state: string) {
+function stateSelector(state: string, conditionalHover=false) {
   const attr = '[data-state~=' + quoted(state) + ']'
-  const pseudo = native[state]
+  const pseudo = conditionalHover && state === 'hover'
+    ? ':hover:not([data-static-state]):not([data-alma-project]:not([data-alma-hover]) *)'
+    : native[state]
   return pseudo ? ':is(' + attr + ',' + pseudo + ')' : attr
 }
 
@@ -173,7 +176,7 @@ export function compileRecipe(recipe: VisualRecipe, options: WebOptions): string
     for (const [slot, source] of Object.entries(slots)) {
       const body = declarations(slot, source, kind === 'geometry')
       const item = slot === 'item' || slot === 'meta'
-      let active = state && state !== styles.defaults.state ? stateSelector(state) : ''
+      let active = state && state !== styles.defaults.state ? stateSelector(state, options.conditionalHover) : ''
       if (state && kind === 'compound') {
         // A sparse state rule (e.g. clear while focused) must stop matching
         // when a higher state has no declaration for that part.
@@ -181,7 +184,7 @@ export function compileRecipe(recipe: VisualRecipe, options: WebOptions): string
         const missing = higher.filter(s => !byState.get(s)!.some(rule => order.get(rule.when)! > order.get(when)! &&
           Object.keys(source).every(key => rule.set[slot]?.[key] !== undefined) &&
           Object.entries(rule.when).every(([axis, value]) => axis === 'state' || when[axis] === value)))
-        if (missing.length) active += ':not(' + missing.map(stateSelector).join(',') + ')'
+        if (missing.length) active += ':not(' + missing.map(state=>stateSelector(state,options.conditionalHover)).join(',') + ')'
       }
       const suffix = slot === 'root' ? [''] : [' .' + name + '__' + kebab(slot), ...options.parts?.[slot] ?? []]
       for (const part of suffix) {

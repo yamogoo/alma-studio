@@ -15,60 +15,61 @@
           <tr>
             <th scope="col">Channel</th>
             <th scope="col">Default</th>
-            <th v-for="state in states" :key="state" scope="col">{{ humanize(state) }}</th>
+            <th v-for="state in visibleStates" :key="state" scope="col">{{ humanize(state) }}</th>
           </tr>
         </thead>
-        <tbody>
-          <tr v-for="channel in channels" :key="channel">
+        <tbody v-if="matrixView==='opacity'">
+          <tr v-for="channel in SURFACE_OPACITY_CHANNELS" :key="channel">
+            <th scope="row">{{ humanize(channel) }}</th>
+            <td v-for="state in visibleOpacity" :key="state">
+              <EnumTokenCell
+                :model-value="opacityReference(channel,state)"
+                :options="opacityOptionsFor(channel,state)"
+                :label="`${humanize(treatment)} ${humanize(channel)} ${humanize(state)} global opacity`"
+                @update:model-value="writeOpacity(channel,state,$event)"
+              />
+            </td>
+          </tr>
+        </tbody>
+        <tbody v-else>
+          <tr v-for="channel in colorChannels" :key="channel">
             <th scope="row">
               {{ humanize(channel) }}
-              <Button v-if="matrixView==='tones' && channel !== 'background' && hasChannelOverrides(channel)" size="sm" intent="action" treatment="transparent" :aria-label="`Reset ${channel} to Background pattern`" @click="resetChannel(channel)">Inherit</Button>
+              <Button v-if="channel !== 'background' && hasChannelOverrides(channel)" size="sm" intent="action" treatment="transparent" :aria-label="`Reset ${channel} to Background pattern`" @click="resetChannel(channel)">Inherit</Button>
             </th>
-            <template v-if="matrixView==='opacity'">
-              <td v-for="state in opacityStates" :key="state">
-                <EnumTokenCell
-                  :model-value="opacityReference(channel,state)"
-                  :options="opacityOptionsFor(channel,state)"
-                  :label="`${humanize(treatment)} ${humanize(channel)} ${humanize(state)} global opacity`"
-                  @update:model-value="writeOpacity(channel,state,$event)"
-                />
-              </td>
-            </template>
-            <template v-else>
-              <td>
-                <NumericTokenCell
-                  v-if="channel==='border'"
-                  :model-value="defaultBorderOffset"
-                  type="number"
-                  size="sm"
-                  :status="treatmentPattern.borderToneOffset===undefined?'inherited':'direct'"
-                  :validate="validateTone"
-                  aria-label="Border default tone offset"
-                  increment-label="Increase border default tone offset"
-                  decrement-label="Decrease border default tone offset"
-                  title="Default Border offset for this treatment, measured from Background"
-                  @update:model-value="writeDefaultBorder"
-                >
-                  <template v-if="defaultBorderOffset>0" #leading-slot><span aria-hidden="true">+</span></template>
-                </NumericTokenCell>
-                <NumericTokenCell v-else :model-value="0" type="number" size="sm" readonly :aria-label="`${humanize(channel)} default tone offset`"/>
-              </td>
-              <td v-for="state in states" :key="state">
-                <NumericTokenCell
-                  :model-value="displayTone(channel,state)"
-                  type="number"
-                  size="sm"
-                  :status="isInherited(channel, state) ? 'inherited' : 'direct'"
-                  :validate="validateTone"
-                  :aria-label="`${humanize(channel)} ${state} tone offset`"
-                  :increment-label="`Increase ${channel} ${state} tone offset`"
-                  :decrement-label="`Decrease ${channel} ${state} tone offset`"
-                  @update:model-value="write(channel,state,$event)"
-                >
-                  <template v-if="displayTone(channel,state)>0" #leading-slot><span aria-hidden="true">+</span></template>
-                </NumericTokenCell>
-              </td>
-            </template>
+            <td>
+              <NumericTokenCell
+                v-if="channel==='border'"
+                :model-value="defaultBorderOffset"
+                type="number"
+                size="sm"
+                :status="treatmentPattern.borderToneOffset===undefined?'inherited':'direct'"
+                :validate="validateTone"
+                aria-label="Border default tone offset"
+                increment-label="Increase border default tone offset"
+                decrement-label="Decrease border default tone offset"
+                title="Default Border offset for this treatment, measured from Background"
+                @update:model-value="writeDefaultBorder"
+              >
+                <template v-if="defaultBorderOffset>0" #leading-slot><span aria-hidden="true">+</span></template>
+              </NumericTokenCell>
+              <NumericTokenCell v-else :model-value="0" type="number" size="sm" readonly :aria-label="`${humanize(channel)} default tone offset`"/>
+            </td>
+            <td v-for="state in visibleStates" :key="state">
+              <NumericTokenCell
+                :model-value="displayTone(channel,state)"
+                type="number"
+                size="sm"
+                :status="isInherited(channel, state) ? 'inherited' : 'direct'"
+                :validate="validateTone"
+                :aria-label="`${humanize(channel)} ${state} tone offset`"
+                :increment-label="`Increase ${channel} ${state} tone offset`"
+                :decrement-label="`Decrease ${channel} ${state} tone offset`"
+                @update:model-value="write(channel,state,$event)"
+              >
+                <template v-if="displayTone(channel,state)>0" #leading-slot><span aria-hidden="true">+</span></template>
+              </NumericTokenCell>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -86,14 +87,16 @@ import EnumTokenCell from './EnumTokenCell.vue';
 import NumericTokenCell from './NumericTokenCell.vue';
 import { useThemeBuilderStore } from '../../store';
 import { defaultSurfaceTreatmentPattern, editableSurfaceTreatmentPattern, effectiveSurfaceStateTones, effectiveSurfaceTreatmentPattern, effectiveSurfaceBorderToneOffset, type SurfaceStateChannel, type SurfaceStateToneOffsets } from '../../surfaceModel';
-import { surfaceOpacityRoleId } from '../../tokenArchitecture';
+import { colorChannels } from '../../appearanceChannels';
+import { SURFACE_OPACITY_CHANNELS, surfaceOpacityRoleId, type SurfaceOpacityChannel } from '../../tokenArchitecture';
 import type { ColorTreatment, InteractionState, StateColorStrategy } from '../../domain';
 
 const props = defineProps<{ treatment: ColorTreatment }>();
 const store = useThemeBuilderStore();
 const states = ['hover', 'pressed', 'focused', 'selected', 'disabled'] as const;
 const opacityStates = ['default', ...states] as const;
-const channels = ['background', 'foreground', 'border'] as const;
+const visibleStates=computed(()=>states.filter(state=>store.visibleStates('Surface',states,store.showInactive).includes(state)));
+const visibleOpacity=computed(()=>opacityStates.filter(state=>state==='default'||visibleStates.value.includes(state)));
 const matrixView = ref('tones');
 const matrixViews = [{ value: 'tones', label: 'Tone offsets' }, { value: 'opacity', label: 'Opacity' }];
 const opacityRoles = computed(() => new Map(store.config.opacity.map(role => [role.id, role])));
@@ -102,17 +105,17 @@ const opacityOptions = computed(() => store.generated.foundations
   .sort((a,b) => b.value - a.value)
   .map(token => ({ value: token.name, label: token.name })));
 
-function opacityReference(channel: SurfaceStateChannel, state: InteractionState): string {
+function opacityReference(channel: SurfaceOpacityChannel, state: InteractionState): string {
   return opacityRoles.value.get(surfaceOpacityRoleId(props.treatment,state,channel))?.reference ?? '';
 }
-function opacityOptionsFor(channel: SurfaceStateChannel, state: InteractionState) {
+function opacityOptionsFor(channel: SurfaceOpacityChannel, state: InteractionState) {
   const reference = opacityReference(channel,state);
   if (reference && !opacityOptions.value.some(option => option.value === reference)) {
     return [{ value: reference, label: `${reference} (missing)`, disabled: true }, ...opacityOptions.value];
   }
   return opacityOptions.value;
 }
-function writeOpacity(channel: SurfaceStateChannel, state: InteractionState, reference: string) {
+function writeOpacity(channel: SurfaceOpacityChannel, state: InteractionState, reference: string) {
   if (!opacityOptions.value.some(option => option.value === reference)) return;
   const id = surfaceOpacityRoleId(props.treatment,state,channel);
   store.editTokens(() => {

@@ -16,7 +16,7 @@
     >
       <small v-if="keyColor && paletteReference" class="key-color-reference">→ {{ paletteReference }}</small>
     </TokenReferenceField>
-    <AppearanceOpacityControl compact stacked :path="path" :mode="mode" :scope="opacityScope" :readonly="readonly" :key-color="keyColor"/>
+    <AppearanceOpacityControl :base-opacity="baseOpacity" @update:base-opacity="$emit('update:baseOpacity',$event)" compact stacked :path="path" :mode="mode" :scope="opacityScope" :readonly="readonly" :key-color="keyColor"/>
     <KeyColorActions v-if="!readonly && path.startsWith('theme/default/archetypes/')" :path="path" :mode="mode" :reference="modelValue??''"/>
     <slot/>
   </div>
@@ -33,6 +33,7 @@ import type { EditorValueStatus } from '../../tokenAuthoring';
 
 const props = defineProps<{
   modelValue?: string;
+  baseOpacity?: string | null;
   options: readonly { value: string | number; label: string }[];
   path: string;
   mode: ThemeMode;
@@ -43,7 +44,7 @@ const props = defineProps<{
   opacityScope?: 'global' | 'local';
 }>();
 const keyColor = computed(() => props.modelValue && isMetaColor(props.modelValue) ? props.modelValue : undefined);
-defineEmits<{ 'update:modelValue': [value: string]; reset: [] }>();
+defineEmits<{ 'update:baseOpacity':[value:string]; 'update:modelValue': [value: string]; reset: [] }>();
 </script>
 
 <style scoped lang="scss">

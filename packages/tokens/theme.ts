@@ -27,6 +27,9 @@ export function isTokenPath(path: string): path is TokenPath {
   return names.has(path)
 }
 
+export const themeColorSteps = Object.freeze([...new Set(paths.flatMap(path =>
+  path.startsWith('color.role.') ? [Number(path.split('.').at(-1))] : []))].sort((a, b) => a - b))
+
 function validColor(value: string) {
   if (value === 'transparent' || /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)) return true
   const match = /^oklch\((\d*\.?\d+%?) +(\d*\.?\d+%?) +(-?\d*\.?\d+)(?:deg)?(?: *\/ *(\d*\.?\d+%?))?\)$/.exec(value)
@@ -75,8 +78,8 @@ export function profileValue(name: string, mode: Appearance, density: Density) {
 }
 
 export type Scope = Readonly<Record<string, string>>
-export function resolveScope(values: TokenOverrides, mode: Appearance, theme: string): Scope {
-  const patch = new Map<string, string>()
+export function resolveScope(values: TokenOverrides, mode: Appearance, theme: string, generated?: ReadonlyMap<string, string>): Scope {
+  const patch = new Map(generated)
   for (const [path, value] of Object.entries(values)) {
     if (value !== undefined) patch.set(names.get(path)!, typeof value === 'string' ? value : `var(${names.get(value.path)})`)
   }

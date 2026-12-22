@@ -7,7 +7,7 @@ import type { CatalogId } from './entries';
 
 // Use the same editable choices and state combinations as the product canvas.
 // Keep defaults implicit so an untouched example retains its own interactions.
-export function useCatalogSetup(selected: Ref<CatalogId>) {
+export function useCatalogSetup(selected: Ref<CatalogId>,visible:(owner:string,contract:readonly string[])=>string[]=(_,values)=>[...values]) {
   const values = reactive<Partial<Record<CatalogId, Values>>>({});
   const states = reactive<Partial<Record<CatalogId, string>>>({});
   const image = ref<ImageContent>();
@@ -30,10 +30,10 @@ export function useCatalogSetup(selected: Ref<CatalogId>) {
     else props[axis.key] = choice;
     values[selected.value] = props;
   }
-  const columns = computed(() => stateColumns[selected.value] ?? []);
+  const columns = computed(() => (stateColumns[selected.value] ?? []).filter(col=>visible(selected.value,[col.label]).length));
   const stateOptions = computed(() => columns.value.map(({ label }) => ({ value: label, label })));
   const state = computed({
-    get: () => states[selected.value] ?? 'Default',
+    get: () => columns.value.find(col=>col.label===states[selected.value])?.label ?? 'Default',
     set: (value: string) => { states[selected.value] = value; },
   });
   const exampleProps = computed(() => {

@@ -1,7 +1,8 @@
+import {resolveStates,channelAllowed} from './projectInteraction';
 import {materialFacet} from './materials';
 import {materialOwners,materialParts,type MaterialOwner} from '@alma-tokens/tokens/materials';
 import {projectStyles} from './recipeStyles';
-import {appearanceReference,canonicalSemanticPath,SURFACE_MODEL_ROOT} from '../semanticPath';
+import {semanticAxes,appearanceReference,canonicalSemanticPath,SURFACE_MODEL_ROOT} from '../semanticPath';
 import type {ResolvedAlias,ThemeBuilderConfig,TypographyRow} from './domain';
 import {appearancePath,COMPONENT_APPEARANCE_CONTRACT_VERSIONS,COMPONENT_GEOMETRY_CONTRACT_VERSIONS,CONCRETE_COMPONENTS,concreteAppearanceSlots,RECIPES,type ComponentDefinition,type ComponentToken,type ConcreteAppearanceBinding,type ConcreteMaterialization,type RecipeDefinition} from './tokenArchitecture';
 
@@ -134,7 +135,17 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
   };
   const concrete=new Set(materialized);
   const localColor=recipeColorReference(component?.id??'',appearanceBindings,concrete);
+  const states=resolveStates(config.settings?.interaction,recipe.id,recipe.stateModel).shared;
+  const usable=(path:string)=>{
+    const state=semanticAxes(path).state;
+    return !state||states.includes(state)&&channelAllowed(config.settings?.interaction,path.split('/').at(-1)!);
+  };
+  if(config.settings?.interaction){
+    tokenRefs.appearance=tokenRefs.appearance.filter(usable);
+    tokenRefs.materialized=tokenRefs.materialized.filter(usable);
+  }
   const styles=projectStyles(recipe.styles,(ref,slot)=>{
+   if(config.settings?.interaction&&ref.token.startsWith('theme/')&&!usable(ref.token))return;
    if(rows && ref.field){
     const row=rows[ref.token.slice('typography/'.length)];
     if(row)ref={...ref,token:'typography/'+row};
@@ -148,10 +159,10 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
    const candidate = group === 'geometry' ? recipeGeometryReference(component, ref.token, concrete)
     : group === 'appearance' ? localColor(ref.token,slot) : ref.token;
    return candidate !== ref.token ? {token:candidate} : ref;
-  });
+  },(axis,value)=>axis!=='state'||states.includes(value));
   for(const key of Object.keys(tokenRefs) as (keyof RecipeTokenReferences)[])tokenRefs[key]=unique(tokenRefs[key]);
   const owner=recipe.id as MaterialOwner;
-  const record={...recipe,styles,tokenRefs,...(configMaterials && materialOwners.includes(owner)?{material:materialFacet(configMaterials,owner)}:{})};
+  const record={...recipe,stateModel:styles.statePriority,styles,tokenRefs,...(configMaterials && materialOwners.includes(owner)?{material:materialFacet(configMaterials,owner)}:{})};
   if(!component)return record;
   const enabled=config.components.enabled.includes(component.id);
   return {...record,contract:{
@@ -159,7 +170,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
    materialization:enabled?config.components.materialization?.[component.id]??component.materialization:'none',
    appearanceContractVersion:COMPONENT_APPEARANCE_CONTRACT_VERSIONS[component.id as keyof typeof COMPONENT_APPEARANCE_CONTRACT_VERSIONS],
    geometryContractVersion:COMPONENT_GEOMETRY_CONTRACT_VERSIONS[component.id as keyof typeof COMPONENT_GEOMETRY_CONTRACT_VERSIONS],
-   appearanceBindings,
+   appearanceBindings:config.settings?.interaction?appearanceBindings.filter(b=>usable(b.source)):appearanceBindings,
   }};
  });
 }

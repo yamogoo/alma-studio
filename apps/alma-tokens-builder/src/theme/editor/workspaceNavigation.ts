@@ -1,3 +1,4 @@
+import {effectRoot,metaEffects} from './metaEffects';
 import {isMetaColor} from './metaColors';
 import {assetSections} from './backgroundLayers';
 import {CONCRETE_COMPONENTS,appearancePath} from './tokenArchitecture';
@@ -16,10 +17,11 @@ export const editorModes = [
 ] as const;
 export const kitOverview = 'kit/overview';
 export function kitContext(id: CatalogId) { return 'kit/' + id; }
-export const themeBranches=[{id:'appearance',label:'default'},{id:'extensions',label:'extends'}];
+export const themeBranches=[{id:'appearance',label:'default'},{id:'modules',label:'modules'},{id:'extensions',label:'extends'}];
 export const defaultThemeEditors=[
  {value:'key-colors',label:'Key Colors'},
  {value:'brand-gradients',label:'Brand Gradients'},
+ {value:'effects',label:'Effects'},
  {value:'appearance',label:'Archetypes'},
  {value:'scopes',label:'Theme scopes'},
  {value:'materials',label:'Materials'},
@@ -38,6 +40,7 @@ export function workspaceSearch(generated:Generated,config:ThemeBuilderConfig,qu
  for(const entry of catalogEntries)add({section:'preview',id:'',contextId:kitContext(entry.id),label:entry.label,detail:`Editor · UI Kit · ${entry.group}${entry.aliases?' · '+entry.aliases:''}`},'UIKit '+entry.name);
  for(const section of assetSections)add({section:'assets',id:'',contextId:section.id,label:section.label,detail:'Assets'});
  for(const [id,asset] of Object.entries(config.assets??{}))add({section:'assets',id,contextId:asset.kind,label:asset.name,detail:'Assets · '+asset.kind});
+ for(const [id,effect] of Object.entries(metaEffects(config)))add({section:'themes',id:effectRoot+id,contextId:'appearance',label:effect.label,detail:'Meta · Effects · '+effect.type});
  for(const [id,gradient] of Object.entries(config.themes.gradients??{}))add({section:'themes',id:'gradients/'+id,contextId:'appearance',label:gradient.name,detail:'Meta · Brand Gradients'});
  for(const token of generated.foundations)add({section:'foundations',id:token.name,label:token.name,detail:'Foundations · '+token.kind});
  for(const row of generated.typography)add({section:'typography',id:row.id,label:row.id,detail:'Typography · '+row.role});
@@ -50,10 +53,10 @@ export function workspaceSearch(generated:Generated,config:ThemeBuilderConfig,qu
  for(const token of generated.components)add({section:'geometry',id:token.id,label:token.id,detail:'Geometry'});
  for(const component of CONCRETE_COMPONENTS)add({section:'geometry',id:'',contextId:'contracts:'+component.id,label:component.recipe,detail:'Component contract · '+component.id});
  for(const [contextId,label]of [['environment','Platform environment'],['baseline','Platform baseline'],['presets','System and visual presets']])add({section:'platform',id:'',contextId,label,detail:'Settings'});
- add({section:'settings',id:'',contextId:'defineTheme',label:'defineTheme',detail:'Settings · AlmaDS'},'Vue theme code');
+ add({section:'settings',id:'',contextId:'defineTheme',label:'defineTheme',detail:'Config · AlmaDS'},'Vue theme code');
  for(const [contextId,label]of [['export','Export system'],['import','Import system'],['document','Figma snapshot']])add({section:'export',id:'',contextId,label,detail:'Data workflow'});
- for(const [id,name] of [['alma','Alma'],['alma-frost','AlmaFrost']])for(const branch of themeBranches)add({section:'themes',id:'',contextId:`${id}/${branch.id}`,label:`${name} / ${branch.label}`,detail:branch.id==='extensions'?'Custom roles':'Theme settings'});
- add({section:'themes',id:'',contextId:'code-colors',label:'Code Colors',detail:'Alma / extends'},'syntax');
+ for(const [id,name] of [['alma','Alma'],['alma-frost','AlmaFrost']])for(const branch of themeBranches)add({section:'themes',id:'',contextId:`${id}/${branch.id}`,label:`${name} / ${branch.label}`,detail:branch.id==='extensions'?'Custom roles':branch.id==='modules'?'Code Colors':'Theme settings'});
+ add({section:'themes',id:'',contextId:'code-colors',label:'Code Colors',detail:'Themes / modules'},'syntax');
  add({section:'themes',id:'',contextId:'nested-themes',label:'Nested themes',detail:'Alma / extends'},'UI syntax child inheritance');
  for(const editor of defaultThemeEditors)add({section:'themes',id:'',contextId:editor.value,label:editor.label,detail:'Alma / default'});
  add({section:'validation',id:'',contextId:'errors',label:'Validation / Errors',detail:'WCAG accessibility · Contrast failures and unchecked pairs'});

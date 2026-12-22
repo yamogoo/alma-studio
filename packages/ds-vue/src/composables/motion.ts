@@ -7,6 +7,11 @@ import { dsPrefix } from '@alma-tokens/tokens/prefix'
 type Flag = MaybeRefOrGetter<boolean>
 const enabledKey: InjectionKey<Flag> = Symbol('alma-motion')
 
+export function useMotionEnabled() {
+  const enabled = inject(enabledKey, true)
+  return computed(() => toValue(enabled))
+}
+
 /** Disable the JS driver without removing CSS feedback. Scoped to one Vue app. */
 export function createAlmaMotion({ enabled = true }: { enabled?: Flag } = {}): Plugin {
   return { install(app) { app.provide(enabledKey, enabled) } }
@@ -30,7 +35,7 @@ function loadDriver() {
 
 /** CSS runs while the async chunk loads, on unsupported clients and on import failure. */
 export function useMotionDriver(allowed: Flag = true) {
-  const enabled = inject(enabledKey, true)
+  const enabled = useMotionEnabled()
   const mounted = ref(false)
   const reduced = ref(false)
   const animate = shallowRef<Animate>()

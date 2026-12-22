@@ -78,6 +78,12 @@ try {
   assert.deepEqual(await rgba('#palette'), [18, 100, 86, 255])
   const surface = `--${dsPrefix}-color-surface-accent-solid-high-default-bg`
   const value = (target, key) => page.locator(target).evaluate((el, name) => getComputedStyle(el).getPropertyValue(name).trim(), key)
+  assert.equal(await value('#generated', '--alma-brand-ink'), '#123456')
+  assert.equal(await value('#generated', '--alma-color-role-accent-500'), '#123456')
+  assert.equal(await page.locator('#generated').evaluate(el => getComputedStyle(el).fontSize), '19px')
+  assert.match(await page.locator('#generated').evaluate(el => getComputedStyle(el).fontFamily), /Arial/)
+  assert.equal(await value('#plainText', '--alma-brand-ink'), '')
+  assert.equal(await value('#plainText', '--alma-typography-body-md-fontsize'), await value('#base', '--alma-typography-body-md-fontsize'))
   assert.equal(await value('#editor', surface), '#91A7FF')
   assert.equal(await value('#brand', surface), await value('#base', `--${dsPrefix}-color-palette-blue-500`))
   for (const id of ['plain', 'brand', 'editor', 'confirm', 'danger']) {

@@ -1,10 +1,10 @@
-import { contractCssName } from '../dtcg/css';
+import { contractCssName, surfaceRootCssName } from '../dtcg/css';
 import {recipeGeometryMatrix,type RecipeGeometryMatrix} from './recipeGeometry';
 import {recipeColorMatrix,type RecipeColorMatrix} from './recipeColor';
 import {previewLayers,backgroundTarget} from '../backgroundLayers';
 import {backgroundEffectOwner,backgroundEffectId,backgroundBlur} from '../backgroundEffects';
 import type {CSSProperties} from 'vue';
-import {appearancePath,resolveGeometryToken,canonicalTokenPath} from '../tokenArchitecture';
+import {appearancePath,resolveGeometryToken,canonicalTokenPath,surfaceOpacityRoleId} from '../tokenArchitecture';
 import {createColorMaterializer} from '../../colorMaterialization';
 import {elevationDepthPath,elevationShadow} from '../elevation';
 import {ICON_SIZES,SURFACE_MODEL_ROOT,SURFACE_INTENTS} from '../../semanticPath';
@@ -84,6 +84,16 @@ export function resolveSpecimen(id:ComponentId,variant:Variant,g:Generated,confi
    result.dependencies.push({slot,property,path,value,chain:[path],source:'token'});
   }
  }
+ function rootOpacity(treatment:string,state:string){
+  const path=surfaceOpacityRoleId(treatment,state,'root');
+  const role=config.opacity.find(role=>role.id===path);
+  if(!role)return;
+  try{
+   const value=materializer.resolveOpacityRatio(path);
+   result.styles.root.opacity=context.linkedColors?`var(${surfaceRootCssName(treatment,state)}, ${value})`:value;
+   result.dependencies.push({slot:'root',property:'opacity',path,value,reference:role.reference,chain:[path,role.reference],source:'token'});
+  }catch(error){result.errors.push(String(error));}
+ }
  function surface(slot:string,intent:string,treatment:string,state:string,channel:string,css:string=channel==='foreground'?'color':channel==='border'?'borderColor':channel){
   const prominence='low';
   const archetype=`${SURFACE_MODEL_ROOT}/intent/${intent}/treatment/${treatment}/prominence/${prominence}/state/${state}/${channel}`;
@@ -130,6 +140,7 @@ export function resolveSpecimen(id:ComponentId,variant:Variant,g:Generated,confi
   const matrix=recipeColorMatrix(component,variant,density,g.context.appearance,new Set(appearance.keys()),config);
   result.recipeColor=matrix;
   const row=matrix.rows.find(row=>row.when.state===state);
+  if(row?.when.treatment)rootOpacity(row.when.treatment,state);
   for(const cell of row?.cells??[]){
    if(cell.property==='outlineColor')continue; // The focus slot is also inspected at rest.
    color(cell.slot,cell.property==='strokeColor'?'borderColor':cell.property,cell.token);
@@ -155,6 +166,7 @@ export function resolveSpecimen(id:ComponentId,variant:Variant,g:Generated,confi
   }else{
    const intent=appearanceVariant==='error-outline'?'danger':appearanceVariant==='warning-outline'?'warning':appearanceVariant==='success-outline'?'success':'action';
    const plain=appearanceVariant==='plain',outline=appearanceVariant.endsWith('-outline');
+   rootOpacity(plain||outline?'transparent':'solid',state);
    const concreteSlot=(slot:string,channel:string,selectedState=state)=>canonicalTokenPath(`theme/default/control/input/treatment/solid/intent/${intent}/${slot}/state/${selectedState}/${channel}`);
    const concreteColor=(slot:string,property:string,path:string,fallback:()=>void)=>{if(appearance.has(path))color(slot,property,path);else fallback();};
    // Field fill, value, and outline can resolve to different owners and states.

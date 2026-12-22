@@ -6,7 +6,7 @@
   <div class="appearance-switches token-editor-switches">
    <WcagStrictControl/>
    <SegmentedControl :model-value="editorStyle" :items="layoutOptions" size="md" label="Appearance editor layout" @update:model-value="setLayout"/>
-   <Select v-model="modeSelection" :items="modeOptions" class="appearance-mode-select" label="Theme appearance mode"/>
+   <ThemeModeSelect :view="view" :allow-compare="editorStyle==='tree'||!!componentId" @update:view="emit('update:view',$event)"/>
   </div>
  </div>
  <TokenGroupNavigation class="token-editor-navigation" v-if="editorStyle==='tree'" v-model="treeGroup" :nodes="collectionTree" :collection="componentId?humanize(componentId):'Theme'"/>
@@ -19,8 +19,9 @@
   <Button v-for="item in ownerOptions" :key="item.value" class="appearance-archetype token-editor-archetype" size="sm" intent="action" treatment="transparent" :aria-current="owner===item.value?'page':undefined" @click="selectOwner(item.value)">{{item.label}}</Button>
  </nav>
  <div ref="body" class="appearance-editor-content token-editor-content">
- <MetaColorLibrary v-if="owner==='meta/color'&&editorStyle==='editor'" :query="query" @reveal="reveal"/>
- <GradientLibrary v-else-if="(owner==='meta/gradient'||owner==='archetypes/gradientSurface')&&editorStyle==='editor'"
+ <MetaColorLibrary @created="created" v-if="owner==='meta/color'&&editorStyle==='editor'" :query="query" @reveal="reveal"/>
+ <MetaEffectLibrary @created="created" v-else-if="owner==='meta/effects'&&editorStyle==='editor'" :query="query"/>
+ <GradientLibrary @created="created" v-else-if="(owner==='meta/gradient'||owner==='archetypes/gradientSurface')&&editorStyle==='editor'"
    :key="owner" v-model="gradientId" :brand="owner==='meta/gradient'" :query="query"
    @preview="emit('selection',ownerPath+'/'+$event)" @states="showGradientStates"/>
  <template v-else>
@@ -73,11 +74,14 @@ import BackgroundLayerSettings from './BackgroundLayerSettings.vue';
 import{computed,reactive,ref,watch,nextTick,useId,provide}from 'vue';import SurfaceStateMatrix from './SurfaceStateMatrix.vue';import AppearanceColorField from './AppearanceColorField.vue';import TokenRow from './TokenRow.vue';import ReferenceTokenCell from './ReferenceTokenCell.vue';import TokenTreeTable from './TokenTreeTable.vue';import TokenGroupNavigation from './TokenGroupNavigation.vue';import WcagStrictControl from './WcagStrictControl.vue';import TokenAxisSlice from './TokenAxisSlice.vue';import DependencyInspector from './DependencyInspector.vue';import InteractiveBaseControl from '../InteractiveBaseControl.vue';import AxisReferenceAction from '../AxisReferenceAction.vue';
 import{semanticAxes}from '../../../semanticPath';
 
+import ThemeModeSelect from './ThemeModeSelect.vue';
 import GradientLibrary from './GradientLibrary.vue';
+import {effectRoot} from '../../metaEffects';
+import MetaEffectLibrary from './MetaEffectLibrary.vue';
 import MetaColorLibrary from './MetaColorLibrary.vue';
 import {isMetaColor} from '../../metaColors';
-import{useThemeBuilderStore}from '../../store';import{useTokenAuthoring}from '../../useTokenAuthoring';import{appearancePath,APPEARANCE_COMPONENTS,APPEARANCE_OWNERS,RECIPES}from '../../tokenArchitecture';import{ALMA_SURFACE_MODEL_ROOT, type ResolvedAlias,type ThemeMode}from '../../domain';import{buildAxisTree}from '../../axisTree';import{interactiveBaseBranches,resolveBaseColor}from '../../interactiveInheritance';import{filterTokenItems,type TokenFilter}from '../../tokenAuthoring';import{appearanceColorIsOverridden,appearanceIsOverridden,writeAppearanceReference,resetAppearanceReference}from '../../tokenAuthoringMutations';import{matchesMatrixSlice}from '../../tokenMatrix';
-const props=defineProps<{namespace:string;view:'compare'|'focus';activeMode:ThemeMode;componentId?:string}>(),emit=defineEmits<{selection:[path:string];'update:view':[value:'compare'|'focus'];'update:activeMode':[value:ThemeMode]}>(),query=defineModel<string>('query',{default:''}),store=useThemeBuilderStore(),catalog=useTokenAuthoring(),filter=ref<TokenFilter>('all'),owner=ref(props.namespace==='default'&&!props.componentId?'models/surface':'all'),editorStyle=ref<'editor'|'tree'>('editor'),treeGroup=ref(''),body=ref<HTMLElement>(),slice=ref<Record<string,string>>({}),selected=ref(''),selectedPaths=reactive(new Set<string>()),baseSelection=ref(''),inspector=ref<{path:string;mode:ThemeMode}>();
+import{useThemeBuilderStore}from '../../store';import{useTokenAuthoring}from '../../useTokenAuthoring';import{appearancePath,APPEARANCE_COMPONENTS,APPEARANCE_OWNERS,RECIPES}from '../../tokenArchitecture';import{ALMA_EXTENDED_ROOT,ALMA_MODULES_ROOT,ALMA_SURFACE_MODEL_ROOT, type ResolvedAlias,type ThemeMode}from '../../domain';import{buildAxisTree}from '../../axisTree';import{interactiveBaseBranches,resolveBaseColor}from '../../interactiveInheritance';import{filterTokenItems,type TokenFilter}from '../../tokenAuthoring';import{appearanceColorIsOverridden,appearanceIsOverridden,writeAppearanceReference,resetAppearanceReference}from '../../tokenAuthoringMutations';import{matchesMatrixSlice}from '../../tokenMatrix';
+const props=defineProps<{namespace:string;view:'compare'|'focus';activeMode:ThemeMode;componentId?:string}>(),emit=defineEmits<{semantic:[path:string];selection:[path:string];'update:view':[value:'compare'|'focus'];'update:activeMode':[value:ThemeMode]}>(),query=defineModel<string>('query',{default:''}),store=useThemeBuilderStore(),catalog=useTokenAuthoring(),filter=ref<TokenFilter>('all'),owner=ref(props.namespace==='default'&&!props.componentId?'models/surface':'all'),editorStyle=ref<'editor'|'tree'>('editor'),treeGroup=ref(''),body=ref<HTMLElement>(),slice=ref<Record<string,string>>({}),selected=ref(''),selectedPaths=reactive(new Set<string>()),baseSelection=ref(''),inspector=ref<{path:string;mode:ThemeMode}>();
 const path=appearancePath,componentIds=new Set(APPEARANCE_COMPONENTS.map(component=>component.id)),humanize=(text:string)=>text.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,x=>x.toUpperCase());
 const tokens=computed(()=>store.generated.canonicalTheme.filter(token=>{const parts=path(token).split('/');const concrete=['control','primitive','composed'].includes(parts[2])&&componentIds.has(parts[3]);return parts[2]!=='meta'&&parts[1]===props.namespace&&(props.componentId?concrete&&parts[3]===props.componentId:parts[2]!=='composed'&&!concrete)}));
 const appearanceEditor=computed(()=>!props.componentId&&(owner.value.startsWith('archetypes/')||props.namespace==='default'&&owner.value==='models/surface')&&editorStyle.value==='editor'&&props.view==='focus');
@@ -98,11 +102,6 @@ const editorSections=computed(()=>[
 ]);
 function selectOwner(value:string){owner.value=value;query.value='';filter.value='all';slice.value={};selectedPaths.clear();}
 const layoutOptions=[{value:'editor',label:'Table'},{value:'tree',label:'Tree'}];
-const modeOptions=computed(()=>[...store.appearanceOptions,{value:'compare',label:'Light / Dark'}]);
-const modeSelection=computed({get:()=>props.view==='compare'?'compare':store.previewAppearance,set:(value:string)=>{
- if(value==='compare'){store.previewAppearance=props.activeMode;emit('update:view','compare');return;}
- if(store.appearanceOptions.some(option=>option.value===value)){store.previewAppearance=value;emit('update:activeMode',store.previewMode);emit('update:view','focus');}
-}});
 const collectionTree=computed(()=>buildAxisTree(tokens.value,path));
 function setLayout(value:string){
  if(value!=='editor'&&value!=='tree'||editorStyle.value===value)return;
@@ -115,6 +114,7 @@ function setLayout(value:string){
   if(ownerOptions.value.some(item=>item.value===groupOwner))owner.value=groupOwner;
   else if(owner.value==='all')owner.value=ownerOptions.value[0]?.value??'all';
  }
+ if(value==='editor'&&!props.componentId)emit('update:view','focus');
  editorStyle.value=value;
  body.value?.scrollTo({top:0});
 }
@@ -125,9 +125,11 @@ watch(treeGroup,async value=>{
  await nextTick();body.value?.scrollTo({top:0});
 });
 const tokenMap=computed(()=>new Map(tokens.value.map(token=>[path(token),token]))),ownerOf=(token:ResolvedAlias)=>path(token).split('/').slice(2,4).join('/');
-const metaOptions=[{value:'meta/color',label:'Colors'},{value:'meta/gradient',label:'Gradients'}];
+const metaOptions=[{value:'meta/color',label:'Colors'},{value:'meta/gradient',label:'Gradients'},{value:'meta/effects',label:'Effects'}];
 const gradientId=ref('');
 function showGradientStates(id:string){
+ editorStyle.value='editor';
+ emit('update:view','focus');
  gradientId.value=id;
  selectOwner('archetypes/gradientSurface');
 }
@@ -165,7 +167,17 @@ function resetColor(path:string,mode:ThemeMode){resetAppearanceReference(store.c
 function bulkCandidates(){return catalog.candidates(fieldOptions.value,'color',props.activeMode).map(candidate=>{const problem=[...selectedPaths].map(path=>catalog.problem(path,candidate.path,props.activeMode)).find(Boolean);return {...candidate,compatible:candidate.compatible&&!problem,reason:problem??candidate.reason}})}
 function bulkWrite(reference:string){if([...selectedPaths].some(path=>catalog.problem(path,reference,props.activeMode)))return;store.editTokens(()=>{for(const id of selectedPaths){const token=tokenMap.value.get(id);if(token)write(token,props.activeMode,reference)}})}
 function bulkReset(){store.editTokens(()=>{for(const id of selectedPaths)if(overridden(id,props.activeMode))reset(id,props.activeMode)})}
+async function created(path:string){
+ if(path.startsWith(ALMA_EXTENDED_ROOT+'/')||path.startsWith(ALMA_MODULES_ROOT+'/')){emit('semantic',path);return;}
+ if(path.startsWith('gradients/')&&owner.value==='archetypes/gradientSurface'){
+  query.value='';gradientId.value=path.slice('gradients/'.length);
+ }else await reveal(path);
+ await nextTick();
+ const target=path.startsWith('gradients/')?'.gradient-detail input':`[data-workspace-token="${CSS.escape(path)}"] input`;
+ body.value?.querySelector<HTMLInputElement>(target)?.focus();
+}
 async function reveal(path:string,mode:ThemeMode=props.activeMode){
+ if(!props.componentId&&editorStyle.value!=='tree')emit('update:view','focus');
  editorSection.value='setup';
  if(path.startsWith('gradients/')){
   editorStyle.value='editor';
@@ -176,9 +188,9 @@ async function reveal(path:string,mode:ThemeMode=props.activeMode){
   activate(ownerPath.value+'/'+gradientId.value);
   return;
  }
- if(isMetaColor(path)){
+ if(isMetaColor(path)||path.startsWith(effectRoot)){
   editorStyle.value='editor';
-  selectOwner('meta/color');
+  selectOwner(path.startsWith(effectRoot)?'meta/effects':'meta/color');
   await nextTick();
   const row=body.value?.querySelector<HTMLElement>(`[data-workspace-token="${CSS.escape(path)}"]`);
   row?.scrollIntoView({block:'center'});
@@ -216,7 +228,7 @@ async function showGlobalSettings(){
  editorSection.value='global';
 }
 if(!props.componentId)provide('revealKeyColor',reveal);
-defineExpose({reveal,showGlobalSettings,showArchetypes,ownerPath});
+defineExpose({reveal,showGradientStates,showGlobalSettings,showArchetypes,ownerPath});
 </script>
 
 <style scoped lang="scss">
@@ -237,7 +249,7 @@ defineExpose({reveal,showGlobalSettings,showArchetypes,ownerPath});
 }
 .appearance-section-panel { min-width: 0; }
 
-.appearance-mode-select { width: 152px; min-width: 0; }
+
 .appearance-editor-tools {
   margin-top: 24px; color: var(--workspace-muted); font-size: 12px;
   summary { cursor: pointer; width: fit-content; }

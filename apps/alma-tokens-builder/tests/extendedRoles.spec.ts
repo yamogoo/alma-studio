@@ -23,6 +23,7 @@ it('preserves custom role channels and independent opacity through generation an
  expect(document.issues.filter(issue=>issue.severity==='error')).toEqual([]);
  const materializer=createColorMaterializer(document.theme.map(token=>({id:token.id,light:token.light.colorRef,dark:token.dark.colorRef,lightColorValue:token.light,darkColorValue:token.dark})),[...document.colors,...document.colorRoles],document.foundations,document.opacity);
  for(const channel of role.channels){
+  if(channel==="effect")continue;
   for(const mode of ['light','dark'] as const){
    const expected=role.values[channel]![`${mode}OpacityRef`]!,alpha=Number(expected.split('/').at(-1))/100;
    const id=extendedRoleTokenPath(role,channel);

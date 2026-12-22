@@ -77,6 +77,17 @@ try {
   await press('Control+Space');
   await editor.getByRole('option', { name: 'alpha-overlay' }).waitFor();
   await press('Escape');
+  await editor.getByLabel('Jump to token group').selectOption({ label: 'Solid · Opacity' });
+  const root = line('solid/opacity/root/hover');
+  await root.click();
+  await press('End');
+  for (let i=0;i<3;i++) await press('Backspace');
+  await page.keyboard.type('40');
+  await color();
+  assert.equal(await hover.evaluate(element=>getComputedStyle(element).opacity),'0.4');
+  await button('Revert').click();
+  await color();
+  assert.equal(await hover.evaluate(element=>getComputedStyle(element).opacity),'1');
   await editor.getByLabel('Jump to token group').selectOption({ label: 'Spacing' });
   await line('spacing/4').waitFor();
   await button('Expand token editor').click();

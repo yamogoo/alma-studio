@@ -1,4 +1,5 @@
-import {metaColorAliases} from '../metaColors';
+import {resolveStates} from '../projectInteraction';
+import {semanticAxes} from '../../semanticPath';
 import { planContrastResets } from '../validationOverrides';
 import { defaultCardGeometry } from '../cardGeometry';
 import {
@@ -27,7 +28,7 @@ import {
   validateShapeHierarchy,
   applyAlmaBorderRelationships,
   canonicalThemeAliases,
-  extendedThemeAliases,
+  additionalThemeAliases,
   generateAlphaColors,
   generateColorRoles,
   generateColors,
@@ -35,7 +36,6 @@ import {
   generateThemeContract,
   generateTypography,
   resolveBrandThemes,
-  resolveColorSteps,
   resolveTheme,
   validate,
   validateColorIntegrity,
@@ -61,7 +61,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     const derived = structuredClone(semanticConfig) as ThemeBuilderConfig;
     derived.themes.aliases = canonicalThemeAliases(derived.themes.aliases);
     applyAlmaBorderRelationships(derived);
-    return [...derived.themes.aliases, ...metaColorAliases(derived), ...extendedThemeAliases(derived.themes.extended, resolveColorSteps(derived.colors))];
+    return [...derived.themes.aliases, ...additionalThemeAliases(derived)];
   })();
   function resolveAxes(appearance: string) {
     const axes = config.axes!;
@@ -152,11 +152,18 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
           false,
         );
   function checkContrast(source: ReturnType<typeof resolveAppearance>, mode: AppearanceMode) {
-    return checkPaintContrast(evaluateContrast(
+    const checks=checkPaintContrast(evaluateContrast(
       { theme: source, colors: resolvedColors, foundations, opacity: config.opacity },
       config.themes.contrast,
       contrastLevel,
     ), mode);
+    const project=config.settings?.interaction;
+    if(!project||project.output==='Legacy')return checks;
+    const allowed=new Set(resolveStates(project,'Surface',config.themes.states).shared);
+    return checks.filter(pair=>[pair.foreground,pair.background].every(path=>{
+      const state=semanticAxes(path).state;
+      return !state||allowed.has(state);
+    }));
   }
   const contrast = checkContrast(canonicalTheme, config.axes.appearance[previewAppearance]!);
   // Each appearance owns just one mode. The opposite mode in its graph does

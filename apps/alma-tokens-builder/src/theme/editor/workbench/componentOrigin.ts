@@ -31,7 +31,7 @@ function changes(local?: object, base?: object) {
 }
 
 function overrides(d: Definition, layer: Layer, parent?: Definition, parentLayer?: Layer) {
-  let count = changes(layer.overrides[d.id], parent && parentLayer?.overrides[parent.id]);
+  let count = (d.motion?.length ?? 0) + changes(layer.overrides[d.id], parent && parentLayer?.overrides[parent.id]);
   if (!parent && d.parts.length > 1) return count + Object.values(d.variantOverrides ?? {}).reduce((n,b) => n + b.map.length, 0);
   for (const key of ['facets', 'bindings', 'projections', 'locks', 'variantOverrides', 'events'] as const)
     count += changes(d[key], parent?.[key]);

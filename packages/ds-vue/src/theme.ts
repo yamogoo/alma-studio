@@ -1,8 +1,9 @@
+import { frostDeclarations, fontDeclarations, themeDeclarations, variable, type ThemeSettings, type ThemeExtensions, type ThemeFont } from './themeSettings.ts'
 import { materialFields, materialOwners, validateMaterials, type MaterialConfig, type MaterialOwner } from '@alma-tokens/tokens/materials'
 import { backgroundDeclarations, libraryDeclarations, type BackgroundBindings, type BackgroundTarget, type PaintLibrary } from '@alma-tokens/tokens/backgrounds'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import {
-  resolveScope, tokenPatch, tokenValue, type Appearance, type Density,
+  isTokenPath, resolveScope, tokenPatch, tokenValue, type Appearance, type Density,
   type Scope, type TokenOverrides, type TokenPath,
 } from '@alma-tokens/tokens/theme'
 import { axes, builtins, type ControlSize, type Visual } from './contracts/visual.ts'
@@ -16,7 +17,7 @@ type Defaults<C extends keyof Visual> = C extends 'Button' | 'IconButton'
     )
   : Partial<Visual[C]>
 type Components = { readonly [C in keyof Visual]?: { readonly defaults?: Defaults<C> } }
-export interface AlmaThemeOverrides extends PaintLibrary {
+export interface AlmaThemeOverrides extends PaintLibrary, ThemeSettings {
   readonly materials?: MaterialConfig['materials']
   readonly materialRecipes?: MaterialConfig['materialRecipes']
   readonly backgrounds?: BackgroundBindings
@@ -24,12 +25,14 @@ export interface AlmaThemeOverrides extends PaintLibrary {
   readonly defaults?: { readonly control?: { readonly size?: ControlSize } }
   readonly components?: Components
   readonly tokens?: TokenOverrides
-  readonly modes?: { readonly [M in Appearance]?: { readonly materials?: NonNullable<NonNullable<MaterialConfig['modes']>['light']>['materials']; readonly tokens?: TokenOverrides; readonly backgrounds?: BackgroundBindings } }
+  readonly modes?: { readonly [M in Appearance]?: { readonly font?: ThemeFont; readonly materials?: NonNullable<NonNullable<MaterialConfig['modes']>['light']>['materials']; readonly tokens?: TokenOverrides; readonly backgrounds?: BackgroundBindings } }
 }
-export interface AlmaThemeInput extends AlmaThemeOverrides {
+export interface AlmaDefineTheme extends Omit<AlmaThemeOverrides, 'extends'> {
   readonly name: string
-  readonly extends?: AlmaTheme
+  readonly base?: AlmaTheme
+  readonly extends?: ThemeExtensions | AlmaTheme
 }
+const frost = Symbol('AlmaFrost')
 const resolved = Symbol('Alma theme')
 export interface AlmaTheme {
   readonly name: string
@@ -38,6 +41,7 @@ export interface AlmaTheme {
   readonly overrides: AlmaThemeOverrides
   readonly icons: { readonly library: string }
   readonly components: Visual
+  readonly [frost]: boolean
   readonly [resolved]: Readonly<Record<Appearance, Scope>>
   value(path: TokenPath, mode?: Appearance, density?: Density): string
 }
@@ -89,8 +93,22 @@ function mergePresets<T extends object>(base?: Record<string, T>, patch?: Record
     [id, { ...base?.[id], ...value }])) }) as Record<string, T>
 }
 
-function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOverrides): AlmaTheme {
-  check(patch, ['materials', 'materialRecipes', 'icons', 'defaults', 'components', 'tokens', 'modes', 'gradients', 'assets', 'backgrounds'], name)
+function mergeFields<T extends object>(base: T | undefined, patch: T | undefined, path: string): T | undefined {
+  if (patch === undefined) return base
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw Error(path + ': expected object')
+  return freezeCopy({ ...base, ...Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined)) }) as T
+}
+
+function mergeFont(base: ThemeFont | undefined, patch: ThemeFont | undefined, path: string) {
+  check(patch, ['sans', 'display', 'heading', 'mono', 'baseSize', 'scale', 'model', 'weights', 'calibration', 'enabledRoles', 'lineHeightMode'], path)
+  if (!patch) return base
+  return Object.freeze({ ...mergeFields(base, patch, path),
+    weights: mergeFields(base?.weights, patch.weights, path + '.weights'),
+    calibration: mergeFields(base?.calibration, patch.calibration, path + '.calibration') })
+}
+
+function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOverrides, useFrost = parent?.[frost] ?? false): AlmaTheme {
+  check(patch, ['colors', 'roles', 'colorProfile', 'font', 'extends', 'materials', 'materialRecipes', 'icons', 'defaults', 'components', 'tokens', 'modes', 'gradients', 'assets', 'backgrounds'], name)
   check(patch.defaults, ['control'], name + '.defaults')
   check(patch.components, Object.keys(axes), name + '.components')
   check(patch.modes, ['light', 'dark'], name + '.modes')
@@ -100,6 +118,15 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     throw Error(name + '.icons.library: expected a library name')
   }
   const base = parent?.overrides
+  check(patch.extends, ['roles', 'tokens'], name + '.extends')
+  const colors = mergeFields(base?.colors, patch.colors, name + '.colors')
+  const roles = mergeFields(base?.roles, patch.roles, name + '.roles')
+  const colorProfile = patch.colorProfile === undefined ? base?.colorProfile : patch.colorProfile
+  const font = mergeFont(base?.font, patch.font, name + '.font')
+  const extensions = patch.extends === undefined ? base?.extends : Object.freeze({
+    roles: mergeFields(base?.extends?.roles, patch.extends.roles, name + '.extends.roles'),
+    tokens: mergeFields(base?.extends?.tokens, patch.extends.tokens, name + '.extends.tokens'),
+  })
   const materials = mergePresets(base?.materials, patch.materials)
   const materialRecipes = freezeCopy(Object.fromEntries(materialOwners.flatMap(owner => {
     const inherited = base?.materialRecipes?.[owner], local = patch.materialRecipes?.[owner]
@@ -157,8 +184,9 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
   const tokens = Object.freeze({ ...base?.tokens, ...tokenPatch(patch.tokens, name + '.light/dark') })
   function modePatch(mode: Appearance) {
     const path = name + '.modes.' + mode
-    check(patch.modes?.[mode], ['tokens', 'backgrounds', 'materials'], path)
+    check(patch.modes?.[mode], ['tokens', 'backgrounds', 'materials', 'font'], path)
     return Object.freeze({
+      font: mergeFont(base?.modes?.[mode]?.font, patch.modes?.[mode]?.font, path + '.font'),
       materials: mergePresets(base?.modes?.[mode]?.materials, patch.modes?.[mode]?.materials),
       backgrounds: mergeBackgrounds(base?.modes?.[mode]?.backgrounds, patch.modes?.[mode]?.backgrounds),
       tokens: Object.freeze({
@@ -167,40 +195,50 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     })
   }
   const modes = Object.freeze({ light: modePatch('light'), dark: modePatch('dark') })
-  const overrides = Object.freeze({ materials, materialRecipes, icons, defaults: Object.freeze({ control }), components, tokens, modes, gradients, assets, backgrounds })
+  const overrides = Object.freeze({ colors, roles, colorProfile, font, extends: extensions, materials, materialRecipes, icons, defaults: Object.freeze({ control }), components, tokens, modes, gradients, assets, backgrounds })
   validateMaterials({ materials, materialRecipes,
     components: Object.fromEntries(materialOwners.map(owner => [owner, { defaults: { material: components[owner]?.defaults?.material } }])),
     modes: {
     light: { materials: modes.light.materials }, dark: { materials: modes.dark.materials },
   } }, name)
+  const reuseScopes = parent && useFrost === parent[frost] && ['tokens', 'modes', 'gradients', 'assets', 'backgrounds', 'colors', 'roles', 'colorProfile', 'font', 'extends']
+    .every(key => patch[key as keyof AlmaThemeOverrides] === undefined)
+  const generated = reuseScopes ? undefined : themeDeclarations(overrides)
+  if (generated && useFrost) frostDeclarations(generated)
   function scope(mode: Appearance) {
-    const values = resolveScope({ ...tokens, ...modes[mode].tokens }, mode, name)
+    const declarations = new Map(generated)
+    const type = mergeFont(font, modes[mode].font, name + '.modes.' + mode + '.font')
+    if (type) fontDeclarations(type, declarations)
+    const values = resolveScope({ ...tokens, ...modes[mode].tokens }, mode, name, declarations)
     const bindings = mergeBackgrounds(backgrounds, modes[mode].backgrounds)
     const layers = backgroundDeclarations(paintLibrary, bindings, Object.keys(bindings) as BackgroundTarget[], dsPrefix)
     return Object.freeze({ ...values, ...Object.fromEntries(paints), ...Object.fromEntries(layers) })
   }
-  const reuseScopes = parent && patch.tokens === undefined && patch.modes === undefined &&
-    patch.gradients === undefined && patch.assets === undefined && patch.backgrounds === undefined
   const scopes = reuseScopes ? parent[resolved] : Object.freeze({
     light: scope('light'),
     dark: scope('dark'),
   })
   return Object.freeze({
-    name, gradients, assets, icons: Object.freeze({ library: icons?.library ?? 'alma' }), components: effective, overrides, [resolved]: scopes,
+    name, gradients, assets, icons: Object.freeze({ library: icons?.library ?? 'alma' }), components: effective, overrides, [frost]: useFrost, [resolved]: scopes,
     value(path: TokenPath, mode: Appearance = 'light', density: Density = 'default') {
+      if (!isTokenPath(path)) {
+        const key = variable(path)
+        if (Object.hasOwn(scopes[mode], key)) return scopes[mode][key]
+      }
       return tokenValue(scopes[mode], path, mode, density)
     },
   })
 }
 
 export const defaultTheme = resolve('Alma', undefined, {})
+export const almaFrostTheme = resolve('AlmaFrost', defaultTheme, {}, true)
 
 // Preserve literal leaves without admitting extra configuration keys through
 // a generic constraint. Stop at a resolved parent and at primitive leaves.
 type Checked<T, Shape> = {
   [K in keyof T]: K extends keyof Shape
     ? T[K] extends object
-      ? K extends 'extends' ? T[K] : Checked<T[K], Extract<Shape[K], object>>
+      ? K extends 'base' | 'extends' ? T[K] : Checked<T[K], Extract<Shape[K], object>>
       : T[K]
     : never
 }
@@ -208,22 +246,37 @@ type Explicit<T> = {
   readonly [K in keyof T as undefined extends T[K] ? never : K]:
     T[K] extends object ? Explicit<T[K]> : T[K]
 }
-type DefinedTheme<T extends AlmaThemeInput> = AlmaTheme & {
+type AddedPaths<T> =
+  | (T extends { extends: { tokens: infer Tokens } } ? keyof Tokens & string : never)
+  | (T extends { extends: { roles: infer Roles } } ? `color.role.${keyof Roles & string}.${number}` : never)
+  | (T extends { colors: infer Colors } ? `color.palette.${keyof Colors & string}.${number}` : never)
+  | (T extends { base: AlmaTheme } ? Parameters<T['base']['value']>[0] : never)
+type DefinedTheme<T extends AlmaDefineTheme> = AlmaTheme & {
   readonly name: T['name']
-  readonly overrides: Explicit<Omit<T, 'name' | 'extends'>>
+  readonly overrides: Explicit<Omit<T, 'name' | 'base' | 'extends'>>
+  value(path: AddedPaths<T>, mode?: Appearance, density?: Density): string
 }
 
-export function defineTheme<const T extends AlmaThemeInput>(input: T & Checked<T, AlmaThemeInput>): DefinedTheme<T> {
-  const { name, extends: parent = defaultTheme, ...patch } = input
+export function defineTheme<const T extends AlmaDefineTheme>(input: T & Checked<T, AlmaDefineTheme>): DefinedTheme<T> {
+  const { name, base, extends: extension, ...patch } = input
   if (typeof name !== 'string' || !name.trim()) throw Error('Expected theme name')
-  // Resolved parents are immutable and flattened. Check raw JS chains before rejecting them.
-  const seen = new Set<object>([input])
-  for (let node: object | undefined = parent; node; node = (node as AlmaThemeInput).extends) {
-    if (seen.has(node)) throw Error(name + '.extends: circular theme')
-    seen.add(node)
+  // Older presets supplied the resolved parent in extends.
+  const legacy = extension && typeof extension === 'object' && resolved in extension
+  if (legacy && base !== undefined) throw Error(name + ': choose one base theme')
+  const parent = legacy ? extension : base === undefined ? defaultTheme : base
+  // Only raw JS objects can contain parent cycles. Defined parents are flattened.
+  if (!parent?.[resolved] || !legacy && extension && typeof extension === 'object' && 'extends' in extension) {
+    const field = base !== undefined ? 'base' : 'extends'
+    const seen = new Set<object>([input])
+    let node = input[field] as AlmaDefineTheme | undefined
+    while (node) {
+      if (seen.has(node)) throw Error(name + '.' + field + ': circular theme')
+      seen.add(node)
+      node = (node.base ?? node.extends) as AlmaDefineTheme | undefined
+    }
+    throw Error(name + '.' + field + ': expected a defined theme')
   }
-  if (!parent?.[resolved]) throw Error(name + '.extends: expected a defined theme')
-  return resolve(name, parent, patch) as DefinedTheme<T>
+  return resolve(name, parent, { ...patch, extends: legacy ? undefined : extension }) as DefinedTheme<T>
 }
 
 export function withOverrides(parent: AlmaTheme, patch: AlmaThemeOverrides) {

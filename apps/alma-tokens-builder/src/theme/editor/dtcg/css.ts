@@ -1,8 +1,9 @@
+import {effectDeclarations} from '../metaEffects';
 import {isMetaColor} from '../metaColors';
 import {backgroundDeclarations,libraryDeclarations,type BackgroundTarget} from '@alma-tokens/tokens/backgrounds';
 import {publicCssName} from '@alma-tokens/core-tokens/public-naming';
 import {declarationBlock,scopeDeclarations,validateCssGraph,type Declarations} from '@alma-tokens/core-tokens/css-scopes';
-import {readRegistry,contractMetadata,extensionMetadata,colorScaleTokens} from './registry';
+import {readRegistry,contractMetadata,colorScaleTokens} from './registry';
 import type {ColorToken,ColorRoleToken} from '../domain';
 import {resolveNames,publicName,segment} from './naming';
 import {dsPrefix} from '@alma-tokens/tokens/prefix';
@@ -13,10 +14,11 @@ import {isAlias,isObject,fail,type Registry,type SourceToken,type ExportOptions}
 /** DTCG uses $root to represent a token which also owns a group.
  * CSS flattens the same public identity without the serialization marker. */
 export const cssName=publicCssName;
+export const surfaceRootCssName=(treatment:string,state:string)=>cssName(`${dsPrefix}.opacity.surface.${treatment}.${state}.root`);
 
 
 export function contractCssName(path:string,category:'color'|'sizing',config:Parameters<typeof contractMetadata>[2]={products:[]}):string {
- return cssName(publicName(path.startsWith('themes/extends/')?extensionMetadata(path):contractMetadata(path,category,config),{prefix:dsPrefix}));
+ return cssName(publicName(contractMetadata(path,category,config),{prefix:dsPrefix}));
 }
 export function cssValue(token:SourceToken,value:unknown,names:Map<string,string>):string {
  const ref=(id:string)=>{const name=names.get(id);if(!name)fail('missing-target',token.metadata.id,`Missing CSS dependency ${id}.`,'Include the dependency in the registry.');return `var(${name})`;};
@@ -75,6 +77,11 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
  const paints=library?libraryDeclarations(library,prefix):new Map<string,string>();
  const targets=new Set(Object.values(library?.appearances??{}).flatMap(bindings=>Object.keys(bindings) as BackgroundTarget[]).filter(id=>!id.startsWith('button/')&&!id.startsWith('input/')));
  const layers=new Map(registry.axes.appearance.contexts.map(id=>[id,library?backgroundDeclarations(library,library.appearances[id]??{},targets,prefix):new Map<string,string>()]));
+ const compositeEffects=new Map(registry.axes.appearance.contexts.map(id=>[id,registry.effects
+  ?effectDeclarations(registry.effects,registry.appearanceContexts?.[id]?.colorMode??'light',prefix,path=>{
+    const name=names.get(path);return name?'var('+name+')':undefined;
+  }):new Map<string,string>()]));
+ const compositeNames=[...compositeEffects.get(defaults.appearance)!.keys()];
  const roleNames = tokens.filter(t=>t.metadata.family==='role').map(t=>names.get(t.metadata.id)!);
  const staticColors = new Set(tokens.filter(t=>t.type==='color').map(t=>names.get(t.metadata.id)!));
  const definitions=(context:Record<string,string>):Declarations=>{
@@ -90,6 +97,7 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
     result.set(names.get(token.metadata.id)!,`oklch(from var(${color}) l c h / calc(alpha * var(${opacity})))`);
    }else result.set(names.get(token.metadata.id)!,cssValue(token,value,names));
   }
+  for(const [name,value] of compositeEffects.get(context.appearance)!)result.set(name,value);
   for(const [name,value] of paints)result.set(name,value);
   for(const [name,value] of layers.get(context.appearance)!)result.set(name,value);
   for (const [index,effect] of effects.entries()) {
@@ -122,15 +130,15 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
   const contexts=registry.axes[axis]!.contexts.map(context=>({context,values:definitions({...defaults,[axis]:context})}));
   const changed=new Set(tokens.filter(token=>token.variants?.[axis]&&Object.keys(token.variants[axis]!).length).map(token=>names.get(token.metadata.id)!));
   if(mode==='static' && axis==='appearance')for(const name of staticColors)changed.add(name);
-  if(axis==='appearance')for(const name of [...filterNames,...layers.get(defaults.appearance)!.keys()])changed.add(name);
+  if(axis==='appearance')for(const name of [...filterNames,...compositeNames,...layers.get(defaults.appearance)!.keys()])changed.add(name);
   if(!changed.size&&axis!=='appearance')continue;
   const scopes=contexts.map(({context,values})=>{
    validateCssGraph(values);
    const overrides=new Map([...changed].map(name=>[name,values.get(name)!]));
    const bound=axis==='appearance'?[...changed,...palette]:axis==='density'?[...changed,...geometry]:changed;
    const scoped=scopeDeclarations(base,overrides,bound);
-   // Blur aliases are appearance-local and their Foundation dimensions do not vary with density.
-   if(axis!=='appearance')for(const name of [...effectNames,...filterNames])scoped.delete(name);
+   // Blur and shadow recipes vary by appearance. Foundation elevation depth is density-independent.
+   if(axis!=='appearance')for(const name of [...effectNames,...filterNames,...compositeNames])scoped.delete(name);
    if (runtime && axis==='appearance') {
     // Keep the input variable on the owning element. Theme boundaries inherit
     // that input and recompute their semantic tokens, including relative alpha.

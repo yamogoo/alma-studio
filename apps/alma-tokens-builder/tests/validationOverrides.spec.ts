@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {ALMA_EXTENDED_ROOT, applySystemPreset, defaultConfig} from '../src/theme/editor/domain';
+import {ALMA_MODULES_ROOT, applySystemPreset, defaultConfig} from '../src/theme/editor/domain';
 import {normalizeEditorConfig} from '../src/theme/editor/store';
 import {appearancePath} from '../src/theme/editor/tokenArchitecture';
 import {planContrastResets} from '../src/theme/editor/validationOverrides';
@@ -57,16 +57,16 @@ it('resets opacity alone without changing preset colors or the other mode', () =
 it('resets Code Colors and only the effective appearance override', () => {
   const config = draft();
   const codeId = 'code/syntax/keyword';
-  config.themes.extended.code.overrides = {[codeId]:{light:'neutral/50',dark:'success/300'}};
+  config.themes.modules.code.overrides = {[codeId]:{light:'neutral/50',dark:'success/300'}};
   const alias = config.themes.aliases.find(item => item.id === 'text/tertiary/foreground')!;
   const {light, 'alma-frost-light': frost} = config.axes!.appearance;
   light.colorOverrides[alias.id] = 'neutral/900';
   frost.colorOverrides[alias.id] = 'neutral/50';
-  const check = {...failed, foreground:appearancePath(alias), background:ALMA_EXTENDED_ROOT+'/'+codeId, appearance:frost.id};
+  const check = {...failed, foreground:appearancePath(alias), background:ALMA_MODULES_ROOT+'/'+codeId, appearance:frost.id};
   planContrastResets(config, [check]).apply();
   expect(frost.colorOverrides[alias.id]).toBeUndefined();
   expect(light.colorOverrides[alias.id]).toBe('neutral/900');
-  expect(config.themes.extended.code.overrides[codeId]).toEqual({dark:'success/300'});
+  expect(config.themes.modules.code.overrides[codeId]).toEqual({dark:'success/300'});
 });
 
 it('returns a manually edited standard alias to automatic color selection', () => {

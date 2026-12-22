@@ -1,25 +1,30 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue';
-import {Button,Code,LabeledCheckbox,PlusIcon,SearchInput,Select,Swatch,Text,TextInput,dsPrefix} from '@alma-tokens/ds-vue';
+import {Button,Code,PlusIcon,SearchInput,Select,Swatch,Text,TextInput,dsPrefix} from '@alma-tokens/ds-vue';
 import {almaCodeRoleSchema} from '../../domain';
 import {useThemeBuilderStore} from '../../store';
 import {useScopeDefinitions} from '../../useScopeColors';
 import {useThemeDefinitions} from '../../useThemeDefinitions';
 import {domainIds,domains,themeHierarchy} from '../../themeScopes';
 import {exampleCode} from '../../workbench/product/contracts/scopeExample';
+import ExtensionOrganizer from './ExtensionOrganizer.vue';
 import ExtendedRolesEditor from './ExtendedRolesEditor.vue';
-import CodeColorMatrix from './CodeColorMatrix.vue';
 import TokenReferenceField from './TokenReferenceField.vue';
 
 const section=defineModel<string>({required:true});
-defineEmits<{apply:[id:string]}>();
+defineEmits<{apply:[id:string];reveal:[path:string];states:[id:string]}>();
 const store=useThemeBuilderStore();
 const state=useScopeDefinitions();
 const {registry,scopes,error,colors}=state;
 const {domain,current,editable,parents,uses,options,source,filteredRoles,warnings,
  draft,replacement,deleting,search,open,create,save,remove,startEdit}=useThemeDefinitions(state);
 const body=ref<HTMLElement>();
-const sections=[{id:'roles',label:'Custom roles'},{id:'code',label:'Code Colors'}];
+const customSections=computed(()=>store.config.themes.extended.organization?.sections??[]);
+const parent=computed(()=>customSections.value.find(item=>item.id===section.value||item.groups.some(group=>group.id===section.value)));
+const activeGroup=computed(()=>parent.value?.groups.find(item=>item.id===section.value));
+watch([section,parent],()=>{
+ if(!parent.value && !['roles','themes','new-section'].includes(section.value))section.value='roles';
+});
 const groups=computed(()=>domainIds.map(id=>({
  id,label:domains[id].label+' themes',rows:themeHierarchy(registry.value,id,scopes.value),
 })));
@@ -39,8 +44,18 @@ watch([section,()=>current.value.id],()=>{if(body.value)body.value.scrollTop=0})
  <section class="token-editor-layout has-archetype-navigation">
   <nav class="token-editor-archetypes token-editor-navigation" aria-label="Theme extensions">
    <h2>Extends</h2>
-   <Button v-for="item in sections" :key="item.id" class="token-editor-archetype" size="sm" intent="action" treatment="transparent"
-    :aria-current="section===item.id?'page':undefined" @click="section=item.id">{{item.label}}</Button>
+   <Button class="token-editor-archetype" size="sm" intent="action" treatment="transparent"
+    :aria-current="section==='roles'?'page':undefined" @click="section='roles'">Custom roles</Button>
+   <Button class="token-editor-archetype" size="sm" intent="action" treatment="transparent"
+    :aria-current="section==='new-section'?'page':undefined" @click="section='new-section'"><template #leading-slot><PlusIcon/></template>Add section</Button>
+   <template v-for="item in customSections" :key="item.id">
+    <Button class="token-editor-archetype custom-section" size="sm" intent="action" treatment="transparent"
+     :aria-current="section===item.id?'page':undefined" @click="section=item.id"><span>{{item.label}}</span></Button>
+    <Button v-for="group in item.groups" :key="group.id" class="token-editor-archetype custom-group" size="sm" intent="action" treatment="transparent"
+     :aria-current="section===group.id?'page':undefined" @click="section=group.id"><span>{{group.label}}</span></Button>
+    <Button class="token-editor-archetype" size="sm" intent="action" treatment="transparent" :aria-label="'Add group to '+item.label"
+     @click="section=item.id"><template #leading-slot><PlusIcon/></template>Add group</Button>
+   </template>
    <template v-for="group in groups" :key="group.id">
     <h2>{{group.label}}</h2>
     <Button v-for="{theme,ancestors} in group.rows" :key="theme.id" size="sm" intent="action" treatment="transparent"
@@ -52,11 +67,9 @@ watch([section,()=>current.value.id],()=>{if(body.value)body.value.scrollTop=0})
    </template>
   </nav>
   <div class="token-editor-content" ref="body">
-   <ExtendedRolesEditor v-if="section==='roles'"/>
-   <section v-else-if="section==='code'" class="tb-extension-card">
-    <LabeledCheckbox v-model="store.config.themes.extended.code.enabled" label="Code semantic colors"/>
-    <CodeColorMatrix v-if="store.config.themes.extended.code.enabled"/>
-   </section>
+   <ExtensionOrganizer v-if="section==='new-section'||parent" :key="section" :parent="parent" :group="activeGroup"
+    @select="section=$event" @reveal="$emit('reveal',$event)" @states="$emit('states',$event)"/>
+   <ExtendedRolesEditor v-else-if="section==='roles'" @created="$emit('reveal',$event)"/>
    <section v-else class="nested-theme" aria-label="Nested themes">
     <header>
      <Text as="h2" variant="title-md">{{draft ? draft.name || 'New theme' : current.name}}</Text>
@@ -108,6 +121,9 @@ watch([section,()=>current.value.id],()=>{if(body.value)body.value.scrollTop=0})
 <style scoped lang="scss">
 @use './tokenEditorLayout' as layout;
 @include layout.styles;
+.token-editor-archetypes .custom-section { text-transform:uppercase; letter-spacing:.04em; font-weight:500; }
+.custom-section span,.custom-group span { white-space:normal; overflow-wrap:anywhere; }
+@container editor (min-width:571px) { .custom-section { margin-block-start:16px; } }
 .theme-name { padding-inline-start:min(calc(var(--depth) * 12px),60px); overflow-wrap:anywhere; white-space:normal; }
 .nested-theme {display:grid;gap:16px;grid-template-columns:minmax(0,1fr);font:var(--shell-font)}
 header,form,.actions,.value {display:flex;align-items:center;gap:8px;flex-wrap:wrap}

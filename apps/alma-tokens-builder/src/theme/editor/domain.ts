@@ -1,3 +1,6 @@
+import { distanceFactor, hmiSize, minimum, activeTargets, type Interaction } from './projectInteraction';
+import type { AppearanceChannel, colorChannels } from './appearanceChannels';
+import type { EffectBindings, MetaEffect } from './metaEffects';
 import {isMetaColor, offsetStep, metaColorAliases, type MetaColor} from './metaColors';
 import { controlCalibration } from '@alma-tokens/core-tokens/product';
 import {generateFoundations} from './foundationGeneration';
@@ -45,6 +48,7 @@ import {
   composeOpacity,
   appearancePath,
   createSemanticOpacity,
+  withSurfaceRootOpacity,
   productAppearancePath,
   type ComponentToken,
   type ProductNamespace,
@@ -396,21 +400,41 @@ export interface AlmaCodeRoleDefinition {
   dark: string;
   contrastAgainst?: "code/surface/background";
 }
-export type ThemeApplicabilityChannel = "background" | "foreground" | "border";
+export type ThemeApplicabilityChannel = typeof colorChannels[number];
 export interface ExtendedSemanticRole {
   id: string;
   label: string;
   path: string;
-  channels: ThemeApplicabilityChannel[];
+  channels: AppearanceChannel[];
+  effect?: EffectBindings;
   interactive: boolean;
   statePattern: "alma-default";
   values: Partial<
     Record<ThemeApplicabilityChannel, { light: string; dark: string; lightOpacityRef?: string; darkOpacityRef?: string }>
   >;
 }
+export interface ExtensionGroup {
+  id: string;
+  label: string;
+  tokens: string[];
+}
+export interface ExtensionSection {
+  id: string;
+  label: string;
+  groups: ExtensionGroup[];
+}
 export interface ThemeExtensions {
-  code: { enabled: boolean; overrides?: Record<string, Partial<Record<ThemeMode, string>>> };
+  /** Editor organization only. Membership never changes a token's exported identity. */
+  organization?: { version: 1; sections: ExtensionSection[] };
   roles: ExtendedSemanticRole[];
+}
+export interface ThemeModules {
+  version: 1;
+  code: {
+    enabled: boolean;
+    removed?: string[];
+    overrides?: Record<string, Partial<Record<ThemeMode, string>>>;
+  };
 }
 export type GeometrySize = "sm" | "md" | "lg";
 export type ControlSize = (typeof CONTROL_SIZES)[number];
@@ -530,6 +554,7 @@ export interface ThemeDimensionConfig {
 export const ALMA_DEFAULT_ROOT = "theme/default";
 export const ALMA_DEFAULT_COLOR_ROOT = `${ALMA_DEFAULT_ROOT}/archetypes`;
 export const ALMA_SURFACE_MODEL_ROOT = `${ALMA_DEFAULT_ROOT}/models/surface`;
+export const ALMA_MODULES_ROOT = "theme/modules";
 export const ALMA_EXTENDED_ROOT = "themes/extends";
 export const ALMA_EXTENDED_SURFACE_ROOT = `${ALMA_EXTENDED_ROOT}/surface`;
 const interactiveRoots = [
@@ -607,6 +632,7 @@ export interface ThemeBuilderConfig {
   /** The retired Material preset ID is accepted for legacy documents. */
   systemPresetId?: SystemPresetId | "custom" | "material";
   settings?: {
+    interaction?: Interaction;
     persistLocalConfig: boolean;
     syncStyles: boolean;
     includeSemanticAxis?: boolean;
@@ -698,11 +724,18 @@ export interface ThemeBuilderConfig {
     contrast?: ContrastConfig;
     aliases: SemanticAlias[];
     componentOverrides?: SemanticAlias[];
-    default?: {meta?: {color?: Record<string, Omit<MetaColor,'name'>>}; bindings?:SemanticAlias[]; scopes?: import('./themeScopes').ThemeScopes};
+    default?: {
+      surfaceEffects?: Record<string, EffectBindings>;
+      elevationEffects?: Record<string, EffectBindings>;
+      meta?: { effects?: Record<string, MetaEffect>; color?: Record<string, Omit<MetaColor,'name'>> };
+      bindings?: SemanticAlias[];
+      scopes?: import('./themeScopes').ThemeScopes;
+    };
     /** Input from projects saved before Key Colors. */
     metaColors?: MetaColor[];
     surfaceBases?: InteractiveBaseColors;
     surfaceModel?: SurfaceModelConfig;
+    modules: ThemeModules;
     extended: ThemeExtensions;
     states: InteractionState[];
     statePattern: {
@@ -1351,23 +1384,23 @@ export const almaCodeRoleSchema: AlmaCodeRoleDefinition[] = [
   dark: canonicalScaleReference(dark),
   contrastAgainst: contrastAgainst as "code/surface/background" | undefined,
 }));
-export const almaCodeThemeAliases: SemanticAlias[] = almaCodeRoleSchema.map(
-  ({ id, label, light, dark }) => ({
-    id,
-    label,
-    light,
-    dark,
-    required: true,
-    extension: "code",
-    exportId: `${ALMA_EXTENDED_ROOT}/${id}`,
-  }),
-);
-export const almaCodeContrastPairs = almaCodeRoleSchema
-  .filter((role) => role.contrastAgainst)
-  .map((role) => ({
-    foregroundId: role.id,
-    backgroundId: role.contrastAgainst!,
-  }));
+export function activeCodeRoles(code: ThemeModules["code"]) {
+  return code.enabled ? almaCodeRoleSchema.filter(role => !code.removed?.includes(role.id)) : [];
+}
+
+export function moduleThemeAliases({code}: ThemeModules, steps?: readonly number[]): SemanticAlias[] {
+  return activeCodeRoles(code).map(({id, label, light, dark}) => {
+    const override = code.overrides?.[id];
+    return {
+      id, label, required: false, extension: "code",
+      exportId: `${ALMA_MODULES_ROOT}/${id}`,
+      light: override?.light ?? canonicalScaleReference(light, steps),
+      dark: override?.dark ?? canonicalScaleReference(dark, steps),
+      ...(override?.light ? { lightOrigin: "user" as const } : {}),
+      ...(override?.dark ? { darkOrigin: "user" as const } : {}),
+    };
+  });
+}
 
 export const shadcnThemeAliases: SemanticAlias[] = [
   {
@@ -1756,33 +1789,19 @@ const cleanRolePath = (value: string) =>
     .replace(/\/+|\.+/g, "/")
     .replace(/^\/|\/$/g, "");
 export const normalizeExtendedRolePath = cleanRolePath;
-export function extendedRoleTokenPath(role: ExtendedSemanticRole, channel: ThemeApplicabilityChannel, state?: InteractionState): string {
+export function extendedRoleTokenPath(role: ExtendedSemanticRole, channel: AppearanceChannel, state?: InteractionState): string {
   const path = cleanRolePath(role.path);
   return role.interactive
     ? `${ALMA_EXTENDED_SURFACE_ROOT}/${path}/solid/${channel}${state ? `/${state}` : ''}`
     : `${ALMA_EXTENDED_ROOT}/${path}/${channel}`;
 }
-export function extendedThemeAliases(
-  extended: ThemeExtensions,
-  steps?: readonly number[],
-): SemanticAlias[] {
-  const code = extended.code.enabled
-      ? almaCodeThemeAliases.map(alias => {
-          const override = extended.code.overrides?.[alias.id];
-          return {
-            ...alias,
-            light: override?.light ?? canonicalScaleReference(alias.light, steps),
-            dark: override?.dark ?? canonicalScaleReference(alias.dark, steps),
-            ...(override?.light ? { lightOrigin: "user" as const } : {}),
-            ...(override?.dark ? { darkOrigin: "user" as const } : {}),
-          };
-        })
-      : [],
-    custom: SemanticAlias[] = [];
+export function extendedThemeAliases(extended: ThemeExtensions): SemanticAlias[] {
+  const custom: SemanticAlias[] = [];
   for (const role of extended.roles) {
     const path = cleanRolePath(role.path);
     if (!path || (role.interactive && path.split("/")[0] === "card")) continue;
     for (const channel of role.channels) {
+      if (channel === "effect") continue;
       const values = role.values[channel] ?? {
           light: "neutral/500",
           dark: "neutral/500",
@@ -1801,13 +1820,20 @@ export function extendedThemeAliases(
       });
     }
   }
-  return serializeTokenGraph([...code, ...custom], true, false);
+  return serializeTokenGraph(custom, true, false);
 }
+export function additionalThemeAliases(config: ThemeBuilderConfig): SemanticAlias[] {
+  return [
+    ...metaColorAliases(config),
+    ...moduleThemeAliases(config.themes.modules, resolveColorSteps(config.colors)),
+    ...extendedThemeAliases(config.themes.extended),
+  ];
+}
+
 export function allThemeAliases(config: ThemeBuilderConfig): SemanticAlias[] {
   return [
     ...canonicalThemeAliases(config.themes.aliases),
-    ...metaColorAliases(config),
-    ...extendedThemeAliases(config.themes.extended, resolveColorSteps(config.colors)),
+    ...additionalThemeAliases(config),
     ...brandThemeAliases(config.products ?? []),
   ];
 }
@@ -3251,6 +3277,7 @@ export function legacySemanticOpacity(
   config: ThemeBuilderConfig,
 ): SemanticOpacityToken[] {
   return createSemanticOpacity().map((role) => {
+    if (role.id.endsWith("/root")) return role;
     const suffix = relationshipModelPath(role.id).slice(
         "opacity/surface/".length,
       ),
@@ -3764,8 +3791,7 @@ export function validatePaletteReferences(
   };
   for (const alias of [
     ...config.themes.aliases,
-    ...metaColorAliases(config),
-    ...extendedThemeAliases(config.themes.extended, resolveColorSteps(config.colors)),
+    ...additionalThemeAliases(config),
   ])
     for (const mode of ["light", "dark"] as const)
       inspect(alias[mode], `themes/${alias.id}/${mode}`);
@@ -4131,17 +4157,24 @@ export function validateInteractionTarget(
   config: ThemeBuilderConfig,
   foundations: FoundationToken[],
 ): ValidationIssue[] {
+  const project=config.settings?.interaction;
+  if(project && project.output!=='Legacy')return activeTargets(project).flatMap(t=>{
+    const size=minimum(t);
+    if(!size)return [];
+    return [{id:'interaction-target-'+t.id,severity:'warning' as const,path:'platform/interaction/minTargetSize',
+      message:t.name+' · Needs verification. Check both hit dimensions, clipping and spacing against '+size.value+' '+size.unit+'.'}];
+  });
   const values = new Map(foundations.map((token) => [token.name, token.value])),
-    minimum = config.platform.interaction.minTargetSize;
+    minimumSize = config.platform.interaction.minTargetSize;
   return (["sm", "md", "lg"] as const).flatMap((size) => {
     const value = values.get(config.components.dimensions.control[size].height);
-    return value !== undefined && value < minimum
+    return value !== undefined && value < minimumSize
       ? [
           {
             id: `interaction-target-${size}`,
             severity: "warning" as const,
             path: "platform/interaction/minTargetSize",
-            message: `Control ${size} visual height is ${value}px; implementations using visual bounds as the only hit area must expand it to at least ${minimum}px.`,
+            message: `Control ${size} visual height is ${value}px; implementations using visual bounds as the only hit area must expand it to at least ${minimumSize}px.`,
           },
         ]
       : [];
@@ -4268,7 +4301,8 @@ export function applyFrameworkPreset(
     adapter === "shadcn"
       ? structuredClone(shadcnThemeAliases)
       : canonicalThemeAliases(config.themes.aliases);
-  config.themes.extended ??= { code: { enabled: true }, roles: [] };
+  config.themes.modules ??= { version: 1, code: { enabled: true } };
+  config.themes.extended ??= { roles: [] };
   refreshAxes();
   applyAlmaBorderRelationships(config);
 }
@@ -4356,13 +4390,6 @@ const carrierDefaults: Record<
     readability: 1.3,
   },
 };
-const distanceFactors: Record<Exclude<ViewingDistance, "custom">, number> = {
-  "30-50cm": 1,
-  "50-80cm": 1.0625,
-  "1-1.5m": 1.125,
-  "2-3m": 1.25,
-  "3m+": 1.4,
-};
 /** Applies Alma carrier defaults. Every assigned value remains editable downstream. */
 export function applyAlmaCarrierPreset(
   config: ThemeBuilderConfig,
@@ -4379,10 +4406,7 @@ export function applyAlmaCarrierPreset(
   config.platform.starter = `${carrier}-${carrier === "hmi" ? deviceType : "alma"}`;
   const base = carrierDefaults[carrier === "hmi" ? deviceType : carrier],
     customCm = Math.max(20, config.platform.customViewingDistanceCm ?? 100),
-    factor =
-      viewingDistance === "custom"
-        ? clamp(Math.sqrt(customCm / 50), 0.9, 1.6)
-        : distanceFactors[viewingDistance];
+    factor = distanceFactor(viewingDistance,customCm);
   const spacingBaseline = carrier === "hmi" ? 6 : 4,
     sizingBaseline = carrier === "hmi" ? 18 : 16;
   Object.assign(config.foundations, {
@@ -4397,7 +4421,7 @@ export function applyAlmaCarrierPreset(
   });
   config.platform.interaction.minTargetSize =
     carrier === "hmi"
-      ? Math.max(48, Math.round(base.control * factor))
+      ? hmiSize(deviceType,viewingDistance,customCm)
       : carrier === "mobile"
         ? 44
         : 32;
@@ -4472,7 +4496,8 @@ export function applyAlmaCarrierPreset(
   config.colors.sources = canonicalAlmaColorSources(config.colors.sources);
   config.themes.states = [...ALMA_INTERACTION_STATES];
   config.themes.aliases = canonicalThemeAliases(config.themes.aliases);
-  config.themes.extended ??= { code: { enabled: true }, roles: [] };
+  config.themes.modules ??= { version: 1, code: { enabled: true } };
+  config.themes.extended ??= { roles: [] };
   config.themes.stateOverrides = {};
   config.themes.stateApplications = {};
   applyAlmaBorderRelationships(config);
@@ -4750,7 +4775,8 @@ const baseConfig = (): ThemeBuilderConfig => ({
   themes: {
     surfaceModel:defaultSurfaceModel(),
     aliases: canonicalThemeAliases([]),
-    extended: { code: { enabled: true }, roles: [] },
+    modules: { version: 1, code: { enabled: true } },
+    extended: { roles: [] },
     states: [...ALMA_INTERACTION_STATES],
     statePattern: {
       strategy: "auto",
@@ -4816,7 +4842,7 @@ function systemPresetFromConfig(
     themes: structuredClone(themes),
     composition: config.composition ? structuredClone(config.composition) : undefined,
     components: structuredClone(config.components),
-    opacity: structuredClone(config.opacity),
+    opacity: withSurfaceRootOpacity(structuredClone(config.opacity)),
     axes: config.axes ? structuredClone(config.axes) : undefined,
     relationships: config.relationships
       ? structuredClone(config.relationships)

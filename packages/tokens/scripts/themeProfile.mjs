@@ -52,8 +52,8 @@ export function themeProfile(css) {
     paths.add(path)
   }
   // Retain downstream aliases for rebinding, and their upstream inputs for
-  // validation. Typography, motion and unrelated recipes stay in CSS.
-  const required = new Set(exposed)
+  // validation. Font settings also need the original values for nested providers.
+  const required = new Set([...exposed, ...[...base.keys()].filter(name => name.startsWith('--alma-typography-'))])
   for (const variant of [new Map(), ...Object.values(variants)]) {
     const graph = new Map([...base, ...variant])
     for (const name of scopeDeclarations(graph, new Map(), exposed).keys()) required.add(name)

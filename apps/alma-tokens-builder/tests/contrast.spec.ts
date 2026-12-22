@@ -114,3 +114,21 @@ it('reports an impossible AAA contrast without replacing the authored background
   expect(document.contrast.some(result=>result.kind==='text'&&result.status==='pass')).toBe(true);
   expect(document.contrast.filter(result=>result.kind==='text').every(result=>result.minimum===7)).toBe(true);
  }, 30000);
+
+it('composites the entire Surface over its backdrop after painting its text', () => {
+  const model: ContrastGraph = {
+    theme: [
+      { id: surface+'/background', label:'Fill', light:'#000000', dark:'#000000' },
+      { id: foreground, label:'Text', light:'#ffffff', dark:'#ffffff' },
+      { id:'theme/default/archetypes/page/background', label:'Page', light:'#ffffff', dark:'#000000' },
+    ],
+    colors: [],
+    foundations: [{name:'opacity/40',kind:'opacity',value:.4},{name:'opacity/0',kind:'opacity',value:0}],
+    opacity: [{id:'opacity/surface/treatment/solid/state/default/root',reference:'opacity/40'}],
+  };
+  const [light,dark]=evaluateContrast(model);
+  expect(light.ratio).toBeCloseTo(2.849, 3);
+  expect(dark.ratio).toBeCloseTo(3.657, 3);
+  model.opacity[0].reference='opacity/0';
+  expect(evaluateContrast(model).map(check=>check.ratio)).toEqual([1,1]);
+});

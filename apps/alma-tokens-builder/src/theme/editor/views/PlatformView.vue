@@ -1,6 +1,13 @@
 <template><Section as="div" layout="content" class="tb-view platform-editor specialized-editor">
  <div v-if="!workspace" class="matrix-tools"><EnumTokenCell v-model="section" :options="navigation.map(item=>({value:item.id,label:item.label}))" label="Platform section"/></div>
- <template v-if="section==='environment'"><div class="specialized-settings"><Field label="Carrier"><Select v-model="carrier" :items="carrierOptions" aria-label="Platform carrier"/></Field><Field v-if="carrier==='hmi'" label="Device type"><Select v-model="deviceType" :items="deviceTypeOptions" aria-label="HMI device type"/></Field><Field label="Viewing distance"><Select v-model="viewingDistance" :items="viewingDistanceOptions" aria-label="Platform viewing distance"/></Field><Field v-if="viewingDistance==='custom'" label="Custom distance"><NumericTokenCell v-model="customDistance" :min="20" unit="cm" aria-label="Custom viewing distance"/></Field><Field label="Minimum interaction target"><NumericTokenCell v-model="minTargetSize" :min="0.000001" unit="px" aria-label="Platform minimum interaction target"/></Field></div></template>
+ <section v-if="section==='environment'" class="platform-setting-group">
+   <Text as="h3" variant="title-sm">Project platforms</Text>
+   <div v-for="target in project.targets" :key="target.id" class="matrix-tools">
+     <strong>{{target.name}}</strong><span>{{target.profile}}</span><span>{{sizeLabel(target)}}</span>
+     <span>{{target.enabled?resolveStates(project,'Surface',ALMA_INTERACTION_STATES,target.id).shared.length+' states':'Disabled'}}</span>
+   </div>
+   <div class="matrix-tools"><Button size="sm" @click="store.openSettings()">Edit settings</Button></div>
+ </section>
  <template v-else-if="section==='baseline'">
   <section class="platform-setting-group" aria-labelledby="platform-brand-heading">
    <Text as="h3" id="platform-brand-heading" variant="title-sm">Colors & shape</Text>
@@ -32,18 +39,11 @@ import FontCatalogControls from '../components/workspace/FontCatalogControls.vue
 import {Text,Section,AccordionSection,Field,Button,Select,Swatch} from '@alma-tokens/ds-vue';
 
 
-import{computed,ref}from 'vue';import NumericTokenCell from '../components/token-editor/NumericTokenCell.vue';import TypographyTokenCell from '../components/token-editor/TypographyTokenCell.vue';import EnumTokenCell from '../components/token-editor/EnumTokenCell.vue';import WorkspaceDialog from '../components/workspace/WorkspaceDialog.vue';import{useThemeBuilderStore}from '../store';import{ALMA_SURFACE_MODEL_ROOT,type CarrierId,type HmiDeviceType,type SystemPresetId,type ViewingDistance}from '../domain';
+import{computed,ref}from 'vue';import NumericTokenCell from '../components/token-editor/NumericTokenCell.vue';import TypographyTokenCell from '../components/token-editor/TypographyTokenCell.vue';import EnumTokenCell from '../components/token-editor/EnumTokenCell.vue';import WorkspaceDialog from '../components/workspace/WorkspaceDialog.vue';import{useThemeBuilderStore}from '../store';import{ALMA_SURFACE_MODEL_ROOT,ALMA_INTERACTION_STATES,type SystemPresetId}from '../domain';
 const store=useThemeBuilderStore();
+import {initialInteraction,sizeLabel,resolveStates} from '../projectInteraction';
+const project=computed(()=>store.config.settings?.interaction??initialInteraction(store.config,true));
 const fonts = useFontCatalog();
-const carrierOptions=[{value:"desktop",label:"Desktop"},{value:"mobile",label:"Mobile"},{value:"hmi",label:"HMI"}];
-const deviceTypeOptions=[{value:"watch",label:"Watch"},{value:"kiosk",label:"Kiosk"},{value:"automotive",label:"Automotive"},{value:"tv",label:"TV"}];
-const viewingDistanceOptions=[{value:"30-50cm",label:"30–50 cm"},{value:"50-80cm",label:"50–80 cm"},{value:"1-1.5m",label:"1–1.5 m"},{value:"2-3m",label:"2–3 m"},{value:"3m+",label:"3 m+"},{value:"custom",label:"Custom"}];
-const applyCarrier=(nextCarrier=store.config.platform.carrier??"desktop",nextDevice=store.config.platform.deviceType??"kiosk",nextDistance=store.config.platform.viewingDistance??"30-50cm")=>void store.applyProjectEdit({kind:'carrier',carrier:nextCarrier,device:nextDevice,distance:nextDistance});
-const carrier=computed({get:()=>store.config.platform.carrier??"desktop",set:value=>applyCarrier(value as CarrierId,deviceType.value,viewingDistance.value)});
-const deviceType=computed({get:()=>store.config.platform.deviceType??"kiosk",set:value=>applyCarrier(carrier.value,value as HmiDeviceType,viewingDistance.value)});
-const viewingDistance=computed({get:()=>store.config.platform.viewingDistance??"30-50cm",set:value=>applyCarrier(carrier.value,deviceType.value,value as ViewingDistance)});
-const customDistance=computed({get:()=>String(store.config.platform.customViewingDistanceCm??100),set:value=>{const distance=Number(value);if(Number.isFinite(distance)&&distance>=20){store.config.platform.customViewingDistanceCm=distance;if(viewingDistance.value==="custom")applyCarrier()}}});
-const minTargetSize=computed({get:()=>String(store.config.platform.interaction.minTargetSize),set:value=>{const size=Number(value);if(Number.isFinite(size)&&size>0){store.config.platform.interaction.minTargetSize=size;if(store.config.axes)store.config.axes.platform[store.config.axes.selection.platform].minTargetSize=size;store.config.platform.starter="custom"}}});
 const accents={Red:"#EF4444",Orange:"#F97316",Amber:"#F59E0B",Yellow:"#EAB308",Lime:"#84CC16",Green:"#22C55E",Emerald:"#10B981",Teal:"#14B8A6",Cyan:"#06B6D4",Sky:"#0EA5E9",Blue:"#3B82F6",Indigo:"#6366F1",Violet:"#8B5CF6",Purple:"#A855F7",Fuchsia:"#D946EF",Pink:"#EC4899",Rose:"#F43F5E"};
 const neutrals={Zinc:"#71717A",Graphite:"#65666B",Slate:"#64748B",Gray:"#6B7280",Stone:"#78716C"};
 type AccentName=keyof typeof accents;type NeutralName=keyof typeof neutrals;

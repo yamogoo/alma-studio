@@ -811,6 +811,12 @@ $medium-breakpoint: 840px;
   --#{$prefix}-opacity-elevation-medium-background: var(--#{$prefix}-opacity-alpha-24);
   --#{$prefix}-opacity-elevation-high-background: var(--#{$prefix}-opacity-alpha-24);
   /* Global Surface state opacity, shared across intents, prominence and appearances. */
+  @each $treatment in solid, subtle, transparent {
+    @each $state in default, hover, pressed, focused, selected {
+      --#{$prefix}-opacity-surface-#{$treatment}-#{$state}-root: var(--#{$prefix}-opacity-alpha-100);
+    }
+    --#{$prefix}-opacity-surface-#{$treatment}-disabled-root: var(--#{$prefix}-opacity-disabled);
+  }
   --#{$prefix}-opacity-surface-solid-default-background: var(--#{$prefix}-opacity-alpha-100);
   --#{$prefix}-opacity-surface-solid-hover-background: var(--#{$prefix}-opacity-alpha-100);
   --#{$prefix}-opacity-surface-solid-pressed-background: var(--#{$prefix}-opacity-alpha-100);

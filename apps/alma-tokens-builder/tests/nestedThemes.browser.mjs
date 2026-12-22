@@ -40,8 +40,7 @@ try{
  const background=await page.locator('.editor-page').evaluate(el=>[el,document.querySelector('.workspace-sidebar')].map(node=>getComputedStyle(node).backgroundColor));
  assert.equal(background[0],background[1]);
  assert.match(background[0],/^(oklch\(1 0 0\)|rgb\(255, 255, 255\))$/);
- await choose('Code Colors');
- await page.locator('.code-color-matrix').waitFor();
+ assert.equal(await button('Code Colors',extensions).count(),0);
  await choose('Custom roles');
  await button('Add role').waitFor();
  await choose('Night');

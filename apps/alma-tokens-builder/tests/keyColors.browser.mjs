@@ -83,9 +83,13 @@ try{
  await page.getByLabel('New key color name',{exact:true}).fill('Focus');
  await button('Add color').click();
  await choose(button('focus light tone'),'neutral/600');
+ await page.locator('.appearance-mode-select [data-part=trigger]').click();
+ await page.getByRole('option',{name:'Dark',exact:true}).click();
  await choose(button('focus dark tone'),'neutral/400');
+ await page.locator('.appearance-mode-select [data-part=trigger]').click();
+ await page.getByRole('option',{name:'Light',exact:true}).click();
  await button('Remove accent').click();
- await page.locator('.meta-library form select').selectOption('focus');
+ await page.locator('.meta-library .remove-color form select').selectOption('focus');
  await button('Delete color').click();
  await button('Remove accent').waitFor({state:'detached'});
  await owner('Surface');
@@ -135,7 +139,11 @@ try{
  assert.equal(await usage.locator('li').count(),3);
  await page.screenshot({path:join(folder,'used-by.png'),animations:'disabled'});
  await page.keyboard.press('Escape');
+ await page.locator('.appearance-mode-select [data-part=trigger]').click();
+ await page.getByRole('option',{name:'Dark',exact:true}).click();
  await choose(button('accent dark tone'),'accent/400');
+ await page.locator('.appearance-mode-select [data-part=trigger]').click();
+ await page.getByRole('option',{name:'Light',exact:true}).click();
  await editor('Theme scopes');
  await tag('Domain').selectOption('ui');
  await button('Create theme').click();

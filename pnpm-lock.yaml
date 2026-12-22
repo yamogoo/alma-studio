@@ -234,12 +234,18 @@ importers:
 
   packages/ds-vue:
     dependencies:
+      '@alma-tokens/colors':
+        specifier: workspace:*
+        version: link:../../generators/colors
       '@alma-tokens/foundations':
         specifier: workspace:*
         version: link:../../generators/foundations
       '@alma-tokens/tokens':
         specifier: workspace:*
         version: link:../tokens
+      '@alma-tokens/typography':
+        specifier: workspace:*
+        version: link:../../generators/typography
       '@ark-ui/vue':
         specifier: 5.39.3
         version: 5.39.3(vue@3.5.48(typescript@5.9.3))

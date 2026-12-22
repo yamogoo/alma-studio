@@ -104,6 +104,7 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
     }
     let buttonPaint = false;
     const adapter: WebOptions = {
+      conditionalHover:!!registry.interaction&&registry.interaction.output!=='Legacy',
       prefix, resolve, parts: parts[recipe.id],
       overrides: recipe.id === 'Button' ? { 'root.background': 'bg' } : undefined,
       background(id) {
@@ -124,7 +125,7 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
     const patches = Object.entries(registry.recipeOverrides?.appearances ?? {})
       .filter(([appearance, entries]) => registry.axes.appearance.contexts.includes(appearance) && entries[recipe.id]?.length)
       .map(([appearance, entries]) => [appearance, entries[recipe.id]] as const);
-    const key = cache && JSON.stringify([prefix,recipe.contract?.id,recipe.styles,recipe.responsive,patches,[...targets],own.length && library,
+    const key = cache && JSON.stringify([prefix,adapter.conditionalHover,recipe.contract?.id,recipe.styles,recipe.responsive,patches,[...targets],own.length && library,
       registry.axes.appearance.default,registry.axes.density.default,patches.length && [...byId.values()].filter(t=>t.metadata.component).map(t=>t.variants),
       Object.values(recipe.tokenRefs).flat().map(id => [names.get(id),byId.get(id)?.metadata.component && byId.get(id)?.variants])]);
     const hit = cache?.get(recipe.id);

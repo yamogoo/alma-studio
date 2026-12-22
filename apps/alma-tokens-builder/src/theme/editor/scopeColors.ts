@@ -1,17 +1,27 @@
-import {extendedThemeAliases,resolveColorSteps,type ThemeBuilderConfig,type ThemeMode} from './domain';
+import {almaCodeRoleSchema,moduleThemeAliases,resolveColorSteps,type ThemeBuilderConfig,type ThemeMode} from './domain';
 import {metaColors,validateKeyShifts,validateKeyBindings} from './metaColors';
 import {emptyScopes,themeRegistry,type ThemeDefinition,type ThemeRegistry,type ThemeScopes} from './themeScopes';
 import {luminance,parse} from './contrast';
 
+// Keep child theme overrides in the editable project when their parent token is disconnected.
+export function activeSyntaxScopes(config:ThemeBuilderConfig, scopes:ThemeScopes):ThemeScopes {
+ const {code}=config.themes.modules;
+ if(code.enabled&&!code.removed?.length)return scopes;
+ const inactive=new Set(almaCodeRoleSchema.filter(role=>!code.enabled||code.removed?.includes(role.id)).map(role=>role.id));
+ return {...scopes,definitions:scopes.definitions.map(theme=>theme.domain!=='syntax'?theme:{
+  ...theme,values:Object.fromEntries(Object.entries(theme.values).filter(([key])=>!inactive.has(key))),
+ })};
+}
+
 export function scopeRegistry(config:ThemeBuilderConfig, colors:readonly {name:string}[],scopes=config.themes.default?.scopes??emptyScopes()) {
- const aliases=extendedThemeAliases({code:{...config.themes.extended.code,enabled:true},roles:[]},resolveColorSteps(config.colors));
+ const aliases=moduleThemeAliases(config.themes.modules,resolveColorSteps(config.colors));
  const builtins:ThemeDefinition[]=[];
  for(const mode of ['light','dark'] as const) {
   builtins.push({id:mode,domain:'ui',name:mode==='light'?'Light':'Dark',values:Object.fromEntries(metaColors(config).map(row=>[row.name,row[mode]]))});
   builtins.push({id:mode==='light'?'day':'night',domain:'syntax',name:mode==='light'?'Day':'Night',
     values:Object.fromEntries(aliases.map(row=>[row.id,row[mode]]))});
  }
- const registry=themeRegistry(builtins,scopes,new Set(colors.map(row=>row.name)));
+ const registry=themeRegistry(builtins,activeSyntaxScopes(config,scopes),new Set(colors.map(row=>row.name)));
  const roles=colors.filter(row=>'sourceRef' in row);
  const available=new Set((roles.length?roles:colors).map(row=>row.name));
  for(const theme of scopes.definitions)if(theme.domain==='ui'){
@@ -46,6 +56,7 @@ export function uiThemeConfig(config:ThemeBuilderConfig,registry:ThemeRegistry,t
 }
 
 export function syntaxWarnings(values:ReturnType<ThemeRegistry['values']>,colors:Map<string,string>,minimum:number) {
+ if(!values['code/surface/background'])return [];
  const background=luminance(parse(colors.get(values['code/surface/background'].ref)!)!);
  const warnings:string[]=[];
  for(const [role,{ref,from}] of Object.entries(values)) {

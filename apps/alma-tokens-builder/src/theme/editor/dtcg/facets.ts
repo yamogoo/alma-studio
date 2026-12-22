@@ -1,3 +1,4 @@
+import {resolveStates} from '../projectInteraction';
 import type {ComponentRecipeRecord} from '../componentRecipes';
 import {COLOR_TREATMENTS,PROMINENCES,SURFACE_INTENTS,CONTROL_SIZES} from '../../semanticPath';
 import {TOKEN_INTERACTION_STATES} from '../tokenArchitecture';
@@ -42,6 +43,10 @@ const facetOrder:Partial<Record<ExportFacet,readonly string[]>>={layer:LAYERS,in
 export function exportFacetGroups(registry:Registry):FacetGroup[] {
  return EXPORT_FACETS.flatMap(({id,label})=>{
   const values=new Set(registry.tokens.flatMap(token=>facetValue(token,id)??[]));
+  if(id==='state'&&registry.interaction){
+    const visible=resolveStates(registry.interaction,'Facets',[...values]).shared;
+    for(const state of values)if(!visible.includes(state))values.delete(state);
+  }
   if(id==='layer'&&registry.componentRecipes?.length)values.add('component');
   if(id==='recipe')for(const recipe of registry.componentRecipes??[])values.add(recipe.id);
   if(id==='component')for(const recipe of registry.componentRecipes??[])if(recipe.contract)values.add(recipe.contract.id);

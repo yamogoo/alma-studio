@@ -81,49 +81,49 @@
           "$ref": "#/$defs/model16"
         },
         "platform": {
-          "$ref": "#/$defs/model17"
+          "$ref": "#/$defs/model30"
         },
         "foundations": {
-          "$ref": "#/$defs/model19"
+          "$ref": "#/$defs/model32"
         },
         "typography": {
-          "$ref": "#/$defs/model21"
+          "$ref": "#/$defs/model34"
         },
         "colors": {
-          "$ref": "#/$defs/model24"
+          "$ref": "#/$defs/model37"
         },
         "products": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model29"
+            "$ref": "#/$defs/model42"
           }
         },
         "components": {
-          "$ref": "#/$defs/model37"
+          "$ref": "#/$defs/model50"
         },
         "opacity": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model86"
+            "$ref": "#/$defs/model109"
           }
         },
         "axes": {
-          "$ref": "#/$defs/model87"
+          "$ref": "#/$defs/model110"
         },
         "migrationIssues": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model100"
+            "$ref": "#/$defs/model123"
           }
         },
         "compatibility": {
-          "$ref": "#/$defs/model101"
+          "$ref": "#/$defs/model124"
         },
         "relationships": {
-          "$ref": "#/$defs/model106"
+          "$ref": "#/$defs/model129"
         },
         "themes": {
-          "$ref": "#/$defs/model130"
+          "$ref": "#/$defs/model153"
         }
       },
       "additionalProperties": false,
@@ -578,6 +578,9 @@
     "model16": {
       "type": "object",
       "properties": {
+        "interaction": {
+          "$ref": "#/$defs/model17"
+        },
         "persistLocalConfig": {
           "enum": [
             false,
@@ -606,11 +609,416 @@
     "model17": {
       "type": "object",
       "properties": {
+        "version": {
+          "const": 1
+        },
+        "defaultTargetId": {
+          "type": "string"
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model18"
+          }
+        },
+        "states": {
+          "$ref": "#/$defs/model24"
+        },
+        "channels": {
+          "$ref": "#/$defs/model24"
+        },
+        "output": {
+          "enum": [
+            "Shared",
+            "Targeted",
+            "Legacy"
+          ]
+        },
+        "outputIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "themeTransition": {
+          "$ref": "#/$defs/model28"
+        },
+        "conflict": {
+          "$ref": "#/$defs/model29"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "defaultTargetId",
+        "targets",
+        "states",
+        "channels",
+        "output",
+        "themeTransition"
+      ]
+    },
+    "model18": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "enabled": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "preset": {
+          "$ref": "#/$defs/model19"
+        },
+        "context": {
+          "$ref": "#/$defs/model20"
+        },
+        "profile": {
+          "enum": [
+            "Pointer + Keyboard",
+            "Touch",
+            "Hybrid",
+            "Keyboard / D-pad",
+            "Rotary + Confirm",
+            "Custom"
+          ]
+        },
+        "overrides": {
+          "$ref": "#/$defs/model21"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "enabled",
+        "preset",
+        "context",
+        "profile",
+        "overrides"
+      ]
+    },
+    "model19": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "enum": [
+            "ios",
+            "custom",
+            "desktop",
+            "web",
+            "mobile",
+            "android",
+            "kiosk",
+            "rotary"
+          ]
+        },
+        "version": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ]
+    },
+    "model20": {
+      "type": "object",
+      "properties": {
+        "axis": {
+          "enum": [
+            "desktop",
+            "web",
+            "mobile",
+            "hmi"
+          ]
+        },
+        "carrier": {
+          "enum": [
+            "desktop",
+            "mobile",
+            "hmi"
+          ]
+        },
+        "platform": {
+          "enum": [
+            "ios",
+            "desktop",
+            "web",
+            "android"
+          ]
+        },
+        "device": {
+          "enum": [
+            "kiosk",
+            "watch",
+            "automotive",
+            "tv"
+          ]
+        },
+        "distance": {
+          "enum": [
+            "custom",
+            "30-50cm",
+            "50-80cm",
+            "1-1.5m",
+            "2-3m",
+            "3m+"
+          ]
+        },
+        "cm": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "axis",
+        "carrier",
+        "platform"
+      ]
+    },
+    "model21": {
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model22"
+          }
+        },
+        "minimum": {
+          "$ref": "#/$defs/model23"
+        },
+        "states": {
+          "$ref": "#/$defs/model24"
+        },
+        "channels": {
+          "$ref": "#/$defs/model24"
+        },
+        "transition": {
+          "$ref": "#/$defs/model25"
+        },
+        "cells": {
+          "$ref": "#/$defs/model26"
+        },
+        "opacity": {
+          "$ref": "#/$defs/model26"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model22": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "enum": [
+            "rotary",
+            "mouse",
+            "pen",
+            "touch",
+            "keyboard",
+            "dpad",
+            "assistive"
+          ]
+        },
+        "optional": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "hover": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "precision": {
+          "enum": [
+            "fine",
+            "coarse"
+          ]
+        },
+        "navigation": {
+          "enum": [
+            "sequential",
+            "directional"
+          ]
+        },
+        "hold": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "confirm": {
+          "enum": [
+            false,
+            true
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "device"
+      ]
+    },
+    "model23": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "px",
+            "CSS px",
+            "pt",
+            "dp",
+            "mm"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ]
+    },
+    "model24": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "enum": [
+          "on",
+          "off"
+        ]
+      }
+    },
+    "model25": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "Instant",
+            "Blend"
+          ]
+        },
+        "duration": {
+          "type": "number"
+        },
+        "easing": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "duration",
+        "easing"
+      ]
+    },
+    "model26": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model27"
+      }
+    },
+    "model27": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "type": "string"
+        },
+        "dark": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model28": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "Instant",
+            "Blend"
+          ]
+        },
+        "duration": {
+          "type": "number"
+        },
+        "easing": {
+          "type": "string"
+        },
+        "space": {
+          "enum": [
+            "oklab",
+            "srgb"
+          ]
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "local": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "system": {
+          "enum": [
+            false,
+            true
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "duration",
+        "easing",
+        "space",
+        "channels",
+        "local",
+        "system"
+      ]
+    },
+    "model29": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "type": "number"
+        },
+        "axis": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "platform",
+        "axis"
+      ]
+    },
+    "model30": {
+      "type": "object",
+      "properties": {
         "target": {
           "enum": [
             "ios",
-            "web",
             "desktop",
+            "web",
             "android"
           ]
         },
@@ -632,7 +1040,7 @@
           ]
         },
         "interaction": {
-          "$ref": "#/$defs/model18"
+          "$ref": "#/$defs/model31"
         },
         "carrier": {
           "enum": [
@@ -643,8 +1051,8 @@
         },
         "deviceType": {
           "enum": [
-            "watch",
             "kiosk",
+            "watch",
             "automotive",
             "tv"
           ]
@@ -715,7 +1123,7 @@
         "interaction"
       ]
     },
-    "model18": {
+    "model31": {
       "type": "object",
       "properties": {
         "minTargetSize": {
@@ -727,14 +1135,14 @@
         "minTargetSize"
       ]
     },
-    "model19": {
+    "model32": {
       "type": "object",
       "properties": {
         "profile": {
           "enum": [
             "ios",
-            "web",
             "desktop",
+            "web",
             "hmi",
             "android-material3",
             "desktop-modern-ide"
@@ -773,7 +1181,7 @@
           }
         },
         "values": {
-          "$ref": "#/$defs/model20"
+          "$ref": "#/$defs/model33"
         },
         "alphaPreset": {
           "enum": [
@@ -796,14 +1204,14 @@
         "alphaSteps"
       ]
     },
-    "model20": {
+    "model33": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
         "type": "number"
       }
     },
-    "model21": {
+    "model34": {
       "type": "object",
       "properties": {
         "presetId": {
@@ -855,10 +1263,10 @@
           }
         },
         "weights": {
-          "$ref": "#/$defs/model20"
+          "$ref": "#/$defs/model33"
         },
         "calibration": {
-          "$ref": "#/$defs/model22"
+          "$ref": "#/$defs/model35"
         }
       },
       "additionalProperties": false,
@@ -873,14 +1281,14 @@
         "weights"
       ]
     },
-    "model22": {
+    "model35": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model23"
+        "$ref": "#/$defs/model36"
       }
     },
-    "model23": {
+    "model36": {
       "type": "object",
       "properties": {
         "fontFamily": {
@@ -901,7 +1309,7 @@
       },
       "additionalProperties": false
     },
-    "model24": {
+    "model37": {
       "type": "object",
       "properties": {
         "profile": {
@@ -919,8 +1327,15 @@
             "type": "number"
           }
         },
+        "supplementalTones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Extra role tones for direct bindings, outside the interactive state scale."
+        },
         "recovery": {
-          "$ref": "#/$defs/model25"
+          "$ref": "#/$defs/model38"
         },
         "step": {
           "enum": [
@@ -931,7 +1346,7 @@
         "sources": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model28"
+            "$ref": "#/$defs/model41"
           }
         }
       },
@@ -942,7 +1357,7 @@
         "sources"
       ]
     },
-    "model25": {
+    "model38": {
       "type": "object",
       "properties": {
         "version": {
@@ -960,13 +1375,13 @@
         "roles": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model26"
+            "$ref": "#/$defs/model39"
           }
         },
         "palettes": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model27"
+            "$ref": "#/$defs/model40"
           }
         },
         "unresolved": {
@@ -985,7 +1400,7 @@
         "unresolved"
       ]
     },
-    "model26": {
+    "model39": {
       "type": "object",
       "properties": {
         "name": {
@@ -1001,7 +1416,7 @@
         "sourceRef"
       ]
     },
-    "model27": {
+    "model40": {
       "type": "object",
       "properties": {
         "name": {
@@ -1060,9 +1475,18 @@
         "roleConfidence"
       ]
     },
-    "model28": {
+    "model41": {
       "type": "object",
       "properties": {
+        "algorithm": {
+          "enum": [
+            "material",
+            "linear",
+            "perceptual",
+            "oklch",
+            "hct"
+          ]
+        },
         "id": {
           "type": "string"
         },
@@ -1091,7 +1515,7 @@
         "role"
       ]
     },
-    "model29": {
+    "model42": {
       "type": "object",
       "properties": {
         "id": {
@@ -1106,13 +1530,13 @@
         "tokens": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model30"
+            "$ref": "#/$defs/model43"
           }
         },
         "components": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model33"
+            "$ref": "#/$defs/model46"
           }
         }
       },
@@ -1124,7 +1548,7 @@
         "tokens"
       ]
     },
-    "model30": {
+    "model43": {
       "type": "object",
       "properties": {
         "id": {
@@ -1137,10 +1561,10 @@
           "const": "color"
         },
         "light": {
-          "$ref": "#/$defs/model31"
+          "$ref": "#/$defs/model44"
         },
         "dark": {
-          "$ref": "#/$defs/model32"
+          "$ref": "#/$defs/model45"
         }
       },
       "additionalProperties": false,
@@ -1152,7 +1576,7 @@
         "dark"
       ]
     },
-    "model31": {
+    "model44": {
       "type": "object",
       "properties": {
         "ref": {
@@ -1167,7 +1591,7 @@
         "ref"
       ]
     },
-    "model32": {
+    "model45": {
       "type": "object",
       "properties": {
         "ref": {
@@ -1182,7 +1606,7 @@
         "ref"
       ]
     },
-    "model33": {
+    "model46": {
       "type": "object",
       "properties": {
         "origin": {
@@ -1194,7 +1618,7 @@
           ]
         },
         "semantic": {
-          "$ref": "#/$defs/model34"
+          "$ref": "#/$defs/model47"
         },
         "id": {
           "type": "string"
@@ -1206,7 +1630,7 @@
           "type": "number"
         },
         "density": {
-          "$ref": "#/$defs/model36"
+          "$ref": "#/$defs/model49"
         }
       },
       "additionalProperties": false,
@@ -1214,7 +1638,7 @@
         "id"
       ]
     },
-    "model34": {
+    "model47": {
       "type": "object",
       "properties": {
         "canonicalPath": {
@@ -1232,7 +1656,7 @@
         "axes": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model35"
+            "$ref": "#/$defs/model48"
           }
         },
         "channel": {
@@ -1248,14 +1672,14 @@
         "channel"
       ]
     },
-    "model35": {
+    "model48": {
       "type": "object",
       "properties": {
         "axis": {
           "enum": [
+            "mode",
             "state",
             "size",
-            "mode",
             "intent",
             "density",
             "treatment",
@@ -1273,7 +1697,7 @@
         "value"
       ]
     },
-    "model36": {
+    "model49": {
       "type": "object",
       "properties": {
         "compact": {
@@ -1288,15 +1712,18 @@
       },
       "additionalProperties": false
     },
-    "model37": {
+    "model50": {
       "type": "object",
       "properties": {
+        "recipeOverrides": {
+          "$ref": "#/$defs/model51"
+        },
         "card": {
-          "$ref": "#/$defs/model38",
+          "$ref": "#/$defs/model61",
           "description": "Versioned optional concrete Card contract; separate from Core surface archetypes."
         },
         "dimensions": {
-          "$ref": "#/$defs/model42"
+          "$ref": "#/$defs/model65"
         },
         "enabled": {
           "type": "array",
@@ -1307,11 +1734,11 @@
         "overrides": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model33"
+            "$ref": "#/$defs/model46"
           }
         },
         "materialization": {
-          "$ref": "#/$defs/model85"
+          "$ref": "#/$defs/model108"
         }
       },
       "additionalProperties": false,
@@ -1321,7 +1748,163 @@
         "overrides"
       ]
     },
-    "model38": {
+    "model51": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "appearances": {
+          "$ref": "#/$defs/model52"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "appearances"
+      ]
+    },
+    "model52": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model53"
+      }
+    },
+    "model53": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/model54"
+        }
+      }
+    },
+    "model54": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/model55"
+        },
+        "set": {
+          "$ref": "#/$defs/model56"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "when",
+        "set"
+      ]
+    },
+    "model55": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "model56": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model57"
+      }
+    },
+    "model57": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "$ref": "#/$defs/model58"
+          },
+          {
+            "$ref": "#/$defs/model59"
+          },
+          {
+            "$ref": "#/$defs/model60"
+          }
+        ]
+      }
+    },
+    "model58": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "token"
+      ]
+    },
+    "model59": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "input"
+      ]
+    },
+    "model60": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "enum": [
+            "add",
+            "subtract",
+            "multiply",
+            "divide",
+            "max",
+            "min",
+            "linearGradient"
+          ]
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/model58"
+              },
+              {
+                "$ref": "#/$defs/model59"
+              },
+              {
+                "$ref": "#/$defs/model60"
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "args"
+      ]
+    },
+    "model61": {
       "type": "object",
       "properties": {
         "version": {
@@ -1331,7 +1914,7 @@
           "type": "string"
         },
         "density": {
-          "$ref": "#/$defs/model39"
+          "$ref": "#/$defs/model62"
         }
       },
       "additionalProperties": false,
@@ -1341,17 +1924,17 @@
         "density"
       ]
     },
-    "model39": {
+    "model62": {
       "type": "object",
       "properties": {
         "compact": {
-          "$ref": "#/$defs/model40"
+          "$ref": "#/$defs/model63"
         },
         "comfortable": {
-          "$ref": "#/$defs/model40"
+          "$ref": "#/$defs/model63"
         },
         "default": {
-          "$ref": "#/$defs/model40"
+          "$ref": "#/$defs/model63"
         }
       },
       "additionalProperties": false,
@@ -1361,17 +1944,17 @@
         "default"
       ]
     },
-    "model40": {
+    "model63": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model41"
+          "$ref": "#/$defs/model64"
         },
         "md": {
-          "$ref": "#/$defs/model41"
+          "$ref": "#/$defs/model64"
         },
         "lg": {
-          "$ref": "#/$defs/model41"
+          "$ref": "#/$defs/model64"
         }
       },
       "additionalProperties": false,
@@ -1381,7 +1964,7 @@
         "lg"
       ]
     },
-    "model41": {
+    "model64": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -1452,77 +2035,77 @@
         "radius"
       ]
     },
-    "model42": {
+    "model65": {
       "type": "object",
       "properties": {
         "view": {
-          "$ref": "#/$defs/model43"
-        },
-        "sidebar": {
-          "$ref": "#/$defs/model47"
-        },
-        "stack": {
-          "$ref": "#/$defs/model50"
-        },
-        "inline": {
-          "$ref": "#/$defs/model52"
-        },
-        "separator": {
-          "$ref": "#/$defs/model54"
-        },
-        "accessibility": {
-          "$ref": "#/$defs/model56"
-        },
-        "panel": {
-          "$ref": "#/$defs/model58"
-        },
-        "card": {
-          "$ref": "#/$defs/model60"
-        },
-        "modal": {
-          "$ref": "#/$defs/model60"
-        },
-        "message": {
-          "$ref": "#/$defs/model62"
-        },
-        "inlineLabel": {
-          "$ref": "#/$defs/model63"
-        },
-        "popover": {
-          "$ref": "#/$defs/model64"
-        },
-        "tooltip": {
           "$ref": "#/$defs/model66"
         },
-        "sheet": {
-          "$ref": "#/$defs/model67"
-        },
-        "item": {
-          "$ref": "#/$defs/model68"
-        },
-        "field": {
+        "sidebar": {
           "$ref": "#/$defs/model70"
         },
+        "stack": {
+          "$ref": "#/$defs/model73"
+        },
+        "inline": {
+          "$ref": "#/$defs/model75"
+        },
+        "separator": {
+          "$ref": "#/$defs/model77"
+        },
+        "accessibility": {
+          "$ref": "#/$defs/model79"
+        },
+        "panel": {
+          "$ref": "#/$defs/model81"
+        },
+        "card": {
+          "$ref": "#/$defs/model83"
+        },
+        "modal": {
+          "$ref": "#/$defs/model83"
+        },
+        "message": {
+          "$ref": "#/$defs/model85"
+        },
+        "inlineLabel": {
+          "$ref": "#/$defs/model86"
+        },
+        "popover": {
+          "$ref": "#/$defs/model87"
+        },
+        "tooltip": {
+          "$ref": "#/$defs/model89"
+        },
+        "sheet": {
+          "$ref": "#/$defs/model90"
+        },
+        "item": {
+          "$ref": "#/$defs/model91"
+        },
+        "field": {
+          "$ref": "#/$defs/model93"
+        },
         "track": {
-          "$ref": "#/$defs/model72"
+          "$ref": "#/$defs/model95"
         },
         "icon": {
-          "$ref": "#/$defs/model74"
+          "$ref": "#/$defs/model97"
         },
         "indicator": {
-          "$ref": "#/$defs/model76"
+          "$ref": "#/$defs/model99"
         },
         "thumb": {
-          "$ref": "#/$defs/model78"
+          "$ref": "#/$defs/model101"
         },
         "thumbnail": {
-          "$ref": "#/$defs/model80"
+          "$ref": "#/$defs/model103"
         },
         "scrollbar": {
-          "$ref": "#/$defs/model82"
+          "$ref": "#/$defs/model105"
         },
         "control": {
-          "$ref": "#/$defs/model83"
+          "$ref": "#/$defs/model106"
         }
       },
       "additionalProperties": false,
@@ -1551,17 +2134,17 @@
         "control"
       ]
     },
-    "model43": {
+    "model66": {
       "type": "object",
       "properties": {
         "shell": {
-          "$ref": "#/$defs/model44"
+          "$ref": "#/$defs/model67"
         },
         "primary": {
-          "$ref": "#/$defs/model45"
+          "$ref": "#/$defs/model68"
         },
         "secondary": {
-          "$ref": "#/$defs/model46"
+          "$ref": "#/$defs/model69"
         }
       },
       "additionalProperties": false,
@@ -1571,7 +2154,7 @@
         "secondary"
       ]
     },
-    "model44": {
+    "model67": {
       "type": "object",
       "properties": {
         "padding": {
@@ -1621,7 +2204,7 @@
         "radius"
       ]
     },
-    "model45": {
+    "model68": {
       "type": "object",
       "properties": {
         "radius": {
@@ -1650,7 +2233,7 @@
         "radius"
       ]
     },
-    "model46": {
+    "model69": {
       "type": "object",
       "properties": {
         "padding": {
@@ -1700,11 +2283,11 @@
         "radius"
       ]
     },
-    "model47": {
+    "model70": {
       "type": "object",
       "properties": {
         "mode": {
-          "$ref": "#/$defs/model48"
+          "$ref": "#/$defs/model71"
         }
       },
       "additionalProperties": false,
@@ -1712,11 +2295,11 @@
         "mode"
       ]
     },
-    "model48": {
+    "model71": {
       "type": "object",
       "properties": {
         "default": {
-          "$ref": "#/$defs/model49"
+          "$ref": "#/$defs/model72"
         }
       },
       "additionalProperties": false,
@@ -1724,7 +2307,7 @@
         "default"
       ]
     },
-    "model49": {
+    "model72": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -1774,17 +2357,17 @@
         "radius"
       ]
     },
-    "model50": {
+    "model73": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model51"
+          "$ref": "#/$defs/model74"
         },
         "md": {
-          "$ref": "#/$defs/model51"
+          "$ref": "#/$defs/model74"
         },
         "lg": {
-          "$ref": "#/$defs/model51"
+          "$ref": "#/$defs/model74"
         }
       },
       "additionalProperties": false,
@@ -1794,7 +2377,7 @@
         "lg"
       ]
     },
-    "model51": {
+    "model74": {
       "type": "object",
       "properties": {
         "gap": {
@@ -1823,17 +2406,17 @@
         "gap"
       ]
     },
-    "model52": {
+    "model75": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model53"
+          "$ref": "#/$defs/model76"
         },
         "md": {
-          "$ref": "#/$defs/model53"
+          "$ref": "#/$defs/model76"
         },
         "lg": {
-          "$ref": "#/$defs/model53"
+          "$ref": "#/$defs/model76"
         }
       },
       "additionalProperties": false,
@@ -1843,7 +2426,7 @@
         "lg"
       ]
     },
-    "model53": {
+    "model76": {
       "type": "object",
       "properties": {
         "gap": {
@@ -1872,14 +2455,14 @@
         "gap"
       ]
     },
-    "model54": {
+    "model77": {
       "type": "object",
       "properties": {
         "default": {
-          "$ref": "#/$defs/model55"
+          "$ref": "#/$defs/model78"
         },
         "thin": {
-          "$ref": "#/$defs/model55"
+          "$ref": "#/$defs/model78"
         }
       },
       "additionalProperties": false,
@@ -1888,7 +2471,7 @@
         "thin"
       ]
     },
-    "model55": {
+    "model78": {
       "type": "object",
       "properties": {
         "borderWidth": {
@@ -1917,11 +2500,11 @@
         "borderWidth"
       ]
     },
-    "model56": {
+    "model79": {
       "type": "object",
       "properties": {
         "focusRing": {
-          "$ref": "#/$defs/model57"
+          "$ref": "#/$defs/model80"
         }
       },
       "additionalProperties": false,
@@ -1929,7 +2512,7 @@
         "focusRing"
       ]
     },
-    "model57": {
+    "model80": {
       "type": "object",
       "properties": {
         "borderWidth": {
@@ -1979,17 +2562,17 @@
         "offset"
       ]
     },
-    "model58": {
+    "model81": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model59"
+          "$ref": "#/$defs/model82"
         },
         "md": {
-          "$ref": "#/$defs/model59"
+          "$ref": "#/$defs/model82"
         },
         "lg": {
-          "$ref": "#/$defs/model59"
+          "$ref": "#/$defs/model82"
         }
       },
       "additionalProperties": false,
@@ -1999,7 +2582,7 @@
         "lg"
       ]
     },
-    "model59": {
+    "model82": {
       "type": "object",
       "properties": {
         "paddingInlineStart": {
@@ -2091,17 +2674,17 @@
         "radius"
       ]
     },
-    "model60": {
+    "model83": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model61"
+          "$ref": "#/$defs/model84"
         },
         "md": {
-          "$ref": "#/$defs/model61"
+          "$ref": "#/$defs/model84"
         },
         "lg": {
-          "$ref": "#/$defs/model61"
+          "$ref": "#/$defs/model84"
         }
       },
       "additionalProperties": false,
@@ -2111,7 +2694,7 @@
         "lg"
       ]
     },
-    "model61": {
+    "model84": {
       "type": "object",
       "properties": {
         "padding": {
@@ -2161,7 +2744,7 @@
         "radius"
       ]
     },
-    "model62": {
+    "model85": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -2253,7 +2836,7 @@
         "radius"
       ]
     },
-    "model63": {
+    "model86": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -2345,17 +2928,17 @@
         "radius"
       ]
     },
-    "model64": {
+    "model87": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model65"
+          "$ref": "#/$defs/model88"
         },
         "md": {
-          "$ref": "#/$defs/model65"
+          "$ref": "#/$defs/model88"
         },
         "lg": {
-          "$ref": "#/$defs/model65"
+          "$ref": "#/$defs/model88"
         }
       },
       "additionalProperties": false,
@@ -2365,7 +2948,7 @@
         "lg"
       ]
     },
-    "model65": {
+    "model88": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -2436,7 +3019,7 @@
         "radius"
       ]
     },
-    "model66": {
+    "model89": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -2507,7 +3090,7 @@
         "radius"
       ]
     },
-    "model67": {
+    "model90": {
       "type": "object",
       "properties": {
         "padding": {
@@ -2557,17 +3140,17 @@
         "radius"
       ]
     },
-    "model68": {
+    "model91": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model69"
+          "$ref": "#/$defs/model92"
         },
         "md": {
-          "$ref": "#/$defs/model69"
+          "$ref": "#/$defs/model92"
         },
         "lg": {
-          "$ref": "#/$defs/model69"
+          "$ref": "#/$defs/model92"
         }
       },
       "additionalProperties": false,
@@ -2577,7 +3160,7 @@
         "lg"
       ]
     },
-    "model69": {
+    "model92": {
       "type": "object",
       "properties": {
         "height": {
@@ -2711,17 +3294,17 @@
         "radius"
       ]
     },
-    "model70": {
+    "model93": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model71"
+          "$ref": "#/$defs/model94"
         },
         "md": {
-          "$ref": "#/$defs/model71"
+          "$ref": "#/$defs/model94"
         },
         "lg": {
-          "$ref": "#/$defs/model71"
+          "$ref": "#/$defs/model94"
         }
       },
       "additionalProperties": false,
@@ -2731,7 +3314,7 @@
         "lg"
       ]
     },
-    "model71": {
+    "model94": {
       "type": "object",
       "properties": {
         "gap": {
@@ -2760,17 +3343,17 @@
         "gap"
       ]
     },
-    "model72": {
+    "model95": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model73"
+          "$ref": "#/$defs/model96"
         },
         "md": {
-          "$ref": "#/$defs/model73"
+          "$ref": "#/$defs/model96"
         },
         "lg": {
-          "$ref": "#/$defs/model73"
+          "$ref": "#/$defs/model96"
         }
       },
       "additionalProperties": false,
@@ -2780,7 +3363,7 @@
         "lg"
       ]
     },
-    "model73": {
+    "model96": {
       "type": "object",
       "properties": {
         "thickness": {
@@ -2809,17 +3392,17 @@
         "thickness"
       ]
     },
-    "model74": {
+    "model97": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model75"
+          "$ref": "#/$defs/model98"
         },
         "md": {
-          "$ref": "#/$defs/model75"
+          "$ref": "#/$defs/model98"
         },
         "lg": {
-          "$ref": "#/$defs/model75"
+          "$ref": "#/$defs/model98"
         }
       },
       "additionalProperties": false,
@@ -2829,7 +3412,7 @@
         "lg"
       ]
     },
-    "model75": {
+    "model98": {
       "type": "object",
       "properties": {
         "size": {
@@ -2858,17 +3441,17 @@
         "size"
       ]
     },
-    "model76": {
+    "model99": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model77"
+          "$ref": "#/$defs/model100"
         },
         "md": {
-          "$ref": "#/$defs/model77"
+          "$ref": "#/$defs/model100"
         },
         "lg": {
-          "$ref": "#/$defs/model77"
+          "$ref": "#/$defs/model100"
         }
       },
       "additionalProperties": false,
@@ -2878,7 +3461,7 @@
         "lg"
       ]
     },
-    "model77": {
+    "model100": {
       "type": "object",
       "properties": {
         "size": {
@@ -2949,17 +3532,17 @@
         "radius"
       ]
     },
-    "model78": {
+    "model101": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model79"
+          "$ref": "#/$defs/model102"
         },
         "md": {
-          "$ref": "#/$defs/model79"
+          "$ref": "#/$defs/model102"
         },
         "lg": {
-          "$ref": "#/$defs/model79"
+          "$ref": "#/$defs/model102"
         }
       },
       "additionalProperties": false,
@@ -2969,7 +3552,7 @@
         "lg"
       ]
     },
-    "model79": {
+    "model102": {
       "type": "object",
       "properties": {
         "crossAxisSize": {
@@ -3040,17 +3623,17 @@
         "radius"
       ]
     },
-    "model80": {
+    "model103": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model81"
+          "$ref": "#/$defs/model104"
         },
         "md": {
-          "$ref": "#/$defs/model81"
+          "$ref": "#/$defs/model104"
         },
         "lg": {
-          "$ref": "#/$defs/model81"
+          "$ref": "#/$defs/model104"
         }
       },
       "additionalProperties": false,
@@ -3060,7 +3643,7 @@
         "lg"
       ]
     },
-    "model81": {
+    "model104": {
       "type": "object",
       "properties": {
         "size": {
@@ -3110,7 +3693,7 @@
         "radius"
       ]
     },
-    "model82": {
+    "model105": {
       "type": "object",
       "properties": {
         "thickness": {
@@ -3160,20 +3743,20 @@
         "gutterPadding"
       ]
     },
-    "model83": {
+    "model106": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model84"
+          "$ref": "#/$defs/model107"
         },
         "md": {
-          "$ref": "#/$defs/model84"
+          "$ref": "#/$defs/model107"
         },
         "lg": {
-          "$ref": "#/$defs/model84"
+          "$ref": "#/$defs/model107"
         },
         "xl": {
-          "$ref": "#/$defs/model84"
+          "$ref": "#/$defs/model107"
         }
       },
       "additionalProperties": false,
@@ -3184,7 +3767,7 @@
         "xl"
       ]
     },
-    "model84": {
+    "model107": {
       "type": "object",
       "properties": {
         "height": {
@@ -3208,6 +3791,26 @@
           ]
         },
         "minHeight": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "minWidth": {
           "anyOf": [
             {
               "type": "string",
@@ -3312,13 +3915,14 @@
       "required": [
         "height",
         "minHeight",
+        "minWidth",
         "paddingInline",
         "paddingBlock",
         "gap",
         "radius"
       ]
     },
-    "model85": {
+    "model108": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
@@ -3329,7 +3933,7 @@
         ]
       }
     },
-    "model86": {
+    "model109": {
       "type": "object",
       "properties": {
         "id": {
@@ -3345,25 +3949,25 @@
         "reference"
       ]
     },
-    "model87": {
+    "model110": {
       "type": "object",
       "properties": {
         "selection": {
-          "$ref": "#/$defs/model88"
+          "$ref": "#/$defs/model111"
         },
         "appearance": {
-          "$ref": "#/$defs/model89"
+          "$ref": "#/$defs/model112"
         },
         "density": {
-          "$ref": "#/$defs/model96"
+          "$ref": "#/$defs/model119"
         },
         "platform": {
-          "$ref": "#/$defs/model97"
+          "$ref": "#/$defs/model120"
         },
         "presets": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model99"
+            "$ref": "#/$defs/model122"
           }
         }
       },
@@ -3376,13 +3980,13 @@
         "presets"
       ]
     },
-    "model88": {
+    "model111": {
       "type": "object",
       "properties": {
         "platform": {
           "enum": [
-            "web",
             "desktop",
+            "web",
             "mobile",
             "hmi"
           ]
@@ -3405,14 +4009,14 @@
         "density"
       ]
     },
-    "model89": {
+    "model112": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model90"
+        "$ref": "#/$defs/model113"
       }
     },
-    "model90": {
+    "model113": {
       "type": "object",
       "properties": {
         "id": {
@@ -3431,10 +4035,10 @@
           "$ref": "#/$defs/model8"
         },
         "backgrounds": {
-          "$ref": "#/$defs/model91"
+          "$ref": "#/$defs/model114"
         },
         "backgroundLayers": {
-          "$ref": "#/$defs/model93"
+          "$ref": "#/$defs/model116"
         },
         "inherits": {
           "enum": [
@@ -3443,7 +4047,7 @@
           ]
         },
         "typographyOverrides": {
-          "$ref": "#/$defs/model95"
+          "$ref": "#/$defs/model118"
         }
       },
       "additionalProperties": false,
@@ -3454,14 +4058,14 @@
         "colorOverrides"
       ]
     },
-    "model91": {
+    "model114": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model92"
+        "$ref": "#/$defs/model115"
       }
     },
-    "model92": {
+    "model115": {
       "type": "object",
       "properties": {
         "opacity": {
@@ -3475,91 +4079,91 @@
       },
       "additionalProperties": false
     },
-    "model93": {
+    "model116": {
       "type": "object",
       "properties": {
         "surface/solid": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "surface/subtle": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "surface/transparent": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "canvas": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "page": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "view": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "sidebar": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "panel": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "card": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "modal": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "popover": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "tooltip": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "message": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "thumbnail": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "overlay": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "track": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "thumb": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "indicator": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "highlight": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "scrollbar": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "button/solid": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "button/subtle": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "button/transparent": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "input/solid": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "input/subtle": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         },
         "input/transparent": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model117"
         }
       },
       "additionalProperties": false
     },
-    "model94": {
+    "model117": {
       "type": "object",
       "properties": {
         "gradient": {
@@ -3571,7 +4175,7 @@
       },
       "additionalProperties": false
     },
-    "model95": {
+    "model118": {
       "type": "object",
       "properties": {
         "sansFont": {
@@ -3597,17 +4201,17 @@
       },
       "additionalProperties": false
     },
-    "model96": {
+    "model119": {
       "type": "object",
       "properties": {
         "compact": {
-          "$ref": "#/$defs/model42"
+          "$ref": "#/$defs/model65"
         },
         "comfortable": {
-          "$ref": "#/$defs/model42"
+          "$ref": "#/$defs/model65"
         },
         "default": {
-          "$ref": "#/$defs/model42"
+          "$ref": "#/$defs/model65"
         }
       },
       "additionalProperties": false,
@@ -3617,31 +4221,31 @@
         "default"
       ]
     },
-    "model97": {
+    "model120": {
       "type": "object",
       "properties": {
-        "web": {
-          "$ref": "#/$defs/model98"
-        },
         "desktop": {
-          "$ref": "#/$defs/model98"
+          "$ref": "#/$defs/model121"
+        },
+        "web": {
+          "$ref": "#/$defs/model121"
         },
         "mobile": {
-          "$ref": "#/$defs/model98"
+          "$ref": "#/$defs/model121"
         },
         "hmi": {
-          "$ref": "#/$defs/model98"
+          "$ref": "#/$defs/model121"
         }
       },
       "additionalProperties": false,
       "required": [
-        "web",
         "desktop",
+        "web",
         "mobile",
         "hmi"
       ]
     },
-    "model98": {
+    "model121": {
       "type": "object",
       "properties": {
         "minTargetSize": {
@@ -3653,7 +4257,7 @@
         "minTargetSize"
       ]
     },
-    "model99": {
+    "model122": {
       "type": "object",
       "properties": {
         "id": {
@@ -3663,7 +4267,7 @@
           "type": "string"
         },
         "selection": {
-          "$ref": "#/$defs/model88"
+          "$ref": "#/$defs/model111"
         }
       },
       "additionalProperties": false,
@@ -3673,7 +4277,7 @@
         "selection"
       ]
     },
-    "model100": {
+    "model123": {
       "type": "object",
       "properties": {
         "id": {
@@ -3700,44 +4304,44 @@
         "message"
       ]
     },
-    "model101": {
+    "model124": {
       "type": "object",
       "properties": {
         "layoutGeometry": {
-          "$ref": "#/$defs/model42"
+          "$ref": "#/$defs/model65"
         },
         "retiredGeometry": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model33"
+            "$ref": "#/$defs/model46"
           }
         },
         "sidebarGeometry": {
           "$ref": "#/$defs/model7"
         },
         "sidebarAppearance": {
-          "$ref": "#/$defs/model102"
+          "$ref": "#/$defs/model125"
         },
         "surfaceProminenceV2": {
-          "$ref": "#/$defs/model104"
+          "$ref": "#/$defs/model127"
         },
         "surfaceToneModelV3": {
-          "$ref": "#/$defs/model105"
+          "$ref": "#/$defs/model128"
         }
       },
       "additionalProperties": false
     },
-    "model102": {
+    "model125": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
         "type": "array",
         "items": {
-          "$ref": "#/$defs/model103"
+          "$ref": "#/$defs/model126"
         }
       }
     },
-    "model103": {
+    "model126": {
       "type": "object",
       "properties": {
         "lightOrigin": {
@@ -3757,7 +4361,7 @@
           ]
         },
         "semantic": {
-          "$ref": "#/$defs/model34"
+          "$ref": "#/$defs/model47"
         },
         "lightOpacityRef": {
           "type": "string"
@@ -3802,7 +4406,7 @@
         "dark"
       ]
     },
-    "model104": {
+    "model127": {
       "type": "object",
       "properties": {
         "version": {
@@ -3818,7 +4422,7 @@
         "entries"
       ]
     },
-    "model105": {
+    "model128": {
       "type": "object",
       "properties": {
         "version": {
@@ -3828,7 +4432,7 @@
         "previousBaseAliases": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model103"
+            "$ref": "#/$defs/model126"
           }
         }
       },
@@ -3838,14 +4442,14 @@
         "previousBaseAliases"
       ]
     },
-    "model106": {
+    "model129": {
       "type": "object",
       "properties": {
         "layout": {
-          "$ref": "#/$defs/model107"
+          "$ref": "#/$defs/model130"
         },
         "content": {
-          "$ref": "#/$defs/model123"
+          "$ref": "#/$defs/model146"
         }
       },
       "additionalProperties": false,
@@ -3854,17 +4458,17 @@
         "content"
       ]
     },
-    "model107": {
+    "model130": {
       "type": "object",
       "properties": {
         "compact": {
-          "$ref": "#/$defs/model108"
+          "$ref": "#/$defs/model131"
         },
         "comfortable": {
-          "$ref": "#/$defs/model108"
+          "$ref": "#/$defs/model131"
         },
         "default": {
-          "$ref": "#/$defs/model108"
+          "$ref": "#/$defs/model131"
         }
       },
       "additionalProperties": false,
@@ -3874,23 +4478,23 @@
         "default"
       ]
     },
-    "model108": {
+    "model131": {
       "type": "object",
       "properties": {
         "base": {
-          "$ref": "#/$defs/model109"
+          "$ref": "#/$defs/model132"
         },
         "sidebar": {
-          "$ref": "#/$defs/model111"
+          "$ref": "#/$defs/model134"
         },
         "panel": {
-          "$ref": "#/$defs/model114"
+          "$ref": "#/$defs/model137"
         },
         "modal": {
-          "$ref": "#/$defs/model116"
+          "$ref": "#/$defs/model139"
         },
         "composition": {
-          "$ref": "#/$defs/model118"
+          "$ref": "#/$defs/model141"
         }
       },
       "additionalProperties": false,
@@ -3902,17 +4506,17 @@
         "composition"
       ]
     },
-    "model109": {
+    "model132": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model110"
+          "$ref": "#/$defs/model133"
         },
         "md": {
-          "$ref": "#/$defs/model110"
+          "$ref": "#/$defs/model133"
         },
         "lg": {
-          "$ref": "#/$defs/model110"
+          "$ref": "#/$defs/model133"
         }
       },
       "additionalProperties": false,
@@ -3922,7 +4526,7 @@
         "lg"
       ]
     },
-    "model110": {
+    "model133": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -3993,11 +4597,11 @@
         "radius"
       ]
     },
-    "model111": {
+    "model134": {
       "type": "object",
       "properties": {
         "mode": {
-          "$ref": "#/$defs/model112"
+          "$ref": "#/$defs/model135"
         }
       },
       "additionalProperties": false,
@@ -4005,11 +4609,11 @@
         "mode"
       ]
     },
-    "model112": {
+    "model135": {
       "type": "object",
       "properties": {
         "default": {
-          "$ref": "#/$defs/model113"
+          "$ref": "#/$defs/model136"
         }
       },
       "additionalProperties": false,
@@ -4017,7 +4621,7 @@
         "default"
       ]
     },
-    "model113": {
+    "model136": {
       "type": "object",
       "properties": {
         "isRounded": {
@@ -4111,17 +4715,17 @@
         "radiusOffset"
       ]
     },
-    "model114": {
+    "model137": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model115"
+          "$ref": "#/$defs/model138"
         },
         "md": {
-          "$ref": "#/$defs/model115"
+          "$ref": "#/$defs/model138"
         },
         "lg": {
-          "$ref": "#/$defs/model115"
+          "$ref": "#/$defs/model138"
         }
       },
       "additionalProperties": false,
@@ -4131,7 +4735,7 @@
         "lg"
       ]
     },
-    "model115": {
+    "model138": {
       "type": "object",
       "properties": {
         "paddingInlineEndOffset": {
@@ -4179,17 +4783,17 @@
         "radiusOffset"
       ]
     },
-    "model116": {
+    "model139": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model117"
+          "$ref": "#/$defs/model140"
         },
         "md": {
-          "$ref": "#/$defs/model117"
+          "$ref": "#/$defs/model140"
         },
         "lg": {
-          "$ref": "#/$defs/model117"
+          "$ref": "#/$defs/model140"
         }
       },
       "additionalProperties": false,
@@ -4199,7 +4803,7 @@
         "lg"
       ]
     },
-    "model117": {
+    "model140": {
       "type": "object",
       "properties": {
         "paddingInlineOffset": {
@@ -4237,14 +4841,14 @@
         "radiusOffset"
       ]
     },
-    "model118": {
+    "model141": {
       "type": "object",
       "properties": {
         "stack": {
-          "$ref": "#/$defs/model119"
+          "$ref": "#/$defs/model142"
         },
         "inline": {
-          "$ref": "#/$defs/model121"
+          "$ref": "#/$defs/model144"
         }
       },
       "additionalProperties": false,
@@ -4253,17 +4857,17 @@
         "inline"
       ]
     },
-    "model119": {
+    "model142": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model120"
+          "$ref": "#/$defs/model143"
         },
         "md": {
-          "$ref": "#/$defs/model120"
+          "$ref": "#/$defs/model143"
         },
         "lg": {
-          "$ref": "#/$defs/model120"
+          "$ref": "#/$defs/model143"
         }
       },
       "additionalProperties": false,
@@ -4273,7 +4877,7 @@
         "lg"
       ]
     },
-    "model120": {
+    "model143": {
       "type": "object",
       "properties": {
         "gap": {
@@ -4302,17 +4906,17 @@
         "gap"
       ]
     },
-    "model121": {
+    "model144": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model122"
+          "$ref": "#/$defs/model145"
         },
         "md": {
-          "$ref": "#/$defs/model122"
+          "$ref": "#/$defs/model145"
         },
         "lg": {
-          "$ref": "#/$defs/model122"
+          "$ref": "#/$defs/model145"
         }
       },
       "additionalProperties": false,
@@ -4322,7 +4926,7 @@
         "lg"
       ]
     },
-    "model122": {
+    "model145": {
       "type": "object",
       "properties": {
         "gap": {
@@ -4351,14 +4955,14 @@
         "gap"
       ]
     },
-    "model123": {
+    "model146": {
       "type": "object",
       "properties": {
         "card": {
-          "$ref": "#/$defs/model124"
+          "$ref": "#/$defs/model147"
         },
         "popover": {
-          "$ref": "#/$defs/model126"
+          "$ref": "#/$defs/model149"
         }
       },
       "additionalProperties": false,
@@ -4367,11 +4971,11 @@
         "popover"
       ]
     },
-    "model124": {
+    "model147": {
       "type": "object",
       "properties": {
         "contentNeutralBase": {
-          "$ref": "#/$defs/model125"
+          "$ref": "#/$defs/model148"
         },
         "solidToneOffset": {
           "enum": [
@@ -4399,7 +5003,7 @@
         "borderToneOffset"
       ]
     },
-    "model125": {
+    "model148": {
       "type": "object",
       "properties": {
         "light": {
@@ -4415,11 +5019,11 @@
         "dark"
       ]
     },
-    "model126": {
+    "model149": {
       "type": "object",
       "properties": {
         "surfaceAnchors": {
-          "$ref": "#/$defs/model127"
+          "$ref": "#/$defs/model150"
         },
         "panelToneOffset": {
           "enum": [
@@ -4436,14 +5040,14 @@
         "surfaceAnchors"
       ]
     },
-    "model127": {
+    "model150": {
       "type": "object",
       "properties": {
         "default": {
-          "$ref": "#/$defs/model128"
+          "$ref": "#/$defs/model151"
         },
         "inverse": {
-          "$ref": "#/$defs/model129"
+          "$ref": "#/$defs/model152"
         }
       },
       "additionalProperties": false,
@@ -4452,7 +5056,7 @@
         "inverse"
       ]
     },
-    "model128": {
+    "model151": {
       "type": "object",
       "properties": {
         "light": {
@@ -4468,7 +5072,7 @@
         "dark"
       ]
     },
-    "model129": {
+    "model152": {
       "type": "object",
       "properties": {
         "light": {
@@ -4484,45 +5088,58 @@
         "dark"
       ]
     },
-    "model130": {
+    "model153": {
       "type": "object",
       "properties": {
         "surfaceMaterials": {
-          "$ref": "#/$defs/model131"
+          "$ref": "#/$defs/model154"
         },
         "gradients": {
-          "$ref": "#/$defs/model145"
+          "$ref": "#/$defs/model168"
         },
         "contrast": {
-          "$ref": "#/$defs/model149"
+          "$ref": "#/$defs/model175"
         },
         "aliases": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model103"
+            "$ref": "#/$defs/model126"
           }
         },
         "componentOverrides": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model103"
+            "$ref": "#/$defs/model126"
           }
         },
+        "default": {
+          "$ref": "#/$defs/model177"
+        },
+        "metaColors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model195"
+          },
+          "description": "Input from projects saved before Key Colors."
+        },
         "surfaceBases": {
-          "$ref": "#/$defs/model151"
+          "$ref": "#/$defs/model196"
         },
         "surfaceModel": {
           "anyOf": [
             {
-              "$ref": "#/$defs/model154"
+              "$ref": "#/$defs/model199"
             },
             {
-              "$ref": "#/$defs/model197"
+              "$ref": "#/$defs/model242"
             }
           ]
         },
+        "modules": {
+          "$ref": "#/$defs/model283"
+        },
         "extended": {
-          "$ref": "#/$defs/model238"
+          "$ref": "#/$defs/model285"
         },
         "states": {
           "type": "array",
@@ -4538,13 +5155,13 @@
           }
         },
         "statePattern": {
-          "$ref": "#/$defs/model243"
+          "$ref": "#/$defs/model292"
         },
         "stateOverrides": {
-          "$ref": "#/$defs/model195"
+          "$ref": "#/$defs/model240"
         },
         "stateApplications": {
-          "$ref": "#/$defs/model249"
+          "$ref": "#/$defs/model298"
         },
         "strictContrast": {
           "enum": [
@@ -4569,44 +5186,45 @@
           "description": "Legacy configuration input; migrated to strictContrast."
         },
         "transparency": {
-          "$ref": "#/$defs/model250"
+          "$ref": "#/$defs/model299"
         }
       },
       "additionalProperties": false,
       "required": [
         "aliases",
+        "modules",
         "extended",
         "states",
         "statePattern",
         "transparency"
       ]
     },
-    "model131": {
+    "model154": {
       "type": "object",
       "properties": {
         "materials": {
-          "$ref": "#/$defs/model132"
+          "$ref": "#/$defs/model155"
         },
         "modes": {
-          "$ref": "#/$defs/model135"
+          "$ref": "#/$defs/model158"
         },
         "materialRecipes": {
-          "$ref": "#/$defs/model139"
+          "$ref": "#/$defs/model162"
         },
         "components": {
-          "$ref": "#/$defs/model142"
+          "$ref": "#/$defs/model165"
         }
       },
       "additionalProperties": false
     },
-    "model132": {
+    "model155": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model133"
+        "$ref": "#/$defs/model156"
       }
     },
-    "model133": {
+    "model156": {
       "type": "object",
       "properties": {
         "label": {
@@ -4637,7 +5255,7 @@
           "type": "number"
         },
         "blur": {
-          "$ref": "#/$defs/model134"
+          "$ref": "#/$defs/model157"
         },
         "saturation": {
           "type": "number"
@@ -4648,7 +5266,7 @@
       },
       "additionalProperties": false
     },
-    "model134": {
+    "model157": {
       "type": "object",
       "properties": {
         "value": {
@@ -4664,35 +5282,35 @@
         "unit"
       ]
     },
-    "model135": {
+    "model158": {
       "type": "object",
       "properties": {
         "light": {
-          "$ref": "#/$defs/model136"
+          "$ref": "#/$defs/model159"
         },
         "dark": {
-          "$ref": "#/$defs/model136"
+          "$ref": "#/$defs/model159"
         }
       },
       "additionalProperties": false
     },
-    "model136": {
+    "model159": {
       "type": "object",
       "properties": {
         "materials": {
-          "$ref": "#/$defs/model137"
+          "$ref": "#/$defs/model160"
         }
       },
       "additionalProperties": false
     },
-    "model137": {
+    "model160": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model138"
+        "$ref": "#/$defs/model161"
       }
     },
-    "model138": {
+    "model161": {
       "type": "object",
       "properties": {
         "refraction": {
@@ -4705,7 +5323,7 @@
           "type": "number"
         },
         "blur": {
-          "$ref": "#/$defs/model134"
+          "$ref": "#/$defs/model157"
         },
         "saturation": {
           "type": "number"
@@ -4716,40 +5334,40 @@
       },
       "additionalProperties": false
     },
-    "model139": {
+    "model162": {
       "type": "object",
       "properties": {
         "Surface": {
-          "$ref": "#/$defs/model140"
+          "$ref": "#/$defs/model163"
         },
         "Popover": {
-          "$ref": "#/$defs/model140"
+          "$ref": "#/$defs/model163"
         },
         "Sidebar": {
-          "$ref": "#/$defs/model140"
+          "$ref": "#/$defs/model163"
         },
         "Button": {
-          "$ref": "#/$defs/model140"
+          "$ref": "#/$defs/model163"
         }
       },
       "additionalProperties": false
     },
-    "model140": {
+    "model163": {
       "type": "object",
       "properties": {
         "material": {
           "type": "string"
         },
         "overrides": {
-          "$ref": "#/$defs/model138"
+          "$ref": "#/$defs/model161"
         },
         "locked": {
-          "$ref": "#/$defs/model141"
+          "$ref": "#/$defs/model164"
         }
       },
       "additionalProperties": false
     },
-    "model141": {
+    "model164": {
       "type": "object",
       "properties": {
         "material": {
@@ -4797,34 +5415,34 @@
       },
       "additionalProperties": false
     },
-    "model142": {
+    "model165": {
       "type": "object",
       "properties": {
         "Surface": {
-          "$ref": "#/$defs/model143"
+          "$ref": "#/$defs/model166"
         },
         "Popover": {
-          "$ref": "#/$defs/model143"
+          "$ref": "#/$defs/model166"
         },
         "Sidebar": {
-          "$ref": "#/$defs/model143"
+          "$ref": "#/$defs/model166"
         },
         "Button": {
-          "$ref": "#/$defs/model143"
+          "$ref": "#/$defs/model166"
         }
       },
       "additionalProperties": false
     },
-    "model143": {
+    "model166": {
       "type": "object",
       "properties": {
         "defaults": {
-          "$ref": "#/$defs/model144"
+          "$ref": "#/$defs/model167"
         }
       },
       "additionalProperties": false
     },
-    "model144": {
+    "model167": {
       "type": "object",
       "properties": {
         "material": {
@@ -4833,14 +5451,14 @@
       },
       "additionalProperties": false
     },
-    "model145": {
+    "model168": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model146"
+        "$ref": "#/$defs/model169"
       }
     },
-    "model146": {
+    "model169": {
       "type": "object",
       "properties": {
         "name": {
@@ -4849,8 +5467,17 @@
         "layers": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model147"
+            "$ref": "#/$defs/model170"
           }
+        },
+        "idle": {
+          "$ref": "#/$defs/model172"
+        },
+        "states": {
+          "$ref": "#/$defs/model173"
+        },
+        "motion": {
+          "$ref": "#/$defs/model172"
         }
       },
       "additionalProperties": false,
@@ -4859,7 +5486,7 @@
         "layers"
       ]
     },
-    "model147": {
+    "model170": {
       "type": "object",
       "properties": {
         "type": {
@@ -4878,10 +5505,19 @@
         "y": {
           "type": "number"
         },
+        "opacity": {
+          "type": "number"
+        },
+        "hidden": {
+          "enum": [
+            false,
+            true
+          ]
+        },
         "stops": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model148"
+            "$ref": "#/$defs/model171"
           }
         }
       },
@@ -4894,7 +5530,7 @@
         "stops"
       ]
     },
-    "model148": {
+    "model171": {
       "type": "object",
       "properties": {
         "color": {
@@ -4914,13 +5550,79 @@
         "opacity"
       ]
     },
-    "model149": {
+    "model172": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "duration": {
+          "type": "number"
+        },
+        "easing": {
+          "enum": [
+            "linear",
+            "ease",
+            "ease-in",
+            "ease-out",
+            "ease-in-out"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "duration",
+        "easing"
+      ]
+    },
+    "model173": {
+      "type": "object",
+      "properties": {
+        "hover": {
+          "$ref": "#/$defs/model174"
+        },
+        "pressed": {
+          "$ref": "#/$defs/model174"
+        },
+        "focused": {
+          "$ref": "#/$defs/model174"
+        },
+        "selected": {
+          "$ref": "#/$defs/model174"
+        },
+        "disabled": {
+          "$ref": "#/$defs/model174"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model174": {
+      "type": "object",
+      "properties": {
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model170"
+          }
+        },
+        "motion": {
+          "$ref": "#/$defs/model172"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model175": {
       "type": "object",
       "properties": {
         "pairs": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model150"
+            "$ref": "#/$defs/model176"
           }
         },
         "backdrops": {
@@ -4933,7 +5635,7 @@
         "backdrops"
       ]
     },
-    "model150": {
+    "model176": {
       "type": "object",
       "properties": {
         "id": {
@@ -4976,789 +5678,153 @@
         "kind"
       ]
     },
-    "model151": {
-      "type": "object",
-      "properties": {
-        "version": {
-          "const": 1
-        },
-        "branches": {
-          "$ref": "#/$defs/model152"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "version",
-        "branches"
-      ]
-    },
-    "model152": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": {
-        "$ref": "#/$defs/model153"
-      }
-    },
-    "model153": {
-      "type": "object",
-      "properties": {
-        "light": {
-          "type": "string"
-        },
-        "dark": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false
-    },
-    "model154": {
-      "type": "object",
-      "properties": {
-        "version": {
-          "const": 2
-        },
-        "prominences": {
-          "$ref": "#/$defs/model155"
-        },
-        "medium": {
-          "$ref": "#/$defs/model190"
-        },
-        "low": {
-          "$ref": "#/$defs/model191"
-        },
-        "protectedSources": {
-          "$ref": "#/$defs/model192"
-        },
-        "legacyFigmaValues": {
-          "$ref": "#/$defs/model194"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "version",
-        "prominences",
-        "medium",
-        "low"
-      ]
-    },
-    "model155": {
-      "type": "object",
-      "properties": {
-        "0": {
-          "const": "high"
-        },
-        "1": {
-          "const": "medium"
-        },
-        "2": {
-          "const": "low"
-        },
-        "length": {
-          "const": 3
-        },
-        "toString": {
-          "$ref": "#/$defs/model156",
-          "description": "Returns a string representation of an array."
-        },
-        "toLocaleString": {
-          "$ref": "#/$defs/model157",
-          "description": "Returns a string representation of an array. The elements are converted to string using their toLocaleString methods."
-        },
-        "pop": {
-          "$ref": "#/$defs/model158",
-          "description": "Removes the last element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
-        },
-        "push": {
-          "$ref": "#/$defs/model159",
-          "description": "Appends new elements to the end of an array, and returns the new length of the array."
-        },
-        "concat": {
-          "$ref": "#/$defs/model160",
-          "description": "Combines two or more arrays.\nThis method returns a new array without modifying any existing arrays."
-        },
-        "join": {
-          "$ref": "#/$defs/model161",
-          "description": "Adds all the elements of an array into a string, separated by the specified separator string."
-        },
-        "reverse": {
-          "$ref": "#/$defs/model162",
-          "description": "Reverses the elements in an array in place.\nThis method mutates the array and returns a reference to the same array."
-        },
-        "shift": {
-          "$ref": "#/$defs/model163",
-          "description": "Removes the first element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
-        },
-        "slice": {
-          "$ref": "#/$defs/model164",
-          "description": "Returns a copy of a section of an array.\nFor both start and end, a negative index can be used to indicate an offset from the end of the array.\nFor example, -2 refers to the second to last element of the array."
-        },
-        "sort": {
-          "$ref": "#/$defs/model165",
-          "description": "Sorts an array in place.\nThis method mutates the array and returns a reference to the same array."
-        },
-        "splice": {
-          "$ref": "#/$defs/model166",
-          "description": "Removes elements from an array and, if necessary, inserts new elements in their place, returning the deleted elements."
-        },
-        "unshift": {
-          "$ref": "#/$defs/model167",
-          "description": "Inserts new elements at the start of an array, and returns the new length of the array."
-        },
-        "indexOf": {
-          "$ref": "#/$defs/model168",
-          "description": "Returns the index of the first occurrence of a value in an array, or -1 if it is not present."
-        },
-        "lastIndexOf": {
-          "$ref": "#/$defs/model169",
-          "description": "Returns the index of the last occurrence of a specified value in an array, or -1 if it is not present."
-        },
-        "every": {
-          "$ref": "#/$defs/model170",
-          "description": "Determines whether all the members of an array satisfy the specified test."
-        },
-        "some": {
-          "$ref": "#/$defs/model171",
-          "description": "Determines whether the specified callback function returns true for any element of an array."
-        },
-        "forEach": {
-          "$ref": "#/$defs/model172",
-          "description": "Performs the specified action for each element in an array."
-        },
-        "map": {
-          "$ref": "#/$defs/model173",
-          "description": "Calls a defined callback function on each element of an array, and returns an array that contains the results."
-        },
-        "filter": {
-          "$ref": "#/$defs/model174",
-          "description": "Returns the elements of an array that meet the condition specified in a callback function."
-        },
-        "reduce": {
-          "$ref": "#/$defs/model175",
-          "description": "Calls the specified callback function for all the elements in an array. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
-        },
-        "reduceRight": {
-          "$ref": "#/$defs/model176",
-          "description": "Calls the specified callback function for all the elements in an array, in descending order. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
-        },
-        "find": {
-          "$ref": "#/$defs/model177",
-          "description": "Returns the value of the first element in the array where predicate is true, and undefined\notherwise."
-        },
-        "findIndex": {
-          "$ref": "#/$defs/model178",
-          "description": "Returns the index of the first element in the array where predicate is true, and -1\notherwise."
-        },
-        "fill": {
-          "$ref": "#/$defs/model179",
-          "description": "Changes all array elements from `start` to `end` index to a static `value` and returns the modified array"
-        },
-        "copyWithin": {
-          "$ref": "#/$defs/model180",
-          "description": "Returns the this object after copying a section of the array identified by start and end\nto the same array starting at position target"
-        },
-        "entries": {
-          "$ref": "#/$defs/model181",
-          "description": "Returns an iterable of key, value pairs for every entry in the array"
-        },
-        "keys": {
-          "$ref": "#/$defs/model182",
-          "description": "Returns an iterable of keys in the array"
-        },
-        "values": {
-          "$ref": "#/$defs/model183",
-          "description": "Returns an iterable of values in the array"
-        },
-        "includes": {
-          "$ref": "#/$defs/model184",
-          "description": "Determines whether an array includes a certain element, returning true or false as appropriate."
-        },
-        "flatMap": {
-          "$ref": "#/$defs/model185",
-          "description": "Calls a defined callback function on each element of an array. Then, flattens the result into\na new array.\nThis is identical to a map followed by flat with depth 1."
-        },
-        "flat": {
-          "$ref": "#/$defs/model186",
-          "description": "Returns a new array with all sub-array elements concatenated into it recursively up to the\nspecified depth."
-        },
-        "at": {
-          "$ref": "#/$defs/model187",
-          "description": "Returns the item located at the specified index."
-        },
-        "__@iterator@19": {
-          "$ref": "#/$defs/model188",
-          "description": "Iterator"
-        },
-        "__@unscopables@21": {
-          "$ref": "#/$defs/model189",
-          "description": "Is an object whose properties have the value 'true'\nwhen they will be absent when used in a 'with' statement."
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "0",
-        "1",
-        "2",
-        "length",
-        "toString",
-        "toLocaleString",
-        "pop",
-        "push",
-        "concat",
-        "join",
-        "reverse",
-        "shift",
-        "slice",
-        "sort",
-        "splice",
-        "unshift",
-        "indexOf",
-        "lastIndexOf",
-        "every",
-        "some",
-        "forEach",
-        "map",
-        "filter",
-        "reduce",
-        "reduceRight",
-        "find",
-        "findIndex",
-        "fill",
-        "copyWithin",
-        "entries",
-        "keys",
-        "values",
-        "includes",
-        "flatMap",
-        "flat",
-        "at",
-        "__@iterator@19",
-        "__@unscopables@21"
-      ]
-    },
-    "model156": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model157": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model158": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model159": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model160": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model161": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model162": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model163": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model164": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model165": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model166": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model167": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model168": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model169": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model170": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model171": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model172": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model173": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model174": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model175": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model176": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
     "model177": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "surfaceEffects": {
+          "$ref": "#/$defs/model178"
+        },
+        "elevationEffects": {
+          "$ref": "#/$defs/model178"
+        },
+        "meta": {
+          "$ref": "#/$defs/model180"
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model126"
+          }
+        },
+        "scopes": {
+          "$ref": "#/$defs/model187"
+        }
+      },
       "additionalProperties": false
     },
     "model178": {
       "type": "object",
       "properties": {},
-      "additionalProperties": false
+      "additionalProperties": {
+        "$ref": "#/$defs/model179"
+      }
     },
     "model179": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/model27"
+        },
+        "hover": {
+          "$ref": "#/$defs/model27"
+        },
+        "pressed": {
+          "$ref": "#/$defs/model27"
+        },
+        "focused": {
+          "$ref": "#/$defs/model27"
+        },
+        "selected": {
+          "$ref": "#/$defs/model27"
+        },
+        "disabled": {
+          "$ref": "#/$defs/model27"
+        }
+      },
       "additionalProperties": false
     },
     "model180": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "effects": {
+          "$ref": "#/$defs/model181"
+        },
+        "color": {
+          "$ref": "#/$defs/model184"
+        }
+      },
       "additionalProperties": false
     },
     "model181": {
       "type": "object",
       "properties": {},
-      "additionalProperties": false
+      "additionalProperties": {
+        "$ref": "#/$defs/model182"
+      }
     },
     "model182": {
       "type": "object",
-      "properties": {},
-      "additionalProperties": false
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "blur",
+            "shadow",
+            "glow"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/model183"
+        },
+        "dark": {
+          "$ref": "#/$defs/model183"
+        },
+        "level": {
+          "type": "string",
+          "description": "The built-in shadows use multiples of the existing depth and inherit its shadow color."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "type",
+        "light",
+        "dark"
+      ]
     },
     "model183": {
       "type": "object",
-      "properties": {},
-      "additionalProperties": false
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "blur": {
+          "type": "number"
+        },
+        "spread": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number"
+        },
+        "color": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "blur",
+        "spread",
+        "opacity",
+        "color"
+      ]
     },
     "model184": {
       "type": "object",
       "properties": {},
-      "additionalProperties": false
+      "additionalProperties": {
+        "$ref": "#/$defs/model185"
+      }
     },
     "model185": {
       "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model186": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model187": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model188": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model189": {
-      "type": "object",
-      "properties": {
-        "length": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Gets or sets the length of the array. This is a number one higher than the highest index in the array."
-        },
-        "toString": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns a string representation of an array."
-        },
-        "toLocaleString": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns a string representation of an array. The elements are converted to string using their toLocaleString methods."
-        },
-        "pop": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Removes the last element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
-        },
-        "push": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Appends new elements to the end of an array, and returns the new length of the array."
-        },
-        "concat": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Combines two or more arrays.\nThis method returns a new array without modifying any existing arrays."
-        },
-        "join": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Adds all the elements of an array into a string, separated by the specified separator string."
-        },
-        "reverse": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Reverses the elements in an array in place.\nThis method mutates the array and returns a reference to the same array."
-        },
-        "shift": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Removes the first element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
-        },
-        "slice": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns a copy of a section of an array.\nFor both start and end, a negative index can be used to indicate an offset from the end of the array.\nFor example, -2 refers to the second to last element of the array."
-        },
-        "sort": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Sorts an array in place.\nThis method mutates the array and returns a reference to the same array."
-        },
-        "splice": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Removes elements from an array and, if necessary, inserts new elements in their place, returning the deleted elements."
-        },
-        "unshift": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Inserts new elements at the start of an array, and returns the new length of the array."
-        },
-        "indexOf": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns the index of the first occurrence of a value in an array, or -1 if it is not present."
-        },
-        "lastIndexOf": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns the index of the last occurrence of a specified value in an array, or -1 if it is not present."
-        },
-        "every": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Determines whether all the members of an array satisfy the specified test."
-        },
-        "some": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Determines whether the specified callback function returns true for any element of an array."
-        },
-        "forEach": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Performs the specified action for each element in an array."
-        },
-        "map": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Calls a defined callback function on each element of an array, and returns an array that contains the results."
-        },
-        "filter": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns the elements of an array that meet the condition specified in a callback function."
-        },
-        "reduce": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Calls the specified callback function for all the elements in an array. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
-        },
-        "reduceRight": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Calls the specified callback function for all the elements in an array, in descending order. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
-        },
-        "find": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns the value of the first element in the array where predicate is true, and undefined\notherwise."
-        },
-        "findIndex": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns the index of the first element in the array where predicate is true, and -1\notherwise."
-        },
-        "fill": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Changes all array elements from `start` to `end` index to a static `value` and returns the modified array"
-        },
-        "copyWithin": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns the this object after copying a section of the array identified by start and end\nto the same array starting at position target"
-        },
-        "entries": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns an iterable of key, value pairs for every entry in the array"
-        },
-        "keys": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns an iterable of keys in the array"
-        },
-        "values": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns an iterable of values in the array"
-        },
-        "includes": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Determines whether an array includes a certain element, returning true or false as appropriate."
-        },
-        "flatMap": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Calls a defined callback function on each element of an array. Then, flattens the result into\na new array.\nThis is identical to a map followed by flat with depth 1."
-        },
-        "flat": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns a new array with all sub-array elements concatenated into it recursively up to the\nspecified depth."
-        },
-        "at": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Returns the item located at the specified index."
-        },
-        "__@iterator@19": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Iterator"
-        },
-        "__@unscopables@21": {
-          "enum": [
-            false,
-            true
-          ],
-          "description": "Is an object whose properties have the value 'true'\nwhen they will be absent when used in a 'with' statement."
-        }
-      },
-      "additionalProperties": false
-    },
-    "model190": {
-      "type": "object",
-      "properties": {
-        "source": {
-          "const": "high"
-        },
-        "steps": {
-          "const": 1
-        },
-        "direction": {
-          "const": "toward-page"
-        },
-        "metric": {
-          "const": "linear-rgb-distance"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "source",
-        "steps",
-        "direction",
-        "metric"
-      ]
-    },
-    "model191": {
-      "type": "object",
-      "properties": {
-        "source": {
-          "const": "high"
-        },
-        "pageOffset": {
-          "const": 1
-        },
-        "stateRule": {
-          "const": "source-position-delta"
-        },
-        "direction": {
-          "const": "from-page-toward-source"
-        },
-        "metric": {
-          "const": "linear-rgb-distance"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "source",
-        "pageOffset",
-        "stateRule",
-        "direction",
-        "metric"
-      ]
-    },
-    "model192": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": {
-        "$ref": "#/$defs/model193"
-      }
-    },
-    "model193": {
-      "type": "object",
-      "properties": {
-        "light": {
-          "type": "string"
-        },
-        "dark": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false
-    },
-    "model194": {
-      "type": "object",
-      "properties": {
-        "version": {
-          "const": 1
-        },
-        "variableIds": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "previousAliases": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/model103"
-          }
-        },
-        "previousStateOverrides": {
-          "$ref": "#/$defs/model195"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "version",
-        "variableIds"
-      ]
-    },
-    "model195": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": {
-        "$ref": "#/$defs/model196"
-      }
-    },
-    "model196": {
-      "type": "object",
       "properties": {
         "light": {
           "type": "string"
@@ -5766,21 +5832,11 @@
         "dark": {
           "type": "string"
         },
-        "lightOrigin": {
-          "enum": [
-            "auto",
-            "user",
-            "preset",
-            "inherited"
-          ]
+        "label": {
+          "type": "string"
         },
-        "darkOrigin": {
-          "enum": [
-            "auto",
-            "user",
-            "preset",
-            "inherited"
-          ]
+        "fromSurface": {
+          "$ref": "#/$defs/model186"
         },
         "lightOpacityRef": {
           "type": "string"
@@ -5795,202 +5851,413 @@
         "dark"
       ]
     },
+    "model186": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "dark": {
+          "enum": [
+            false,
+            true
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "model187": {
+      "type": "object",
+      "properties": {
+        "definitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model188"
+          }
+        },
+        "rootThemes": {
+          "$ref": "#/$defs/model189"
+        },
+        "instances": {
+          "$ref": "#/$defs/model190"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "definitions",
+        "rootThemes",
+        "instances"
+      ]
+    },
+    "model188": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "domain": {
+          "enum": [
+            "ui",
+            "syntax"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "extends": {
+          "type": "string"
+        },
+        "values": {
+          "$ref": "#/$defs/model8"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "domain",
+        "name",
+        "values"
+      ]
+    },
+    "model189": {
+      "type": "object",
+      "properties": {
+        "ui": {
+          "type": "string"
+        },
+        "syntax": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model190": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model191"
+      }
+    },
+    "model191": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model192"
+      }
+    },
+    "model192": {
+      "type": "object",
+      "properties": {
+        "ui": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/model193"
+            },
+            {
+              "$ref": "#/$defs/model194"
+            }
+          ]
+        },
+        "syntax": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/model193"
+            },
+            {
+              "$ref": "#/$defs/model194"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "model193": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "root",
+            "inherit"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ]
+    },
+    "model194": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "const": "local"
+        },
+        "themeId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "themeId"
+      ]
+    },
+    "model195": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "fromSurface": {
+          "$ref": "#/$defs/model186"
+        },
+        "lightOpacityRef": {
+          "type": "string"
+        },
+        "darkOpacityRef": {
+          "type": "string"
+        },
+        "light": {
+          "type": "string"
+        },
+        "dark": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "light",
+        "dark"
+      ]
+    },
+    "model196": {
+      "type": "object",
+      "properties": {
+        "defaults": {
+          "$ref": "#/$defs/model8",
+          "description": "Default bindings sit below authored branches, including the all-Surface scope."
+        },
+        "offsets": {
+          "$ref": "#/$defs/model197"
+        },
+        "version": {
+          "const": 1
+        },
+        "branches": {
+          "$ref": "#/$defs/model26"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "branches"
+      ]
+    },
     "model197": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model198"
+      }
+    },
+    "model198": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/model33"
+        },
+        "dark": {
+          "$ref": "#/$defs/model33"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model199": {
       "type": "object",
       "properties": {
         "version": {
-          "const": 3
+          "const": 2
         },
         "prominences": {
-          "$ref": "#/$defs/model198"
+          "$ref": "#/$defs/model200"
         },
-        "base": {
-          "const": "low"
+        "medium": {
+          "$ref": "#/$defs/model235"
         },
-        "direction": {
-          "const": "light-up-dark-down"
-        },
-        "metric": {
-          "const": "palette-position"
-        },
-        "tones": {
-          "$ref": "#/$defs/model233",
-          "description": "Low adjusts the base input; Medium and High are offsets from the resulting Low."
-        },
-        "borderToneOffset": {
-          "type": "number",
-          "description": "Shared Border offset from each resolved Background; authored Border colors take precedence."
-        },
-        "overrides": {
-          "$ref": "#/$defs/model234"
+        "low": {
+          "$ref": "#/$defs/model236"
         },
         "protectedSources": {
-          "$ref": "#/$defs/model192"
+          "$ref": "#/$defs/model237"
         },
         "legacyFigmaValues": {
-          "$ref": "#/$defs/model194"
+          "$ref": "#/$defs/model239"
         }
       },
       "additionalProperties": false,
       "required": [
         "version",
         "prominences",
-        "base",
-        "direction",
-        "metric",
-        "tones",
-        "overrides"
+        "medium",
+        "low"
       ]
     },
-    "model198": {
+    "model200": {
       "type": "object",
       "properties": {
         "0": {
-          "const": "low"
+          "const": "high"
         },
         "1": {
           "const": "medium"
         },
         "2": {
-          "const": "high"
+          "const": "low"
         },
         "length": {
           "const": 3
         },
         "toString": {
-          "$ref": "#/$defs/model199",
+          "$ref": "#/$defs/model201",
           "description": "Returns a string representation of an array."
         },
         "toLocaleString": {
-          "$ref": "#/$defs/model200",
+          "$ref": "#/$defs/model202",
           "description": "Returns a string representation of an array. The elements are converted to string using their toLocaleString methods."
         },
         "pop": {
-          "$ref": "#/$defs/model201",
+          "$ref": "#/$defs/model203",
           "description": "Removes the last element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
         },
         "push": {
-          "$ref": "#/$defs/model202",
+          "$ref": "#/$defs/model204",
           "description": "Appends new elements to the end of an array, and returns the new length of the array."
         },
         "concat": {
-          "$ref": "#/$defs/model203",
+          "$ref": "#/$defs/model205",
           "description": "Combines two or more arrays.\nThis method returns a new array without modifying any existing arrays."
         },
         "join": {
-          "$ref": "#/$defs/model204",
+          "$ref": "#/$defs/model206",
           "description": "Adds all the elements of an array into a string, separated by the specified separator string."
         },
         "reverse": {
-          "$ref": "#/$defs/model205",
+          "$ref": "#/$defs/model207",
           "description": "Reverses the elements in an array in place.\nThis method mutates the array and returns a reference to the same array."
         },
         "shift": {
-          "$ref": "#/$defs/model206",
+          "$ref": "#/$defs/model208",
           "description": "Removes the first element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
         },
         "slice": {
-          "$ref": "#/$defs/model207",
+          "$ref": "#/$defs/model209",
           "description": "Returns a copy of a section of an array.\nFor both start and end, a negative index can be used to indicate an offset from the end of the array.\nFor example, -2 refers to the second to last element of the array."
         },
         "sort": {
-          "$ref": "#/$defs/model208",
+          "$ref": "#/$defs/model210",
           "description": "Sorts an array in place.\nThis method mutates the array and returns a reference to the same array."
         },
         "splice": {
-          "$ref": "#/$defs/model209",
+          "$ref": "#/$defs/model211",
           "description": "Removes elements from an array and, if necessary, inserts new elements in their place, returning the deleted elements."
         },
         "unshift": {
-          "$ref": "#/$defs/model210",
+          "$ref": "#/$defs/model212",
           "description": "Inserts new elements at the start of an array, and returns the new length of the array."
         },
         "indexOf": {
-          "$ref": "#/$defs/model211",
+          "$ref": "#/$defs/model213",
           "description": "Returns the index of the first occurrence of a value in an array, or -1 if it is not present."
         },
         "lastIndexOf": {
-          "$ref": "#/$defs/model212",
+          "$ref": "#/$defs/model214",
           "description": "Returns the index of the last occurrence of a specified value in an array, or -1 if it is not present."
         },
         "every": {
-          "$ref": "#/$defs/model213",
+          "$ref": "#/$defs/model215",
           "description": "Determines whether all the members of an array satisfy the specified test."
         },
         "some": {
-          "$ref": "#/$defs/model214",
+          "$ref": "#/$defs/model216",
           "description": "Determines whether the specified callback function returns true for any element of an array."
         },
         "forEach": {
-          "$ref": "#/$defs/model215",
+          "$ref": "#/$defs/model217",
           "description": "Performs the specified action for each element in an array."
         },
         "map": {
-          "$ref": "#/$defs/model216",
+          "$ref": "#/$defs/model218",
           "description": "Calls a defined callback function on each element of an array, and returns an array that contains the results."
         },
         "filter": {
-          "$ref": "#/$defs/model217",
+          "$ref": "#/$defs/model219",
           "description": "Returns the elements of an array that meet the condition specified in a callback function."
         },
         "reduce": {
-          "$ref": "#/$defs/model218",
+          "$ref": "#/$defs/model220",
           "description": "Calls the specified callback function for all the elements in an array. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
         },
         "reduceRight": {
-          "$ref": "#/$defs/model219",
+          "$ref": "#/$defs/model221",
           "description": "Calls the specified callback function for all the elements in an array, in descending order. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
         },
         "find": {
-          "$ref": "#/$defs/model220",
+          "$ref": "#/$defs/model222",
           "description": "Returns the value of the first element in the array where predicate is true, and undefined\notherwise."
         },
         "findIndex": {
-          "$ref": "#/$defs/model221",
+          "$ref": "#/$defs/model223",
           "description": "Returns the index of the first element in the array where predicate is true, and -1\notherwise."
         },
         "fill": {
-          "$ref": "#/$defs/model222",
+          "$ref": "#/$defs/model224",
           "description": "Changes all array elements from `start` to `end` index to a static `value` and returns the modified array"
         },
         "copyWithin": {
-          "$ref": "#/$defs/model223",
+          "$ref": "#/$defs/model225",
           "description": "Returns the this object after copying a section of the array identified by start and end\nto the same array starting at position target"
         },
         "entries": {
-          "$ref": "#/$defs/model224",
+          "$ref": "#/$defs/model226",
           "description": "Returns an iterable of key, value pairs for every entry in the array"
         },
         "keys": {
-          "$ref": "#/$defs/model225",
+          "$ref": "#/$defs/model227",
           "description": "Returns an iterable of keys in the array"
         },
         "values": {
-          "$ref": "#/$defs/model226",
+          "$ref": "#/$defs/model228",
           "description": "Returns an iterable of values in the array"
         },
         "includes": {
-          "$ref": "#/$defs/model227",
+          "$ref": "#/$defs/model229",
           "description": "Determines whether an array includes a certain element, returning true or false as appropriate."
         },
         "flatMap": {
-          "$ref": "#/$defs/model228",
+          "$ref": "#/$defs/model230",
           "description": "Calls a defined callback function on each element of an array. Then, flattens the result into\na new array.\nThis is identical to a map followed by flat with depth 1."
         },
         "flat": {
-          "$ref": "#/$defs/model229",
+          "$ref": "#/$defs/model231",
           "description": "Returns a new array with all sub-array elements concatenated into it recursively up to the\nspecified depth."
         },
         "at": {
-          "$ref": "#/$defs/model230",
+          "$ref": "#/$defs/model232",
           "description": "Returns the item located at the specified index."
         },
         "__@iterator@19": {
-          "$ref": "#/$defs/model231",
+          "$ref": "#/$defs/model233",
           "description": "Iterator"
         },
         "__@unscopables@21": {
-          "$ref": "#/$defs/model232",
+          "$ref": "#/$defs/model234",
           "description": "Is an object whose properties have the value 'true'\nwhen they will be absent when used in a 'with' statement."
         }
       },
@@ -6035,16 +6302,6 @@
         "__@iterator@19",
         "__@unscopables@21"
       ]
-    },
-    "model199": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
-    },
-    "model200": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": false
     },
     "model201": {
       "type": "object",
@@ -6203,6 +6460,16 @@
     },
     "model232": {
       "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model233": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model234": {
+      "type": "object",
       "properties": {
         "length": {
           "enum": [
@@ -6452,7 +6719,808 @@
       },
       "additionalProperties": false
     },
-    "model233": {
+    "model235": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "high"
+        },
+        "steps": {
+          "const": 1
+        },
+        "direction": {
+          "const": "toward-page"
+        },
+        "metric": {
+          "const": "linear-rgb-distance"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "steps",
+        "direction",
+        "metric"
+      ]
+    },
+    "model236": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "high"
+        },
+        "pageOffset": {
+          "const": 1
+        },
+        "stateRule": {
+          "const": "source-position-delta"
+        },
+        "direction": {
+          "const": "from-page-toward-source"
+        },
+        "metric": {
+          "const": "linear-rgb-distance"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "pageOffset",
+        "stateRule",
+        "direction",
+        "metric"
+      ]
+    },
+    "model237": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model238"
+      }
+    },
+    "model238": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "type": "string"
+        },
+        "dark": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model239": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "variableIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "previousAliases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model126"
+          }
+        },
+        "previousStateOverrides": {
+          "$ref": "#/$defs/model240"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "variableIds"
+      ]
+    },
+    "model240": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model241"
+      }
+    },
+    "model241": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "type": "string"
+        },
+        "dark": {
+          "type": "string"
+        },
+        "lightOrigin": {
+          "enum": [
+            "auto",
+            "user",
+            "preset",
+            "inherited"
+          ]
+        },
+        "darkOrigin": {
+          "enum": [
+            "auto",
+            "user",
+            "preset",
+            "inherited"
+          ]
+        },
+        "lightOpacityRef": {
+          "type": "string"
+        },
+        "darkOpacityRef": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "light",
+        "dark"
+      ]
+    },
+    "model242": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 3
+        },
+        "prominences": {
+          "$ref": "#/$defs/model243"
+        },
+        "base": {
+          "const": "low"
+        },
+        "direction": {
+          "const": "light-up-dark-down"
+        },
+        "metric": {
+          "const": "palette-position"
+        },
+        "tones": {
+          "$ref": "#/$defs/model278",
+          "description": "Low adjusts the base input; Medium and High are offsets from the resulting Low."
+        },
+        "borderToneOffset": {
+          "type": "number",
+          "description": "Shared Border offset from each resolved Background; authored Border colors take precedence."
+        },
+        "overrides": {
+          "$ref": "#/$defs/model279"
+        },
+        "protectedSources": {
+          "$ref": "#/$defs/model237"
+        },
+        "legacyFigmaValues": {
+          "$ref": "#/$defs/model239"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "prominences",
+        "base",
+        "direction",
+        "metric",
+        "tones",
+        "overrides"
+      ]
+    },
+    "model243": {
+      "type": "object",
+      "properties": {
+        "0": {
+          "const": "low"
+        },
+        "1": {
+          "const": "medium"
+        },
+        "2": {
+          "const": "high"
+        },
+        "length": {
+          "const": 3
+        },
+        "toString": {
+          "$ref": "#/$defs/model244",
+          "description": "Returns a string representation of an array."
+        },
+        "toLocaleString": {
+          "$ref": "#/$defs/model245",
+          "description": "Returns a string representation of an array. The elements are converted to string using their toLocaleString methods."
+        },
+        "pop": {
+          "$ref": "#/$defs/model246",
+          "description": "Removes the last element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
+        },
+        "push": {
+          "$ref": "#/$defs/model247",
+          "description": "Appends new elements to the end of an array, and returns the new length of the array."
+        },
+        "concat": {
+          "$ref": "#/$defs/model248",
+          "description": "Combines two or more arrays.\nThis method returns a new array without modifying any existing arrays."
+        },
+        "join": {
+          "$ref": "#/$defs/model249",
+          "description": "Adds all the elements of an array into a string, separated by the specified separator string."
+        },
+        "reverse": {
+          "$ref": "#/$defs/model250",
+          "description": "Reverses the elements in an array in place.\nThis method mutates the array and returns a reference to the same array."
+        },
+        "shift": {
+          "$ref": "#/$defs/model251",
+          "description": "Removes the first element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
+        },
+        "slice": {
+          "$ref": "#/$defs/model252",
+          "description": "Returns a copy of a section of an array.\nFor both start and end, a negative index can be used to indicate an offset from the end of the array.\nFor example, -2 refers to the second to last element of the array."
+        },
+        "sort": {
+          "$ref": "#/$defs/model253",
+          "description": "Sorts an array in place.\nThis method mutates the array and returns a reference to the same array."
+        },
+        "splice": {
+          "$ref": "#/$defs/model254",
+          "description": "Removes elements from an array and, if necessary, inserts new elements in their place, returning the deleted elements."
+        },
+        "unshift": {
+          "$ref": "#/$defs/model255",
+          "description": "Inserts new elements at the start of an array, and returns the new length of the array."
+        },
+        "indexOf": {
+          "$ref": "#/$defs/model256",
+          "description": "Returns the index of the first occurrence of a value in an array, or -1 if it is not present."
+        },
+        "lastIndexOf": {
+          "$ref": "#/$defs/model257",
+          "description": "Returns the index of the last occurrence of a specified value in an array, or -1 if it is not present."
+        },
+        "every": {
+          "$ref": "#/$defs/model258",
+          "description": "Determines whether all the members of an array satisfy the specified test."
+        },
+        "some": {
+          "$ref": "#/$defs/model259",
+          "description": "Determines whether the specified callback function returns true for any element of an array."
+        },
+        "forEach": {
+          "$ref": "#/$defs/model260",
+          "description": "Performs the specified action for each element in an array."
+        },
+        "map": {
+          "$ref": "#/$defs/model261",
+          "description": "Calls a defined callback function on each element of an array, and returns an array that contains the results."
+        },
+        "filter": {
+          "$ref": "#/$defs/model262",
+          "description": "Returns the elements of an array that meet the condition specified in a callback function."
+        },
+        "reduce": {
+          "$ref": "#/$defs/model263",
+          "description": "Calls the specified callback function for all the elements in an array. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        "reduceRight": {
+          "$ref": "#/$defs/model264",
+          "description": "Calls the specified callback function for all the elements in an array, in descending order. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        "find": {
+          "$ref": "#/$defs/model265",
+          "description": "Returns the value of the first element in the array where predicate is true, and undefined\notherwise."
+        },
+        "findIndex": {
+          "$ref": "#/$defs/model266",
+          "description": "Returns the index of the first element in the array where predicate is true, and -1\notherwise."
+        },
+        "fill": {
+          "$ref": "#/$defs/model267",
+          "description": "Changes all array elements from `start` to `end` index to a static `value` and returns the modified array"
+        },
+        "copyWithin": {
+          "$ref": "#/$defs/model268",
+          "description": "Returns the this object after copying a section of the array identified by start and end\nto the same array starting at position target"
+        },
+        "entries": {
+          "$ref": "#/$defs/model269",
+          "description": "Returns an iterable of key, value pairs for every entry in the array"
+        },
+        "keys": {
+          "$ref": "#/$defs/model270",
+          "description": "Returns an iterable of keys in the array"
+        },
+        "values": {
+          "$ref": "#/$defs/model271",
+          "description": "Returns an iterable of values in the array"
+        },
+        "includes": {
+          "$ref": "#/$defs/model272",
+          "description": "Determines whether an array includes a certain element, returning true or false as appropriate."
+        },
+        "flatMap": {
+          "$ref": "#/$defs/model273",
+          "description": "Calls a defined callback function on each element of an array. Then, flattens the result into\na new array.\nThis is identical to a map followed by flat with depth 1."
+        },
+        "flat": {
+          "$ref": "#/$defs/model274",
+          "description": "Returns a new array with all sub-array elements concatenated into it recursively up to the\nspecified depth."
+        },
+        "at": {
+          "$ref": "#/$defs/model275",
+          "description": "Returns the item located at the specified index."
+        },
+        "__@iterator@19": {
+          "$ref": "#/$defs/model276",
+          "description": "Iterator"
+        },
+        "__@unscopables@21": {
+          "$ref": "#/$defs/model277",
+          "description": "Is an object whose properties have the value 'true'\nwhen they will be absent when used in a 'with' statement."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "0",
+        "1",
+        "2",
+        "length",
+        "toString",
+        "toLocaleString",
+        "pop",
+        "push",
+        "concat",
+        "join",
+        "reverse",
+        "shift",
+        "slice",
+        "sort",
+        "splice",
+        "unshift",
+        "indexOf",
+        "lastIndexOf",
+        "every",
+        "some",
+        "forEach",
+        "map",
+        "filter",
+        "reduce",
+        "reduceRight",
+        "find",
+        "findIndex",
+        "fill",
+        "copyWithin",
+        "entries",
+        "keys",
+        "values",
+        "includes",
+        "flatMap",
+        "flat",
+        "at",
+        "__@iterator@19",
+        "__@unscopables@21"
+      ]
+    },
+    "model244": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model245": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model246": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model247": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model248": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model249": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model250": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model251": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model252": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model253": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model254": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model255": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model256": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model257": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model258": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model259": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model260": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model261": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model262": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model263": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model264": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model265": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model266": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model267": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model268": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model269": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model270": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model271": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model272": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model273": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model274": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model275": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model276": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "model277": {
+      "type": "object",
+      "properties": {
+        "length": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Gets or sets the length of the array. This is a number one higher than the highest index in the array."
+        },
+        "toString": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns a string representation of an array."
+        },
+        "toLocaleString": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns a string representation of an array. The elements are converted to string using their toLocaleString methods."
+        },
+        "pop": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Removes the last element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
+        },
+        "push": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Appends new elements to the end of an array, and returns the new length of the array."
+        },
+        "concat": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Combines two or more arrays.\nThis method returns a new array without modifying any existing arrays."
+        },
+        "join": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Adds all the elements of an array into a string, separated by the specified separator string."
+        },
+        "reverse": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Reverses the elements in an array in place.\nThis method mutates the array and returns a reference to the same array."
+        },
+        "shift": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Removes the first element from an array and returns it.\nIf the array is empty, undefined is returned and the array is not modified."
+        },
+        "slice": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns a copy of a section of an array.\nFor both start and end, a negative index can be used to indicate an offset from the end of the array.\nFor example, -2 refers to the second to last element of the array."
+        },
+        "sort": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Sorts an array in place.\nThis method mutates the array and returns a reference to the same array."
+        },
+        "splice": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Removes elements from an array and, if necessary, inserts new elements in their place, returning the deleted elements."
+        },
+        "unshift": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Inserts new elements at the start of an array, and returns the new length of the array."
+        },
+        "indexOf": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns the index of the first occurrence of a value in an array, or -1 if it is not present."
+        },
+        "lastIndexOf": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns the index of the last occurrence of a specified value in an array, or -1 if it is not present."
+        },
+        "every": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Determines whether all the members of an array satisfy the specified test."
+        },
+        "some": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Determines whether the specified callback function returns true for any element of an array."
+        },
+        "forEach": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Performs the specified action for each element in an array."
+        },
+        "map": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Calls a defined callback function on each element of an array, and returns an array that contains the results."
+        },
+        "filter": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns the elements of an array that meet the condition specified in a callback function."
+        },
+        "reduce": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Calls the specified callback function for all the elements in an array. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        "reduceRight": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Calls the specified callback function for all the elements in an array, in descending order. The return value of the callback function is the accumulated result, and is provided as an argument in the next call to the callback function."
+        },
+        "find": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns the value of the first element in the array where predicate is true, and undefined\notherwise."
+        },
+        "findIndex": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns the index of the first element in the array where predicate is true, and -1\notherwise."
+        },
+        "fill": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Changes all array elements from `start` to `end` index to a static `value` and returns the modified array"
+        },
+        "copyWithin": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns the this object after copying a section of the array identified by start and end\nto the same array starting at position target"
+        },
+        "entries": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns an iterable of key, value pairs for every entry in the array"
+        },
+        "keys": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns an iterable of keys in the array"
+        },
+        "values": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns an iterable of values in the array"
+        },
+        "includes": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Determines whether an array includes a certain element, returning true or false as appropriate."
+        },
+        "flatMap": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Calls a defined callback function on each element of an array. Then, flattens the result into\na new array.\nThis is identical to a map followed by flat with depth 1."
+        },
+        "flat": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns a new array with all sub-array elements concatenated into it recursively up to the\nspecified depth."
+        },
+        "at": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Returns the item located at the specified index."
+        },
+        "__@iterator@19": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Iterator"
+        },
+        "__@unscopables@21": {
+          "enum": [
+            false,
+            true
+          ],
+          "description": "Is an object whose properties have the value 'true'\nwhen they will be absent when used in a 'with' statement."
+        }
+      },
+      "additionalProperties": false
+    },
+    "model278": {
       "type": "object",
       "properties": {
         "medium": {
@@ -6472,26 +7540,26 @@
         "low"
       ]
     },
-    "model234": {
+    "model279": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model235"
+        "$ref": "#/$defs/model280"
       }
     },
-    "model235": {
+    "model280": {
       "type": "object",
       "properties": {
         "tones": {
-          "$ref": "#/$defs/model236"
+          "$ref": "#/$defs/model281"
         },
         "treatments": {
-          "$ref": "#/$defs/model237"
+          "$ref": "#/$defs/model282"
         }
       },
       "additionalProperties": false
     },
-    "model236": {
+    "model281": {
       "type": "object",
       "properties": {
         "medium": {
@@ -6506,33 +7574,30 @@
       },
       "additionalProperties": false
     },
-    "model237": {
+    "model282": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model236"
+        "$ref": "#/$defs/model281"
       }
     },
-    "model238": {
+    "model283": {
       "type": "object",
       "properties": {
-        "code": {
-          "$ref": "#/$defs/model239"
+        "version": {
+          "const": 1
         },
-        "roles": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/model240"
-          }
+        "code": {
+          "$ref": "#/$defs/model284"
         }
       },
       "additionalProperties": false,
       "required": [
-        "code",
-        "roles"
+        "version",
+        "code"
       ]
     },
-    "model239": {
+    "model284": {
       "type": "object",
       "properties": {
         "enabled": {
@@ -6541,8 +7606,14 @@
             true
           ]
         },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "overrides": {
-          "$ref": "#/$defs/model152"
+          "$ref": "#/$defs/model26"
         }
       },
       "additionalProperties": false,
@@ -6550,7 +7621,91 @@
         "enabled"
       ]
     },
-    "model240": {
+    "model285": {
+      "type": "object",
+      "properties": {
+        "organization": {
+          "$ref": "#/$defs/model286",
+          "description": "Editor organization only. Membership never changes a token's exported identity."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model289"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "roles"
+      ]
+    },
+    "model286": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model287"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "sections"
+      ]
+    },
+    "model287": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model288"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "groups"
+      ]
+    },
+    "model288": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "tokens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "tokens"
+      ]
+    },
+    "model289": {
       "type": "object",
       "properties": {
         "id": {
@@ -6568,9 +7723,13 @@
             "enum": [
               "background",
               "foreground",
-              "border"
+              "border",
+              "effect"
             ]
           }
+        },
+        "effect": {
+          "$ref": "#/$defs/model179"
         },
         "interactive": {
           "enum": [
@@ -6582,7 +7741,7 @@
           "const": "alma-default"
         },
         "values": {
-          "$ref": "#/$defs/model241"
+          "$ref": "#/$defs/model290"
         }
       },
       "additionalProperties": false,
@@ -6596,22 +7755,22 @@
         "values"
       ]
     },
-    "model241": {
+    "model290": {
       "type": "object",
       "properties": {
         "background": {
-          "$ref": "#/$defs/model242"
+          "$ref": "#/$defs/model291"
         },
         "foreground": {
-          "$ref": "#/$defs/model242"
+          "$ref": "#/$defs/model291"
         },
         "border": {
-          "$ref": "#/$defs/model242"
+          "$ref": "#/$defs/model291"
         }
       },
       "additionalProperties": false
     },
-    "model242": {
+    "model291": {
       "type": "object",
       "properties": {
         "light": {
@@ -6633,7 +7792,7 @@
         "dark"
       ]
     },
-    "model243": {
+    "model292": {
       "type": "object",
       "properties": {
         "strategy": {
@@ -6656,15 +7815,15 @@
           "type": "number"
         },
         "toneOffsets": {
-          "$ref": "#/$defs/model244",
+          "$ref": "#/$defs/model293",
           "description": "Independent palette offsets from Default, shared by all Surface variants."
         },
         "channelToneOffsets": {
-          "$ref": "#/$defs/model245",
+          "$ref": "#/$defs/model294",
           "description": "Overrides of the shared state pattern for individual color channels."
         },
         "treatmentPatterns": {
-          "$ref": "#/$defs/model246",
+          "$ref": "#/$defs/model295",
           "description": "Independent Surface state generation for each treatment. Unset entries inherit the previous shared pattern."
         }
       },
@@ -6676,7 +7835,7 @@
         "disabledOpacity"
       ]
     },
-    "model244": {
+    "model293": {
       "type": "object",
       "properties": {
         "hover": {
@@ -6697,34 +7856,34 @@
       },
       "additionalProperties": false
     },
-    "model245": {
+    "model294": {
       "type": "object",
       "properties": {
         "foreground": {
-          "$ref": "#/$defs/model244"
+          "$ref": "#/$defs/model293"
         },
         "border": {
-          "$ref": "#/$defs/model244"
+          "$ref": "#/$defs/model293"
         }
       },
       "additionalProperties": false
     },
-    "model246": {
+    "model295": {
       "type": "object",
       "properties": {
         "solid": {
-          "$ref": "#/$defs/model247"
+          "$ref": "#/$defs/model296"
         },
         "subtle": {
-          "$ref": "#/$defs/model247"
+          "$ref": "#/$defs/model296"
         },
         "transparent": {
-          "$ref": "#/$defs/model247"
+          "$ref": "#/$defs/model296"
         }
       },
       "additionalProperties": false
     },
-    "model247": {
+    "model296": {
       "type": "object",
       "properties": {
         "strategy": {
@@ -6735,10 +7894,10 @@
           ]
         },
         "toneOffsets": {
-          "$ref": "#/$defs/model248"
+          "$ref": "#/$defs/model297"
         },
         "channelToneOffsets": {
-          "$ref": "#/$defs/model245"
+          "$ref": "#/$defs/model294"
         },
         "borderToneOffset": {
           "type": "number",
@@ -6751,7 +7910,7 @@
         "toneOffsets"
       ]
     },
-    "model248": {
+    "model297": {
       "type": "object",
       "properties": {
         "hover": {
@@ -6779,7 +7938,7 @@
         "disabled"
       ]
     },
-    "model249": {
+    "model298": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
@@ -6789,7 +7948,7 @@
         ]
       }
     },
-    "model250": {
+    "model299": {
       "type": "object",
       "properties": {
         "preset": {
@@ -6802,10 +7961,10 @@
           ]
         },
         "categoryRules": {
-          "$ref": "#/$defs/model251"
+          "$ref": "#/$defs/model300"
         },
         "overrides": {
-          "$ref": "#/$defs/model253"
+          "$ref": "#/$defs/model302"
         }
       },
       "additionalProperties": false,
@@ -6815,23 +7974,23 @@
         "overrides"
       ]
     },
-    "model251": {
+    "model300": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model252"
+        "$ref": "#/$defs/model301"
       }
     },
-    "model252": {
+    "model301": {
       "type": "object",
       "properties": {
         "light": {
           "anyOf": [
             {
-              "const": "opaque"
+              "const": "inherit"
             },
             {
-              "const": "inherit"
+              "const": "opaque"
             },
             {
               "type": "string",
@@ -6842,10 +8001,10 @@
         "dark": {
           "anyOf": [
             {
-              "const": "opaque"
+              "const": "inherit"
             },
             {
-              "const": "inherit"
+              "const": "opaque"
             },
             {
               "type": "string",
@@ -6856,23 +8015,23 @@
       },
       "additionalProperties": false
     },
-    "model253": {
+    "model302": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model254"
+        "$ref": "#/$defs/model303"
       }
     },
-    "model254": {
+    "model303": {
       "type": "object",
       "properties": {
         "light": {
           "anyOf": [
             {
-              "const": "opaque"
+              "const": "inherit"
             },
             {
-              "const": "inherit"
+              "const": "opaque"
             },
             {
               "type": "string",
@@ -6883,10 +8042,10 @@
         "dark": {
           "anyOf": [
             {
-              "const": "opaque"
+              "const": "inherit"
             },
             {
-              "const": "inherit"
+              "const": "opaque"
             },
             {
               "type": "string",

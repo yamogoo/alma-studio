@@ -69,7 +69,7 @@ it('keeps manual colors scoped to one role and mode, then regenerates on reset',
 
 it('resolves roles against the available stops and preserves an authored inverse mode', () => {
   const config = project();
-  config.themes.extended.code.enabled = true;
+  config.themes.modules.code.enabled = true;
   changeColorScale(config, [0, 25, 75, 125, 225, 325, 425, 525, 625, 725, 825, 925, 975, 1000]);
   const inverse = config.themes.aliases.find(alias => alias.id === 'text/inverse/foreground')!;
   inverse.darkOrigin = 'user';

@@ -44,6 +44,7 @@ import { moveSection, nextCell, validSectionSize } from '../workbench/product/gr
 import { appendCardChild, brandMarkdown, cardParts, componentAt, entries, liveItem, removeChild, slotList, slotStep, variantAt, variantCount, type CardPart, type CardPath, groupTitle, partLabel, projectSheets, itemName, orderedSections, sectionItems, type BrandGroup, type Brand, type BrandItem, type BrandSection, type BrandSheet } from '../workbench/product/brand';
 import type { CanvasAction, CanvasSelection, ProductScene } from '../workbench/catalog/canvasContract';
 import { kitEntries, kitKey, type KitPatch } from '../workbench/kitComposition';
+import {durationTokens} from '../workbench/motion/rules';
 import ComponentWorkbenchView from './ComponentWorkbenchView.vue';
 import { editorModes, kitContext, kitOverview } from '../workspaceNavigation';
 import { readWorkbenchPreferences } from '../workbench/specifications';
@@ -51,7 +52,13 @@ import { readWorkbenchPreferences } from '../workbench/specifications';
 defineProps<{ showParameters?: boolean }>();
 const emit = defineEmits<{ navigated: []; openParameters: [] }>();
 
+import {activeTargets,sizeLabel} from '../projectInteraction';
 const store = useThemeBuilderStore();
+const targets=computed(()=>store.project&&store.project.output!=='Legacy'?activeTargets(store.project):[]);
+const targetChoices=computed(()=>[{value:'shared',label:'Shared'},...targets.value.map(t=>({value:t.id,label:t.name+' · '+sizeLabel(t)}))]);
+const matrixColumns=computed(()=>Object.fromEntries(Object.entries(stateColumns).map(([owner,columns])=>
+ [owner,columns.filter(col=>store.visibleStates(owner,[col.label]).length)])));
+provide('alma:motion-durations',computed(()=>durationTokens(store.generated.foundations)));
 const iframe = ref<HTMLIFrameElement>();
 const mode = ref<typeof editorModes[number]['id']>('canvas');
 const kitId = ref<CatalogId>();
@@ -310,7 +317,7 @@ const scene = computed<ProductScene>(() => ({
   editor: editor.value,
   textRequest: textRequest.value,
   sheets: allSheets.value ? sheets.value : [sheet.value],
-  matrix: mode.value === 'matrices' ? { columns: stateColumns, variant: selection.value.variant ?? 0 } : undefined,
+  matrix: mode.value === 'matrices' ? { columns: matrixColumns.value, variant: selection.value.variant ?? 0 } : undefined,
   colors: mode.value === 'docs' || items.value.some(item => item.component === 'palettePreview') ? colors.value : [],
   title: title.value, interactive: interactive.value, selected: selected.value, selection: selection.value, reveal: reveal.value,
 }));
@@ -897,7 +904,7 @@ const group = ref('all');
 const density = ref(store.config.axes!.selection.density);
 const platformOverride = ref<PlatformModeId>();
 const platform = computed({
-  get: () => platformOverride.value ?? store.config.axes!.selection.platform,
+  get: () => store.activeTarget?.context.axis ?? platformOverride.value ?? store.config.axes!.selection.platform,
   set(value: string) {
     if (Object.hasOwn(store.config.axes!.platform, value)) platformOverride.value = value as PlatformModeId;
   },
@@ -978,7 +985,8 @@ onBeforeUnmount(() => {
       <div class="environment" role="group" aria-label="Editor environment">
         <EnumTokenCell v-model="store.previewAppearance" :options="store.appearanceOptions" label="Editor theme" />
         <EnumTokenCell v-model="density" :options="densityOptions" label="Editor density" />
-        <EnumTokenCell v-model="platform" :options="platformOptions" label="Editor platform"
+        <EnumTokenCell v-if="targets.length>1" :model-value="store.activeTarget?.id??'shared'" :options="targetChoices" label="Preview as" @update:model-value="store.previewTarget=$event==='shared'?'':$event"/>
+        <EnumTokenCell v-else v-model="platform" :options="platformOptions" label="Editor platform"
           :title="`Minimum target size · ${store.config.axes!.platform[platform].minTargetSize} px`" />
       </div>
       <RuntimeColors :colors="previewTheme.colors" />

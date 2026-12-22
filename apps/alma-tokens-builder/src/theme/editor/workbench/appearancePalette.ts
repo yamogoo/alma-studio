@@ -7,7 +7,7 @@ import type {PreviewSelection} from '../components/workspace/types';
 import {SCENE_STATES,type SceneState} from './sceneResolution';
 
 export type AppearanceOwner=typeof APPEARANCE_OWNERS[number];
-export type AppearancePreviewOwner=AppearanceOwner|'meta/color'|'meta/gradient';
+export type AppearancePreviewOwner=AppearanceOwner|'meta/color'|'meta/gradient'|'meta/effects';
 export type AppearanceChannel='background'|'foreground'|'border'|'icon'|'color';
 export type AppearancePaths=Partial<Record<AppearanceChannel,string>>;
 export interface AppearanceVariant {
@@ -23,7 +23,7 @@ export function appearancePreviewOwner(selection?:PreviewSelection):AppearancePr
  if(!selection||selection.entity==='states')return 'models/surface';
  if(selection?.entity!=='appearance')return;
  const [,product,kind,owner]=selection.path?.split('/')??[];
- if(product==='default'&&kind==='meta'&&(owner==='color'||owner==='gradient'))return `meta/${owner}`;
+ if(product==='default'&&kind==='meta'&&(owner==='color'||owner==='gradient'||owner==='effects'))return `meta/${owner}`;
  if(!kind||kind==='models'&&owner==='surface')return 'models/surface';
  return APPEARANCE_OWNERS.find(value => value === kind + '/' + owner);
 }

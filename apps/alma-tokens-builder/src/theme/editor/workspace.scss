@@ -304,6 +304,12 @@
   flex: 0 0 var(--#{$prefix}-sizing-size-3);
 }
 .workspace-theme-group__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.workspace-theme-mode {
+  --shell-inset-start: #{$spacing-12};
+  min-width: 0;
+  .workspace-sidebar__child .#{$prefix}-button__label span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .#{$prefix}-icon-button { color:var(--workspace-muted); justify-self:end; }
+}
 .workspace-theme-group__export { display: grid; place-items: center; padding: $spacing-4; cursor: pointer; }
 .workspace-theme-group__export:has(:disabled) { cursor: not-allowed; }
 .workspace-sidebar__child.workspace-theme-group__heading.#{$prefix}-button { font-weight: 500; }
@@ -410,3 +416,39 @@
 /* The token editor scrolls its content independently of the workspace toolbar and archetype list. */
 .editor-content:has(> .tb-view > .token-editor-layout) { overflow:hidden; scrollbar-gutter:auto; }
 .editor-content > .tb-view:has(> .token-editor-layout) { display:flex; flex-direction:column; height:100%; min-height:0; box-sizing:border-box; padding-bottom:0; }
+
+.#{$prefix}-dialog__content.workspace-settings {
+ width:min(1000px, calc(100vw - 36px)); max-width:none; height:min(760px,92dvh); max-height:92dvh;
+ display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:16px; padding:24px; overflow:hidden;
+ --workspace-border:var(--#{$prefix}-color-separator-default-border);
+ --workspace-muted:var(--#{$prefix}-color-text-secondary-fg);
+ .settings-layout { display:grid; grid-template-columns:170px minmax(0,1fr); gap:24px; min-height:0; }
+ nav,.settings-content {display:grid;align-content:start;gap:14px;overflow:auto;min-width:0;padding:4px;}
+ nav {gap:4px;}
+ nav strong {padding:8px;color:var(--workspace-muted);text-transform:uppercase;}
+ nav button {justify-content:flex-start;}
+ .settings-content {grid-template-columns:minmax(0,1fr);padding-inline-end:12px;}
+ h2 {font-size:20px;font-weight:500;margin:0 0 6px;}
+ small {font:var(--shell-font);color:var(--workspace-muted);}
+ article {border-block:1px solid var(--workspace-border);padding-block:14px;display:grid;gap:10px;}
+ .target-fields {display:grid;grid-template-columns:1fr 1.25fr 1.25fr 1fr auto;gap:10px;align-items:center;}
+ .target-fields>* {min-width:0}
+ .settings-line,.settings-footer {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+ .settings-line>div {width:auto;max-width:100%}
+ .settings-footer {border-top:1px solid var(--workspace-border);padding-top:12px;flex-wrap:nowrap;}
+ .settings-footer>div {flex:1;max-height:18dvh;overflow:auto;}
+ summary {cursor:pointer;}
+ input[type=number],input[type=text]:not([class]) {padding-inline:8px;border:none;border-radius:var(--shell-radius);background:var(--shell-fill);color:inherit;height:var(--shell-height);max-width:120px;}
+ .back-menu {display:none}
+ @media(max-width:900px){.target-fields {grid-template-columns:repeat(2,minmax(0,1fr));}}
+ @media(max-width:680px){
+   width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:16px;
+   .settings-layout{grid-template-columns:minmax(0,1fr)}
+   .settings-layout:not(.show-menu) nav,.show-menu .settings-content{display:none;}
+   .back-menu{display:inline-flex;justify-self:start;}
+ }
+}
+
+@media(max-width:680px){
+ .#{$prefix}-dialog__positioner:has(.workspace-settings){padding:0;}
+}

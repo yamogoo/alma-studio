@@ -16,6 +16,21 @@ try {
   await nav('default');
   const owners = page.getByRole('navigation',{name:'Appearance archetypes'});
   const owner = name => owners.getByRole('button',{name,exact:true}).click();
+  async function checkFieldStyles(color,opacity) {
+    const style=control=>control.evaluate(async el=>{
+      await Promise.all(el.getAnimations().map(animation=>animation.finished));
+      const trigger=getComputedStyle(el);
+      const value=getComputedStyle(el.querySelector('.token-reference-label,[data-part=value-text]'));
+      return [trigger.backgroundColor, value.color, trigger.height, trigger.borderRadius, value.fontSize];
+    });
+    await page.mouse.move(0,0);
+    assert.deepEqual(await style(color),await style(opacity));
+    await color.hover();
+    const hover=await style(color);
+    await opacity.hover();
+    assert.deepEqual(await style(opacity),hover);
+    await page.mouse.move(0,0);
+  }
   async function checkBackgroundColumns() {
     const edges = selector => page.locator(selector+' [data-part=trigger]').evaluateAll(fields =>
       fields.map(field => {
@@ -39,7 +54,22 @@ try {
   await hover.blur();
   await solid.getByRole('button',{name:'Reset pattern'}).click();
   assert.deepEqual(await matrix(),defaults);
+  await solid.getByText('Opacity',{exact:true}).click();
+  const pattern=page.getByRole('region',{name:'Solid Surface state opacity'});
+  assert.deepEqual(await pattern.locator('tbody th').allInnerTexts(),['Background','Foreground','Border','Root']);
+  const roots=pattern.locator('tbody tr').last().locator('[data-part=trigger]');
+  assert.equal(await roots.count(),6);
+  assert.deepEqual(await roots.allInnerTexts(),Array(6).fill('opacity/100'));
+  await roots.nth(1).click();
+  await page.getByRole('option',{name:'opacity/40',exact:true}).click();
+  await roots.nth(1).getByText('opacity/40',{exact:true}).waitFor();
+  if(process.env.SHOTS)await pattern.screenshot({path:process.env.SHOTS+'/surfaceRoot.png'});
+  await pattern.getByText('Tone offsets',{exact:true}).click();
+  assert.deepEqual(await matrix(),defaults);
   await tabs.first().click();
+  await page.locator('[data-state-row="hover"] .surface-state-button').waitFor();
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-state-row="hover"] .surface-state-button')).opacity==='0.4');
+  assert.equal(await page.locator('[data-state-row="default"] .surface-state-button').evaluate(el=>getComputedStyle(el).opacity),'1');
   await checkBackgroundColumns();
   const base=page.locator('.surface-base-settings');
   await base.getByText('meta/action/color',{exact:true}).waitFor();
@@ -56,6 +86,7 @@ try {
     assert.equal(tops.length,3);
     assert.ok(Math.max(...tops)-Math.min(...tops)<=2);
   }
+  await checkFieldStyles(background.locator('.token-value-trigger'),opacity);
   if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/surface-action.png'});
   await opacity.click();
   await page.getByRole('option',{name:'opacity/40',exact:true}).click();
@@ -81,9 +112,9 @@ try {
   const cards=page.locator('.key-color-grid li');
   const accentCard=cards.filter({hasText:'Accent'});
   await cards.getByText('Brand',{exact:true}).waitFor();
-  assert.equal(await cards.count(),await page.locator('.meta-library tbody').count());
+  assert.equal(await cards.count(),await page.locator('.meta-library .surface-state-row').count());
   assert.equal(await page.locator('.application-scene').count(),0);
-  assert.equal(await page.locator('.meta-library td > small, .meta-library .tone > small').count(),0);
+  assert.equal(await page.locator('.meta-library [role=cell] > small, .meta-library .tone > small').count(),0);
   assert.equal(await page.getByText('Quick bindings').count(),0);
   for (const role of ['neutral','neutral-inverse','accent','action','danger','success','warning','info']) await row(role).waitFor();
   await row('accent').waitFor();
@@ -100,8 +131,29 @@ try {
   await select('accent light opacity','40%');
   await accentCard.getByText(/40%/).waitFor();
   await page.waitForFunction(()=>document.querySelector('.meta-library [aria-label="accent light opacity"]')?.textContent.includes('40%'));
-  const bounds=await row('accent').locator('.tone').first().evaluate(node=>[...node.children].slice(0,2).map(c=>c.getBoundingClientRect().top));
-  assert.ok(Math.abs(bounds[0]-bounds[1])<5);
+  const table=page.getByRole('table',{name:'Key colors'});
+  assert.deepEqual((await table.getByRole('columnheader').allTextContents()).map(text=>text.trim()),['Appearance','Color','']);
+  const accent=row('accent');
+  await checkFieldStyles(button('accent light tone'),accent.locator('[aria-label="accent light opacity"][data-part=trigger]'));
+  const toneBox=await button('accent light tone').boundingBox();
+  const opacityBox=await accent.locator('[aria-label="accent light opacity"][data-part=trigger]').boundingBox();
+  assert.ok(opacityBox.y>=toneBox.y+toneBox.height);
+  assert.ok(Math.abs(opacityBox.x-toneBox.x)<2 && Math.abs(opacityBox.width-toneBox.width)<2);
+  const infoBox=await button('Where accent is used').boundingBox();
+  assert.ok(infoBox.x>=toneBox.x+toneBox.width);
+  assert.ok((await button('Remove accent').boundingBox()).x>infoBox.x);
+  const pathLabel=accent.getByText('theme.default.meta.color.accent',{exact:true});
+  assert.ok((await pathLabel.boundingBox()).y>(await accent.getByLabel('Rename accent').boundingBox()).y);
+  assert.match(await pathLabel.getAttribute('style'),/typography-caption-sm-fontsize/);
+  await page.locator('.appearance-mode-select [data-part=trigger]').click();
+  await page.getByRole('option',{name:'Dark',exact:true}).click();
+  await button('accent dark tone').waitFor();
+  await checkFieldStyles(button('accent dark tone'),accent.locator('[aria-label="accent dark opacity"][data-part=trigger]'));
+  if(process.env.SHOTS)await accent.screenshot({path:process.env.SHOTS+'/darkFields.png',animations:'disabled'});
+  assert.equal(await button('accent light tone').count(),0);
+  await page.locator('.appearance-mode-select [data-part=trigger]').click();
+  await page.getByRole('option',{name:'Light',exact:true}).click();
+  await button('accent light tone').waitFor();
   for (const [name,path] of [['Accessibility','accessibility/focusRing/border'],['Indicator','indicator/background'],['Highlight','highlight/background']]){
     await owner(name);
     const field=page.locator('[data-workspace-token="theme/default/archetypes/'+path+'"]');
@@ -145,7 +197,7 @@ try {
   await button('Remove accent').click();
   assert.ok(await button('Delete color').isDisabled());
   await page.locator('.meta-library').getByRole('button',{name:'Cancel'}).click();
-  await page.getByLabel('Rename accent',{exact:true}).focus();
+  await row('accent').locator('[data-part=trigger][aria-label="accent light opacity"]').focus();
   await page.keyboard.press('Tab');
   await usage.waitFor();
   assert.equal(await info.evaluate(el=>el===document.activeElement),true);
