@@ -26,6 +26,4 @@ test-results/
 .ds-vue-legacy/
 .SHADCN-COVERAGE.md
 # Locally generated audit reports; keep the runtime migration reference.
-/reports/*
-!/reports/runtime-token-migration.json
-!/reports/shadcn/
+.reports/
