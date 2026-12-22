@@ -20,6 +20,14 @@ it('restores both Button insets independently and preserves older selections', (
   expect(readWorkbenchPreferences().variants.button).toEqual({ ...stored, InsetInlineStart: 'insetVertical' });
 });
 
+it('merges legacy Natural into default without changing pinned previews', () => {
+  const stored = { ...button.defaults, State: 'hover' };
+  for (const natural of [true, false]) {
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ natural, variants: { button: stored } }) });
+    expect(readWorkbenchPreferences().variants.button?.State).toBe(natural ? 'default' : 'hover');
+  }
+});
+
 it('uses the chosen geometry token per edge at every size and density', () => {
   const config = normalizeEditorConfig(defaultConfig());
   const { generated } = buildTheme(config, 'light');

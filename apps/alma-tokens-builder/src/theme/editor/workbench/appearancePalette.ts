@@ -1,11 +1,13 @@
+import { dsPrefix } from '@alma-tokens/tokens/prefix';
 import {COLOR_TREATMENTS,PROMINENCES,SEMANTIC_AXES,SURFACE_INTENTS,semanticAxes} from '../../semanticPath';
 import type {ResolvedAlias,ThemeMode} from '../domain';
-import {appearancePath,THEME_ARCHETYPES} from '../tokenArchitecture';
+import {appearancePath,APPEARANCE_OWNERS} from '../tokenArchitecture';
 import {colorSwatchValue} from '../tokenAuthoring';
 import type {PreviewSelection} from '../components/workspace/types';
 import {SCENE_STATES,type SceneState} from './sceneResolution';
 
-export type AppearanceOwner='models/surface'|`archetypes/${typeof THEME_ARCHETYPES[number]}`;
+export type AppearanceOwner=typeof APPEARANCE_OWNERS[number];
+export type AppearancePreviewOwner=AppearanceOwner|'meta/color'|'meta/gradient';
 export type AppearanceChannel='background'|'foreground'|'border'|'icon'|'color';
 export type AppearancePaths=Partial<Record<AppearanceChannel,string>>;
 export interface AppearanceVariant {
@@ -17,12 +19,13 @@ export interface AppearanceVariant {
  states:Partial<Record<SceneState,AppearancePaths>>;
 }
 
-export function appearancePreviewOwner(selection?:PreviewSelection):AppearanceOwner|undefined {
+export function appearancePreviewOwner(selection?:PreviewSelection):AppearancePreviewOwner|undefined {
  if(!selection||selection.entity==='states')return 'models/surface';
  if(selection?.entity!=='appearance')return;
- const [, ,kind,owner]=selection.path?.split('/')??[];
+ const [,product,kind,owner]=selection.path?.split('/')??[];
+ if(product==='default'&&kind==='meta'&&(owner==='color'||owner==='gradient'))return `meta/${owner}`;
  if(!kind||kind==='models'&&owner==='surface')return 'models/surface';
- if(kind==='archetypes'&&THEME_ARCHETYPES.some(value=>value===owner))return `archetypes/${owner}` as AppearanceOwner;
+ return APPEARANCE_OWNERS.find(value => value === kind + '/' + owner);
 }
 
 export function appearanceLabel(value:string){
@@ -34,25 +37,41 @@ export function appearancePreviewRole(resolve:(path:string,mode:ThemeMode)=>unkn
  return typeof value==='string'?value:undefined;
 }
 
-/** Composite translucent preview planes over their theme instead of the editor chrome. */
-export function previewPlaneBackground(resolve:(path:string,mode:ThemeMode)=>unknown,mode:ThemeMode,product:string,plane:string):string {
- const role=(name:string)=>appearancePreviewRole(resolve,mode,product,`${name}/background`);
- const canvas=role('canvas')??'var(--workspace-bg)';
- if(plane==='canvas')return canvas;
- const over=(color:string|undefined,base:string)=>{
-  const swatch=colorSwatchValue(color);
-  return swatch&&swatch.alpha<1?`color-mix(in srgb, ${swatch.hex} ${swatch.alpha*100}%, ${base})`:color??base;
+// These samples render in the Builder document, outside the generated theme scope.
+export function previewFocusRing(resolve:(path:string,mode:string)=>unknown, mode:ThemeMode, product:string, density:string) {
+ const width=resolve('component/default/archetypes/accessibility/focusRing/borderWidth',density);
+ const offset=resolve('component/default/archetypes/accessibility/focusRing/offset',density);
+ return {
+  [`--${dsPrefix}-color-accessibility-focusring-border`]:appearancePreviewRole(resolve,mode,product,'accessibility/focusRing/border'),
+  [`--${dsPrefix}-sizing-archetype-accessibility-focusring-borderwidth`]:typeof width==='number'?width+'px':undefined,
+  [`--${dsPrefix}-sizing-archetype-accessibility-focusring-offset`]:typeof offset==='number'?offset+'px':undefined,
  };
- const page=over(role('page'),canvas);
- return plane==='page'?page:over(role(plane),page);
 }
 
-/** Light previews use the white palette anchor. Dark previews use the active page appearance. */
+/** Composite translucent preview planes over their theme instead of the editor chrome. */
+export function previewPlaneBackground(resolve:(path:string,mode:ThemeMode)=>unknown,mode:ThemeMode,product:string,plane:string,cssName?:(path:string)=>string):string {
+ const role=(name:string,base?:string)=>{
+  const path=`theme/${product}/archetypes/${name}/background`;
+  const target=resolve(path,mode)==null?`theme/default/archetypes/${name}/background`:path;
+  const color=resolve(target,mode);
+  if(typeof color!=='string')return base;
+  const value=cssName?'var('+cssName(target)+', '+color+')':color;
+  const swatch=colorSwatchValue(color);
+  if(!base || !swatch || swatch.alpha===1)return value;
+  const opaque=cssName?'rgb(from '+value+' r g b / 1)':swatch.hex;
+  return `color-mix(in srgb, ${opaque} ${swatch.alpha*100}%, ${base})`;
+ };
+ const canvas=role('canvas')??'var(--workspace-bg)';
+ if(plane==='canvas')return canvas;
+ const page=role('page',canvas)??canvas;
+ const owner=plane==='view'?'view/primary':plane==='card'?'card/intent/neutral/treatment/subtle':
+  plane==='sidebar'?'sidebar/mode/default':plane;
+ return plane==='page'?page:role(owner,page)??page;
+}
+
+/** Use the shell View for the default backdrop and preserve dark page compositing. */
 export function appearancePreviewBackground(resolve:(path:string,mode:ThemeMode)=>unknown,mode:ThemeMode,product='default'):string {
- if(mode==='light'){
-  const white=resolve('gray/0',mode);
-  if(typeof white==='string')return white;
- }
+ if(mode==='light')return 'var(--workspace-view-bg)';
  return previewPlaneBackground(resolve,mode,product,'page');
 }
 

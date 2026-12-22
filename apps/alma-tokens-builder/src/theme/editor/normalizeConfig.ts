@@ -1,5 +1,8 @@
+import { validateTokenBindings } from './tokenBindings';
+import {migrateKeyColors,seedSurfaceColors,linkSurfaceDefaults,linkAccentDefaults} from './metaColors';
 import {validateMaterials} from '@alma-tokens/tokens/materials';
 import { resolveColorSteps } from './colorScales';
+import { restoreGradientSurfaces } from './gradientSurface';
 import { validateBackgrounds } from './backgroundLayers';
 import { migrateBackgroundBlur } from './backgroundEffects';
 import { migrateSizingConfig } from './sizingMigration';
@@ -14,7 +17,7 @@ import { defaultCompositionConfig } from './composition';
 import { migrateSidebar, migrateSidebarPath } from './sidebarMigration';
 import { canonicalSemanticPath, relationshipModelPath, migrateSemanticGraph, COLOR_TREATMENTS } from '../semanticPath';
 import { getStrictContrastMode } from './contrast';
-import { CONCRETE_COMPONENTS, canonicalTokenPath, createSemanticOpacity, productAppearancePath } from './tokenArchitecture';
+import { CONCRETE_COMPONENTS, appearancePath, canonicalTokenPath, createSemanticOpacity, productAppearancePath } from './tokenArchitecture';
 import { createThemeAxes, migrateThemeAxesDimensions, remapFoundationReference, foundationReferenceMaxima, normalizeThemeAppearances } from './themeAxes';
 import { createArchetypeRelationships } from './archetypeRelationships';
 import { normalizeAlmaPresetOrigins, ALMA_SURFACE_MODEL_ROOT, ALMA_EXTENDED_SURFACE_ROOT, ALMA_INTERACTION_STATES, ALMA_TREATMENT_ROLES, allThemeAliases, applyAlmaBorderRelationships, applyAlmaCarrierPreset, applyFrameworkPreset, applyInteractiveRoleBase, canonicalAlmaColorSources, canonicalThemeAliases, initializeControlGeometry, defaultThemeDimensions, legacySemanticOpacity, migrateLegacyColorReference, type GeometryReference, type ThemeBuilderConfig } from './domain';
@@ -52,6 +55,9 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  assertSafeEditableConfig(value);
  if(value.schemaVersion>49)throw new Error('Project config is newer than this Theme Builder; original config is preserved.');
  const input=snapshot(value);
+ migrateKeyColors(input);
+ const defaultTheme=input.themes.default;
+ delete input.themes.default;
  // Library names, embedded bytes and binding keys are not semantic color paths.
  const {assets}=input, {gradients,surfaceMaterials}=input.themes;
  if(surfaceMaterials!==undefined)validateMaterials(surfaceMaterials,'themes.surfaceMaterials');
@@ -107,7 +113,9 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  input.components.overrides=migratePaths(input.components.overrides) as typeof input.components.overrides;
  input.products=migratePaths(input.products) as typeof input.products;
  const migrateObject=(object:unknown):unknown=>typeof object==="string"?canonicalTokenPath(object):Array.isArray(object)?object.map(migrateObject):object&&typeof object==="object"?Object.fromEntries(Object.entries(object).map(([key,nested])=>[key==="listItem"?"item":key==="media"?"thumbnail":canonicalTokenPath(key),migrateObject(nested)])):object;
- const migrated=migrateObject(input) as ThemeBuilderConfig;migrated.components.dimensions.view??=defaultThemeDimensions(migrated.foundations.profile).view;if(migrated.axes)for(const density of Object.values(migrated.axes.density))density.view??=snapshot(migrated.components.dimensions.view);
+ const migrated=migrateObject(input) as ThemeBuilderConfig;
+ if(defaultTheme)migrated.themes.default=defaultTheme;
+ migrated.components.dimensions.view??=defaultThemeDimensions(migrated.foundations.profile).view;if(migrated.axes)for(const density of Object.values(migrated.axes.density))density.view??=snapshot(migrated.components.dimensions.view);
  delete legacy.dimensions;delete legacy.axes;delete legacy.brands;delete legacy.relationships;
  const next=migrated,legacySheet=next.components.dimensions.sheet,legacySheetDensity=next.axes?Object.fromEntries(Object.entries(next.axes.density).map(([mode,dimensions])=>[mode,dimensions.sheet])):undefined;delete(next.themes as typeof legacy).dimensions;delete(next.themes as typeof legacy).axes;delete(next.themes as typeof legacy).brands;delete(next.themes as typeof legacy).relationships;
  for(const product of next.products){if(!product.id||product.id.startsWith("brand-"))product.id=`product-${product.slug}`;product.components??=[];for(const token of product.tokens){const original=token.path;token.path=productAppearancePath(original);if(!/^(archetypes|primitive|control|composed)\//.test(token.path)){next.migrationIssues??=[];if(!next.migrationIssues.some(issue=>issue.id===`product-classification-${product.id}-${token.id}`))next.migrationIssues.push({id:`product-classification-${product.id}-${token.id}`,severity:"warning",path:`theme/${product.slug}/${token.path}`,message:"Product category requires review; its custom semantics were preserved without inferring a component."})}}}
@@ -124,6 +132,11 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  if(legacyAdapter==="alma"){if(!recoveredColors)next.colors.sources=canonicalAlmaColorSources(next.colors.sources);const migrateRef=(reference:string)=>reference.replace(/^primary\//,"accent/").replace(/^secondary\//,"action/").replace(/^tertiary\//,"action/").replace(/^error\//,"danger/");for(const alias of next.themes.aliases){alias.light=migrateRef(alias.light);alias.dark=migrateRef(alias.dark)}for(const appearance of Object.values(next.axes?.appearance??{}))appearance.colorOverrides=Object.fromEntries(Object.entries(appearance.colorOverrides).map(([id,reference])=>[id,migrateRef(reference)]))}
  next.settings??={persistLocalConfig:true,syncStyles:true};next.settings.persistLocalConfig??=true;next.settings.syncStyles??=true;next.settings.includeSemanticAxis??=true;
  const legacyAliases=next.themes.aliases??[],legacyCodeEnabled=legacyAliases.some(alias=>alias.id.startsWith("code/"));
+ for(const entries of Object.values(next.components.recipeOverrides?.appearances??{})){
+  for(const {when} of entries.Input??[]){
+   if(when.treatment==='opaque')when.treatment=when.intent==='plain'?'transparent':'solid';
+  }
+ }
  next.components.dimensions??=defaultThemeDimensions(next.foundations.profile);
  migrateV30Dimensions(next.components.dimensions,defaultThemeDimensions(next.foundations.profile));
  if(!next.components.dimensions.message)next.components.dimensions.message=defaultThemeDimensions(next.foundations.profile).message;
@@ -190,7 +203,10 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  for(const appearance of Object.values(next.axes!.appearance)){const overrides:Record<string,string>={};for(const[id,reference]of Object.entries(appearance.colorOverrides)){if(id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/card/`)||id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/card/`)||id.startsWith("card/action/")||id==="canvas/border"||id==="page/border"||id==="popover/foreground")continue;const migratedId=migrateTreatmentId(surfaceRename[id]??id);overrides[migratedId]=reference;if(id==="card/foreground")overrides["card/accent/subtle/foreground"]=reference}appearance.colorOverrides=overrides}
  if(next.platform.adapter==="alma"){const migratedTransparency:typeof next.themes.transparency.overrides={};for(const[id,value]of Object.entries(next.themes.transparency.overrides))if(!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/card/`)&&!id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/card/`))migratedTransparency[migrateTreatmentId(surfaceRename[id]??id)]=value;next.themes.transparency.overrides=migratedTransparency}
  for(const alias of next.themes.aliases){if(next.platform.adapter==="alma")alias.id=surfaceRename[alias.id]??alias.id}
- if(next.platform.adapter==="alma"){next.themes.aliases=canonicalThemeAliases(next.themes.aliases);if(sourceSchema<16){next.themes.statePattern.hover=1;next.themes.statePattern.focused=1;next.themes.statePattern.pressed=1;for(const role of ALMA_TREATMENT_ROLES){const roleId=`${ALMA_SURFACE_MODEL_ROOT}/${role}`;for(const mode of["light","dark"]as const){const current=next.themes.aliases.find(alias=>alias.id===`${roleId}/solid/background`)?.[mode]??`${role}/500`;applyInteractiveRoleBase(next.themes.aliases,roleId,mode,current)}}next.themes.stateOverrides=Object.fromEntries(Object.entries(next.themes.stateOverrides??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));next.themes.stateApplications=Object.fromEntries(Object.entries(next.themes.stateApplications??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));for(const appearance of Object.values(next.axes!.appearance))appearance.colorOverrides=Object.fromEntries(Object.entries(appearance.colorOverrides).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)))}const allowedAliases=new Set(allThemeAliases(next).map(alias=>alias.id));next.themes.transparency.overrides=Object.fromEntries(Object.entries(next.themes.transparency.overrides).filter(([id])=>allowedAliases.has(canonicalSemanticPath(id))||isCurrentInteractiveId(id)));applyAlmaBorderRelationships(next)}if(legacySheet){for(const property of ["padding","radius"]as const){const id=`component/default/composed/sheet/${property}`;if(!next.components.overrides.some(token=>token.id===id))next.components.overrides.push({id,reference:legacySheet[property],density:Object.fromEntries((["default","compact","comfortable"]as const).map(mode=>[mode,legacySheetDensity?.[mode]?.[property]??legacySheet[property]]))})}next.migrationIssues??=[];if(!next.migrationIssues.some(issue=>issue.id==="legacy-sheet"))next.migrationIssues.push({id:"legacy-sheet",severity:"warning",path:"component/default/composed/sheet",message:"Legacy compatibility owner: sheet. Visual geometry preserved; not a canonical archetype."})}
+ if(next.platform.adapter==="alma"){next.themes.aliases=canonicalThemeAliases(next.themes.aliases);if(sourceSchema<16){next.themes.statePattern.hover=1;next.themes.statePattern.focused=1;next.themes.statePattern.pressed=1;for(const role of ALMA_TREATMENT_ROLES){const roleId=`${ALMA_SURFACE_MODEL_ROOT}/${role}`;for(const mode of["light","dark"]as const){const current=next.themes.aliases.find(alias=>alias.id===`${roleId}/solid/background`)?.[mode]??`${role}/500`;applyInteractiveRoleBase(next.themes.aliases,roleId,mode,current)}}next.themes.stateOverrides=Object.fromEntries(Object.entries(next.themes.stateOverrides??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));next.themes.stateApplications=Object.fromEntries(Object.entries(next.themes.stateApplications??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));for(const appearance of Object.values(next.axes!.appearance))appearance.colorOverrides=Object.fromEntries(Object.entries(appearance.colorOverrides).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)))}
+  // Opacity edits use public archetype paths. Preserve both those paths and older short IDs.
+  const allowedAliases=new Set(allThemeAliases(next).flatMap(alias=>[alias.id,appearancePath(alias)]));
+  next.themes.transparency.overrides=Object.fromEntries(Object.entries(next.themes.transparency.overrides).filter(([id])=>allowedAliases.has(canonicalSemanticPath(id))||isCurrentInteractiveId(id)));applyAlmaBorderRelationships(next)}if(legacySheet){for(const property of ["padding","radius"]as const){const id=`component/default/composed/sheet/${property}`;if(!next.components.overrides.some(token=>token.id===id))next.components.overrides.push({id,reference:legacySheet[property],density:Object.fromEntries((["default","compact","comfortable"]as const).map(mode=>[mode,legacySheetDensity?.[mode]?.[property]??legacySheet[property]]))})}next.migrationIssues??=[];if(!next.migrationIssues.some(issue=>issue.id==="legacy-sheet"))next.migrationIssues.push({id:"legacy-sheet",severity:"warning",path:"component/default/composed/sheet",message:"Legacy compatibility owner: sheet. Visual geometry preserved; not a canonical archetype."})}
  delete next.components.dimensions.sheet;for(const dimensions of Object.values(next.axes!.density))delete dimensions.sheet;
  if(sourceSchema<36){const references=JSON.stringify({products:next.products,overrides:next.themes.componentOverrides,aliases:next.themes.aliases});for(const id of next.components.enabled)if(id!=="button"&&references.includes(`theme/default/${CONCRETE_COMPONENTS.find(component=>component.id===id)?.category??"control"}/${id}/`)){next.components.materialization??={};next.components.materialization[id]="contract"}}
  next.components.overrides=next.components.overrides.map(token=>({...token,id:canonicalSemanticPath(token.id),reference:token.reference?canonicalSemanticPath(token.reference):undefined}));
@@ -212,7 +228,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  canonical.axes=normalizeThemeAppearances(canonical.axes!);
  if(assets)canonical.assets=assets;
  if(surfaceMaterials)canonical.themes.surfaceMaterials=surfaceMaterials;
- if(gradients)canonical.themes.gradients=gradients;
+ restoreGradientSurfaces(canonical, gradients);
  for(const [id,bindings] of layers)if(bindings&&canonical.axes.appearance[id])canonical.axes.appearance[id].backgroundLayers=bindings;
  validateBackgrounds(canonical);
  migrateBackgroundBlur(canonical);
@@ -223,12 +239,18 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
   effectiveSurfaceBorderToneOffset(canonical.themes.surfaceModel,canonical.themes.statePattern,treatment);
   for(const channel of ['background','foreground','border'] as const)effectiveSurfaceStateTones(canonical.themes.statePattern,canonical.themes.transparency,channel,treatment);
  }
+ validateTokenBindings(canonical);
  return canonical;
 
 }
 /** The editor generates Default only. Document namespaces remain opaque Figma data. */
-export function normalizeEditorConfig(value:ThemeBuilderConfig):ThemeBuilderConfig {
+export function normalizeEditorConfig(value:ThemeBuilderConfig,seedDefaults=true):ThemeBuilderConfig {
  const config=normalizeConfig(value);
+ if(seedDefaults && config.platform.adapter==='alma' && !config.themes.surfaceBases?.defaults) {
+  if(!value.themes.default?.meta?.color || Object.keys(value.themes.default.meta.color).length)seedSurfaceColors(config);
+  linkSurfaceDefaults(config);
+ }
+ if(seedDefaults)linkAccentDefaults(config);
  config.products=[];
  if(config.composition)config.composition.themes={};
  config.themes.componentOverrides=config.themes.componentOverrides?.filter(token=>token.id.startsWith('theme/default/'));

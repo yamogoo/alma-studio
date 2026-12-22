@@ -17,7 +17,7 @@ import { isPresentationAxis, liveItem, entries, groupTitle, sectionTitle, slotLi
 
 const props = defineProps<{ editTarget?: CatalogId; selectionLabel: string; product: Product; context: Context; call: Call; output?: string; sheet: BrandSheet; sheets: BrandSheet[]; item: BrandItem; section: BrandSection; group: BrandGroup }>();
 const emit = defineEmits<{
-  product: [p: Product]; trial: [call: Call]; compose: []; map: [];
+  product: [p: Product, duplicate?:import('../../themeScopes').ScopeCopy]; trial: [call: Call]; compose: []; map: [];
   move: [id: string];
   section: [section: BrandSection, field?: string];
   group: [group: BrandGroup, field: string];
@@ -134,8 +134,9 @@ defineExpose({ contract, showSlots, editTitle, annotate: () => annotation.value?
         {{ item.definitionId ? 'Facet map' : 'Make component' }}
       </button>
     </div>
-    <ContractInspector ref="contract" v-if="item.definitionId" :id="item.definitionId" :product="product" :context="context" :call="call" :output="output"
-      @product="emit('product', $event)" @trial="emit('trial',$event)" />
+    <slot name="runtime" />
+    <ContractInspector :item-id="item.id" ref="contract" v-if="item.definitionId" :id="item.definitionId" :product="product" :context="context" :call="call" :output="output"
+      @product="(p,duplicate)=>emit('product',p,duplicate)" @trial="emit('trial',$event)" />
     <template v-else>
       <section v-if="item.component === 'almaBrand'">
         <LogoPicker :logo="current('logo')[0]" @choose="changeLogo" />
@@ -221,10 +222,10 @@ defineExpose({ contract, showSlots, editTitle, annotate: () => annotation.value?
 
 <style scoped lang="scss">
 @use '../../../../../../../packages/tokens/scss/prefix' as *;
-.promote { margin: 10px; font: inherit; color: inherit; border: 0; border-radius: 6px; padding: 7px; background: var(--workspace-control); }
+.promote { margin: 10px; font: inherit; color: inherit; border: 0; border-radius: var(--shell-radius); padding: 4px 8px; background: var(--shell-fill); }
 .open-kit {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  width: calc(100% - 28px); margin: 10px 14px; padding: 8px 10px;
+  width: calc(100% - 28px); margin: 8px 14px; padding: 3px 8px; min-height: var(--shell-height);
   background: var(--workspace-control); border: 1px solid var(--workspace-border); border-radius: 7px;
   font: inherit; font-weight: 500; text-align: start; overflow-wrap: anywhere;
   span { color: var(--workspace-text); }
@@ -233,11 +234,11 @@ defineExpose({ contract, showSlots, editTitle, annotate: () => annotation.value?
 .map {
   --focus: var(--#{$prefix}-color-palette-blue-500, var(--#{$prefix}-color-focus-border));
   display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
-  width: calc(100% - 28px); margin: 10px 14px; border-radius: 7px; padding: 9px;
+  width: calc(100% - 28px); margin: 8px 14px; border-radius: var(--shell-radius); padding: 2px 8px; min-height: var(--shell-height);
   color: inherit; font: inherit; font-weight: 600;
   border: 1px solid color-mix(in srgb, var(--focus) 45%, transparent);
   background: color-mix(in srgb, var(--focus) 10%, var(--workspace-bg));
-  svg { color: var(--focus); }
+  svg { color: var(--focus); width: 16px; height: 16px; }
   &:hover { background: var(--workspace-hover); }
 }
 .inspector {
@@ -245,8 +246,7 @@ defineExpose({ contract, showSlots, editTitle, annotate: () => annotation.value?
   overflow-y: auto;
   scroll-padding-top: 96px;
   border-left: 1px solid var(--workspace-border);
-  font-size: 13px;
-  line-height: 18px;
+  font: var(--shell-font);
 }
 header, .axis-title { display: flex; align-items: center; gap: 4px; }
 .inspector-head { position: sticky; top: 0; z-index: 1; background: var(--workspace-bg); }
@@ -256,7 +256,7 @@ header, .axis-title { display: flex; align-items: center; gap: 4px; }
   span { flex: 1; overflow-wrap: anywhere; }
   button { border: 0; border-radius: 5px; padding: 4px 8px; font: inherit; color: inherit; background: var(--workspace-control); }
 }
-header { padding: 12px 14px; border-bottom: 1px solid var(--workspace-border); }
+header { padding: 8px 12px; border-bottom: 1px solid var(--workspace-border); }
 header strong { min-width: 0; overflow-wrap: anywhere; }
 summary { cursor: pointer; padding: 10px 16px; overflow-wrap: anywhere; border-bottom: 1px solid var(--workspace-border); }
 summary:hover { background: var(--workspace-hover); }
@@ -264,7 +264,7 @@ strong { flex: 1; font-weight: 600; }
 section { display: grid; gap: 12px; padding: 16px; border-bottom: 1px solid var(--workspace-border); }
 label, .axis { display: grid; min-width: 0; gap: 5px; }
 label, span, p, small { color: var(--workspace-muted); }
-label { font-size: 12px; font-weight: 500; }
+label { font-size: inherit; font-weight: 500; }
 label :deep(textarea) { width: 100%; min-height: 74px; color: var(--workspace-text); }
 .axis-title { justify-content: space-between; }
 .axis-title :deep(button) { height: 24px; width: 24px; }
@@ -274,10 +274,10 @@ select, .choices button {
   border: 1px solid var(--workspace-border);
   background: var(--workspace-bg);
   color: var(--workspace-text);
-  padding: 5px 8px;
-  border-radius: 6px;
-  font-size: 13px;
-  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--shell-radius);
+  font: var(--shell-font);
+  height: var(--shell-height);
   cursor: pointer;
   &:hover:not(:disabled) { background: var(--workspace-hover); }
   &:disabled { opacity: .7; }

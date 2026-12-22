@@ -309,7 +309,6 @@
   --#{$prefix}-opacity-alpha-96: 0.96;
   --#{$prefix}-opacity-alpha-100: 1;
   --#{$prefix}-opacity-disabled: 0.5;
-  --#{$prefix}-opacity-elevation-low-background: calc(26 / 255);
   --#{$prefix}-opacity-subdued: 0.9;
   --#{$prefix}-shadow-dialog: 0 10px 15px -3px oklch(0 0 0 / 10%), 0 4px 6px -4px oklch(0 0 0 / 10%);
   --#{$prefix}-shadow-picker: 0 12px 40px oklch(0 0 0 / 20%);
@@ -360,6 +359,7 @@
   --#{$prefix}-sizing-size-7: 36px;
   --#{$prefix}-sizing-size-8: 44px;
   --#{$prefix}-sizing-size-9: 56px;
+  --#{$prefix}-sizing-size-wide: 136px;
   --#{$prefix}-sizing-spacing-0: 0px;
   --#{$prefix}-sizing-spacing-1: 1px;
   --#{$prefix}-sizing-spacing-2: 2px;
@@ -511,6 +511,9 @@
 
 :root, [data-theme="light"], [data-theme="dark"] {
   --#{$prefix}-motion-parameter-navigation-inactive: var(--#{$prefix}-opacity-alpha-72);
+  --#{$prefix}-opacity-elevation-high-background: var(--#{$prefix}-opacity-alpha-24);
+  --#{$prefix}-opacity-elevation-low-background: var(--#{$prefix}-opacity-alpha-24);
+  --#{$prefix}-opacity-elevation-medium-background: var(--#{$prefix}-opacity-alpha-24);
   --#{$prefix}-opacity-surface-solid-default-background: var(--#{$prefix}-opacity-alpha-100);
   --#{$prefix}-opacity-surface-solid-default-border: var(--#{$prefix}-opacity-alpha-100);
   --#{$prefix}-opacity-surface-solid-default-foreground: var(--#{$prefix}-opacity-alpha-100);
@@ -815,8 +818,8 @@
   --#{$prefix}-color-control-secondary-hover: color-mix(in oklch, var(--#{$prefix}-color-control-secondary-bg), var(--#{$prefix}-color-text-primary-fg) 5%);
   --#{$prefix}-color-dialog-bg: var(--#{$prefix}-color-modal-bg);
   --#{$prefix}-color-dialog-border: var(--#{$prefix}-color-modal-border);
-  --#{$prefix}-color-elevation-high-bg: var(--#{$prefix}-color-role-neutral-950);
-  --#{$prefix}-color-elevation-medium-bg: var(--#{$prefix}-color-role-neutral-900);
+  --#{$prefix}-color-elevation-high-bg: oklch(from var(--#{$prefix}-color-role-neutral-950) l c h / var(--#{$prefix}-opacity-elevation-high-background));
+  --#{$prefix}-color-elevation-medium-bg: oklch(from var(--#{$prefix}-color-role-neutral-900) l c h / var(--#{$prefix}-opacity-elevation-medium-background));
   --#{$prefix}-color-focus-border: var(--#{$prefix}-color-accessibility-focusring-border);
   --#{$prefix}-color-focus-halo: oklch(from var(--#{$prefix}-color-focus-border) l c h / var(--#{$prefix}-opacity-disabled));
   --#{$prefix}-color-handle-border: var(--#{$prefix}-color-role-neutral-0);
@@ -948,7 +951,7 @@
 
 :root, [data-theme="light"] {
   --#{$prefix}-color-accent-border: var(--#{$prefix}-color-role-accent-600);
-  --#{$prefix}-color-accessibility-focusring-border: var(--#{$prefix}-color-ink-400);
+  --#{$prefix}-color-accessibility-focusring-border: var(--#{$prefix}-color-role-accent-550);
   --#{$prefix}-color-canvas-bg: var(--#{$prefix}-color-role-neutral-0);
   --#{$prefix}-color-card-accent-subtle-bg: var(--#{$prefix}-color-role-neutral-150);
   --#{$prefix}-color-card-accent-subtle-border: var(--#{$prefix}-color-role-neutral-150);
@@ -974,7 +977,7 @@
   --#{$prefix}-color-control-secondary-bg: var(--#{$prefix}-color-ink-100);
   --#{$prefix}-color-control-switch-bg: var(--#{$prefix}-color-ink-200);
   --#{$prefix}-color-disabled-border: var(--#{$prefix}-color-role-neutral-650);
-  --#{$prefix}-color-elevation-low-bg: oklch(from var(--#{$prefix}-color-role-neutral-500) l c h / var(--#{$prefix}-opacity-elevation-low-background));
+  --#{$prefix}-color-elevation-low-bg: oklch(from var(--#{$prefix}-color-role-neutral-800) l c h / var(--#{$prefix}-opacity-elevation-low-background));
   --#{$prefix}-color-extension-code-surface-background: var(--#{$prefix}-color-role-neutral-50);
   --#{$prefix}-color-extension-code-surface-border: var(--#{$prefix}-color-role-neutral-200);
   --#{$prefix}-color-extension-code-surface-foreground: var(--#{$prefix}-color-role-neutral-900);
@@ -2234,6 +2237,7 @@
   --#{$prefix}-color-text-primary-fg: var(--#{$prefix}-color-role-neutral-1000);
   --#{$prefix}-color-text-secondary-fg: var(--#{$prefix}-color-ink-500);
   --#{$prefix}-color-text-success-fg: var(--#{$prefix}-color-role-success-650);
+  --#{$prefix}-color-view-primary-bg: var(--#{$prefix}-color-role-neutral-25);
 }
 
 [data-theme="dark"] {
@@ -2264,7 +2268,7 @@
   --#{$prefix}-color-control-secondary-bg: var(--#{$prefix}-color-ink-800);
   --#{$prefix}-color-control-switch-bg: oklch(from var(--#{$prefix}-color-role-neutral-0) l c h / var(--#{$prefix}-opacity-alpha-12));
   --#{$prefix}-color-disabled-border: var(--#{$prefix}-color-role-neutral-500);
-  --#{$prefix}-color-elevation-low-bg: var(--#{$prefix}-color-role-neutral-950);
+  --#{$prefix}-color-elevation-low-bg: oklch(from var(--#{$prefix}-color-role-neutral-950) l c h / var(--#{$prefix}-opacity-elevation-low-background));
   --#{$prefix}-color-extension-code-surface-background: var(--#{$prefix}-color-role-neutral-950);
   --#{$prefix}-color-extension-code-surface-border: var(--#{$prefix}-color-role-neutral-700);
   --#{$prefix}-color-extension-code-surface-foreground: var(--#{$prefix}-color-role-neutral-100);
@@ -3471,7 +3475,7 @@
   --#{$prefix}-color-surface-warning-subtle-medium-selected-fg: oklch(from var(--#{$prefix}-color-role-warning-600) l c h / var(--#{$prefix}-opacity-surface-subtle-selected-foreground));
   --#{$prefix}-color-surface-warning-transparent-high-default-bg: oklch(from var(--#{$prefix}-color-role-warning-400) l c h / var(--#{$prefix}-opacity-surface-transparent-default-background));
   --#{$prefix}-color-surface-warning-transparent-high-default-border: oklch(from var(--#{$prefix}-color-role-warning-450) l c h / var(--#{$prefix}-opacity-surface-transparent-default-border));
-  --#{$prefix}-color-surface-warning-transparent-high-default-fg: oklch(from var(--#{$prefix}-color-role-warning-700) l c h / var(--#{$prefix}-opacity-surface-transparent-default-foreground));
+  --#{$prefix}-color-surface-warning-transparent-high-default-fg: oklch(from var(--#{$prefix}-color-role-warning-650) l c h / var(--#{$prefix}-opacity-surface-transparent-default-foreground));
   --#{$prefix}-color-surface-warning-transparent-high-disabled-bg: oklch(from var(--#{$prefix}-color-role-warning-450) l c h / var(--#{$prefix}-opacity-surface-transparent-disabled-background));
   --#{$prefix}-color-surface-warning-transparent-high-disabled-fg: oklch(from var(--#{$prefix}-color-role-warning-850) l c h / var(--#{$prefix}-opacity-surface-transparent-disabled-foreground));
   --#{$prefix}-color-surface-warning-transparent-high-focused-bg: oklch(from var(--#{$prefix}-color-role-warning-350) l c h / var(--#{$prefix}-opacity-surface-transparent-focused-background));
@@ -3487,7 +3491,7 @@
   --#{$prefix}-color-surface-warning-transparent-high-selected-border: oklch(from var(--#{$prefix}-color-role-warning-400) l c h / var(--#{$prefix}-opacity-surface-transparent-selected-border));
   --#{$prefix}-color-surface-warning-transparent-high-selected-fg: oklch(from var(--#{$prefix}-color-role-warning-650) l c h / var(--#{$prefix}-opacity-surface-transparent-selected-foreground));
   --#{$prefix}-color-surface-warning-transparent-low-default-border: oklch(from var(--#{$prefix}-color-role-warning-450) l c h / var(--#{$prefix}-opacity-surface-transparent-default-border));
-  --#{$prefix}-color-surface-warning-transparent-low-default-fg: oklch(from var(--#{$prefix}-color-role-warning-700) l c h / var(--#{$prefix}-opacity-surface-transparent-default-foreground));
+  --#{$prefix}-color-surface-warning-transparent-low-default-fg: oklch(from var(--#{$prefix}-color-role-warning-650) l c h / var(--#{$prefix}-opacity-surface-transparent-default-foreground));
   --#{$prefix}-color-surface-warning-transparent-low-disabled-bg: oklch(from var(--#{$prefix}-color-role-warning-550) l c h / var(--#{$prefix}-opacity-surface-transparent-disabled-background));
   --#{$prefix}-color-surface-warning-transparent-low-disabled-fg: oklch(from var(--#{$prefix}-color-role-warning-850) l c h / var(--#{$prefix}-opacity-surface-transparent-disabled-foreground));
   --#{$prefix}-color-surface-warning-transparent-low-focused-bg: oklch(from var(--#{$prefix}-color-role-warning-450) l c h / var(--#{$prefix}-opacity-surface-transparent-focused-background));
@@ -3499,7 +3503,7 @@
   --#{$prefix}-color-surface-warning-transparent-low-selected-bg: oklch(from var(--#{$prefix}-color-role-warning-450) l c h / var(--#{$prefix}-opacity-surface-transparent-selected-background));
   --#{$prefix}-color-surface-warning-transparent-low-selected-fg: oklch(from var(--#{$prefix}-color-role-warning-650) l c h / var(--#{$prefix}-opacity-surface-transparent-selected-foreground));
   --#{$prefix}-color-surface-warning-transparent-medium-default-bg: oklch(from var(--#{$prefix}-color-role-warning-450) l c h / var(--#{$prefix}-opacity-surface-transparent-default-background));
-  --#{$prefix}-color-surface-warning-transparent-medium-default-fg: oklch(from var(--#{$prefix}-color-role-warning-700) l c h / var(--#{$prefix}-opacity-surface-transparent-default-foreground));
+  --#{$prefix}-color-surface-warning-transparent-medium-default-fg: oklch(from var(--#{$prefix}-color-role-warning-650) l c h / var(--#{$prefix}-opacity-surface-transparent-default-foreground));
   --#{$prefix}-color-surface-warning-transparent-medium-disabled-border: oklch(from var(--#{$prefix}-color-role-warning-450) l c h / var(--#{$prefix}-opacity-surface-transparent-disabled-border));
   --#{$prefix}-color-surface-warning-transparent-medium-disabled-fg: oklch(from var(--#{$prefix}-color-role-warning-850) l c h / var(--#{$prefix}-opacity-surface-transparent-disabled-foreground));
   --#{$prefix}-color-surface-warning-transparent-medium-focused-bg: oklch(from var(--#{$prefix}-color-role-warning-400) l c h / var(--#{$prefix}-opacity-surface-transparent-focused-background));
@@ -3524,6 +3528,7 @@
   --#{$prefix}-color-text-primary-fg: var(--#{$prefix}-color-ink-50);
   --#{$prefix}-color-text-secondary-fg: var(--#{$prefix}-color-ink-400);
   --#{$prefix}-color-text-success-fg: var(--#{$prefix}-color-role-success-350);
+  --#{$prefix}-color-view-primary-bg: var(--#{$prefix}-color-canvas-bg);
 }
 
 :root, [data-density="default"] {
@@ -3594,21 +3599,25 @@
   --#{$prefix}-sizing-archetype-control-lg-gap: var(--#{$prefix}-sizing-spacing-5);
   --#{$prefix}-sizing-archetype-control-lg-height: var(--#{$prefix}-sizing-size-7);
   --#{$prefix}-sizing-archetype-control-lg-minheight: var(--#{$prefix}-sizing-size-7);
+  --#{$prefix}-sizing-archetype-control-lg-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-control-lg-paddingblock: var(--#{$prefix}-sizing-spacing-0);
   --#{$prefix}-sizing-archetype-control-lg-paddinginline: var(--#{$prefix}-sizing-spacing-7);
   --#{$prefix}-sizing-archetype-control-lg-radius: var(--#{$prefix}-sizing-radius-control);
   --#{$prefix}-sizing-archetype-control-md-gap: var(--#{$prefix}-sizing-spacing-5);
   --#{$prefix}-sizing-archetype-control-md-height: var(--#{$prefix}-sizing-size-control);
   --#{$prefix}-sizing-archetype-control-md-minheight: var(--#{$prefix}-sizing-size-control);
+  --#{$prefix}-sizing-archetype-control-md-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-control-md-paddingblock: var(--#{$prefix}-sizing-spacing-0);
   --#{$prefix}-sizing-archetype-control-md-paddinginline: var(--#{$prefix}-sizing-spacing-control);
   --#{$prefix}-sizing-archetype-control-md-radius: var(--#{$prefix}-sizing-radius-control);
   --#{$prefix}-sizing-archetype-control-sm-gap: var(--#{$prefix}-sizing-spacing-4);
   --#{$prefix}-sizing-archetype-control-sm-height: var(--#{$prefix}-sizing-size-6);
   --#{$prefix}-sizing-archetype-control-sm-minheight: var(--#{$prefix}-sizing-size-6);
+  --#{$prefix}-sizing-archetype-control-sm-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-control-sm-paddingblock: var(--#{$prefix}-sizing-spacing-0);
   --#{$prefix}-sizing-archetype-control-sm-paddinginline: var(--#{$prefix}-sizing-spacing-6);
   --#{$prefix}-sizing-archetype-control-sm-radius: var(--#{$prefix}-sizing-radius-2);
+  --#{$prefix}-sizing-archetype-control-xl-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-field-lg-gap: var(--#{$prefix}-sizing-spacing-3);
   --#{$prefix}-sizing-archetype-field-md-gap: var(--#{$prefix}-sizing-spacing-2);
   --#{$prefix}-sizing-archetype-field-sm-gap: var(--#{$prefix}-sizing-spacing-1);
@@ -3896,21 +3905,25 @@
   --#{$prefix}-sizing-archetype-control-lg-gap: var(--#{$prefix}-sizing-spacing-6);
   --#{$prefix}-sizing-archetype-control-lg-height: var(--#{$prefix}-sizing-size-7);
   --#{$prefix}-sizing-archetype-control-lg-minheight: var(--#{$prefix}-sizing-size-7);
+  --#{$prefix}-sizing-archetype-control-lg-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-control-lg-paddingblock: var(--#{$prefix}-sizing-spacing-5);
   --#{$prefix}-sizing-archetype-control-lg-paddinginline: var(--#{$prefix}-sizing-spacing-7);
   --#{$prefix}-sizing-archetype-control-lg-radius: var(--#{$prefix}-sizing-radius-2);
   --#{$prefix}-sizing-archetype-control-md-gap: var(--#{$prefix}-sizing-spacing-5);
   --#{$prefix}-sizing-archetype-control-md-height: var(--#{$prefix}-sizing-size-6);
   --#{$prefix}-sizing-archetype-control-md-minheight: var(--#{$prefix}-sizing-size-6);
+  --#{$prefix}-sizing-archetype-control-md-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-control-md-paddingblock: var(--#{$prefix}-sizing-spacing-5);
   --#{$prefix}-sizing-archetype-control-md-paddinginline: var(--#{$prefix}-sizing-spacing-6);
   --#{$prefix}-sizing-archetype-control-md-radius: var(--#{$prefix}-sizing-radius-2);
   --#{$prefix}-sizing-archetype-control-sm-gap: var(--#{$prefix}-sizing-spacing-5);
   --#{$prefix}-sizing-archetype-control-sm-height: var(--#{$prefix}-sizing-size-5);
   --#{$prefix}-sizing-archetype-control-sm-minheight: var(--#{$prefix}-sizing-size-5);
+  --#{$prefix}-sizing-archetype-control-sm-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-control-sm-paddingblock: var(--#{$prefix}-sizing-spacing-4);
   --#{$prefix}-sizing-archetype-control-sm-paddinginline: var(--#{$prefix}-sizing-spacing-5);
   --#{$prefix}-sizing-archetype-control-sm-radius: var(--#{$prefix}-sizing-radius-2);
+  --#{$prefix}-sizing-archetype-control-xl-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-field-lg-gap: var(--#{$prefix}-sizing-spacing-2);
   --#{$prefix}-sizing-archetype-field-md-gap: var(--#{$prefix}-sizing-spacing-1);
   --#{$prefix}-sizing-archetype-field-sm-gap: var(--#{$prefix}-sizing-spacing-1);
@@ -4086,21 +4099,25 @@
   --#{$prefix}-sizing-archetype-control-lg-gap: var(--#{$prefix}-sizing-spacing-8);
   --#{$prefix}-sizing-archetype-control-lg-height: var(--#{$prefix}-sizing-size-9);
   --#{$prefix}-sizing-archetype-control-lg-minheight: var(--#{$prefix}-sizing-size-9);
+  --#{$prefix}-sizing-archetype-control-lg-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-control-lg-paddingblock: var(--#{$prefix}-sizing-spacing-7);
   --#{$prefix}-sizing-archetype-control-lg-paddinginline: var(--#{$prefix}-sizing-spacing-9);
   --#{$prefix}-sizing-archetype-control-lg-radius: var(--#{$prefix}-sizing-radius-4);
   --#{$prefix}-sizing-archetype-control-md-gap: var(--#{$prefix}-sizing-spacing-7);
   --#{$prefix}-sizing-archetype-control-md-height: var(--#{$prefix}-sizing-size-8);
   --#{$prefix}-sizing-archetype-control-md-minheight: var(--#{$prefix}-sizing-size-8);
+  --#{$prefix}-sizing-archetype-control-md-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-control-md-paddingblock: var(--#{$prefix}-sizing-spacing-7);
   --#{$prefix}-sizing-archetype-control-md-paddinginline: var(--#{$prefix}-sizing-spacing-8);
   --#{$prefix}-sizing-archetype-control-md-radius: var(--#{$prefix}-sizing-radius-4);
   --#{$prefix}-sizing-archetype-control-sm-gap: var(--#{$prefix}-sizing-spacing-7);
   --#{$prefix}-sizing-archetype-control-sm-height: var(--#{$prefix}-sizing-size-7);
   --#{$prefix}-sizing-archetype-control-sm-minheight: var(--#{$prefix}-sizing-size-7);
+  --#{$prefix}-sizing-archetype-control-sm-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-control-sm-paddingblock: var(--#{$prefix}-sizing-spacing-6);
   --#{$prefix}-sizing-archetype-control-sm-paddinginline: var(--#{$prefix}-sizing-spacing-7);
   --#{$prefix}-sizing-archetype-control-sm-radius: var(--#{$prefix}-sizing-radius-4);
+  --#{$prefix}-sizing-archetype-control-xl-minwidth: var(--#{$prefix}-sizing-size-wide);
   --#{$prefix}-sizing-archetype-field-lg-gap: var(--#{$prefix}-sizing-spacing-4);
   --#{$prefix}-sizing-archetype-field-md-gap: var(--#{$prefix}-sizing-spacing-3);
   --#{$prefix}-sizing-archetype-field-sm-gap: var(--#{$prefix}-sizing-spacing-2);

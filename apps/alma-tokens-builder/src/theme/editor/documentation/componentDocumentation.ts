@@ -1,3 +1,4 @@
+import { typescriptType, type PublicContract } from '../workbench/product/contracts/publication';
 import componentApi from 'virtual:alma-component-api';
 import type { ComponentName } from '../workbench/catalog/entries';
 import type { ReferenceDocumentation } from './types';
@@ -73,6 +74,7 @@ export const descriptions: Record<ComponentName,string> = {
   LabeledCheckbox:'Combines a checkbox and its visible label in a single selectable field.',
   LocaleSelector:'Lets users select a language or locale from the available options.',
   NativeSelect:'Presents a selection control using the native HTML select element.',
+  InputStepper:'Increases or decreases a value with two stacked buttons. Each visual axis can follow the parent input.',
   NumberInput:'Edits a numeric value with controls for incrementing and decrementing it.',
   OpacityInput:'Edits an opacity value in a focused numeric control.',
   PasswordInput:'Collects a password with controls for hiding and revealing the value.',
@@ -81,7 +83,7 @@ export const descriptions: Record<ComponentName,string> = {
   RadioGroup:'Presents mutually exclusive choices where one option can be selected.',
   SearchField:'Uses SearchInput with a clear action for an editable search query.',
   SearchInput:'Uses the Input recipe for search queries and native search-dialog triggers, with shared leading and shortcut slots.',
-  SegmentedControl:'Presents a compact set of mutually exclusive options with a visible selection indicator.',
+  SegmentedControl:'Selects one option from a horizontal or vertical group. Each option can include an icon. Arrow keys skip disabled options.',
   Select:'Allows a value to be selected from a list of available options.',
   Slider:'Edits a value or range using a thumb positioned along a track.',
   Switch:'Represents an on or off setting with a two-state control.',
@@ -149,14 +151,27 @@ export const descriptions: Record<ComponentName,string> = {
   RegistrationForm:'Presents account registration fields and associated navigation and provider affordances. Applications handle submission.',
 };
 
-export function componentDocumentation(name:ComponentName,label:string):ReferenceDocumentation {
+export function componentDocumentation(name:ComponentName,label:string, contract?:PublicContract):ReferenceDocumentation {
   const api=componentApi[name]!;
+  const rows = contract?.properties.map(field => {
+    const source = api.props.find(row => row.name === field.target?.split('.')[1]);
+    return { name: field.name, type: typescriptType(field.type), default: JSON.stringify(field.default) ?? source?.default,
+      required: field.required || !!source?.required, deprecated: !!field.deprecated,
+      description: [field.description || source?.description, ...field.routes.map(r => 'Project → ' + r.target + ' · ' + r.value)].filter(Boolean).join(' ') };
+  }) ?? api.props;
+  const compatibility = contract ? api.props.filter(row => !rows.some(f => f.name === row.name)) : [];
+  const hasContent = contract?.members?.slots.includes('default');
+  const usage = contract?.properties.filter(f => f.required || f.routes.length)
+    .map(f => ':' + f.name + '="props[' + JSON.stringify(f.name).replaceAll('"', "'") + ']"').join(' ');
   return {
     title:label,
     description:descriptions[name],
-    syntax:[`import { ${name} } from '@alma-tokens/ds-vue'`],
+    syntax:[contract ? `import { ${name} } from './${name}.api'` : `import { ${name} } from '@alma-tokens/ds-vue'`,
+      ...(contract ? ['<' + name + (usage ? ' ' + usage : '') + (hasContent ? '>Save</' + name + '>' : ' />')] : [])],
     sections:[
-      {label:'Props',column:'Prop',rows:api.props},
+      {label:'Props',column:'Prop',rows},
+      {label:'Models',column:'Model',rows:api.events.filter(e => e.name.startsWith('update:'))},
+      {label:'Compatibility · Vue package',column:'Prop',rows:compatibility},
       {label:'Events',column:'Event',rows:api.events},
       {label:'Slots',column:'Slot',rows:api.slots},
       {label:'Exposed',column:'Member',rows:api.exposed},

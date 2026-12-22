@@ -9,7 +9,7 @@
 .specialized-settings>.#{$prefix}-button,.palette-source-controls>.#{$prefix}-button { width:auto; align-self:start; }
 .specialized-error { color:var(--#{$prefix}-color-text-error-fg); font-size:12px; }
 .foundation-scale { min-width:430px; }.foundation-scale th:first-child { width:28%; }.foundation-scale th:nth-child(2) { width:180px; }.foundation-scale td { overflow:hidden; height:68px; vertical-align:middle; }.foundation-scale code { @include typography.code(sm); }
-.foundation-radius-sample,.foundation-layer-sample { width:64px; height:36px; background:var(--workspace-panel); border:1px solid var(--#{$prefix}-color-surface-accent-solid-low-default-bg); }.foundation-layer-sample { margin-block:$spacing-5; }
+.foundation-radius-sample { width:64px; height:36px; background:var(--workspace-panel); border:1px solid var(--#{$prefix}-color-surface-accent-solid-low-default-bg); }.foundation-layer-sample { margin:$spacing-6; vertical-align:middle; }
 .foundation-line-sample { width:100%; border-top-style:solid; border-color:var(--#{$prefix}-color-surface-accent-solid-low-default-bg); }
 .foundation-box-sample { min-width:1px; height:30px; background:var(--#{$prefix}-color-surface-accent-solid-low-default-bg); }.foundation-order-sample { display:inline-block; padding:$spacing-4; background:var(--workspace-panel); border:1px solid var(--workspace-border); font-size:10px; max-width:100%; }
 .typography-style-editor { padding-block:$spacing-6; border-bottom:1px solid var(--workspace-border); display:grid; gap:$spacing-6; min-width:0; }

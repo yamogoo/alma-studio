@@ -12,6 +12,19 @@ page.setDefaultTimeout(18000)
 const button = name => page.getByRole('button', { name, exact: true }).first()
 const nav = name => page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('button', { name, exact: true }).first().click()
 const settings = page.locator('.materials')
+const openMaterials = async theme => {
+  const group = page.locator('.workspace-theme-group').filter({ has: page.getByRole('button', { name: theme, exact: true }) })
+  await group.getByRole('button', { name: 'default', exact: true }).click()
+  const groups = page.locator('.workspace-theme-group__entries')
+  assert.equal(await groups.count(), 2)
+  for (const entries of await groups.all()) {
+    assert.deepEqual((await entries.getByRole('button').allTextContents()).map(label => label.trim()), ['default', 'extends'])
+  }
+  await page.locator('[aria-label="Default token editor"][data-part=trigger]').click()
+  await page.getByRole('option', { name: 'Materials', exact: true }).click()
+  await settings.waitFor()
+  assert.equal(await group.locator('[aria-current=page]').innerText(), 'default')
+}
 const edit = async (key, value) => {
   const input = settings.locator('input[aria-label="' + key + '"]')
   await input.fill(value)
@@ -19,7 +32,7 @@ const edit = async (key, value) => {
 }
 try {
   await page.goto(server.resolvedUrls.local[0])
-  await nav('Materials')
+  await openMaterials('Alma')
   await edit('refraction', '0.22')
   await settings.locator('[data-renderer=webgl]').waitFor()
   await settings.getByRole('button', { name: /Popover/ }).click()
@@ -36,11 +49,11 @@ try {
   await edit('dispersion', '0')
   await page.waitForTimeout(1300)
   await page.reload()
-  await nav('Materials')
+  await openMaterials('AlmaFrost')
   await settings.getByRole('button', { name: /Popover/ }).last().click()
   assert.equal(Number(await value()), 0)
   assert.equal(Number(await settings.locator('input[aria-label=refraction]').inputValue()), .22)
-  await nav('Editor')
+  await nav('Editor / Product DS')
   const frame = page.frameLocator('.system-preview-frame')
   await frame.locator('.product-canvas').waitFor({ timeout: 60000 })
   await button('Add FloatingToolbar').click()
@@ -48,7 +61,7 @@ try {
   await root.locator('[data-material=floatingChrome][data-renderer=webgl]').waitFor()
   assert.equal(await root.locator('[data-material-layer]').count(), 1)
   await page.getByRole('group', { name: 'Editor mode' }).getByText('Materials').click()
-  await frame.locator('[data-renderer=webgl]').waitFor()
+  await frame.locator('.material-example [aria-label="FloatingToolbar"] [data-renderer=webgl]').waitFor()
   await frame.getByRole('button', { name: 'Settings' }).click()
   await frame.locator('[role=dialog] [data-renderer=webgl]').waitFor()
   await button('Brand docs').click()

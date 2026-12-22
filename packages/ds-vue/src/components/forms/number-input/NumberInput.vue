@@ -2,10 +2,11 @@
 import type { RadiusStrategy } from '../../../contracts/control'
 import { computed, ref } from 'vue'
 import { useNumberInput } from '@ark-ui/vue/number-input'
+import type { InputStepperAxes } from '../input-stepper/InputStepper.vue'
 import Input, { type InputSize } from '../input/Input.vue'
 import { inputHandle, type InputHandle } from '../../../composables/input'
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ modelValue?: number | ''; defaultValue?: number | ''; size?: InputSize; radiusStrategy?: RadiusStrategy }>()
+const props = defineProps<{ modelValue?: number | ''; defaultValue?: number | ''; size?: InputSize; radiusStrategy?: RadiusStrategy; stepper?: InputStepperAxes }>()
 const emit = defineEmits<{ 'update:modelValue': [value: number | ''] }>()
 const field = ref<InputHandle>()
 const local = ref(props.defaultValue ?? '')
@@ -38,6 +39,7 @@ defineExpose(inputHandle(field))
     ref="field"
     v-bind="{ ...inputProps, ...$attrs }"
     type="number"
+    :stepper="stepper"
     :model-value="value"
     :default-value="defaultValue"
     :size="size"

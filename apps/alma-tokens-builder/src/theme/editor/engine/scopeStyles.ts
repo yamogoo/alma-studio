@@ -1,0 +1,43 @@
+import {colorManifest} from '../runtimeColors';
+import {dsPrefix} from '@alma-tokens/tokens/prefix';
+import {generateColors,generateColorRoles,type ThemeBuilderConfig} from '../domain';
+import {createColorMaterializer} from '../../colorMaterialization';
+import {contractCssName} from '../dtcg/css';
+import {generateTokenDocument} from '../tokenIo';
+import {scopeRegistry,uiThemeConfig,type ScopeStyles} from '../scopeColors';
+import {emptyScopes} from '../themeScopes';
+
+// Compile once per UI definition. The instance tree only carries IDs.
+export function scopeStyles(config:ThemeBuilderConfig) {
+ const primitives=generateColors(config.colors);
+ const colors=[...primitives,...generateColorRoles(config.colors,primitives)];
+ const scopes=config.themes.default?.scopes??emptyScopes();
+ const registry=scopeRegistry(config,colors,scopes);
+ const styles:ScopeStyles={};
+ const palette=Object.fromEntries(colors.map(row=>[row.name,row.hex]));
+ const variable=(ref:string)=>'--'+dsPrefix+'-color-role-'+ref.replaceAll('/','-');
+ const tone=(ref:string)=>'var('+variable(ref)+', '+palette[ref]+')';
+ const seeds:Record<string,string>={};
+ for(const {name,hex} of colors)seeds[variable(name)]=hex;
+ for(const def of registry.definitions){
+  const vars:Record<string,string>=styles[def.id]={};
+  if(def.domain==='syntax'){
+   for(const [role,{ref}] of Object.entries(registry.values(def)))
+    vars['--'+dsPrefix+'-color-extension-'+role.replaceAll('/','-')]=tone(ref);
+   continue;
+  }
+  const {draft,mode}=uiThemeConfig(config,registry,def);
+  const doc=generateTokenDocument(draft,false);
+  const rows=new Map(doc.theme.map(row=>[row.id,row[mode]]));
+  const material=createColorMaterializer(doc.theme.map(row=>({id:row.id,light:row.light.colorRef,dark:row.dark.colorRef,lightColorValue:row.light,darkColorValue:row.dark})),colors,doc.foundations,doc.opacity);
+  for(const [path,value] of rows) {
+   if(!path.startsWith('theme/default/'))continue;
+   const name=contractCssName(path,'color');
+   const source=value.colorRef;
+   const ref=rows.has(source)?'var('+contractCssName(source,'color',draft)+')':palette[source]?tone(source):source;
+   const opacity=value.opacityRef?material.resolveOpacityRatio(value.opacityRef):1;
+   vars[name]=opacity===1?ref:'rgb(from '+ref+' r g b / calc(alpha * '+opacity+'))';
+  }
+ }
+ return {styles,seeds,palette,manifest:colorManifest(config.colors,dsPrefix),builtins:registry.definitions.filter(d=>!scopes.definitions.includes(d))};
+}

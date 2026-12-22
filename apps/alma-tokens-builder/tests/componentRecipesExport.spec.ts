@@ -1,3 +1,4 @@
+import {componentSheets} from '../src/theme/editor/dtcg/recipeCss';
 import {expect,it} from 'vitest';
 import {selectRecipeStyles} from '../src/theme/editor/recipeStyles';
 import type {ComponentRecipeRecord} from '../src/theme/editor/componentRecipes';
@@ -136,11 +137,12 @@ it('keeps Icon geometry aliases separate from the composed icon surface',()=>{
   expect(selectRecipeStyles(icon.styles,{size}).root).toMatchObject({width:{token},height:{token}});
  }
  const css=prepareSelectedExport(registry,'css','light','default','demo',{});
- expect(css).toContain('--demo-recipe-icon-size-md-root-width: var(--demo-sizing-icon-md-size);');
- expect(css).toContain('--demo-sizing-icon-md-size: var(--demo-sizing-archetype-icon-md-size);');
+ expect(css).not.toContain('--demo-sizing-icon-md-size:');
+ const iconCss=componentSheets(registry,{prefix:'demo'}).find(sheet=>sheet.id==='Icon')!.css;
+ expect(iconCss).toContain('width:var(--demo-sizing-archetype-icon-md-size)');
 },60000);
 
-it('exports recipe properties in both stylesheet formats without requiring component aliases',()=>{
+it('separates CSS and SCSS from component styles without requiring concrete aliases',()=>{
  const config=defaultConfig();
  applySystemPreset(config,'alma-default');
  const registry=readRegistry(config);
@@ -148,29 +150,26 @@ it('exports recipe properties in both stylesheet formats without requiring compo
  const css=exportTokenStylesheet(config,'light','css','demo');
  expect(scss.slice(scss.indexOf('\n')+1)).toBe(css);
  expect(css).not.toContain('--alma-');
- expect(css).toContain('--demo-recipe-group-variant-gap-md-root-gap: var(--demo-sizing-archetype-view-md-gap);');
- expect(css).toContain('--demo-recipe-group-variant-widthstrategy-auto-root-width: fit-content;');
- expect(css).toContain('--demo-recipe-button-default-size: lg;');
- expect(css).toContain('--demo-recipe-button-base-root-fontsize: var(--demo-typography-label-md-fontsize);');
- expect(css).toContain('--demo-recipe-button-size-md-root-height: var(--demo-sizing-archetype-control-md-height);');
- expect(css).toContain('--demo-recipe-button-size-md-root-paddinginline: var(--demo-sizing-archetype-control-md-paddingblock);');
- expect(css).toContain('--demo-recipe-button-size-xl-icon-width: calc(var(--demo-sizing-size-4) + var(--demo-sizing-spacing-2));');
- expect(css).toContain('--demo-recipe-button-variant-treatment-solid-root-backdropblur: var(--demo-effect-background-surface-treatment-solid-blur);');
- expect(css).toContain('--demo-recipe-button-state-pressed-root-transitionduration: 80ms;');
- expect(css.match(/--demo-recipe-button-compound-intent-.*-root-background:/g)).toHaveLength(432);
- expect(css).toContain('--demo-recipe-progressbar-state-indeterminate-track-background: linear-gradient(to right, var(--demo-color-track-bg) 30%,');
- expect(css).toContain('--demo-recipe-slider-base-thumb-inlineposition: var(--demo-recipe-slider-input-progress);');
- const properties=new Set([...css.matchAll(/(--[\w-]+):/g)].map(m=>m[1]));
- const references=[...css.matchAll(/var\((--[\w-]+)/g)].map(m=>m[1]);
- expect(references.filter(name=>!properties.has(name))).toEqual([]);
-
- const filtered=prepareSelectedExport(registry,'css','dark','compact','demo',{
+ expect(css).not.toContain('--demo-recipe-');
+ const all=componentSheets(registry,{prefix:'demo'}).map(s=>s.css).join('');
+ expect(all).toContain('gap:var(--demo-sizing-archetype-view-md-gap)');
+ expect(all).toContain('width:fit-content');
+ expect(all).toContain('font-size:var(--demo-typography-label-md-fontsize)');
+ expect(all).toContain('height:var(--demo-sizing-archetype-control-md-height)');
+ expect(all).toContain('padding-inline:var(--demo-sizing-archetype-control-md-paddingblock)');
+ expect(all).toContain('width:calc(var(--demo-sizing-size-4) + var(--demo-sizing-spacing-2))');
+ expect(all).toContain('backdrop-filter:blur(var(--demo-effect-background-surface-treatment-solid-blur))');
+ expect(all).toContain('transition-duration:80ms');
+ expect(all).toContain('linear-gradient(to right, var(--demo-color-track-bg) 30%,');
+ expect(all).toContain('inset-inline-start:var(--_demo-slider-progress, 0%)');
+ const filtered=componentSheets(registry,{prefix:'demo',excludedFacets:{
   recipe:['Input'],component:['slider'],size:['xl'],state:['hover'],intent:['accent'],
- });
- expect(filtered).not.toMatch(/--demo-recipe-(input|slider)-/);
- expect(filtered).toContain('--demo-recipe-button-partial: true;');
- expect(filtered).not.toMatch(/--demo-recipe-button-.*(?:size-xl|state-hover|intent-accent)/);
- expect(filtered).toContain('--demo-recipe-button-size-md-root-height:');
+ }});
+ expect(filtered.map(sheet=>sheet.id)).not.toContain('Input');
+ expect(filtered.map(sheet=>sheet.id)).not.toContain('Slider');
+ const button=filtered.find(sheet=>sheet.id==='Button')!.css;
+ expect(button).not.toMatch(/data-size="xl"|data-intent="accent"|data-state~="hover"/);
+ expect(button).toContain('height:var(--demo-sizing-archetype-control-md-height)');
  const tokens=prepareSelectedExport(registry,'scss','light','default','demo',{layer:['component']});
  expect(tokens).not.toContain('--demo-recipe-');
  expect(tokens).toContain('--demo-sizing-archetype-control-md-height:');

@@ -16,6 +16,12 @@ export interface CanvasSelection {
 }
 
 export interface ProductScene {
+  variantSource?: {
+    scopeData?:import('../../scopeColors').ScopeData;
+    product: import('../product/contracts/model').Product;
+    context: import('../product/contracts/model').Context;
+    calls: Record<string, import('../product/contracts/model').Call | undefined>;
+  };
   propPins?: Record<string, import('../product/contracts/model').Values>;
   selection?: CanvasSelection;
   editor?: import('../product/canvasEditing').ComponentEditor;

@@ -1,6 +1,5 @@
 <template>
  <section class="surface-prominence-settings" aria-label="Prominence tone model">
-  <slot name="base"/>
   <div v-for="level in levels" :key="level" class="surface-prominence-tone">
    <Field :label="level==='low'?'Low · base':humanize(level)" :title="scope==='global'?'Surface default':local(level)?'Local override':'Inherited'">
     <NumericTokenCell :model-value="effective[level]" type="number" size="sm" :validate="validateTone" :aria-label="`${humanize(level)} prominence tone`" @update:model-value="write(level,$event)">
@@ -62,12 +61,6 @@ function reset(level:SurfaceProminence){store.editTokens(()=>{const current=edit
   }
   :deep(.#{$prefix}-input input) { font-size: type.$font-size-2; padding: 0; }
   :deep(.#{$prefix}-input__leading-slot) { color: inherit; font: inherit; }
-  :deep(.#{$prefix}-input__number-stepper .#{$prefix}-icon-button) {
-    --#{$prefix}-button-surface-height: #{$spacing-5};
-    --#{$prefix}-button-surface-padding-inline: 0;
-    color: inherit;
-  }
-  :deep(.#{$prefix}-input__number-stepper .#{$prefix}-icon) { width: $spacing-4; height: $spacing-4; }
 }
 .surface-tone-reset {
   position: absolute; inset-inline-end: $spacing-8; inset-block-start: $spacing-2;

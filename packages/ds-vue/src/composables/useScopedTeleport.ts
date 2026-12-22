@@ -1,6 +1,6 @@
 import {getCurrentInstance,onMounted,onUpdated,shallowRef} from 'vue'
 
-const scopeSelector = '[data-alma-theme], [data-theme], [data-density], [data-platform], [data-viewport]'
+const scopeSelector = '[data-alma-scope], [data-alma-foundation-profile], [data-alma-theme], [data-theme], [data-density], [data-platform], [data-viewport]'
 
 /** A teleported overlay must inherit from the nearest logical token scope.
  * Root-level overlays retain the usual body portal. */

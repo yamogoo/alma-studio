@@ -1,3 +1,4 @@
+import { bindingProblem, tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
 import {appearanceReference,canonicalSemanticPath,resolveSemanticIdentity} from "../semanticPath";
 import type {ThemeBuilderConfig,ResolvedAlias,ValidationIssue} from "./domain";
 import {generateAlmaFoundations} from '@alma-tokens/foundations';
@@ -145,6 +146,9 @@ export function validateCompositions(config:ThemeBuilderConfig,geometry:Componen
   for(const ref of Object.values(mapping.geometry))if(!ref.startsWith("view/")&&!ref.startsWith("component/default/archetypes/")&&!foundations.has(ref))fail(`theme/${slug}/composed/${recipe.owner}`,"Recipe geometry must reference View, an intrinsic archetype or a Foundation.");
   if(mapping.surface.split('/')[0]!==recipe.mapping.surface.split('/')[0])fail(`theme/${slug}/composed/${recipe.owner}/surface`,"Recipe presentation must preserve the archetype responsibility.");
   for(const [slot,reference]of Object.entries(mapping.geometry)){
+   const target='theme/'+slug+'/composed/'+recipe.owner+'/'+slot;
+   const problem=bindingProblem(tokenKind(target),reference);
+   if(problem)fail(target,problem);
    if(!(slot in recipe.mapping.geometry))fail(`theme/${slug}/composed/${recipe.owner}/${slot}`,"Unknown responsibility in this Recipe.");
    const spatial=/inset|gap/i.test(slot),intrinsic=recipe.owner==='control'&&slot==='gap';
    if(spatial&&!intrinsic&&!/^(?:component\/default\/archetypes\/)?view\/(inset|gap)\/size\/(none|xs|sm|md|lg|xl)$/.test(reference))fail(`theme/${slug}/composed/${recipe.owner}/${slot}`,"Composition geometry must alias shared View calibration.");

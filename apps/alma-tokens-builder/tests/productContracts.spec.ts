@@ -51,6 +51,16 @@ describe('Product contracts', () => {
     expect(resolve(p, ctx, d.id).roots.map(row => row.slots.default[0].component)).toEqual(['input', 'input']);
   });
 
+  it('normalizes the old Input treatment in Product defaults and part overrides', () => {
+    const p = examples();
+    p.defaults.input.treatment = 'opaque';
+    const def = promote(p, newComponent('input'));
+    p.overrides[def.id] = { 'root.treatment': 'opaque', 'root.intent': 'plain' };
+    const restored = imported(p);
+    expect(restored.defaults.input.treatment).toBe('solid');
+    expect(restored.overrides[def.id]['root.treatment']).toBe('transparent');
+  });
+
   it('keeps Field content in its public Vue slot, including on older sets and inside cards', () => {
     expect(slotsByComponent.get('field')).toMatchObject([{ key: 'default', managed: false }]);
     expect(productCatalog.field.outlets.default).toEqual(expect.arrayContaining(['input', 'button', 'switch']));
@@ -64,7 +74,7 @@ describe('Product contracts', () => {
     expect(validate(p, ctx)).toEqual([]);
     const instance = resolve(imported(p), ctx, def.id);
     expect(instance.roots).toMatchObject([{ component: 'field', label: field.name, props: {},
-      slots: { default: [{ component: 'input', props: { size: 'lg', treatment: 'opaque' } }] } }]);
+      slots: { default: [{ component: 'input', props: { size: 'lg', treatment: 'solid' } }] } }]);
     const swapped = resolve(p, ctx, def.id, { slots: { default: [{ id: 'pick', component: 'button', label: 'Choose file' }] } });
     expect(swapped.issues).toEqual([]);
     expect(swapped.roots[0].slots.default).toMatchObject([{ component: 'button', label: 'Choose file' }]);
@@ -84,7 +94,7 @@ describe('Product contracts', () => {
     expect(fieldSlots(field.slots, { size: 'sm' }).default.props.size).toBe('xl');
     const brand = readProduct(JSON.stringify({ format: 'alma.product', version: 1, items: [{ ...field, x: 0, y: 0 }] }));
     const restored = brand.sheets[0].sections[0].groups[0].items[0];
-    expect(restored).toEqual(field);
+    expect(restored).toEqual({ ...field, axes: { ...field.axes, treatment: ['transparent'] } });
     const p = examples();
     const def = promote(p, restored);
     expect(validate(p, ctx)).toEqual([]);
@@ -237,7 +247,7 @@ describe('Product contracts', () => {
     expect(search(p).values['field.treatment']).toBe('subtle');
     expect(() => expose(d, 'color', 'field.treatment', ctx.catalog.input.axes.treatment,
       { name: 'color', choices: ['red'] })).toThrow();
-    p.defaults.input.treatment = 'opaque';
+    p.defaults.input.treatment = 'transparent';
     expose(d, 'surface', 'field.treatment', ctx.catalog.input.axes.treatment, { name: 'style', choices: ['solid', 'subtle'] });
     changeSource(p, d.id, 'field.treatment', { op: 'reset' });
     expect(codes(p)).toContain('domain');
@@ -296,5 +306,21 @@ describe('Product contracts', () => {
     changeSource(p, 'searchBar','field.treatment',{ op: 'reset' });
     expect(pack(p).overrides).toEqual({});
     expect(search(imported(p)).values.appearance).toBe('subtle');
+  });
+});
+
+describe('Product JSON import limits', () => {
+  it('checks the whole document before reading Product fields', () => {
+    const prefix = '{"format":"alma.product","version":1,"items":[],"extra":';
+    expect(() => readProduct(prefix + '['.repeat(128) + '0' + ']'.repeat(128) + '}')).toThrow('complexity limit');
+    expect(() => readProduct(prefix + '1e999}')).toThrow('non-finite number');
+    expect(() => readProduct(prefix + '{"constructor":false}}')).toThrow('unsafe object key');
+    expect(() => readProduct(prefix + '{"id":"prototype"}}')).toThrow('unsafe token identifier');
+  });
+
+  it('preserves display names and opaque extension values', () => {
+    const doc = { format: 'alma.product', version: 3, sheets: [{ id: 'demo', title: 'Demo', sections: [] }],
+      $extensions: { 'org.example': { name: 'Prototype', note: 'custom' } } };
+    expect(readProduct(JSON.stringify(doc)).$extensions).toEqual(doc.$extensions);
   });
 });

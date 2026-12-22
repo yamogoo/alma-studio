@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig } from '../src/theme/editor/domain';
 import { normalizeEditorConfig } from '../src/theme/editor/store';
-import { parseTokenJson } from '../src/theme/editor/importSafety';
+import { readImageAsset, readImageAssets } from '../src/theme/editor/imageAsset';
+import { parseTokenJson, readTokenFile } from '../src/theme/editor/importSafety';
 import { zipFiles } from '../src/theme/editor/dtcg/zip';
 
 describe('untrusted token documents', () => {
@@ -24,5 +25,24 @@ describe('untrusted token documents', () => {
   });
   it.each(['../escape.json', 'folder/../escape.json', 'folder\\..\\escape.json', 'C:\\escape.json', '/escape.json', 'folder//file.json', 'file\u0000.json'])('rejects unsafe ZIP entry %j', path => {
     expect(() => zipFiles({ [path]: 'content' })).toThrow('Unsafe ZIP path');
+  });
+});
+
+describe('file import limits', () => {
+  const MiB = 1024 * 1024;
+  const image = (size: number) => ({ size, type: 'image/png' }) as File;
+
+  it('checks file bytes before reading JSON', async () => {
+    const file = { size: 64 * MiB, text: async () => '{}' };
+    await expect(readTokenFile(file as File)).resolves.toBe('{}');
+    await expect(readTokenFile({ size: file.size + 1 } as File)).rejects.toThrow('64 MiB');
+  });
+
+  it('checks the entire batch before starting image I/O', async () => {
+    const full = image(16 * MiB);
+    await expect(readImageAssets([full, full, image(1)], 'patterns')).rejects.toThrow('32 MiB');
+    await expect(readImageAssets(Array(33).fill(image(1)), 'images')).rejects.toThrow('32 images');
+    await expect(readImageAsset(image(16 * MiB + 1), 'images')).rejects.toThrow('16 MiB');
+    await expect(readImageAsset(new File([], 'note.txt', { type: 'text/plain' }), 'images')).rejects.toThrow('PNG');
   });
 });

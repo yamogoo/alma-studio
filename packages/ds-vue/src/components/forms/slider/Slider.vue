@@ -23,7 +23,7 @@ const rootProps = computed(() => {
   return root
 })
 </script>
-<template><ark.input v-bind="rootProps" :class="`${dsPrefix}-slider`" :data-radius-strategy="radiusStrategy" :style="{ [`--${dsPrefix}-slider-progress`]: progress + '%' }" type="range" :value="slider.value[0]" @input="slider.setThumbValue(0, ($event.target as HTMLInputElement).valueAsNumber)" :min="min" :max="max" :step="step" :aria-label="label" :disabled="disabled"/></template>
+<template><ark.input v-bind="rootProps" :class="`${dsPrefix}-slider`" :data-radius-strategy="radiusStrategy" :style="{ [`--_${dsPrefix}-slider-progress`]: progress + '%', [`--${dsPrefix}-slider-progress`]: progress + '%' }" type="range" :value="slider.value[0]" @input="slider.setThumbValue(0, ($event.target as HTMLInputElement).valueAsNumber)" :min="min" :max="max" :step="step" :aria-label="label" :disabled="disabled"/></template>
 
 
 <style lang="scss">

@@ -1,6 +1,10 @@
 import type { BrandSection, Cell } from './brand';
 
 export const sectionWidth = 448;
+export const hasComponents = (section: BrandSection) =>
+  section.groups.some(group => group.items.some(item => item.definitionId));
+export const automaticWidth = (section: BrandSection) => hasComponents(section) ? 624 : sectionWidth;
+export const frameWidth = (section: BrandSection) => section.width ?? automaticWidth(section);
 // Leave room for the section heading, action and padding.
 export const minSectionSize = { width: 200, height: 96 };
 export function validSectionSize(size: Pick<BrandSection, 'width' | 'height'>) {
@@ -71,7 +75,7 @@ function gridAxis(sizes: Map<number, number>, nominal: number) {
 export function sectionGrid(sections: BrandSection[], heights: Map<string, number>) {
   const columns = new Map<number, number>(), rows = new Map<number, number>();
   for (const section of sections) {
-    columns.set(section.column, Math.max(columns.get(section.column) ?? 0, section.width ?? sectionWidth));
+    columns.set(section.column, Math.max(columns.get(section.column) ?? 0, frameWidth(section)));
     rows.set(section.row, Math.max(rows.get(section.row) ?? 0, section.height ?? heights.get(section.id) ?? emptyHeight));
   }
   const x = gridAxis(columns, sectionWidth), y = gridAxis(rows, emptyHeight);

@@ -60,6 +60,10 @@ test('runtime profile CSS is generated from the configured SCSS prefix', () => {
   assert.match(profile, /--alma-sizing-archetype-elevation-low-depth:\s*var\(--alma-sizing-elevation-1\)/);
   assert.match(profile, /--alma-sizing-archetype-elevation-medium-depth:\s*var\(--alma-sizing-elevation-2\)/);
   assert.match(profile, /--alma-sizing-archetype-elevation-high-depth:\s*var\(--alma-sizing-elevation-4\)/);
+  for (const level of ['low', 'medium', 'high']) {
+    assert.ok(profile.includes(`--alma-opacity-elevation-${level}-background: var(--alma-opacity-alpha-24);`));
+    assert.ok(profile.includes(`/ var(--alma-opacity-elevation-${level}-background))`));
+  }
   assert.doesNotMatch(profile, /-archetypes-/);
   assert.doesNotMatch(profile, /(?:archetype-interactive|color-interactive-|opacity-interactive|action-light)/);
   assert.doesNotMatch(profile, /--alma-color-(?:bg|fg|border|icon)-/);

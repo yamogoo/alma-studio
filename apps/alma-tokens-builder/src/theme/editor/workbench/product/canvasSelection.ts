@@ -130,21 +130,30 @@ export function useSelectionBox(view: Ref<HTMLElement | undefined>, scene: () =>
 // An inert subtree or a transparent shield would collapse every hit to its owner.
 export function useEditMode(view: Ref<HTMLElement | undefined>, interactive: () => boolean,
   select: (id: string, selection: CanvasSelection, editText: boolean) => void) {
+  useSpecimenEditing(view, interactive, 'article[data-set-id]', (target, article, editText) =>
+    select(article.dataset.setId!, clickedSelection(target), editText));
+}
+
+export function useSpecimenEditing(view: Ref<HTMLElement | undefined>, interactive: () => boolean,
+  host: string, select: (target: Element, owner: HTMLElement, editText: boolean) => void,
+  focus?: () => void) {
   watch([view, interactive], ([canvas, live], _, cleanup) => {
     if (!canvas || live) return;
-    const controller = new AbortController();
+    const realm = canvas.ownerDocument.defaultView!;
+    const controller = new realm.AbortController();
     const guard = (event: Event) => {
       const target = event.target;
-      if (!(target instanceof Element) || target.closest('.brand-page')) return;
-      const article = target.closest<HTMLElement>('article[data-set-id]');
+      if (!(target instanceof realm.Element) || target.closest('.brand-page')) return;
+      const article = target.closest<HTMLElement>(host);
       if (!article) return;
       if (event.cancelable) event.preventDefault();
       event.stopPropagation();
       if (event.type === 'pointerdown' || event.type === 'focus' || event.type === 'click') {
-        canvas.focus({ preventScroll: true });
+        if (focus) focus();
+        else canvas.focus({ preventScroll: true });
       }
       if (event.type === 'click' || event.type === 'dblclick') {
-        select(article.dataset.setId!, clickedSelection(target), event.type === 'dblclick');
+        select(target, article, event.type === 'dblclick');
       }
     };
     for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'auxclick',
@@ -158,7 +167,7 @@ export function useEditMode(view: Ref<HTMLElement | undefined>, interactive: () 
     const skip = (root: Element) => {
       const selector = 'a[href], button, input, select, textarea, [contenteditable], summary, [tabindex]';
       for (const el of [root, ...root.querySelectorAll(selector)]) {
-        if (!el.matches(selector) || el.closest('.brand-page') || !el.closest('article[data-set-id]')) continue;
+        if (!el.matches(selector) || el.closest('.brand-page') || !el.closest(host)) continue;
         if (el.getAttribute('tabindex') === '-1') continue;
         order.set(el, el.getAttribute('tabindex'));
         el.setAttribute('tabindex', '-1');
@@ -166,7 +175,7 @@ export function useEditMode(view: Ref<HTMLElement | undefined>, interactive: () 
     };
     const changes = new MutationObserver(records => {
       for (const record of records) {
-        for (const node of record.addedNodes) if (node instanceof Element) skip(node);
+        for (const node of record.addedNodes) if (node instanceof realm.Element) skip(node);
       }
       for (const el of order.keys()) if (!el.isConnected) order.delete(el);
     });

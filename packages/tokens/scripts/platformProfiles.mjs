@@ -1,4 +1,6 @@
-import { generateAlmaFoundations, migrateAlmaSizingReference } from '@alma-tokens/foundations';
+import { createTypographyConfig, generateTypography } from '@alma-tokens/typography';
+import { controlProfile, controlCalibration, densityReference } from '@alma-tokens/core-tokens/product';
+import { getAlmaFoundationProfile, generateAlmaFoundations, migrateAlmaSizingReference } from '@alma-tokens/foundations';
 import { declarationBlock, scopeDeclarations } from '@alma-tokens/core-tokens/css-scopes';
 import { readProfile } from './runtimeProfile.mjs';
 
@@ -9,13 +11,23 @@ export function buildPlatformProfiles(runtime) {
   const base = new Map([...blocks.get(':root'), ...blocks.get(':root, [data-density="default"]')]);
   const overridesByProfile = new Map();
   for (const platform of ['web', 'desktop', 'mobile', 'hmi']) {
-    const foundations = generateAlmaFoundations({ platform, spacingBase: 1, sizingBase: 1, radiusBase: 8, strokeBase: 2, elevation: 'medium' });
+    const foundations = generateAlmaFoundations({ platform, spacingBase: 1, sizingBase: 1, radiusBase: 8, strokeBase: 1, elevation: 'medium' });
     const declarations = new Map();
     for (const token of foundations) {
       const [module, ...parts] = token.name.split('/');
       if (!['sizing', 'spacing', 'container', 'breakpoint', 'radius', 'strokeWidth'].includes(module)) continue;
       const name = `--alma-sizing-${module === 'sizing' ? 'size' : module.toLowerCase()}-${parts.join('-').toLowerCase()}`;
       if (base.has(name) || module === 'sizing') declarations.set(name, `${token.value}px`);
+    }
+    // The unscoped Vue theme keeps its historical typography. Explicit profiles
+    // opt in to the same Alma calibration as a new project.
+    const type = createTypographyConfig('alma', { baseSize: controlProfile[platform].baseSize });
+    for (const row of generateTypography(type)) {
+      for (const key of ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight', 'fontFamily']) {
+        const name = '--alma-typography-' + row.id + '-' + key.toLowerCase();
+        const value = key === 'fontFamily' ? JSON.stringify(row[key]) : key === 'fontWeight' ? String(row[key]) : row[key] + 'px';
+        declarations.set(name, value);
+      }
     }
     overridesByProfile.set(platform, declarations);
   }
@@ -40,16 +52,27 @@ export function buildPlatformProfiles(runtime) {
   const profileCorrections=new Map([...overridesByProfile.keys()].map(profile=>[
     profile,new Map([...translatedAliases(aliases,profile)].filter(([name,value])=>aliases.get(name)!==value)),
   ]));
-  // Explicit platform profiles retain their native control heights. The
-  // intermediate desktop default is not a numbered Foundation sizing slot.
-  for (const profile of ['web', 'desktop', 'mobile', 'hmi']) {
-    const corrections = profileCorrections.get(profile);
-    for (const key of ['height', 'minheight']) {
-      const name = '--alma-sizing-archetype-control-md-' + key;
-      if (aliases.get(name) !== 'var(--alma-sizing-size-control)') continue;
-      corrections.set(name, translatedAliases(new Map([[name, 'var(--alma-sizing-size-7)']]), profile).get(name));
+  function calibrate(profile, target, shift) {
+    if (!controlProfile[profile]) return;
+    const modules = getAlmaFoundationProfile(profile).modules;
+    const owners = controlCalibration(profile === 'mobile' ? 'ios' : profile);
+    for (const [owner, sizes] of Object.entries(owners)) {
+      for (const [size, fields] of Object.entries(sizes)) {
+        for (const [field, reference] of Object.entries(fields)) {
+          if (owner === 'item' && !['height','radius'].includes(field)) continue;
+          const name = `--alma-sizing-archetype-${owner === 'item' ? 'listitem' : owner}-${size}-${field.toLowerCase()}`;
+          if (!base.has(name)) continue;
+          const migrated = migrateAlmaSizingReference(reference, profile);
+          const family = migrated.split('/')[0];
+          const max = Math.max(...modules[family].map(path => Number(path.split('/')[1])).filter(Number.isFinite));
+          const step = densityReference(migrated,shift,{[family]:max}).split('/')[1];
+          target.set(name, `var(--alma-sizing-${family === 'sizing' ? 'size' : family}-${step})`);
+        }
+      }
     }
   }
+  for (const [profile, map] of profileCorrections) calibrate(profile, map, 0);
+  const nested = [];
   const densityAliases = ['compact', 'comfortable'].flatMap(density => {
     const context = new Map([...base, ...blocks.get(`[data-density="${density}"]`)]);
     const scoped = scopeDeclarations(context, new Map(), primitiveNames);
@@ -57,8 +80,12 @@ export function buildPlatformProfiles(runtime) {
     const scopedBlocks=[declarationBlock(aliasSelector,changed)],explicitBlocks=[];
     for(const [profile,defaults]of profileCorrections){
       const corrections=new Map([...translatedAliases(changed,profile)].filter(([name,value])=>changed.get(name)!==value||defaults.has(name)));
+      calibrate(profile, corrections, density === 'compact' ? -1 : 1);
       if(!corrections.size)continue;
       const selector=`[data-alma-foundation-profile="${profile}"]`;
+      nested.push(`@scope (${selector}) to ([data-alma-foundation-profile]) {
+${declarationBlock('[data-density="' + density + '"]', corrections)}
+}`);
       scopedBlocks.push(declarationBlock(selector,corrections));
       explicitBlocks.push(declarationBlock(`${selector}[data-density="${density}"]`,corrections));
     }
@@ -74,5 +101,12 @@ export function buildPlatformProfiles(runtime) {
     declarationBlock(aliasSelector, aliases),
     ...[...profileCorrections].filter(([,values])=>values.size).map(([profile,values])=>declarationBlock(`[data-alma-foundation-profile="${profile}"]`,values)),
     ...densityAliases,
+    ...nested,
+    ...Object.keys(controlProfile).map(profile => {
+      const selector = `[data-alma-foundation-profile="${profile}"]`;
+      return `@scope (${selector}) to ([data-alma-foundation-profile]) {
+${declarationBlock('[data-density="default"]', profileCorrections.get(profile))}
+}`;
+    }),
   ].join('\n\n') + '\n';
 }

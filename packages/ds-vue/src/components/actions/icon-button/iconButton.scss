@@ -12,6 +12,7 @@
   &[data-button-contract='surface'] {
     width: var(--#{$prefix}-button-surface-height);
     min-width: var(--#{$prefix}-button-surface-height);
+    min-height: var(--#{$prefix}-button-surface-height);
     aspect-ratio: 1;
     padding: 0;
     --#{$prefix}-control-inset: var(--#{$prefix}-sizing-spacing-0);

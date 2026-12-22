@@ -139,7 +139,7 @@ defineExpose({ open: () => { if (!props.disabled) open.value = true }, close: ()
     </Popover.Trigger>
     <Teleport :to="teleportTarget">
       <Popover.Positioner :class="`${dsPrefix}-color-picker__positioner`">
-        <Popover.Content :class="`${dsPrefix}-color-picker`" :aria-labelledby="titleId" :data-orientation="orientation" :data-size="size">
+        <Popover.Content :class="`${dsPrefix}-color-picker`" :aria-labelledby="titleId" :data-trigger="triggerMode" :data-orientation="orientation" :data-size="size">
           <header :class="`${dsPrefix}-color-picker__header`">
             <Popover.Title :class="`${dsPrefix}-sr-only`">Color picker</Popover.Title>
             <Select

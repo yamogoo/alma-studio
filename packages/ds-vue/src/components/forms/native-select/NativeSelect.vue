@@ -9,7 +9,7 @@ import type { InputTreatment } from '../input/Input.vue'
 
 defineOptions({ inheritAttrs: false })
 const value = defineModel<string>()
-withDefaults(defineProps<{ treatment?: InputTreatment; size?: 'md' | 'lg'; radiusStrategy?: RadiusStrategy; invalid?: boolean }>(), { treatment: 'opaque', size: 'md' })
+withDefaults(defineProps<{ treatment?: InputTreatment; size?: 'md' | 'lg'; radiusStrategy?: RadiusStrategy; invalid?: boolean }>(), { treatment: 'transparent', size: 'md' })
 </script>
 
 <template>

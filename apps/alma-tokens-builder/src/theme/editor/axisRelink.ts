@@ -1,3 +1,4 @@
+import { assertBinding } from '@alma-tokens/tokens/recipe-token-kinds';
 import {compositionOwners} from "./composition";
 import {appearancePath,type ComponentToken} from './tokenArchitecture';
 import type {ResolvedAlias,ThemeBuilderConfig} from './domain';
@@ -15,6 +16,9 @@ export function referenceLeaves(config:ThemeBuilderConfig,theme:ResolvedAlias[],
 /** Persist aliases in the existing override records. Source opacity is inherited once. */
 export function applyAxisReference(config:ThemeBuilderConfig,plan:RelinkPlan):void {
  if(plan.error)throw new Error(plan.error);
+ for(const {target,references} of plan.changes){
+  for(const source of Object.values(references))if(source)assertBinding(target,source);
+ }
  const recipeOwners=compositionOwners();
  if(plan.changes.some(change=>change.target.startsWith('theme/')&&change.target.split('/')[2]==='composed'&&recipeOwners.has(change.target.split('/')[3]!)))throw new Error('Generated Recipe aliases must be edited through their composition mapping.');
  for(const change of plan.changes){

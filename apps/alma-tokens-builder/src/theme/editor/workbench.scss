@@ -1,4 +1,5 @@
 @use "./workbench/previewCheckerboard" as preview;
+@use "./inspector";
 @use "../../../../../packages/tokens/scss/prefix" as *;
 
 @use '../../../../../packages/tokens/scss/foundation/_index.scss' as *;
@@ -11,7 +12,7 @@
   gap:$spacing-6;
   overflow-y:auto;
   overscroll-behavior:contain;
-  max-block-size:max(10rem, calc(100dvh - 340px));
+  max-block-size:max(10rem, calc(100dvh - 372px));
   padding:3px;
 }
 .workbench-catalog-list section {display:grid;gap:$spacing-2;min-width:0;}
@@ -25,14 +26,14 @@
   border-radius:$roundness-3;
   background:var(--app-color-bg);
 }
-.workbench-catalog [aria-current=page] {box-shadow:inset 2px 0 var(--#{$prefix}-color-surface-accent-solid-low-default-bg);}
+
 .workbench-main {min-width:0;display:grid;gap:$spacing-5;}
 .workbench-heading {
   display:flex;
   gap:$spacing-4;
   align-items:center;
   min-width:0;
-  h2 {margin:0;font-weight:500;font-size:14px;white-space:nowrap;}
+  h2 {margin:0;font-weight:500;font-size:inherit;white-space:nowrap;}
   h2:focus {outline:none;}
   > span {color:var(--workspace-muted);}
   .#{$prefix}-select {min-width:0;width:220px;}
@@ -41,12 +42,13 @@
 .workbench-toolbar {display:flex;flex-wrap:wrap;align-items:end;gap:$spacing-4;}
 .workbench-toolbar .#{$prefix}-field {width:auto;min-width:0;flex:1 1 90px;}
 .workbench-context,.components-workbench small {color:var(--workspace-muted);overflow-wrap:anywhere;}
-.workbench-stage {@include preview.checkerboard(currentColor);min-height:360px;display:grid;place-items:center;padding:$spacing-9;min-width:0;border:1px solid var(--workspace-border);border-radius:$roundness-3;overflow:visible;}
+.workbench-stage[data-background="checker"] { @include preview.checkerboard(currentColor); }
+.workbench-stage {min-height:360px;display:grid;place-items:center;padding:$spacing-9;min-width:0;border:1px solid var(--workspace-border);border-radius:$roundness-3;overflow:visible;}
 .workbench-stage__zoom {width:100%;min-width:0;display:grid;place-items:center;}
 .component-specimen {min-width:0;max-width:100%;width:100%;display:flex;justify-content:center;align-items:center;position:relative;}
-.workbench-inspector {min-width:0;display:grid;gap:$spacing-7;}
+.workbench-inspector {min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:$spacing-5;}
 .workbench-inspector .#{$prefix}-tabs {flex-wrap:wrap;}
-.workbench-fields {display:grid;gap:$spacing-5;min-width:0;}
+.workbench-fields {display:grid;gap:$spacing-2;min-width:0;grid-template-columns:minmax(0,1fr);}
 .workbench-token-inspector {display:grid;gap:$spacing-7;min-width:0;}
 .workbench-token-inspector article {display:grid;gap:$spacing-3;border-bottom:1px solid var(--workspace-border);padding-bottom:$spacing-5;min-width:0;}
 .workbench-token-inspector code,.workbench-token-link {overflow-wrap:anywhere;white-space:normal;word-break:break-word;min-width:0;max-width:100%;text-align:start;}
@@ -56,15 +58,17 @@
 .workbench-resolution-errors {overflow-wrap:anywhere;}
 .workbench-sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 /* Resolved adapters reuse AlmaDS anatomy. Values are supplied by resolveSpecimen. */
-.resolved-button.#{$prefix}-button {width:max-content;height:auto;box-sizing:border-box;flex-shrink:1;white-space:normal;}
+.component-specimen:not([data-compiled]) :is(.resolved-button,.resolved-input) {height:auto;}
+.resolved-button.#{$prefix}-button {width:max-content;box-sizing:border-box;flex-shrink:1;white-space:normal;}
 .resolved-button .#{$prefix}-button__label {display:inline-flex;gap:inherit;align-items:center;justify-content:center;}
 .resolved-icon.#{$prefix}-icon {color:inherit;flex-shrink:0;}
-.resolved-input.#{$prefix}-input {width:100%;max-width:340px;box-sizing:border-box;height:auto;}
+.resolved-input.#{$prefix}-input {width:100%;max-width:340px;box-sizing:border-box;}
 .component-specimen .resolved-input.#{$prefix}-input > input {font:inherit;letter-spacing:inherit;}
-.resolved-input.#{$prefix}-input > input::placeholder {color:var(--specimen-placeholder);opacity:1;}
+.component-specimen:not([data-compiled]) .resolved-input.#{$prefix}-input > input::placeholder {color:var(--specimen-placeholder);opacity:1;}
 .resolved-input:not(.resolved-input--leading)>.#{$prefix}-input__leading-slot {display:none;}
 .resolved-input .#{$prefix}-input__trailing-slot:empty {display:none;}
-.resolved-input.#{$prefix}-input .#{$prefix}-input__trailing-slot {display:flex;gap:inherit;align-items:center;}
+.resolved-input.#{$prefix}-input :is(.#{$prefix}-input__leading-slot,.#{$prefix}-input__trailing-slot):not(:empty),
+.resolved-button.#{$prefix}-button > [data-slot]:has([data-product-slot]) {display:inline-flex;gap:inherit;align-items:center;width:auto;}
 .resolved-inline-action.#{$prefix}-button {width:auto;flex:0 0 auto;min-width:0;height:auto;max-width:none;box-shadow:none;}
 .resolved-card {box-sizing:border-box;border-style:solid;display:flex;flex-direction:column;min-width:0;}
 .resolved-card h2,.resolved-card p {margin:0;overflow-wrap:anywhere;}
@@ -79,11 +83,13 @@
 @container editor (max-width:570px) {
  .components-workbench,.components-workbench.workbench-with-inspector {grid-template-columns:minmax(0,1fr);}
  .workbench-catalog {position:static;justify-items:start;}
- .workbench-catalog > :not(button) {display:none;}
+ .workbench-catalog > :not(button,.catalog-mode,.component-layers) {display:none;}
+ .workbench-catalog > :is(.catalog-mode,.component-layers) {width:100%;}
+ .workbench-catalog .component-layers {max-height:200px;}
  .workbench-inspector {grid-column:1;}
   .workbench-stage {padding:$spacing-5;min-height:180px;}
  .workbench-demo-frame {height:380px;}
 }
 
 .workbench-toolbar .#{$prefix}-field:has(.#{$prefix}-segmented-control) {min-width:140px;flex:0 0 140px;}
-.workbench-toolbar .workbench-zoom-field {flex:0 1 108px;}
+.workbench-toolbar .workbench-zoom-field, .workbench-toolbar .workbench-background-field {flex:0 1 108px;}

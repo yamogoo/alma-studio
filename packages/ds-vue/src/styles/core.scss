@@ -1,3 +1,4 @@
+@use "sass:string";
 @use "../../../tokens/scss/prefix" as *;
 @use "./backgroundEffects" as effects;
 @use "./controlRadius" as radius;
@@ -7,10 +8,7 @@
 :where(:root) {
   @each $size in sm, md, lg {
     --#{$prefix}-sizing-icon-#{$size}-size: initial;
-    --#{$prefix}-sizing-button-#{$size}-paddingblock: initial;
   }
-  --#{$prefix}-sizing-button-xl-paddingblock: initial;
-  --#{$prefix}-sizing-archetype-control-xl-paddingblock: initial;
 }
 
 .#{$prefix}-icon {
@@ -99,6 +97,13 @@
   line-height: var(--#{$prefix}-typography-body-md-lineheight);
   block-size: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth);
   background: var(--#{$prefix}-color-separator-default-border);
+
+  @each $intent in accent, action, neutral, neutralInverse, danger, success, warning, info {
+    &[data-intent='#{$intent}'] {
+      background-color: var(--#{$prefix}-color-surface-#{string.to-lower-case($intent)}-solid-high-default-border);
+    }
+  }
+  &[data-intent='debug'] { background-color: var(--#{$prefix}-color-palette-gray-500); }
 }
 
 .#{$prefix}-separator[aria-orientation='vertical'] {
@@ -237,6 +242,12 @@
   border: var(--#{$prefix}-sizing-strokewidth-2) solid var(--#{$prefix}-color-tooltip-border);
   border-radius: var(--#{$prefix}-sizing-button-radius);
   font-size: var(--#{$prefix}-typography-body-sm-fontsize);
+
+  &[data-size='sm'] {
+    padding: var(--#{$prefix}-sizing-spacing-5) var(--#{$prefix}-sizing-spacing-6);
+    border-radius: var(--#{$prefix}-sizing-radius-2);
+    font: 400 var(--#{$prefix}-typography-subhead-sm-fontsize) / var(--#{$prefix}-typography-subhead-sm-lineheight) var(--#{$prefix}-typography-body-md-fontfamily);
+  }
 }
 
 .#{$prefix}-accordion {
@@ -499,18 +510,23 @@
 }
 
 .#{$prefix}-segmented-control {
+  --#{$prefix}-segmented-bg: var(--#{$prefix}-color-canvas-bg);
+  --#{$prefix}-segmented-fg: var(--#{$prefix}-color-text-primary-fg);
   --#{$prefix}-segmented-x: 0px;
   --#{$prefix}-segmented-y: 0px;
   --#{$prefix}-segmented-width: 0px;
   --#{$prefix}-segmented-height: 0px;
   --#{$prefix}-segmented-inset: var(--#{$prefix}-sizing-spacing-4);
-  --#{$prefix}-segmented-radius: var(--#{$prefix}-sizing-radius-full);
-  --#{$prefix}-segmented-item-radius: var(--#{$prefix}-segmented-radius);
+  // Keep the outer corners concentric with one segment, even in a stack.
+  --#{$prefix}-segmented-radius: calc(var(--#{$prefix}-control-height) / 2);
+  --#{$prefix}-segmented-item-radius: var(--#{$prefix}-sizing-radius-full);
 
   position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: var(--#{$prefix}-segmented-inset);
   @include radius.control(
     var(--#{$prefix}-segmented-radius),
@@ -523,8 +539,33 @@
   transition-property: none;
 }
 
-.#{$prefix}-segmented-control--md {
-  --#{$prefix}-control-height: calc(var(--#{$prefix}-sizing-archetype-control-md-height) + 2 * var(--#{$prefix}-segmented-inset));
+.#{$prefix}-segmented-control[data-orientation='vertical'] {
+  flex-direction: column;
+}
+
+.#{$prefix}-segmented-control[data-width-strategy='fill'] {
+  width: 100%;
+  &[data-orientation='horizontal'] .#{$prefix}-segmented-control__item { flex: 1 1 0; }
+}
+
+@each $size, $label in (sm: sm, md: md, lg: md) {
+  .#{$prefix}-segmented-control--#{$size} {
+    font-family: var(--#{$prefix}-typography-label-#{$label}-fontfamily);
+    font-weight: var(--#{$prefix}-typography-label-#{$label}-fontweight);
+    font-size: var(--#{$prefix}-typography-label-#{$label}-fontsize);
+    line-height: var(--#{$prefix}-typography-label-#{$label}-lineheight);
+    --#{$prefix}-control-height: calc(var(--#{$prefix}-sizing-archetype-control-#{$size}-height) + 2 * var(--#{$prefix}-segmented-inset));
+    --#{$prefix}-segmented-gap: var(--#{$prefix}-sizing-archetype-control-#{$size}-gap);
+    --#{$prefix}-segmented-padding: var(--#{$prefix}-sizing-archetype-control-#{$size}-paddinginline);
+    --#{$prefix}-segmented-height-min: var(--#{$prefix}-sizing-archetype-control-#{$size}-height);
+  }
+}
+
+@each $intent in neutralInverse, accent, action, danger, success, warning, info {
+  .#{$prefix}-segmented-control[data-intent='#{$intent}'] {
+    --#{$prefix}-segmented-bg: var(--#{$prefix}-color-surface-#{string.to-lower-case($intent)}-solid-low-default-bg);
+    --#{$prefix}-segmented-fg: var(--#{$prefix}-color-surface-#{string.to-lower-case($intent)}-solid-low-default-fg);
+  }
 }
 
 .#{$prefix}-segmented-control[data-radius-strategy='system'] {
@@ -543,8 +584,7 @@
   height: var(--#{$prefix}-segmented-height);
   transform: translate3d(var(--#{$prefix}-segmented-x), var(--#{$prefix}-segmented-y), 0);
   border-radius: var(--#{$prefix}-segmented-item-radius);
-  background-color: var(--#{$prefix}-color-sidebar-default-bg);
-  @include effects.layers(sidebar);
+  background-color: var(--#{$prefix}-segmented-bg);
   pointer-events: none;
   transition-property: transform, width, height;
   transition-duration: var(--#{$prefix}-motion-pattern-selection-move-duration);
@@ -555,15 +595,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--#{$prefix}-sizing-control-mintouch);
-  padding: var(--#{$prefix}-sizing-spacing-6) var(--#{$prefix}-sizing-spacing-8);
+  box-sizing: border-box;
+  gap: var(--#{$prefix}-segmented-gap);
+  min-height: var(--#{$prefix}-segmented-height-min);
+  min-width: 0;
+  padding: 0 var(--#{$prefix}-segmented-padding);
+  overflow-wrap: anywhere;
+  user-select: none;
   border-radius: var(--#{$prefix}-segmented-item-radius);
   color: var(--#{$prefix}-color-text-secondary-fg);
   cursor: pointer;
 }
 
 .#{$prefix}-segmented-control__item[data-state='checked'] {
-  color: var(--#{$prefix}-color-text-primary-fg);
+  color: var(--#{$prefix}-segmented-fg);
 }
 
 .#{$prefix}-segmented-control__item:has(:focus-visible) {
@@ -576,9 +621,9 @@
   cursor: not-allowed;
 }
 
-.#{$prefix}-segmented-control--md .#{$prefix}-segmented-control__item {
-  min-height: var(--#{$prefix}-sizing-archetype-control-md-height);
-  padding: 0 var(--#{$prefix}-sizing-archetype-control-md-paddinginline);
+.#{$prefix}-segmented-control__item:where([data-state='unchecked']:not([data-disabled])) {
+  &:hover { background-color: var(--#{$prefix}-color-surface-action-transparent-low-hover-bg); }
+  &:active { background-color: var(--#{$prefix}-color-surface-action-transparent-low-pressed-bg); }
 }
 
 @scope ([data-theme='alma-frost-light'], [data-theme='alma-frost-dark'], [data-alma-preview-canvas]) to ([data-theme]) {

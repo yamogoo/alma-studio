@@ -82,6 +82,8 @@ export function dependencies(def: Definition, key: string) {
         if (typeof r === 'object' && 'ref' in r && r.ref === key) refs.add(name);
     }
   }
+  for (const [id, route] of Object.entries(def.projections ?? {}))
+    if (route.source === key || route.target === key) refs.add(id);
   for (const [name, b] of Object.entries(def.bindings)) if (b.source === key) refs.add(name);
   for (const [name, b] of Object.entries(def.variantOverrides ?? {})) if (b.source === key) refs.add(name);
   for (const p of def.parts) check(p.id, p.when);

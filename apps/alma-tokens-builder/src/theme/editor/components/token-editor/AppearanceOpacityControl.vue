@@ -2,7 +2,8 @@
  <div v-if="compact" class="appearance-opacity-control" :class="{'is-stacked':stacked}" :data-overridden="!!local" :title="reference||'Inherited full opacity'">
   <span v-if="locked&&!stacked" class="appearance-opacity-readonly">{{rawReference}}</span>
   <Select v-else :disabled="locked" :model-value="locked?rawReference:globalRole?.reference??localValue" :items="locked?[{value:rawReference,label:rawReference}]:globalRole?foundationOptions:localOptions" :aria-label="`${globalRole?'Global':mode} opacity for ${path}`" @update:model-value="writeCompact"><template v-if="stacked" #trigger-leading><img :src="opacityIcon" alt=""/></template></Select>
-  <small v-if="!locked&&globalRole&&(local||rawReference!==globalRole.reference)">Effective · {{rawReference}}</small>
+  <small v-if="keyChannel" class="key-color-reference">→ {{keyOpacity}}</small>
+  <small v-else-if="!locked&&globalRole&&(local||rawReference!==globalRole.reference)">Effective · {{rawReference}}</small>
   <small v-else-if="local&&!locked">Override</small>
  </div>
  <section v-else class="token-advanced">
@@ -21,10 +22,11 @@ import {useThemeBuilderStore} from '../../store';
 import {useTokenAuthoring} from '../../useTokenAuthoring';
 import {formatTokenValue} from '../../tokenAuthoring';
 import {surfaceOpacityRoleId} from '../../tokenArchitecture';
+import {metaChannel} from '../../metaColors';
 import {semanticAxes,SURFACE_MODEL_ROOT} from '../../../semanticPath';
 import type {ThemeMode,AlphaSelection} from '../../domain';
 
-const props=defineProps<{path:string;mode:ThemeMode;compact?:boolean;stacked?:boolean;readonly?:boolean;scope?:'global'|'local'}>();
+const props=defineProps<{path:string;mode:ThemeMode;keyColor?:string;compact?:boolean;stacked?:boolean;readonly?:boolean;scope?:'global'|'local'}>();
 const store=useThemeBuilderStore(),catalog=useTokenAuthoring();
 const locked=computed(()=>props.readonly);
 const local=computed(()=>{
@@ -49,6 +51,8 @@ const reference=computed(()=>{
  }
 });
 const rawReference=computed(()=>reference.value?store.config.opacity.find(role=>role.id===reference.value)?.reference??reference.value:'opacity/100');
+const keyChannel=computed(()=>props.keyColor&&!globalRole.value&&!local.value&&!locked.value?metaChannel(props.keyColor,'opacity'):undefined);
+const keyOpacity=computed(()=>props.keyColor&&catalog.index.value.get(props.keyColor)?.opacityReferences?.[props.mode]||rawReference.value);
 const resolvedOpacity=computed(()=>{
  const value=catalog.resolved(rawReference.value);
  return typeof value==='number'?formatTokenValue(value*100,'%'):'Unresolved';
@@ -57,7 +61,7 @@ const steps=computed(()=>[...new Set([...store.config.foundations.alphaSteps,100
 const foundationOptions=computed(()=>steps.value.map(value=>({value:`opacity/${value}`,label:`opacity/${value}`})));
 const options=computed(()=>[{value:'inherit',label:'Use semantic opacity'},...steps.value.map(value=>({value:value>=100?'opaque':`alpha/${value}`,label:value+'%'}))]);
 const localValue=computed(()=>local.value==='opaque'?'opacity/100':local.value?.replace(/^alpha\//,'opacity/')??'inherit');
-const localOptions=computed(()=>[{value:'inherit',label:local.value?'Use inherited opacity':rawReference.value},...foundationOptions.value.map((option,index)=>index===0?{...option,dividerBefore:true}:option)]);
+const localOptions=computed(()=>[{value:'inherit',label:local.value?'Use inherited opacity':keyChannel.value??rawReference.value},...foundationOptions.value.map((option,index)=>index===0?{...option,dividerBefore:true}:option)]);
 function set(value:string){
  if(locked.value)return;
  if(!options.value.some(option=>option.value===value))return;
@@ -87,14 +91,14 @@ function writeCompact(value:string){
 @use "../../../../../../../packages/tokens/scss/foundation/metrics/spacing.scss" as *;
 @use "../../../../../../../packages/tokens/scss/foundation/typography/metrics.scss" as type;
 .appearance-opacity-control { width: 90px; min-width: 0; display: grid; align-content: center; gap: 2px; }
-.appearance-opacity-control :deep(.#{$prefix}-select__trigger) {
+.appearance-opacity-control :deep(.#{$prefix}-select .#{$prefix}-select__trigger) {
  min-height: 28px; width: 100%; padding-inline: 4px; gap: 4px;
  border: 1px solid var(--workspace-border); border-radius: 6px;
- background: transparent; color: var(--workspace-muted); font-size: 11px;
+ background: transparent; color: var(--workspace-muted); font: var(--shell-font); letter-spacing: normal;
 }
 .appearance-opacity-control :deep([data-part='value-text']) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .appearance-opacity-control[data-overridden='true'] :deep(.#{$prefix}-select__trigger) { color: var(--workspace-text); }
-.appearance-opacity-readonly { display:block; min-height:28px; padding:6px 4px; box-sizing:border-box; font-size:11px; color:var(--workspace-muted); }
+.appearance-opacity-readonly { display:block; min-height:28px; padding:6px 4px; box-sizing:border-box; font:var(--shell-font); letter-spacing:normal; color:var(--workspace-muted); }
 .appearance-opacity-control small { font-size: 10px; color: var(--workspace-muted); }
 .appearance-opacity-control.is-stacked { width: 100%; }
 .appearance-opacity-control.is-stacked :deep(.#{$prefix}-select__trigger) {

@@ -1,6 +1,9 @@
+import {nodeContext,rebaseSlot,type ScopeInput} from './scopeContext';
+import type {ThemeContext} from '../../../themeScopes';
 import { partMaterials } from '../../../materials';
-import { mapValue } from './binding';
-import { accepts, address, axesFor, compatible, core, exposed, get, glyphs, isPublic, mergeLayer,
+import { mapValue, projected } from './binding';
+import { checkProjections, routesFor } from './projection';
+import { accepts, address, axesFor, compatible, componentApi, core, exposed, get, glyphs, isPublic, mergeLayer,
   publicAxes, sources, validId, type Assignment, type Axis, type Call, type Condition, type Context, type Definition,
   type Diagnostic, type Instance, type Item, type Layer, type Node, type Part, type Product, type Result,
   type Slot, type Trace, type Value, type Values } from './model';
@@ -34,7 +37,8 @@ export function recursive(layer: Layer, owner: string, component: string, seen =
 function checkItem(item: Part | Item, ctx: Context, layer: Layer, fail: Report) {
   const entry = get(ctx.catalog, item.component);
   if (!validId(item.id) || (!entry && !get(layer.definitions, item.component))) fail('component', item.id, 'Unknown component or invalid instance ID');
-  if (entry?.required.length) fail('adapter', item.id, 'Missing required inputs: ' + entry.required.join(', '), 'Choose a component with a supported adapter');
+  const missing = entry?.required.filter(key => !('settings' in item && get(item.settings, key) !== undefined));
+  if (missing?.length) fail('adapter', item.id, 'Missing required inputs: ' + missing.join(', '), 'Choose a component with a supported adapter');
   if (['iconButton', 'input', 'button', 'switch'].includes(item.component) && !item.label?.trim()) fail('name', item.id, 'Supply an accessible name');
   if (['iconButton', 'icon'].includes(item.component) && !glyphs.includes(item.glyph ?? '')) fail('glyph', item.id, 'Choose a known glyph');
   if (item.component === 'icon' && item.label) fail('decorative', item.id, 'Decorative icons cannot have a label');
@@ -88,6 +92,10 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
   for (const p of d.parts) {
     checkItem(p, ctx, layer, fail);
     if (p.id === 'slot' || 'props' in p || 'slots' in p) fail('part', p.id, 'Use addressed overrides and slots');
+    for (const [key, value] of Object.entries(p.settings ?? {})) {
+      const target = address(p.id, key);
+      if (!accepts(get(domains, target), value) || ['modelValue','defaultValue'].includes(key)) fail('property', target, 'Unsupported property or value');
+    }
     condition('?' + p.id, p.when);
   }
   const outlets = new Set<string>();
@@ -136,6 +144,7 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
   }
   for (const [key, e] of Object.entries(d.events)) {
     unique(key);
+    if (e.on === 'submit' && parts.get(e.part)?.component === 'form' && parts.get(e.part)?.settings?.native === true) continue;
     if (e.on !== 'click' || !['button', 'iconButton'].includes(parts.get(e.part)?.component ?? '')) fail('event', key, 'Select a button click');
   }
   if (d.host && (parts.get(d.host.input)?.component !== 'input' || (d.host.hasValue &&
@@ -144,7 +153,11 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
   const locals = get(layer.overrides, d.id) ?? {};
   const targets = new Set<string>();
   const interactions = new Set<string>();
+  if (d.privateProps !== undefined && (!Array.isArray(d.privateProps) || d.privateProps.some(key => typeof key !== 'string')))
+    fail('private', d.id, 'Expected a list of private property addresses');
   for (const [key, f] of Object.entries(d.facets)) {
+    if (f.automatic !== undefined || f.private !== undefined && (typeof f.private !== 'boolean' || f.compute))
+      fail('private', key, 'Invalid facet visibility');
     unique(f.name);
     if (!validId(key) || !f.choices.length || new Set(f.choices).size !== f.choices.length ||
       f.choices.some(v => !['number','boolean','string'].includes(typeof v))) fail('domain', key, 'Invalid facet domain');
@@ -231,6 +244,7 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
     if (targets.has(key) || !get(domains, key) || !(kind === 'value' ? get(locals, key) !== undefined : kind === 'binding' && get(d.bindings, key)))
       fail('lock', key, 'Lock requires its own value or binding', 'Remove Expose or unlock');
   }
+  checkProjections(d, domains, fail, edge);
   const done = new Set<string>();
   function visit(id: string, route: string[]) {
     if (done.has(id)) return;
@@ -246,8 +260,18 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
   return parents;
 }
 
-export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): Instance {
+export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, scopes?:ScopeInput): Instance {
+  if (p.layoutPresets && ctx.catalog.container) {
+    const entry = ctx.catalog.container;
+    const preset = { choices: [...new Set([...entry.axes.preset.choices, ...Object.keys(p.layoutPresets)])] };
+    ctx = { ...ctx, catalog: { ...ctx.catalog, container: { ...entry, axes: { ...entry.axes, preset } } } };
+  }
   const layer = mergeLayer(p);
+  const cache = new Map<Definition, Definition>();
+  function apiOf(d: Definition) {
+    if (!cache.has(d)) cache.set(d, componentApi(d, ctx));
+    return cache.get(d)!;
+  }
   const issues: Diagnostic[] = [];
   function report(path: string): Report {
     return (code, key, reason, fix = 'Edit the definition', chain = [key], warning) =>
@@ -287,22 +311,44 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
     const d = get(layer.definitions, key);
     if (!d) return;
     if (!validId(key) || get(ctx.catalog, key) || d.id !== key || typeof d.name !== 'string' || !d.name.trim()) problem('id', key, 'Duplicate or invalid component ID');
+    if (d.inheritedApi) {
+      const parent = get(layer.definitions, d.inheritedApi);
+      if (!parent?.kitOwner || parent.kitOwner !== d.parts[0]?.component)
+        problem('inheritance', d.id, 'Missing or incompatible parent API ' + d.inheritedApi);
+      inspect(d.inheritedApi, [...route, key]);
+    }
     for (const child of [...d.parts, ...d.slots.flatMap(s => s.accept)]) inspect(child.component, [...route, key]);
   }
   inspect(id, []);
   function run(key: string, path: string, input: Call, enabled: boolean, stack: string[], incoming: Record<string, Trace> = {},
-    supplied: Record<string, Node[]> = {}): Instance {
+    supplied: Record<string, Node[]> = {}, parentThemes=scopes?.registry.root): Instance {
     const values: Values = {}, traces: Record<string, Trace> = {}, active: Record<string, boolean> = {};
     const instance: Instance = { id: key, path, values, traces, active, roots: [], children: {}, issues: [] };
     const fail = report(path);
     const d = get(layer.definitions, key)!;
     if (!d) { fail('reference', key, 'Unknown definition'); return instance; }
     if (stack.includes(key)) return instance;
+    const api = apiOf(d);
     const domains = sources(d, layer, ctx);
     const before = issues.length;
     const parents = graph(d, layer, ctx, domains, fail);
     if (issues.slice(before).some(i => ['cycle', 'tree', 'parts', 'outlet', 'component'].includes(i.code))) return instance;
+    const routes = routesFor(d, domains);
+    if (routes.length && issues.slice(before).some(issue => !issue.warning)) return instance;
     const parts = new Map(d.parts.map(part => [part.id, part]));
+    // Layout ownership is independent of facet decisions and material selection.
+    const contexts=new Map<string,ThemeContext>();
+    function contextFor(part:Part):ThemeContext|undefined {
+      if(!scopes||!parentThemes)return;
+      const cached=contexts.get(part.id);
+      if(cached)return cached;
+      const owner=parents.get(part.id)?.owner;
+      const parent=owner&&parts.has(owner)?contextFor(parts.get(owner)!)!:parentThemes;
+      const themes=nodeContext(scopes,parent,ctx.catalog,path+'/'+part.id,part.component);
+      contexts.set(part.id,themes);
+      return themes;
+    }
+    if(scopes)for(const part of d.parts)contextFor(part);
     const locals = get(layer.overrides, key);
     const resolveAssignment = (v?: Assignment) => typeof v === 'object' && v ? get(ctx.dimensions, v.token) : v;
     const token = (v?: Assignment) => v && typeof v === 'object' ? [v.token] : [];
@@ -310,13 +356,15 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
       const component = part.component;
       const nested = get(layer.definitions, component);
       if (nested) {
-        const f = get(nested.facets, axis);
+        const f = get(apiOf(nested).facets, axis);
         if (f?.target) {
           const local = get(layer.overrides[component], f.target);
           const [pid, prop] = f.target.split('.');
           const child = nested.parts.find(p => p.id === pid);
           if (local !== undefined || !child || recursive(layer, component, child.component))
             return { value: local, chain: [component + '/' + f.target] };
+          const configured = get(child.settings, prop);
+          if (configured !== undefined) return { value: configured, chain: [component + '/settings/' + f.target] };
           const base = inherited(child, prop);
           return { value: base.value, chain: [component + '/' + f.target, ...base.chain] };
         }
@@ -340,9 +388,15 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
       if (!parts.has(name) || Object.keys(child).some(k => k !== 'state' && k !== 'children'))
         fail('private', name, 'Only host state can cross a nested boundary', 'Use the published API');
     }
+    const args: Values = {};
+    const direct = new Map<string, string>();
+    for (const [name, f] of Object.entries(api.facets)) {
+      if (f.automatic && f.target) direct.set(f.target, name);
+    }
     for (const [name, val] of Object.entries(input.props ?? {})) {
-      const f = get(d.facets, name);
-      if (!f || !isPublic(f) || !accepts(f, val)) fail('private', name, 'Private, locked, computed or invalid public input', 'Use a declared editable facet');
+      const f = get(api.facets, name);
+      if (!f || !isPublic(f) || val !== undefined && !accepts(f, val)) fail('private', name, 'Private, locked, computed or invalid public input', 'Use a declared editable facet');
+      else if (val !== undefined) args[name] = val;
     }
     for (const [name, val] of Object.entries(input.state ?? {})) {
       const f = get(d.facets, name);
@@ -377,7 +431,10 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
     function read(name: string): Value | undefined {
       if (Object.hasOwn(values, name)) return values[name];
       const f = get(d.facets, name);
-      if (f?.compute) {
+      const projection = projected(name, routes, read);
+      if (projection) {
+        put(name, projection.value, 'Projected', [name, projection.source, ...traces[projection.source]?.chain ?? []]);
+      } else if (f?.compute) {
         const b = f.compute.branches.find(row => test(row.if, readActive));
         const result = b ? b.then : f.compute.else;
         const branch = b?.id ?? 'else';
@@ -390,7 +447,7 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
       } else if (f?.state) {
         put(name, get(input.state, name) ?? resolveAssignment(f.initial), 'State', ['host/' + name]);
       } else if (f && !f.target) {
-        const arg = get(input.props, name);
+        const arg = get(args, name);
         put(name, arg ?? resolveAssignment(f.initial), arg === undefined ? 'Local' : 'Caller', get(incoming, name)?.chain ?? [name, ...token(f.initial)]);
       } else {
         const target = f?.target ?? name;
@@ -399,10 +456,13 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
         if (!part || !axis) return;
         const parent = inherited(part, axis);
         const local = get(locals, target);
-        const selected = local ?? parent.value;
+        const configured = get(part.settings, axis);
+        const selected = local ?? configured ?? parent.value;
         const binding = get(d.bindings, target);
         const pub = exposed(d, target);
-        const inheritedTrace = { inheritedFrom: parent.chain, ...(parent.value === undefined ? {} : { inherited: parent.value }) };
+        const inheritedTrace = local !== undefined && configured !== undefined
+          ? { inheritedFrom: ['settings/' + target], inherited: configured }
+          : { inheritedFrom: parent.chain, ...(parent.value === undefined ? {} : { inherited: parent.value }) };
         // Read the incoming state, never the remapped output. Unspecified
         // properties keep their normal binding, exposure or inherited value.
         const override = !f && get(d.variantOverrides, target);
@@ -418,19 +478,24 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
         } else if (pub && !f) {
           put(name, read(pub), 'Exposed', [target, pub, ...traces[pub]?.chain ?? []], inheritedTrace);
         } else {
-          const arg = f && get(input.props, name);
+          const inputId = f ? name : direct.get(target);
+          const arg = inputId && get(args, inputId);
           const value = arg ?? resolveAssignment(selected);
           if (f && value === undefined) fail('default', name, 'No effective default', 'Set a local override on ' + target);
-          put(name, value, arg !== undefined ? 'Caller' : local !== undefined ? 'Local' : 'Inherited',
-            arg !== undefined ? get(incoming, name)?.chain ?? ['caller/' + name] :
-              [...local !== undefined ? [key + '/' + target] : parent.chain, ...token(selected)], inheritedTrace);
+          put(name, value, arg !== undefined ? 'Caller' : local !== undefined ? 'Local' : configured !== undefined ? 'Configured' : 'Inherited',
+            arg !== undefined ? get(incoming, inputId!)?.chain ?? ['caller/' + inputId] :
+              [...local !== undefined ? [key + '/' + target] : configured !== undefined ? ['settings/' + target] : parent.chain, ...token(selected)], inheritedTrace);
         }
       }
       return get(values, name);
     }
     for (const name of Object.keys(domains)) read(name);
+    for (const [target, id] of direct) {
+      const value = get(args, id) ?? get(values, target);
+      if (value !== undefined) values[id] = value;
+    }
     for (const part of d.parts) present(part.id);
-    function materialize(item: Item, visible: boolean, outlets: Record<string, Node[]>, incoming: Record<string, Trace>, external = false): Node[] {
+    function materialize(item: Item, visible: boolean, outlets: Record<string, Node[]>, incoming: Record<string, Trace>, themes:ThemeContext|undefined, external = false): Node[] {
       const props = item.props ?? {};
       const location = path + '/' + item.id;
       if (external) {
@@ -442,10 +507,10 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
       if (nested) {
         const state = get(input.children, item.id);
         const child = run(item.component, location, { props, slots: item.slots, state: state?.state, children: state?.children },
-          visible, [...stack, key], incoming, outlets);
+          visible, [...stack, key], incoming, outlets, themes);
         instance.children[item.id] = child;
-        return visible ? [{ id: item.id, path: location, component: item.component, scope: path,
-          props: Object.fromEntries(Object.keys(publicAxes(nested)).map(k => [k, child.values[k]])), slots: { default: child.roots } }] : [];
+        return visible ? [{ id: item.id, path: location, component: item.component, scope: path, ...(themes && {envVars:{themes}}),
+          props: Object.fromEntries(Object.keys(publicAxes(apiOf(nested))).map(k => [k, child.values[k]])), slots: { default: child.roots } }] : [];
       }
       const axes = axesFor(layer, ctx, item.component);
       if (item.slots && Object.keys(item.slots).length) fail('slot', location, 'Use declared composition slots for insertion');
@@ -456,12 +521,19 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
       }
       for (const [axis, value] of Object.entries(props)) if (!accepts(get(axes, axis), value))
         fail('private', location + '/' + axis, 'Unsupported property');
+      // Vue props without a finite product axis are only supplied by the
+      // validated public call. Never forward keys from arbitrary slot records.
+      if (!external) for (const [target, id] of direct) {
+        const [owner, name] = target.split('.');
+        if (owner === item.id && !get(axes, name) && get(args, id) !== undefined) effective[name] = args[id];
+      }
       if (visible && !validPair(effective)) fail('combination', location, 'Debug requires high prominence');
       const event = !external && Object.keys(d.events).find(k => d.events[k].part === item.id);
       const selectionInherited = (incoming.material?.source === 'Inherited' || !incoming.material && props.material === undefined)
         && get(layer.defaults[item.component], 'material') === undefined;
       const material = partMaterials(ctx.surfaceMaterials ?? {}, ctx.catalog[item.component]?.name, effective, selectionInherited);
-      return visible ? [{ id: item.id, path: location, component: item.component, scope: path, props: effective,
+      return visible ? [{ id: item.id, path: location, component: item.component, scope: path, ...(themes && {envVars:{themes}}), props: effective,
+        ...(item.component === 'container' && p.layoutPresets ? { presets: p.layoutPresets } : {}),
         ...(material ? { material } : {}), slots: outlets,
         ...(item.label ? { label: item.label } : {}), ...(item.glyph ? { glyph: item.glyph } : {}),
         ...(item.image ? { image: item.image } : {}),
@@ -487,9 +559,12 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
             return [];
           }
           used.add(item.id);
-          return materialize(item, on, {}, {}, true);
+          const parent=contexts.get(part.id);
+          const themes=parent&&scopes?nodeContext(scopes,parent,ctx.catalog,path+'/'+item.id,item.component):undefined;
+          return materialize(item, on, {}, {}, themes, true);
         }) : get(supplied, slot.id) ?? items;
         if (on) {
+          if(scopes && nodes===get(supplied,slot.id))rebaseSlot(nodes,scopes,contexts.get(part.id)!,ctx.catalog);
           if (nodes.length < slot.min || nodes.length > slot.max)
             fail('count', slot.id, 'Expected ' + slot.min + '–' + slot.max + ' items, got ' + nodes.length);
           const accepted: Node[] = [];
@@ -503,12 +578,16 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}): 
             outlets[slot.outlet] = accepted.length <= slot.max ? accepted : [];
         }
       }
-      return materialize({ ...part, props }, present(part.id), outlets, inputs);
+      return materialize({ ...part, props }, present(part.id), outlets, inputs, contexts.get(part.id));
     }
     instance.roots = d.parts.filter(part => !parents.has(part.id)).flatMap(build);
     return instance;
   }
   const result = run(id, id, call, true, []);
+  if(scopes) {
+    result.scopeStyles=scopes.styles;
+    result.rootThemes=scopes.registry.root;
+  }
   result.issues = issues;
   return result;
 }
@@ -520,15 +599,20 @@ export function resolvePublic(product: Product, ctx: Context, id: string, call: 
   function convert(component: string, source: Call, path: string): Call {
     const def = get(layer.definitions, component);
     if (!def) return source;
+    const api = componentApi(def, ctx);
     const result: Call = {};
     const unknown = (key: string) => errors.push({ code: 'private', address: path + '/' + key,
       chain: [path, key], reason: 'Unknown or private API name', fix: 'Use a published name' });
     for (const bag of ['props','state'] as const) {
       for (const [name, value] of Object.entries(source[bag] ?? {})) {
-        const entry = Object.entries(def.facets).find(([,f]) => f.name === name && (bag === 'state' ? f.state : isPublic(f)));
+        const entry = Object.entries(api.facets).find(([,f]) => f.name === name && (bag === 'state' ? f.state && !f.private : isPublic(f)));
         if (entry) (result[bag] ??= {})[entry[0]] = value;
         else unknown(name);
       }
+    }
+    for (const [key, f] of Object.entries(api.facets)) {
+      if (isPublic(f) && f.required && result.props?.[key] === undefined)
+        errors.push({ code: 'required', address: path + '/' + key, reason: 'Missing ' + f.name, fix: 'Supply a value', chain: [key] });
     }
     for (const [name, content] of Object.entries(source.slots ?? {})) {
       const slot = def.slots.find(s => s.name === name);

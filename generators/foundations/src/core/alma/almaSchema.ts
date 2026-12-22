@@ -1,6 +1,7 @@
 import type { FoundationToken } from "../shared/types.js";
 
-export const ALMA_FOUNDATION_SCHEMA_VERSION = 7 as const;
+export const ALMA_FOUNDATION_SCHEMA_VERSION = 8 as const;
+const wideSize = 136;
 const blurValues = Object.freeze([12, 16, 24]);
 
 export type AlmaPlatformProfile = "web" | "desktop" | "mobile" | "hmi" | "android-material3" | "desktop-modern-ide";
@@ -20,7 +21,7 @@ const slots = <T extends string>(domain: T, names: readonly string[]) =>
 
 const almaFoundationModuleSchema = {
   spacing: slots("spacing", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
-  sizing: slots("sizing", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
+  sizing: slots("sizing", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "wide"]),
   radius: slots("radius", ["0", "1", "2", "3", "4", "5", "full"]),
   strokeWidth: slots("strokeWidth", ["1", "2", "3", "4"]),
   blur: slots("blur", ["1", "2", "3"]),
@@ -57,7 +58,7 @@ const {alpha:_legacyAlpha,...modernIdeBaseModules}=ALMA_FOUNDATION_MODULE_SCHEMA
 
 const materialModules={
  spacing:slots("spacing",["0","1","2","3","4","5","6","7","8"]),
- sizing:slots("sizing",Array.from({length:21},(_,index)=>String(index))),
+ sizing:slots("sizing",[...Array.from({length:21},(_,index)=>String(index)), "wide"]),
  radius:slots("radius",["0","1","2","3","4","5","6","full"]),
  strokeWidth:slots("strokeWidth",["1","2","3","4"]),
  blur:almaFoundationModuleSchema.blur,
@@ -68,9 +69,9 @@ const materialModules={
 Object.values(materialModules).forEach(Object.freeze);
 const sharedProfile=(id:Exclude<AlmaPlatformProfile,"android-material3"|"desktop-modern-ide">,target:AlmaFoundationProfileDefinition["target"]):AlmaFoundationProfileDefinition=>({id,version:ALMA_FOUNDATION_SCHEMA_VERSION,target,modules:ALMA_FOUNDATION_MODULE_SCHEMA,values:{blur:blurValues}});
 export const ALMA_FOUNDATION_PROFILES=Object.freeze({
- web:sharedProfile("web","web"),desktop:sharedProfile("desktop","desktop"),mobile:sharedProfile("mobile","mobile"),hmi:{...sharedProfile("hmi","hmi"),modules:Object.freeze({...ALMA_FOUNDATION_MODULE_SCHEMA,sizing:Object.freeze([...ALMA_FOUNDATION_MODULE_SCHEMA.sizing,"sizing/10"])})},
- "desktop-modern-ide":{id:"desktop-modern-ide",version:3,target:"desktop",modules:Object.freeze({...modernIdeBaseModules,opacity:Object.freeze(slots("opacity",["0","4","8","12","16","24","32","38","40","48","64","72","80","88","92","96","100"])),radius:Object.freeze(slots("radius",["0","1","2","3","4","5","6","7","8","full"])),motionDuration:Object.freeze(slots("motion/duration",["0","100","150","200","300"]))}),values:Object.freeze({blur:blurValues,opacity:[0,.04,.08,.12,.16,.24,.32,.38,.4,.48,.64,.72,.8,.88,.92,.96,1],spacing:[0,1,2,3,4,6,8,12,16,24],sizing:[0,4,8,12,16,24,28,36,44,56],radius:[0,4,8,12,16,20,24,32,36,7992],strokeWidth:[.5,1,1.5,2],motionDuration:[0,100,150,200,300]})},
- "android-material3":{id:"android-material3",version:2,target:"android",modules:Object.freeze(materialModules),values:Object.freeze({blur:blurValues,spacing:[0,4,8,12,16,20,24,32,40],sizing:[0,1,2,3,4,8,12,16,18,20,24,32,40,48,52,56,64,72,80,88,96],radius:[0,4,8,12,16,20,28,999],strokeWidth:[1,2,3,4],elevation:[0,1,3,6,8,12],motionDuration:[50,100,150,200,250,300,350,400,450,500,550,600,700,800,900,1000]}),motionCurves:Object.freeze({emphasizedAccelerate:[.3,0,.8,.15],emphasizedDecelerate:[.05,.7,.1,1],linear:[0,0,1,1],standard:[.2,0,0,1],standardAccelerate:[.3,0,1,1],standardDecelerate:[0,0,0,1]})},
+ web:sharedProfile("web","web"),desktop:sharedProfile("desktop","desktop"),mobile:sharedProfile("mobile","mobile"),hmi:{...sharedProfile("hmi","hmi"),modules:Object.freeze({...ALMA_FOUNDATION_MODULE_SCHEMA,sizing:Object.freeze([...ALMA_FOUNDATION_MODULE_SCHEMA.sizing.slice(0,-1),"sizing/10","sizing/wide"])})},
+ "desktop-modern-ide":{id:"desktop-modern-ide",version:4,target:"desktop",modules:Object.freeze({...modernIdeBaseModules,opacity:Object.freeze(slots("opacity",["0","4","8","12","16","24","32","38","40","48","64","72","80","88","92","96","100"])),radius:Object.freeze(slots("radius",["0","1","2","3","4","5","6","7","8","full"])),motionDuration:Object.freeze(slots("motion/duration",["0","100","150","200","300"]))}),values:Object.freeze({blur:blurValues,opacity:[0,.04,.08,.12,.16,.24,.32,.38,.4,.48,.64,.72,.8,.88,.92,.96,1],spacing:[0,1,2,3,4,6,8,12,16,24],sizing:[0,4,8,12,16,24,28,36,44,56,wideSize],radius:[0,4,8,12,16,20,24,32,36,7992],strokeWidth:[.5,1,1.5,2],motionDuration:[0,100,150,200,300]})},
+ "android-material3":{id:"android-material3",version:3,target:"android",modules:Object.freeze(materialModules),values:Object.freeze({blur:blurValues,spacing:[0,4,8,12,16,20,24,32,40],sizing:[0,1,2,3,4,8,12,16,18,20,24,32,40,48,52,56,64,72,80,88,96,wideSize],radius:[0,4,8,12,16,20,28,999],strokeWidth:[1,2,3,4],elevation:[0,1,3,6,8,12],motionDuration:[50,100,150,200,250,300,350,400,450,500,550,600,700,800,900,1000]}),motionCurves:Object.freeze({emphasizedAccelerate:[.3,0,.8,.15],emphasizedDecelerate:[.05,.7,.1,1],linear:[0,0,1,1],standard:[.2,0,0,1],standardAccelerate:[.3,0,1,1],standardDecelerate:[0,0,0,1]})},
 }satisfies Record<AlmaPlatformProfile,AlmaFoundationProfileDefinition>);
 export const getAlmaFoundationProfile=(id:AlmaPlatformProfile):AlmaFoundationProfileDefinition=>ALMA_FOUNDATION_PROFILES[id];
 
@@ -120,6 +121,7 @@ export function generateAlmaFoundations(config: AlmaFoundationConfig): Foundatio
   return [
     ...scale("spacing", config.spacingBase, profile.spacing),
     ...scale("sizing", config.sizingBase, profile.sizing),
+    numberToken("sizing/wide", wideSize, "sizing"),
     ...[0,.5,1,1.5,2,3,999].map((value,index)=>numberToken(ALMA_FOUNDATION_MODULE_SCHEMA.radius[index], value * config.radiusBase, "radius")),
     ...[.5,1,1.5,2].map((value,index)=>numberToken(ALMA_FOUNDATION_MODULE_SCHEMA.strokeWidth[index], value * config.strokeBase, "strokeWidth")),
     ...blurValues.map((value,index)=>numberToken(ALMA_FOUNDATION_MODULE_SCHEMA.blur[index],value,"blur")),

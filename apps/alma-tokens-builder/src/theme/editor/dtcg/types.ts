@@ -20,6 +20,7 @@ export interface TokenMetadata {
 export interface AliasValue { alias: string; property?: string[] }
 export interface SourceToken { metadata: TokenMetadata; type: TokenType; value: unknown; variants?: Record<string,Record<string,unknown>>; extensions?: Record<string,unknown> }
 export interface Registry {
+    recipeOverrides?: import('../recipeStyles').RecipeOverrides;
  surfaceMaterials?: import('@alma-tokens/tokens/materials').MaterialConfig;
  backgrounds?: import('@alma-tokens/tokens/backgrounds').BackgroundCollection;
  tokens: SourceToken[]; componentRecipes?:ComponentRecipeRecord[]; appearanceContexts?:Record<string,ReturnType<typeof generateTokenDocument>['appearanceContext'] & {sourceAppearance?:string;minimumContrast?:number}>; axes: Record<string,{default:string; contexts:string[]}>;

@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { rmSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,3 +18,15 @@ await build({
   external: ['@material/material-color-utilities'],
 });
 execFileSync(process.execPath, [resolve(workspaceRoot, 'node_modules/typescript/bin/tsc'), '-p', resolve(packageRoot, 'tsconfig.build.json')], { stdio: 'inherit' });
+
+// The Web ZIP can run offline without a package manager or Vue.
+if (packageRoot === resolve(workspaceRoot,'generators/colors')) {
+  await build({
+    entryPoints: [resolve(packageRoot,'src/runtime.ts')],
+    outfile: resolve(packageRoot,'dist/runtime.js'),
+    bundle: true, platform: 'browser', format: 'esm', target: 'es2022', minify: true,
+    legalComments: 'inline',
+    banner: {js: '/*!\n' + ['LICENSE','NOTICE','node_modules/@material/material-color-utilities/LICENSE']
+      .map(file=>readFileSync(resolve(packageRoot,file),'utf8')).join('\n') + '\n*/'},
+  });
+}

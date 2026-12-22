@@ -14,7 +14,7 @@
         White on Solid preserves opacity and manual overrides. If the darkest tone still fails, check the background opacity limit for that appearance.
       </p>
       <div class="validation-filters">
-        <SearchInput v-model="query" aria-label="Search foreground or background tokens" />
+        <SearchInput size="sm" v-model="query" aria-label="Search foreground or background tokens" />
         <Select v-model="appearance" :items="appearances" label="Filter by appearance" />
         <Select v-model="status" :items="statuses" label="Filter by check result" />
       </div>

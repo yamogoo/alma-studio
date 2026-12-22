@@ -1,13 +1,16 @@
+import QuestionmarkFill300 from 'alma-icons/vue/icons/HelpCircleFill300'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { h } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
+  AlmaThemeProvider,
   Button,
   ButtonGroup,
   IconButton,
   InfoButton,
   Menu,
+  Separator,
   SplitButton,
   Toggle,
   ToggleGroup,
@@ -136,9 +139,15 @@ it('IconButton uses an accessible label, compact size and native pressed/disable
   expect(wrapper.attributes('aria-pressed')).toBe('false')
 })
 
+it('InfoButton defaults to a small button with the filled question mark', () => {
+  const wrapper = mount(InfoButton)
+  expect(wrapper.get('button').attributes('data-icon-button-size')).toBe('sm')
+  expect(wrapper.findComponent(QuestionmarkFill300).exists()).toBe(true)
+})
+
 it('InfoButton supplies a click-open tooltip and respects disabled state', async () => {
   const wrapper = mount(InfoButton, {
-    props: { label: 'Help' },
+    props: { label: 'Help', size: 'md', tooltipSize: 'sm' },
     slots: { default: 'More details' },
     attachTo: document.body,
   })
@@ -146,8 +155,44 @@ it('InfoButton supplies a click-open tooltip and respects disabled state', async
   await vi.waitFor(() =>
     expect(document.body.querySelector('[role=tooltip]')?.textContent).toContain('More details'),
   )
+  expect(document.body.querySelector('[role=tooltip]')?.getAttribute('data-size')).toBe('sm')
+  expect(wrapper.get('button').attributes('data-icon-button-size')).toBe('md')
   await wrapper.setProps({ disabled: true })
   expect(wrapper.get('button').element.disabled).toBe(true)
+})
+
+it('SplitButton shares its intent with the vertical separator and both actions', async () => {
+  const wrapper = mount(SplitButton, { props: { label: 'Export', items: [{ value: 'css', label: 'CSS' }] } })
+  const separator = wrapper.getComponent(Separator)
+  expect(separator.attributes('aria-orientation')).toBe('vertical')
+  expect(separator.props('intent')).toBe('action')
+  expect(separator.attributes('data-tone')).toBe('darker')
+  await wrapper.setProps({ intent: 'success', separatorTone: 'lighter' })
+  expect(separator.attributes('data-tone')).toBe('lighter')
+  expect(wrapper.findAll('button, [role=separator]').map(part => part.attributes('data-intent')))
+    .toEqual(['success', 'success', 'success'])
+})
+
+it('uses one prominence for both SplitButton actions', async () => {
+  const wrapper = mount(SplitButton, {
+    props: { label: 'Export', items: [{ value: 'css', label: 'CSS' }] },
+  })
+  const levels = () => wrapper.findAll('button').map(button => button.attributes('data-button-prominence'))
+  for (const prominence of ['low', 'medium', 'high'] as const) {
+    await wrapper.setProps({ prominence })
+    expect(levels()).toEqual([prominence, prominence])
+  }
+  await wrapper.setProps({ intent: 'debug', prominence: 'low' })
+  expect(levels()).toEqual(['high', 'high'])
+})
+
+it('uses the Button theme prominence even when IconButton has a different default', () => {
+  const wrapper = mount(AlmaThemeProvider, {
+    props: { overrides: { components: { Button: { defaults: { prominence: 'medium' } } } } },
+    slots: { default: () => h(SplitButton, { label: 'Export', items: [{ value: 'css', label: 'CSS' }] }) },
+  })
+  expect(wrapper.findAll('button').map(button => button.attributes('data-button-prominence')))
+    .toEqual(['medium', 'medium'])
 })
 
 it('SplitButton keeps the main action independent from selection and disables an empty menu', async () => {

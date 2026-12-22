@@ -1,3 +1,4 @@
+import { densityReference } from '@alma-tokens/core-tokens/product';
 import {getAlmaFoundationProfile} from '@alma-tokens/foundations';
 import {foundationPlatform} from './sizingMigration';
 import {geometryModelPath} from "../semanticPath";
@@ -23,7 +24,8 @@ export function foundationReferenceMaxima(profile:FoundationProfileId='desktop')
  }
  return maxima;
 }
-export const remapFoundationReference=(reference:string,delta:-1|0|1,maxima:Record<string,number>=foundationReferenceMaxima()):string=>{const match=reference.match(/^([^/]+)\/(\d+)$/);if(!match||delta===0)return reference;const family=match[1]!,slot=Number(match[2]),max=maxima[family];if(max===undefined||slot===0)return reference;return`${family}/${Math.max(1,Math.min(max,slot+delta))}`};
+export const remapFoundationReference = (reference: string, delta: -1 | 0 | 1, maxima = foundationReferenceMaxima()) =>
+  densityReference(reference,delta,maxima);
 const remap=(source:ThemeDimensionConfig,delta:-1|0|1,profile:FoundationProfileId):ThemeDimensionConfig=>{
  const maxima=foundationReferenceMaxima(profile);
  const shift=(value:unknown):unknown=>typeof value==="string"?remapFoundationReference(value,delta,maxima):value&&typeof value==="object"?Object.fromEntries(Object.entries(value).map(([key,nested])=>[key,shift(nested)])):value;

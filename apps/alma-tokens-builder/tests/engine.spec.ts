@@ -73,6 +73,40 @@ describe('Browser token engine', () => {
     ]);
   });
 
+  it('upgrades the former shared Alma Solid default once and retains authored offsets', () => {
+    const { config } = services.initialize({});
+    const { statePattern } = config.themes;
+    const restore = () => services.initialize({ draft: { config, version: 2 } });
+    const initial = statePattern.treatmentPatterns!.solid!;
+    expect(initial.toneOffsets.hover).toBe(1);
+    expect(initial.channelToneOffsets?.border?.hover).toBe(-3);
+    initial.toneOffsets.hover = -2;
+    delete initial.channelToneOffsets!.border;
+    const upgraded = restore();
+    expect(upgraded.migrated).toBe(true);
+    expect(upgraded.config.themes.statePattern.treatmentPatterns?.solid).toMatchObject({
+      toneOffsets: { hover: 1 }, channelToneOffsets: { border: { hover: -3 } },
+    });
+    expect(services.initialize({ draft: { config: upgraded.config, version: 2 } }).migrated).toBe(false);
+    initial.channelToneOffsets!.border = { pressed: 4 };
+    expect(restore().config.themes.statePattern.treatmentPatterns?.solid).toEqual(initial);
+    initial.toneOffsets.hover = 4;
+    expect(restore().config.themes.statePattern.treatmentPatterns?.solid?.toneOffsets.hover).toBe(4);
+    delete statePattern.treatmentPatterns!.solid;
+    config.systemPresetId = 'custom';
+    statePattern.channelToneOffsets = { foreground: { hover: 4 } };
+    expect(restore().config.themes.statePattern.treatmentPatterns?.solid).toBeUndefined();
+    delete statePattern.channelToneOffsets;
+    const restored = restore();
+    expect(restored.migrated).toBe(true);
+    expect(restored.config.themes.statePattern.treatmentPatterns?.solid?.toneOffsets.hover).toBe(1);
+    expect(services.initialize({draft:{config:restored.config, version:2}}).migrated).toBe(false);
+    for (const id of ['modern-ide', 'ios'] as const) {
+      const other = services.edit({ config: structuredClone(config), edit: { kind: 'preset', id } });
+      expect(services.initialize({ draft: { config: other, version: 2 } }).config.themes.statePattern.treatmentPatterns?.solid).toBeUndefined();
+    }
+  });
+
   it('applies presets, preserves local draft values and isolates projects', () => {
     const { config } = services.initialize({});
     const next = services.edit({ config, edit: { kind: 'preset', id: 'modern-ide' } });

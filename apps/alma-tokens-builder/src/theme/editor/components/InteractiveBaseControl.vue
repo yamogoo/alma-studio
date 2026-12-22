@@ -4,12 +4,14 @@
    <Text v-if="!compact" as="span" variant="label-sm">{{mode}} base · {{local(mode)?'Local':'Inherited'}}</Text>
    <TokenReferenceField compact :model-value="effective[mode]??''" :options="options" :target="path" :mode="mode" :status="local(mode)?'overridden':'inherited'" :resettable="!!local(mode)" :label="`${mode} base color`" @update:model-value="set(mode,$event)" @reset="reset(mode)"/>
 
+   <KeyColorActions base :path="path" :mode="mode" :reference="effective[mode]??''"/>
    <Text v-if="!effective[mode]" as="span" variant="label-sm">Profile defaults</Text>
   </div>
  </div>
 </template>
 <script setup lang="ts">
 import {computed} from 'vue';
+import KeyColorActions from './token-editor/KeyColorActions.vue';
 import TokenReferenceField from './token-editor/TokenReferenceField.vue';
 import {Text} from '@alma-tokens/ds-vue';
 import {useThemeBuilderStore} from '../store';
@@ -19,8 +21,8 @@ const props=defineProps<{path:string;options:{value:string;label:string}[];modes
 const modes=computed(()=>props.modes??['light','dark'] as const);
 const local=(mode:ThemeMode)=>store.config.themes.surfaceBases?.branches[props.path]?.[mode];
 const effective=computed(()=>Object.fromEntries(modes.value.map(mode=>[mode,resolveBaseColor(store.config.themes.surfaceBases,props.path,mode)?.reference??profileBaseColor(store.config.themes.aliases,props.path,mode)])));
-function set(mode:ThemeMode,reference:string){if(props.options.some(option=>option.value===reference))setInteractiveBase(store.config,props.path,mode,reference)}
-function reset(mode:ThemeMode){resetInteractiveBase(store.config,props.path,mode)}
+function set(mode:ThemeMode,reference:string){if(props.options.some(option=>option.value===reference))store.editTokens(()=>setInteractiveBase(store.config,props.path,mode,reference))}
+function reset(mode:ThemeMode){store.editTokens(()=>resetInteractiveBase(store.config,props.path,mode))}
 </script>
 <style scoped>
 .tb-interactive-base{display:flex;flex-wrap:wrap;gap:8px}.tb-interactive-base>div{display:flex;align-items:center;gap:6px;min-width:180px}

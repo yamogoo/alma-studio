@@ -26,6 +26,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Default: Story = {}
+export const Small: Story = { args: { size: 'sm', open: true } }
 export const Bottom: Story = { args: { placement: 'bottom' } }
 export const Opened: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {

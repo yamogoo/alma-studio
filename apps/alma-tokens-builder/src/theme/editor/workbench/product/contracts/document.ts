@@ -1,6 +1,10 @@
-import { copy, get, sources, isPublic, mergeLayer, type Call, type Context, type Definition, type Diagnostic,
+import { resolvePreset, presets, spacing } from '@alma-tokens/tokens/layout';
+import validateDefinition from 'virtual:alma-api-schema';
+import { validatePresentation } from '@alma-tokens/core-tokens/product';
+import { componentApi, copy, get, sources, isPublic, mergeLayer, type Call, type Context, type Definition, type Diagnostic,
   type Instance, type Product, type Value, type Values } from './model';
 import { combinations, dependencies, describe, groups } from './rules';
+import { publicContract } from './publication';
 import { resolve } from './resolve';
 
 export function decisionInputs(product: Product, ctx: Context, d: Definition, key: string) {
@@ -12,7 +16,7 @@ export function decisionInputs(product: Product, ctx: Context, d: Definition, ke
     if (seen.has(id)) return;
     seen.add(id);
     const f = get(d.facets, id);
-    if (f && !f.compute) { deps.add(id); return; }
+    if (f && !f.compute) { if (!f.private) deps.add(id); return; }
     const override = get(d.variantOverrides, id);
     if (override) collect(override.source);
     const source = get(d.bindings, id)?.source;
@@ -41,9 +45,53 @@ export function decisions(product: Product, ctx: Context, d: Definition, key: st
   return { rows, complete, unreachable: complete ? branches.filter(b => !rows.some(r => r.branch === b.id)).map(b => b.id) : [] };
 }
 export function validate(p: Product, ctx: Context): Diagnostic[] {
+  try { if (p.responsive) validatePresentation(p.responsive); }
+  catch (error) { return [{ code: 'responsive', address: 'Select.overlay', reason: String(error), chain: [], fix: 'Repair the rule or reset the branch' }]; }
   const ids = Object.keys(mergeLayer(p).definitions);
-  if (!ids.length) return resolve(p, ctx, '').issues.filter(issue => issue.address !== '/');
-  return ids.flatMap(id => resolve(p, ctx, id).issues);
+  const issues = ids.length ? ids.flatMap(id => resolve(p, ctx, id).issues) : resolve(p, ctx, '').issues.filter(issue => issue.address !== '/');
+  const report = (code: string, address: string, reason: string, warning = false) =>
+    issues.push({ code, address, reason, chain: [address], fix: 'Review the composition contract', ...(warning && {warning}) });
+  if (p.validation && !['strict','extended'].includes(p.validation)) report('mode', 'validation', 'Unknown validation mode');
+  for (const [id, preset] of Object.entries(p.layoutPresets ?? {})) {
+    try {
+      if (!/^[a-z][a-z0-9_-]*$/i.test(id) || id in Object.prototype) throw Error('Invalid preset ID');
+      resolvePreset(id, p.layoutPresets!, { viewport: 0 }, () => 1);
+      for (const [platform, patch] of Object.entries(preset.platforms ?? {})) {
+        if (!['desktop','mobile','web','hmi'].includes(platform) || !patch) throw Error('Unsupported platform ' + platform);
+      }
+      for (const patch of [preset, preset.compact, ...Object.values(preset.platforms ?? {})]) {
+        if (!patch) continue;
+        for (const [key,value] of Object.entries(patch)) {
+          if (patch === preset && ['extends','platforms','compact'].includes(key)) continue;
+          if (key === 'breakpoint' && ['sm','md','lg','xl'].includes(String(value))) continue;
+          if (key === 'query' && ['viewport','container'].includes(String(value))) continue;
+          if (!ctx.catalog.container.axes[key]?.choices.includes(value) || key === 'preset') throw Error('Invalid setting ' + key + ' · ' + value);
+        }
+      }
+    } catch (e) { report('preset',id,String(e)); }
+  }
+  const layer = mergeLayer(p);
+  for (const d of Object.values(layer.definitions)) {
+    if (p.validation) {
+      for (const key of [...Object.keys(layer.overrides[d.id] ?? {}), ...Object.keys(d.variantOverrides ?? {})])
+        report('override', d.id + '/' + key, 'Explicit local override', p.validation === 'extended');
+    }
+    const form = d.parts.find(part => part.component === 'form' && part.settings?.native);
+    if (!form) continue;
+    const fields = new Set<string>();
+    for (const part of d.parts) {
+      if (part !== form && part.component === 'form' && part.settings?.native) report('form', part.id, 'Multiple native form owners');
+      if (!['input','passwordInput'].includes(part.component)) continue;
+      const key = part.settings?.name;
+      if (typeof key !== 'string' || !key.trim() || fields.has(key)) report('field',part.id,'Supply a unique field name');
+      else {
+        fields.add(key);
+        if (!d.parts.some(label => label.component === 'label' && label.settings?.for === key && label.label?.trim()))
+          report('label', part.id, 'Missing associated label');
+      }
+    }
+  }
+  return issues;
 }
 export const diagnostic = (i: Diagnostic) => [i.code, i.address, i.reason, i.fix, i.chain.join(' → ')].join(' · ');
 
@@ -64,9 +112,9 @@ export function instructions(p: Product, ctx: Context, d: Definition, input?: Ca
   const lines = ['### ' + d.name + ' (' + d.id + ')', '', 'Base ' + p.base.id + ' @ ' + p.base.revision,
     'Host · ' + (d.host?.description || 'unspecified'), ''];
   const tables: Record<string, ReturnType<typeof decisions>> = {};
-  for (const [key, f] of Object.entries(d.facets)) {
-    lines.push('- ' + (f.interactionPart ? 'Self state of ' + f.interactionPart : f.state ? 'Host state' : isPublic(f) ? 'Public input' : 'Computed · read only') + ' ' + f.name +
-      ' [' + key + '] · ' + f.choices.join(' | ') + ' · default ' + format(defaults.values[key]) + (f.target ? ' → ' + f.target : ''));
+  for (const [key, f] of Object.entries(componentApi(d, ctx).facets)) {
+    lines.push('- ' + (f.private ? 'Private' : f.automatic ? 'Public prop' : f.interactionPart ? 'Self state of ' + f.interactionPart : f.state ? 'Host state' : isPublic(f) ? 'Public input' : 'Computed · read only') + ' ' + f.name +
+      ' [' + key + '] · ' + (f.scalar ?? f.choices.join(' | ')) + ' · default ' + format(defaults.values[key]) + (f.target ? ' → ' + f.target : ''));
     if (f.compute) {
       const table = tables[key] = decisions(p, ctx, d, key);
       lines.push('  - First matching branch wins');
@@ -82,6 +130,8 @@ export function instructions(p: Product, ctx: Context, d: Definition, input?: Ca
   }
   for (const [event, source] of Object.entries(d.events)) lines.push('- Emit ' + event + ' on ' + source.part + '.' + source.on);
   for (const [name, value] of Object.entries(mergeLayer(p).overrides[d.id] ?? {})) lines.push('- Override ' + name + ' = ' + format(value));
+  for (const route of Object.values(d.projections ?? {}))
+    lines.push('- Project ' + route.source + ' → ' + route.target + ' = ' + route.value + ' when true. Release when false.');
   for (const [name, b] of Object.entries(d.bindings)) lines.push('- Bind ' + b.source + ' → ' + name +
     (b.map ? ' · ' + b.map.map(row => row.from + ' → ' + row.to).join(', ') : '') + (b.fallback !== undefined ? ' · fallback ' + b.fallback : ''));
   for (const [name, override] of Object.entries(d.variantOverrides ?? {})) {
@@ -123,7 +173,10 @@ export function agent(p: Product, ctx: Context) {
   const markdown = ['## Product compositions', '', 'Use public inputs only. Omitted content selects fallback. An explicit empty list suppresses fallback.',
     'Within a variant group all axes must match. Alternatives are joined by OR. Unlisted types are forbidden.',
     'Product defaults · ' + format(layer.defaults), '', ...docs.map(([, doc]) => doc.markdown + '\n')].join('\n');
-  return { context, components: Object.fromEntries(docs), markdown };
+  const contracts = Object.fromEntries(Object.keys(layer.definitions).map(id => [id, publicContract(p, ctx, id)]));
+  return { context, contracts, layout: { presets: { ...presets, ...p.layoutPresets }, spacing },
+    validation: { mode: p.validation ?? 'extended', issues },
+    components: Object.fromEntries(docs), markdown };
 }
 
 // Local definitions are complete. A derived product ships its pinned parent and
@@ -135,6 +188,8 @@ export function pack(p: Product) {
     const base = get(result.extends?.definitions, id);
     if (!base) continue;
     changes[id] = Object.fromEntries(Object.entries(d).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(base[key as keyof Definition])));
+    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi'] as const)
+      if (base[key] !== undefined && d[key] === undefined) Object.assign(changes[id], { [key]: null });
     if (base.host && !d.host) Object.assign(changes[id], { host: null });
     delete result.definitions[id];
   }
@@ -146,8 +201,17 @@ export function unpack(raw: ReturnType<typeof pack>) {
     const base = get(p.extends?.definitions, id);
     if (!base) throw Error('Restore the pinned definition ' + id + ' before applying structural changes.');
     const def = { ...base, ...change };
+    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi'] as const)
+      if (def[key] === null) delete def[key];
     if (def.host === null) delete def.host;
     p.definitions[id] = def;
+  }
+  for (const layer of [p.extends, p]) for (const def of Object.values(layer?.definitions ?? {})) {
+    const id = def?.id;
+    if (!validateDefinition(def)) {
+      const error = validateDefinition.errors?.[0];
+      throw Error('Invalid component API ' + id + ' ' + error?.instancePath + ' ' + error?.message);
+    }
   }
   return p;
 }

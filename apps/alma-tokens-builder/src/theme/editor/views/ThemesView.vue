@@ -1,12 +1,13 @@
 <template><Section as="div" layout="content" class="tb-view themes-matrix-editor">
- <div v-if="tab!=='appearance'&&tab!=='contracts'&&tab!=='gradients'" class="theme-global-options">
+ <div v-if="tab!=='scopes'&&tab!=='appearance'&&tab!=='contracts'" class="theme-global-options">
   <WcagStrictControl/>
   <SegmentedControl v-model="activeMode" :items="[{value:'light',label:'Light'},{value:'dark',label:'Dark'}]" label="Active theme mode"/>
  </div>
  <Tabs v-if="!workspace" v-model="tab" :items="tabs" label="Editor sections" list-only/>
  <aside v-if="activeFailure" class="matrix-active-relationship"><b>Selected relationship · {{activeFailure.mode}} · {{activeFailure.status}}</b><code>{{activeFailure.foreground}} → {{activeFailure.background}}</code><span>{{activeFailure.ratio===null?'Not evaluated':activeFailure.ratio.toFixed(2)+':1'}} / {{activeFailure.minimum}}:1 required · {{activeFailure.kind}}</span><small v-if="activeFailure.reason">{{activeFailure.reason}}</small><Button size="sm" intent="action" treatment="transparent" @click="selectedFailure=undefined">Dismiss</Button></aside>
+
+ <ThemeScopes v-if="tab==='scopes'" ref="scopeEditor"/>
  <MaterialEditor v-if="tab==='materials'"/>
- <GradientLibrary v-if="tab==='gradients'" v-model="gradientId"/>
  <KeepAlive :max="12"><ThemeMappingMatrix v-if="tab==='appearance'" :key="'appearance:'+namespace" ref="matrix" v-model:query="query" :namespace="namespace" v-model:view="view" v-model:active-mode="activeMode" @selection="selectedPath=$event"/></KeepAlive>
  <div v-if="tab==='contracts'" class="theme-component-selector"><Field label="Component"><EnumTokenCell v-model="component" :options="componentOptions" label="Appearance component"/></Field></div>
  <KeepAlive :max="12"><ThemeMappingMatrix v-if="tab==='contracts'" :key="'contracts:'+namespace+':'+component" ref="componentMatrix" v-model:query="query" :namespace="namespace" v-model:view="view" v-model:active-mode="activeMode" :component-id="component" @selection="selectedPath=$event"/></KeepAlive>
@@ -25,16 +26,9 @@
         <section class="tb-extension-card"><SectionHeader title="System" subtitle="Text · Separator · Scrollbar · Highlight · Caret · Accessibility · Elevation color" size="md"/></section>
       </template>
     </template>
-    <template v-if="tab==='extensions'">
-      <Tabs v-model="extensionTab" :items="extensionTabs" label="Extension editor sections" list-only class="extension-section-tabs"/>
-      <ExtendedRolesEditor v-if="extensionTab==='roles'"/>
-      <section v-else class="tb-extension-card">
-        <LabeledCheckbox v-model="store.config.themes.extended.code.enabled" label="Code semantic colors"/>
-        <CodeColorMatrix v-if="store.config.themes.extended.code.enabled"/>
-      </section>
-    </template>
+ <ThemeExtensions v-if="tab==='extensions'" v-model="extensionTab" @apply="navigate('scopes/'+$event)"/>
 
- <details v-if="tab!=='appearance'&&tab!=='gradients'&&tab!=='materials'" open class="theme-workspace-settings"><summary>Theme options</summary>
+ <details v-if="tab!=='scopes'&&tab!=='appearance'&&tab!=='materials'" open class="theme-workspace-settings"><summary>Theme options</summary>
  <div class="theme-workspace-toolbar">
   <Field v-if="themeOptions.length>1&&(tab==='composed'||tab==='contracts')" label="Theme"><EnumTokenCell v-model="namespace" :options="themeOptions" label="Theme selector"/></Field>
   <details class="theme-editor-advanced"><summary>Options<span v-if="contrastFailureCount" class="theme-issue-count" :title="contrastFailureCount+' contrast issues'">{{contrastFailureCount}}</span></summary><div class="theme-options-content"><small>Strict AA and AAA adjust generated foregrounds and, when needed, local background tones. Review remaining issues in Validation / Errors.</small><ContrastDiagnostics :namespace="namespace" :active-mode="activeMode" @navigate="navigateFailure"/></div></details>
@@ -47,23 +41,28 @@ import {Section,AccordionSection,Button,Field,SegmentedControl,LabeledCheckbox,S
 
 import{computed,ref,nextTick,watch}from 'vue';
 import ThemeMappingMatrix from '../components/token-editor/ThemeMappingMatrix.vue';import ContrastDiagnostics from '../components/token-editor/ContrastDiagnostics.vue';import OpacityMatrix from '../components/token-editor/OpacityMatrix.vue';import EnumTokenCell from '../components/token-editor/EnumTokenCell.vue';import WcagStrictControl from '../components/token-editor/WcagStrictControl.vue';import TokenReferenceField from '../components/token-editor/TokenReferenceField.vue';import ComposedMappings from '../components/ComposedMappings.vue';
+
+import {isMetaColor} from '../metaColors';
+import ThemeScopes from '../components/token-editor/ThemeScopes.vue';
+const scopeEditor=ref<InstanceType<typeof ThemeScopes>>();
 import MaterialEditor from '../components/token-editor/MaterialEditor.vue';
-import GradientLibrary from '../components/token-editor/GradientLibrary.vue';
-import CodeColorMatrix from '../components/token-editor/CodeColorMatrix.vue';
-import ExtendedRolesEditor from '../components/token-editor/ExtendedRolesEditor.vue';
+import ThemeExtensions from '../components/token-editor/ThemeExtensions.vue';
 import {useThemeExport} from '../themeExport';
 import{useThemeBuilderStore}from '../store';import{APPEARANCE_COMPONENTS}from '../tokenArchitecture';import{ALMA_EXTENDED_ROOT,type ThemeMode}from '../domain';import type{ContrastResult,ContrastKind}from '../contrast';
 import {defaultThemeEditors,themeBranches} from '../workspaceNavigation';
 defineProps<{workspace?:boolean}>();const store=useThemeBuilderStore(),namespace=ref('default'),tab=ref('appearance'),view=ref<'compare'|'focus'>('focus'),query=ref(''),component=ref('button'),selectedPath=ref(''),selectedFailure=ref<{id:string;mode:ThemeMode}>(),matrix=ref<InstanceType<typeof ThemeMappingMatrix>>(),componentMatrix=ref<InstanceType<typeof ThemeMappingMatrix>>();
 const themeExport=useThemeExport();
 const activeMode=computed({get:()=>store.previewMode,set:(value:ThemeMode)=>{store.previewMode=value}}),themeOptions=computed(()=>[{value:'default',label:`${themeExport.activeGroup.label} / default`},...store.config.products.map(product=>({value:product.slug,label:product.name}))]),componentOptions=APPEARANCE_COMPONENTS.map(component=>({value:component.id,label:component.recipe}));
-const gradientId=ref('');
-const tabs=[...defaultThemeEditors,{value:'gradients',label:'Gradients'},{value:'materials',label:'Materials'},{value:'extensions',label:'extends'}];
-const extensionTab=ref('roles'),extensionTabs=[{value:'roles',label:'Custom roles'},{value:'code',label:'Code Colors'}];
+const tabs=[...defaultThemeEditors,{value:'extensions',label:'extends'}];
+const extensionTab=ref('roles');
 const contrastFailureCount=computed(()=>store.contrast.filter(pair=>pair.status==='fail'||pair.status==='unchecked').length);
 const activeFailure=computed(()=>selectedFailure.value?store.contrast.find(result=>result.id===selectedFailure.value!.id&&result.mode===selectedFailure.value!.mode):undefined);
 async function reveal(path:string,mode:ThemeMode=activeMode.value){
- if(path.startsWith('gradients/')){tab.value='gradients';gradientId.value=path.slice('gradients/'.length);return;}
+ if(isMetaColor(path)||path.startsWith('gradients/')){
+  tab.value='appearance';namespace.value='default';await nextTick();await matrix.value?.reveal(path,mode);
+  document.querySelector<HTMLElement>(`[data-workspace-token="${CSS.escape(path)}"] button`)?.focus();
+  return;
+ }
  selectedPath.value=path;
  if(path.startsWith(ALMA_EXTENDED_ROOT+'/')){
   tab.value='extensions';extensionTab.value=path.startsWith(`${ALMA_EXTENDED_ROOT}/code/`)?'code':'roles';activeMode.value=mode;query.value='';
@@ -90,28 +89,37 @@ watch(()=>[contentRelationships.value.card.solidToneOffset,contentRelationships.
 const contrastTokens=computed(()=>store.generated.canonicalTheme.map(token=>({value:token.exportId??token.id,label:token.exportId??token.id}))),contrastKinds=computed<Array<{value:ContrastKind;label:string}>>(()=>[{value:'text',label:`Text · ${store.contrastLevel==='AAA'?7:4.5}:1`},{value:'largeText',label:`Large text · ${store.contrastLevel==='AAA'?4.5:3}:1`},{value:'nonText',label:'Required graphical indicator · 3:1'}]);
 function addContrastPair(){store.config.themes.contrast??={pairs:[],backdrops:{}};store.config.themes.contrast.pairs.push({id:`contrast-${Date.now()}`,foreground:'',background:'',kind:'text'})}function removeContrastPair(id:string){if(store.config.themes.contrast)store.config.themes.contrast.pairs=store.config.themes.contrast.pairs.filter(pair=>pair.id!==id)}
 async function navigate(id:string){
+ if(id.startsWith('scopes/')){tab.value='scopes';await nextTick();scopeEditor.value?.open(id.slice(7));return}
  if(id.startsWith('alma-frost/')){store.previewAppearance=`alma-frost-${store.previewMode}`;id=id.slice('alma-frost/'.length);}
  else if(id.startsWith('alma/')){store.previewAppearance=store.previewMode;id=id.slice('alma/'.length);}
- if(id==='states'){
+ if(id==='key-colors'||id==='brand-gradients'){
+  await reveal(id==='key-colors'?'theme/default/meta/color/':'gradients/');
+ }else if(id==='states'){
   tab.value='appearance';namespace.value='default';view.value='focus';query.value='';selectedPath.value='';
   await nextTick();
   await matrix.value?.showGlobalSettings();
- }else if(id==='code-colors'){
-  tab.value='extensions';extensionTab.value='code';query.value='';selectedPath.value='';
+ }else if(id==='code-colors'||id==='nested-themes'){
+  tab.value='extensions';extensionTab.value=id==='code-colors'?'code':'themes';query.value='';selectedPath.value='';
  }else if(tabs.some(tab=>tab.value===id)){
   tab.value=id;query.value='';selectedPath.value='';
   if(id==='extensions')extensionTab.value='roles';
+  if(id==='appearance'){await nextTick();matrix.value?.showArchetypes();}
  }
 }
-defineExpose({preview:computed(()=>({path:selectedPath.value||(tab.value==='extensions'?ALMA_EXTENDED_ROOT:`theme/${namespace.value}`),entity:tab.value==='extensions'&&extensionTab.value==='roles'?'extended-roles':tab.value,label:tab.value})),navigation:themeBranches,selection:tab,navigate,reveal});
+const selection=computed(()=>{
+ if(tab.value!=='appearance')return tab.value;
+ if(selectedPath.value.startsWith('theme/default/meta/color'))return 'key-colors';
+ if(selectedPath.value.startsWith('theme/default/meta/gradient'))return 'brand-gradients';
+ return tab.value;
+});
+defineExpose({preview:computed(()=>({path:selectedPath.value||(tab.value==='appearance'&&matrix.value?.ownerPath)||(tab.value==='extensions'?ALMA_EXTENDED_ROOT:`theme/${namespace.value}`),entity:tab.value==='extensions'&&extensionTab.value==='themes'?'scopes':tab.value==='extensions'&&extensionTab.value==='roles'?'extended-roles':tab.value,label:tab.value})),navigation:themeBranches,selection,navigate,reveal});
 </script>
 
 <style scoped lang="scss">
 @use "../../../../../../packages/tokens/scss/prefix" as *;
 
 @use '../../../../../../packages/tokens/scss/foundation/metrics/spacing.scss' as *;
-@use '../components/token-editor/tokenEditorLayout' as layout;
-.extension-section-tabs{@include layout.section-tabs;}
+
 .theme-global-options{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:$spacing-5;}
 .theme-global-options>.#{$prefix}-segmented-control{width:auto;}
 .theme-workspace-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:$spacing-5;min-width:0;}

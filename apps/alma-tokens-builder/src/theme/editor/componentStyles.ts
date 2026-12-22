@@ -1,3 +1,4 @@
+import {buttonDefaults,inputDefaults,groupDefaults,iconDefaults,inputAxes,groupAxes,insets} from '@alma-tokens/tokens/recipe-facets';
 import { COLOR_TREATMENTS, CONTROL_SIZES, ICON_SIZES, PROMINENCES, SURFACE_INTENTS, SURFACE_MODEL_ROOT } from '../semanticPath';
 import type { RecipeStyles, SlotStyles, StyleReference, StyleValue } from './recipeStyles';
 
@@ -51,7 +52,7 @@ function recipe(base: SlotStyles, size: RecipeStyles['size'], defaults: RecipeSt
 function icon(): RecipeStyles {
   return recipe({ root: { display: 'inline-block', flexShrink: 0, color: 'inherit' } },
     sizes(ICON_SIZES, size => ({ root: square(geometry('icon/size/' + size + '/size')) })),
-    { size: 'md' }, {}, { default: {} });
+    { ...iconDefaults }, {}, { default: {} });
 }
 
 function button(): RecipeStyles {
@@ -69,13 +70,12 @@ function button(): RecipeStyles {
         ...(size === 'xl' ? font('label-lg', ['fontSize', 'lineHeight']) : {}) },
       icon: square(calc(size === 'xl' ? 'add' : 'subtract', ref('sizing/4'), space(2))),
     };
-  }), { size: 'lg', intent: 'accent', treatment: 'solid', prominence: 'high', density: 'default', radiusStrategy: 'system',
-    insetInlineStart: 'insetVertical', insetInlineEnd: 'insetVertical', motion: 'normal' }, {
+  }), { ...buttonDefaults, density: 'default', motion: 'normal' }, {
     intent: choices(SURFACE_INTENTS), prominence: choices(PROMINENCES),
     treatment: Object.fromEntries(COLOR_TREATMENTS.map(t => [t, { root: { backdropBlur: blur(t) } }])),
     density: Object.fromEntries(['compact', 'default', 'comfortable'].map((d, i) => [d, { root: { strokeWidth: ref('strokeWidth/' + (i + 1)) } }])),
     radiusStrategy: radiusChoices('root'), motion: choices(['normal', 'reduced']),
-    insetInlineStart: choices(['default', 'insetVertical']), insetInlineEnd: choices(['default', 'insetVertical']),
+    insetInlineStart: choices(insets), insetInlineEnd: choices(insets),
   }, { default: {}, selected: {}, hover: {}, focused: { root: ring }, pressed: { root: press }, disabled: { root: disabled } });
 
   for (const size of CONTROL_SIZES) for (const edge of ['Start', 'End']) {
@@ -102,18 +102,19 @@ function field(): RecipeStyles {
     label: { ...font('label-md'), color: text('primary') }, description: { ...font('body-sm'), color: text('secondary') },
     message: { ...font('body-sm') }, clear: { display: 'none' }, stepper: { display: 'none' },
     stepButton: { outlineOffset: '-2px' },
-  }, sizes(['sm', 'md', 'lg'], size => ({
-    root: { height: size === 'sm' ? calc('add', control(size, 'height'), space(2)) : control(size, 'height'),
-      gap: control(size, 'gap'), paddingBlock: 0, paddingInlineStart: space(size === 'sm' ? 6 : 5), paddingInlineEnd: space(5),
+  }, sizes(inputAxes.size, size => ({
+    root: { minHeight: size === 'sm' ? calc('add', control(size, 'height'), space(2)) : control(size, 'minHeight'),
+      height: size === 'sm' ? calc('add', control(size, 'height'), space(2)) : control(size, 'height'),
+      gap: control(size, 'gap'), paddingBlock: space(4), paddingInlineStart: space(size === 'sm' ? 6 : 5), paddingInlineEnd: space(5),
       borderRadius: radius(size === 'sm' ? 1 : 2) },
     input: { paddingInlineStart: size === 'sm' ? 0 : space(6), paddingInlineEnd: size === 'sm' ? 0 : space(4), ...(size === 'sm' ? font('label-sm') : {}) },
     icon: square(geometry('icon/size/md/size')),
-  })), { size: 'md', intent: 'primary', treatment: 'opaque', validation: 'none', radiusStrategy: 'system', filled: 'false', density: 'default', type: 'text', as: 'input' }, {
-    intent: choices(['primary', 'plain', 'accent']), treatment: choices(['opaque', 'solid', 'subtle']),
+  })), { ...inputDefaults, validation: 'none', radiusStrategy: 'system', filled: 'false', density: 'default', type: 'text', as: 'input' }, {
+    intent: choices(inputAxes.intent), treatment: choices(inputAxes.treatment), prominence: choices(inputAxes.prominence),
     density: choices(['default', 'compact', 'comfortable']),
     as: { input: {}, button: { input: { height: 'auto', textAlign: 'start', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } },
     type: { text: {}, number: { root: { columnGap: space(2) }, input: { appearance: 'textfield', paddingInlineEnd: 0 } } },
-    validation: choices(['none', 'success', 'invalid']), radiusStrategy: radiusChoices('root'), filled: choices(['false', 'true']),
+    validation: choices(['none', 'success', 'invalid', 'warning']), radiusStrategy: radiusChoices('root'), filled: choices(['false', 'true']),
   }, { default: {}, hover: {}, focused: { root: ring }, pressed: {}, disabled: { root: disabled } });
   for (const size of ['md', 'lg']) for (const density of ['compact', 'comfortable']) {
     styles.compoundVariants.push({ when: { size, density, radiusStrategy: 'system' },
@@ -125,25 +126,26 @@ function field(): RecipeStyles {
       stepButton: { height: calc('min', ref('sizing/4'), calc('subtract', calc('divide', input('height'), 2), space(1))) },
     } },
   );
-  for (const treatment of ['opaque', 'solid', 'subtle']) for (const state of styles.statePriority) {
-    // More specific validation rules replace the plain field, except while disabled.
-    for (const mode of ['primary', 'plain', 'success', 'invalid']) {
-      const validation = mode === 'success' || mode === 'invalid';
-      if (validation && state === 'disabled') continue;
-      const intent = validation ? (mode === 'invalid' ? 'danger' : 'success') : 'neutral';
-      const fill = validation ? (treatment === 'solid' ? 'solid' : 'transparent')
-        : treatment === 'subtle' ? 'subtle' : mode === 'plain' && treatment === 'opaque' ? 'transparent' : 'solid';
-      const background = surface(intent, fill, state);
-      const foreground = surface(intent, fill, state, 'foreground');
-      const borderColor = treatment === 'solid' ? background : surface(intent, validation ? 'solid' : fill, state, 'border');
-      const when: Record<string, string> = { treatment, state };
-      if (validation) when.validation = mode;
-      if (mode === 'plain') when.intent = 'plain';
-      styles.compoundVariants.push({ when, set: {
-        root: { background, color: foreground, borderColor, backdropBlur: blur(fill) },
-        input: { color: foreground, caretColor: foreground }, placeholder: { color: foreground },
-        icon: { color: foreground }, message: { color: foreground },
-      } });
+  for (const treatment of inputAxes.treatment) for (const prominence of inputAxes.prominence) {
+    for (const state of styles.statePriority) {
+      // Primary and plain use the neutral surface. Validation wins except when disabled.
+      for (const mode of ['primary', 'accent', 'success', 'invalid', 'warning']) {
+        const validation = mode !== 'primary' && mode !== 'accent';
+        if (validation && state === 'disabled') continue;
+        const intent = mode === 'primary' ? 'neutral' : mode === 'invalid' ? 'danger' : mode;
+        const path = (fill: string, channel: string) => ref(SURFACE_MODEL_ROOT + surfacePath(intent, fill, prominence, state) + channel);
+        const background = path(treatment, 'background');
+        const foreground = path(treatment, 'foreground');
+        const borderColor = path(validation ? 'solid' : treatment, 'border');
+        const when: Record<string, string> = { treatment, prominence, state };
+        if (mode === 'accent') when.intent = mode;
+        if (validation) when.validation = mode;
+        styles.compoundVariants.push({ when, set: {
+          root: { background, color: foreground, borderColor, backdropBlur: blur(treatment) },
+          input: { color: foreground, caretColor: foreground }, placeholder: { color: foreground },
+          icon: { color: foreground }, message: { color: foreground },
+        } });
+      }
     }
   }
   styles.compoundVariants.push({ when: { state: 'focused', filled: 'true' }, set: { clear: { display: 'inline-flex' } } });
@@ -188,23 +190,34 @@ function progress(): RecipeStyles {
 function segmented(): RecipeStyles {
   const inset = space(4);
   const inner = { borderRadius: calc('max', 0, calc('subtract', input('rootRadius'), inset)) };
-  return recipe({
-    root: { display: 'inline-flex', position: 'relative', flexWrap: 'wrap', isolation: 'isolate', width: 'fit-content', background: color('panel/background') },
-    item: { ...inline, ...font('label-md'), color: text('secondary'), cursor: 'pointer' },
-    indicator: { position: 'absolute', zIndex: -1, pointerEvents: 'none', background: color('sidebar/mode/default/background'),
+  const styles = recipe({
+    root: { display: 'inline-flex', position: 'relative', flexWrap: 'wrap', maxWidth: '100%', boxSizing: 'border-box', isolation: 'isolate', width: 'fit-content', background: color('panel/background') },
+    item: { ...inline, minWidth: 0, overflowWrap: 'anywhere', color: text('secondary'), cursor: 'pointer' },
+    indicator: { position: 'absolute', zIndex: -1, pointerEvents: 'none', background: color('canvas/background'),
       width: input('selectedWidth'), height: input('selectedHeight'), translateX: input('selectedX'), translateY: input('selectedY'),
       transitionProperty: 'transform, width, height', transitionDuration: '200ms', transitionTimingFunction: 'cubic-bezier(0,0,0.2,1)' },
-  }, sizes(['md', 'lg'], size => ({
-    root: { padding: inset, borderRadius: full },
-    item: { minHeight: size === 'md' ? control(size, 'height') : ref('sizing/8'), paddingBlock: size === 'md' ? 0 : space(6),
-      paddingInline: size === 'md' ? control(size, 'paddingInline') : space(8), borderRadius: full },
+  }, sizes(['sm', 'md', 'lg'], size => ({
+    root: { padding: inset, borderRadius: calc('add', calc('divide', control(size, 'height'), 2), inset) },
+    item: { ...font(size === 'sm' ? 'label-sm' : 'label-md'), minHeight: control(size, 'height'), paddingBlock: 0,
+      paddingInline: control(size, 'paddingInline'), gap: control(size, 'gap'), borderRadius: full },
     indicator: { borderRadius: full },
-  })), { size: 'lg', radiusStrategy: 'capsule', motion: 'normal' }, {
+  })), { size: 'lg', intent: 'neutral', orientation: 'horizontal', widthStrategy: 'auto', radiusStrategy: 'capsule', motion: 'normal' }, {
+    orientation: { horizontal: {}, vertical: { root: { flexDirection: 'column' } } },
+    widthStrategy: { auto: {}, fill: { root: { width: '100%' } } },
+    intent: Object.fromEntries(SURFACE_INTENTS.map(intent => [intent, {
+      indicator: { background: intent === 'neutral' ? color('canvas/background') : surface(intent, 'solid', 'default') },
+    }])),
     radiusStrategy: { capsule: {}, full: {}, system: { root: { borderRadius: radius(2) }, item: inner, indicator: inner },
       harmonic: { root: { borderRadius: harmonic }, item: inner, indicator: inner } },
     motion: { normal: {}, reduced: { indicator: { transitionDuration: '0ms' } } },
   }, { default: {}, selected: { item: { color: text('primary') } }, focused: { item: { ...ring, outlineOffset: '-2px' } },
     disabled: { item: { cursor: 'not-allowed', opacity: 0.5 } } });
+  styles.compoundVariants.push({ when: { orientation: 'horizontal', widthStrategy: 'fill' }, set: { item: { flex: '1 1 0' } } });
+  for (const intent of SURFACE_INTENTS) {
+    if (intent !== 'neutral') styles.compoundVariants.push({ when: { intent, state: 'selected' },
+      set: { item: { color: surface(intent, 'solid', 'default', 'foreground') } } });
+  }
+  return styles;
 }
 
 function list(select: boolean): RecipeStyles {
@@ -229,8 +242,8 @@ function list(select: boolean): RecipeStyles {
     leading: side, trailing: side, itemLabel: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' },
     meta: { color: text('secondary'), ...font('caption-md', ['fontSize']), whiteSpace: 'nowrap' },
   }, { md: {
-    ...(select ? { label: square('1px'), trigger: { height: control('sm', 'height'), paddingBlock: space(4),
-      paddingInline: space(6), gap: space(6), borderRadius: radius(2) } } : {}),
+    ...(select ? { label: square('1px'), trigger: { height: control('md', 'height'), paddingBlock: space(6),
+      paddingInline: space(6), gap: space(5), borderRadius: radius(2) } } : {}),
     [panel]: { padding: inset, borderWidth: stroke, gap: composed('popover/gap'),
       borderRadius: calc('max', composed('popover/radius'), calc('add', itemRadius, inset)) },
     item: { minHeight: control('md', 'height'), paddingInline: control('md', 'paddingInline'), paddingBlock: 0, gap: space(7), borderRadius: itemRadius },
@@ -297,9 +310,9 @@ function picker(): RecipeStyles {
 
 function group(): RecipeStyles {
   return recipe({ root: { display: 'flex', minWidth: 0 } }, { md: {} },
-    { size: 'md', orientation: 'vertical', gap: 'md', widthStrategy: 'fill' }, {
+    { size: 'md', ...groupDefaults }, {
       orientation: { vertical: { root: { flexDirection: 'column' } }, horizontal: { root: { flexDirection: 'row' } } },
-      gap: sizes(['none', 'sm', 'md', 'lg'], gap => ({ root: { gap: geometry('view/gap/size/' + gap) } })),
+      gap: sizes(groupAxes.gap, gap => ({ root: { gap: geometry('view/gap/size/' + gap) } })),
       widthStrategy: { fill: { root: { width: '100%' } }, auto: { root: { width: 'fit-content' } } },
     }, { default: {} });
 }

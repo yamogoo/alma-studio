@@ -1,11 +1,13 @@
 <script lang="ts">
-import { defineComponent, h, nextTick, onBeforeUpdate, reactive, ref, watch, type Component, type PropType, type VNode } from 'vue';
+import { computed, defineComponent, h, useId, nextTick, onBeforeUpdate, reactive, ref, watch, type Component, type PropType, type VNode } from 'vue';
 import MaterialStage from '../MaterialStage.vue';
 import * as kit from '@alma-tokens/ds-vue';
 import { kitProps, sizingAttrs } from './contentSizing';
 import { buttonNeedsContainer, entries } from './brand';
 import type { CatalogId } from '../catalog/entries';
 import type { Definition, Instance, Node } from './contracts/model';
+import {scopeAttrs} from './contracts/scopeContext';
+import type {ThemeContext} from '../../themeScopes';
 import { sendAction } from '../catalog/canvasContract';
 
 // Only the component registry selects Vue constructors. Slot functions are omitted
@@ -15,12 +17,19 @@ export default defineComponent({
   props: {
     itemId: { type: String, required: true },
     interactive: Boolean,
+    sample: Boolean,
+    onInteraction: Function as PropType<(key: string, value?: string) => void>,
     specimen: Object as PropType<Node>,
     tree: { type: Object as PropType<Instance>, required: true },
     definitions: { type: Object as PropType<Record<string, Definition>>, required: true },
   },
-  setup(props) {
+  setup(props, { slots: content }) {
+    const rules = computed(() => {
+      const styles = props.tree.scopeStyles?.light;
+      return styles ? '@scope {' + kit.surfaceButtonRules(styles) + '}' : '';
+    });
     const root = ref<HTMLElement>();
+    const prefix = useId() + '-';
     const text = reactive<Record<string, string>>({});
     const interactions = new Map<string, ReturnType<typeof listeners>>();
     watch(() => props.interactive, () => interactions.clear());
@@ -32,6 +41,7 @@ export default defineComponent({
           : hover && states.includes('hover') ? 'hover' : undefined;
         if (value === previous) return;
         previous = value;
+        if (props.onInteraction) return props.onInteraction(key, value);
         sendAction({ kind: 'selfState', id: props.itemId, scope, key, value });
       }
       function leave() { hover = pressed = false; update(); }
@@ -95,13 +105,16 @@ export default defineComponent({
         nextTick(() => focus(node.scope));
       }
     }
-    function render(node: Node, fieldLabel?: string): VNode {
-      const children = (key: string) => node.slots[key].map(child => render(child, node.component === 'field' ? node.label : undefined));
+    function render(node: Node, fieldLabel?: string,parent?:ThemeContext): VNode {
+      const themes=node.envVars?.themes;
+      const boundary=scopeAttrs(props.tree,themes,parent);
+      const size=sizingAttrs(node.props);
+      const children = (key: string) => node.slots[key].map(child => render(child, node.component === 'field' ? node.label : undefined,themes));
       if (Object.hasOwn(props.definitions, node.component))
-        return h('div', { class: 'nested-product', key: node.path, 'data-instance': node.path, 'data-composition-part': node.path.split('/')[1] }, children('default'));
+        return h('div', { ...boundary, class: 'nested-product', key: node.path, 'data-instance': node.path, 'data-composition-part': node.path.split('/')[1] }, children('default'));
       const entry = entries.get(node.component as CatalogId);
       if (!entry || !components[entry.name]) return h('span', { role: 'alert' }, 'Missing adapter · ' + node.component);
-      const attrs: Record<string, unknown> = { ...kitProps(node.props), ...sizingAttrs(node.props), key: node.path, 'data-composition-part': node.scope === props.tree.path ? node.id : undefined };
+      const attrs: Record<string, unknown> = { ...kitProps(node.props), ...size,...boundary,style:[size.style,boundary.style], 'data-theme-path':themes?node.path:undefined, key: node.path, 'data-composition-part': node.scope === props.tree.path ? node.id : undefined };
       if (props.interactive) {
         const definition = props.definitions[instance(node.scope)?.id ?? ''];
         const self = definition && Object.entries(definition.facets).find(([, f]) => f.interactionPart === node.id);
@@ -112,6 +125,7 @@ export default defineComponent({
       }
       if (node.component === 'icon' && hasChoice(node, 'size')) attrs['data-own-icon-size'] = true;
       if (node.component === 'text' && hasChoice(node, 'variant')) attrs['data-own-typography'] = true;
+      if (node.presets) attrs.presets = node.presets;
       if (node.material) {
         for (const key of Object.keys(node.material.local.overrides)) delete attrs[key];
         attrs.materialOverrides = node.material.local.overrides;
@@ -124,7 +138,7 @@ export default defineComponent({
       if (node.component === 'image' && node.image) Object.assign(attrs, { src: node.image.src, alt: node.image.alt });
       if (node.component === 'button' && buttonNeedsContainer(node.slots)) attrs.as = 'div';
       if (node.component === 'popover') {
-        attrs.title = node.label || entry.label;
+        attrs.title ??= node.label || entry.label;
         slots.trigger ??= () => h(kit.Button, { material: 'none' }, () => node.label || entry.label);
       }
       if (node.component === 'card') {
@@ -133,25 +147,35 @@ export default defineComponent({
         slots.default = () => [content?.(), ...Object.entries(hosts).flatMap(([key, host]) =>
           slots[key] ? [h(host, { key }, { default: slots[key] })] : [])];
       }
-      if (node.component === 'input') Object.assign(attrs, {
-        'aria-label': fieldLabel || node.label, placeholder: node.label, type: node.search ? 'search' : 'text',
+      const fieldId = (name: string) => prefix + node.scope + '-' + name;
+      if (node.component === 'label' && typeof attrs.for === 'string') attrs.for = fieldId(attrs.for);
+      if (node.component === 'form' && attrs.native) attrs.label = node.label ?? props.definitions[props.tree.id]?.name;
+      if (node.component === 'link') attrs.onClick = (e: Event) => e.preventDefault();
+      if (['input','passwordInput'].includes(node.component) && typeof attrs.name === 'string') attrs.id = fieldId(attrs.name);
+      if (node.component === 'input' && (!attrs.name || props.definitions[node.scope]?.kitOwner === 'input')) Object.assign(attrs, {
+        'aria-label': fieldLabel || node.label, placeholder: node.props.placeholder ?? node.label, type: node.props.type ?? (node.search ? 'search' : 'text'),
         'data-scope': node.scope, 'data-input-path': node.path,
-        modelValue: text[node.path] ?? '', 'onUpdate:modelValue': (value: string) => update(node.scope, node.path, value),
+        modelValue: node.props.modelValue ?? text[node.path] ?? node.props.defaultValue ?? '', 'onUpdate:modelValue': (value: string) => update(node.scope, node.path, value),
       });
       if (['textarea', 'textInput'].includes(node.component)) attrs['aria-label'] = fieldLabel || node.label;
-      if (['field', 'spinner', 'iconButton', 'switch'].includes(node.component)) attrs.label = node.label;
+      if (['field', 'spinner', 'iconButton', 'switch'].includes(node.component)) attrs.label ??= node.label;
       if (node.component === 'iconButton' || node.component === 'icon') {
         if (node.glyph === 'search') attrs.icon = kit.SearchIcon;
-        else attrs.name = node.glyph;
+        else attrs.name ??= node.glyph;
       }
-      if (['button','badge','text','link','toggle'].includes(node.component) && !slots.default) slots.default = () => node.label ?? entry.label;
+      if (['button','badge','text','link','toggle','label'].includes(node.component) && !slots.default) slots.default = () => node.label ?? entry.label;
+      if (node.component === 'text' && node.label && node.slots.default?.length)
+        slots.default = () => [node.label, ...children('default')];
       if (node.event) {
         attrs['data-action-scope'] = node.scope;
-        attrs.onClick = () => dispatch(node);
+        const event = props.definitions[instance(node.scope)?.id ?? '']?.events[node.event];
+        attrs[event?.on === 'submit' ? 'onSubmit' : 'onClick'] = () => dispatch(node);
       }
       return h(components[entry.name], attrs, slots);
     }
-    return () => props.specimen ? render(props.specimen) : h('div', { ref: root, class: 'composition-preview', 'data-composition': props.tree.id }, [
+    return () => props.specimen ? render(props.specimen) : h('div', { ref: root, class: 'composition-preview', 'data-composition': props.sample ? undefined : props.tree.id }, [
+      ...(rules.value ? [h('style', rules.value)] : []),
+      ...content.default?.() ?? [],
       ...props.tree.roots.map(node => node.material && node.material.light.kind !== 'none'
         ? h(MaterialStage, { enabled: true, key: node.path }, () => render(node)) : render(node)),
       ...props.tree.issues.slice(0, 2).map(issue => h('small', { role: 'status' }, issue.address + ' · ' + issue.reason)),
@@ -163,5 +187,5 @@ export default defineComponent({
 .composition-preview { display: grid; align-items: center; gap: 10px; padding: 20px; overflow: auto; }
 .composition-preview :deep(input[type=search]::-webkit-search-cancel-button) { appearance: none; }
 .nested-product { min-width: 135px; flex: 1; }
-.composition-preview :deep(.alma-inline) { gap: 8px; display: flex; align-items: center; }
+
 </style>

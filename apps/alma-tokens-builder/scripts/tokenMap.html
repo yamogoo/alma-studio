@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alma · Карта токенов</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#20243a;--muted:#62677b;--edge:#dadde6;--soft:#f4f5f9;--violet:#5634b7;--mint:#097664;--accent:#eee9ff}
+body{margin:0;background:white;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header,main,#context{max-width:1500px;margin:auto;padding:0 clamp(16px,3.5vw,60px)}
+header,nav,.row,#context{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header{min-height:78px;justify-content:space-between;padding-block:14px}
+nav{gap:3px}
+button,input,select{font:inherit;color:inherit;background:white;border:1px solid var(--edge);border-radius:8px;padding:8px 12px;max-width:100%}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{background:var(--soft);border-color:#a5a9ba}
+:focus-visible{outline:3px solid #8566ea;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+nav button,.plain{border:0;background:transparent}
+button[aria-pressed=true]{background:var(--ink);color:white}
+#context{padding-block:13px;border-block:1px solid var(--edge);background:var(--soft)}
+label,small,.note,summary{color:var(--muted);font-size:13px}
+label{display:grid;gap:4px}
+select{font-size:14px}
+h1,h2,h3,p{margin:0 0 12px}
+h1{font-size:clamp(25px,3vw,38px);line-height:1.2;letter-spacing:-.04em}
+h2{font-size:21px;letter-spacing:-.02em}
+h3{font-size:16px;margin:22px 0 8px}
+b{font-weight:620}
+main{padding-block:30px 60px}
+section,aside,article,.scroll{min-width:0}
+section{margin-bottom:28px}
+.logo{font-size:22px;font-weight:730;letter-spacing:-.04em}
+.logo span{color:var(--violet)}
+.layout{display:grid;grid-template-columns:minmax(255px,28%) minmax(0,1fr);gap:clamp(18px,3vw,52px)}
+aside{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;padding:4px}
+aside input,aside select{width:100%;margin-bottom:8px}
+#hits button,.side button,.link{display:block;text-align:left;width:100%;border:0;border-bottom:1px solid var(--edge);border-radius:0;padding:10px 6px}
+#hits button.current,.side button.current{background:var(--accent);color:var(--violet)}
+code,pre,.path{font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.path{font-size:clamp(16px,2vw,22px);font-weight:600}
+.pill{font-size:12px;font-weight:600;color:var(--violet);background:var(--accent);padding:3px 8px;border-radius:6px;display:inline-block}
+.note,small,td,button,p,b{overflow-wrap:anywhere}
+.note{margin:8px 0 16px}
+strong.value{color:var(--mint);font-weight:600}
+.block{background:var(--soft);padding:16px;border-radius:12px;margin:14px 0}
+.tree{margin:8px 0 0 16px;border-left:1px solid #b9b1d9;padding-left:20px}
+.tree>.branch{position:relative;margin:8px 0}
+.branch:before{content:"→";position:absolute;left:-22px;top:9px;color:var(--violet)}
+.branch>button{display:block;text-align:left;width:100%;padding:10px 14px}
+.jump{color:var(--violet);border:0;text-align:left;padding:2px 4px;background:transparent}
+.jump:hover{text-decoration:underline}
+.swatch{display:inline-block;width:16px;height:16px;border:1px solid #2223;border-radius:5px;vertical-align:middle;margin-right:7px}
+details{margin:12px 0;padding:10px 0;border-top:1px solid var(--edge)}
+summary{font-size:14px;color:var(--violet);font-weight:580}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}
+th,td{border-bottom:1px solid var(--edge);padding:9px 8px;vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:13px}
+.scroll{overflow:auto}
+.metrics{display:flex;flex-wrap:wrap;gap:16px 42px;margin:24px 0}
+.metrics b{display:block;font-size:30px;letter-spacing:-.04em;line-height:1.1}
+.flow{display:grid;grid-template-columns:minmax(132px,1fr) 28px minmax(0,3fr);align-items:center;padding:9px 0;border-bottom:1px solid var(--edge)}
+.flow button{font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left}
+.flow button small{color:inherit;font-variant-numeric:tabular-nums}
+.flow>button{background:var(--accent);border-color:transparent;color:var(--violet)}
+.flow .row{gap:6px}
+.flow>span{text-align:center;color:var(--muted)}
+.guide{max-width:880px;margin:auto;font-size:16px}
+.guide h2{margin:28px 0 6px}
+.guide code{background:var(--soft);padding:2px 4px}
+.guide li{margin:7px 0}
+@media(max-width:780px){
+ .layout{grid-template-columns:1fr} aside{position:static;max-height:290px}
+ .tree{margin-left:2px;padding-left:13px}.branch:before{left:-15px}
+ header{gap:10px}nav button{font-size:14px;padding:8px}#context label{max-width:100%}
+ .flow{grid-template-columns:1fr}.flow>span{display:none}.flow .row{padding-top:6px}
+}
+</style>
+<header>
+<div class="logo"><span>Alma</span> / Карта токенов</div>
+<nav aria-label="Разделы">
+<button data-view="overview">Обзор</button><button data-view="tokens">Токены</button>
+<button data-view="recipes">Компоненты</button><button data-view="guide">Правила</button>
+</nav>
+<button id="download" disabled>Скачать JSON ↓</button>
+</header>
+<div id="context"><label>Источник<select id="profile"></select></label><div id="axes" class="row"></div></div>
+<main id="main">Загрузка данных…</main>
+<template id="guide">
+<article class="guide">
+<h1>Как собрать компонент Alma</h1>
+<p>Начните со сценария и слотов. Для каждого свойства укажите, кто определяет его смысл, откуда приходит значение и когда его можно заменить.</p>
+<h2>1. Разделите ответственность</h2>
+<p>Семантический Core определяет общие роли. Рецепт связывает их со слотами, размерами, вариантами и состояниями. Адаптер реализует разметку, ввод, клавиатуру, фокус и доступное имя. Продукт определяет компоновку и локальные исключения.</p>
+<p>Например, в Select триггер опирается на Control, список на Popover, строки на Item. Вложенный самостоятельный компонент подключайте со своим рецептом. В SplitView направление при смене экрана задаёт потребитель.</p>
+<h2>2. Выберите источник свойства</h2>
+<table><thead><tr><th>Свойство</th><th>Где искать</th></tr></thead><tbody>
+<tr><td>Высота, толщина, радиус</td><td>Геометрия в <code>component/default/archetypes</code>. Проверьте размер владельца. XL доступен у Control, у Icon есть sm, md, lg.</td></tr>
+<tr><td>Отступы и интервалы</td><td>Проверьте View и готовые связи в <code>theme/default/composed</code>. В рецептах встречаются и прямые ссылки на spacing, sizing и radius. Сохраните явно заданные операнды формул.</td></tr>
+<tr><td>Фон, текст и граница</td><td>Используйте Theme и каналы Surface. Оси идут в порядке <code>intent → treatment → prominence → state → channel</code>. У других владельцев свой набор осей. Например, у Sidebar есть <code>mode/default</code>.</td></tr>
+<tr><td>Прозрачность и эффекты</td><td>Сохраните раздельные ссылки на цвет и opacity. Если компонент наследует готовый цвет с альфой, повторное умножение исказит результат. Blur и слои фона проверяйте отдельно.</td></tr>
+<tr><td>Шрифт</td><td>Проверяйте каждое поле роли в <code>styles</code>. Общая пометка typography описывает семейство. В Web у Input текст поля берётся из label-md, при sm из label-sm, пояснение из body-sm.</td></tr>
+<tr><td>Контекст</td><td>Смена темы, плотности, платформы и viewport независима. Профиль Foundation определяет шкалу. Переключение platform внутри реестра само по себе не меняет профиль. Минимальную область взаимодействия проверяйте отдельно от видимой высоты.</td></tr>
+</tbody></table>
+<h2>3. Опишите рецепт и порядок применения</h2>
+<ol>
+<li>Перечислите слоты в <code>base</code> и задайте общие свойства. Геометрию размера поместите в <code>size.md</code>, даже если размер пока один.</li>
+<li>Объедините <code>defaults</code> с выбором пользователя. Примените <code>base → size → variants</code> в порядке объявления осей.</li>
+<li>Наложите активные <code>states</code> по <code>statePriority</code> от низкого приоритета к высокому. Более позднее значение заменяет только совпадающее свойство слота. Состояние для последующих условий определяет последний активный элемент в этом порядке.</li>
+<li>Примените все совпадающие <code>compoundVariants</code> по порядку. Затем учитывайте отдельные визуальные переопределения темы. Когда фильтр исключает хотя бы один операнд, уберите выражение целиком и проверьте флаг <code>partial</code>.</li>
+<li>Разрешите ссылки в выбранном контексте. Параметры <code>input</code> вроде parentRadius и progress поставляет адаптер. Передайте реальные размеры родителя до расчёта вложенного радиуса.</li>
+</ol>
+<h2>4. Сверьте результат на примерах Web</h2>
+<p><button data-recipe="Button" class="jump">Button ↗</button> Выберите md и system. Высота следует за Control md, радиус за Control lg. При insetVertical горизонтальный отступ начинается с paddingBlock. Для стороны со значением default применяется paddingInline. Состояние focused добавляет обводку. При reduced переход занимает 0 мс.</p>
+<p><button data-recipe="Input" class="jump">Input ↗</button> Сравните primary и accent, включите invalid. У ошибки используется danger и сплошная граница. Для disabled правило валидации пропускается. Кнопка очистки появляется при focused и filled=true.</p>
+<h2>5. Решите, нужен ли собственный адрес</h2>
+<p>Используйте общий архетип для общего решения. Включайте конкретный контракт, если нужно управлять компонентом независимо. <code>none</code> оставляет рецепт без дополнительных адресов, <code>slots</code> публикует привязки слотов, <code>contract</code> расширяет покрытие на владельцев внешнего вида. Геометрия переадресуется, только если соответствующий путь существует. Готовые ссылки выбирают <code>recipeGeometryReference</code> и <code>recipeColorReference</code>.</p>
+<p>Переопределение проверяйте по смыслу свойства через <code>bindingProblem</code>. Одинаковые единицы не делают радиус и отступ взаимозаменяемыми. Продуктовые значения ограничивайте контейнером. В <code>webProduct</code> используется локальная область для Button, Input и Select в размере md. Default не должен зависеть от продукта.</p>
+<h2>6. Проверьте перед выпуском</h2>
+<ul>
+<li>Проверьте слоты, размеры, плотности, светлую и тёмную темы, фокус с клавиатуры, сочетания состояний и уменьшение движения. Для неактивного компонента используйте disabled и реализуйте блокировку действия.</li>
+<li>Сверьте контраст конечных пар с учётом прозрачности и подложки. Диагностика источника есть на вкладке «Обзор». Проверка ссылок сама по себе не проверяет доступность.</li>
+<li>Обновите контракт, рецепт, адаптер и примеры. Сверьте экспорт CSS и DTCG с выбранным контекстом, проверьте переходы между вложенными темами. В Vue сопоставляйте значения по отдельному профилю.</li>
+</ul>
+<h2>Где лежат правила</h2>
+<p><code>packages/tokens/</code> содержит recipeFacets.ts, recipeStyles.ts, recipeTokenKinds.ts, recipeProduct.ts, recipeCompositions.ts и recipeCss.ts. В <code>apps/alma-tokens-builder/src/theme/editor/</code> проверяйте tokenArchitecture.ts, componentStyles.ts, componentRecipes.ts и dtcg/registry.ts. Реализации Vue находятся в <code>packages/ds-vue/src</code>.</p>
+</article>
+</template>
+<script>const profiles = /* DATA */</script>
+<script>/* CLIENT */</script>
+</html>

@@ -21,6 +21,8 @@ export interface Composition {
   parts?: CardParts;
 }
 export interface SlotComponent extends Composition {
+  /** Named insertion point backed by an Inline container's default slot. */
+  outlet?: true;
   id?: string;
   name: string;
   props: Record<string, AxisValue>;
@@ -139,9 +141,10 @@ export function removeChild(item: BrandItem, path: CardPath) {
   });
 }
 
-export function buttonNeedsContainer(slots: Record<string, { component: string } | { component: string }[]> | undefined) {
-  return Object.values(slots ?? {}).flat().some(child =>
-    !['icon', 'text', 'badge', 'avatar', 'almaBrand', 'image', 'spinner', 'kbd'].includes(child.component));
+type ButtonChild = { component: string; outlet?: boolean; slots?: Record<string, ButtonChild | ButtonChild[]> };
+export function buttonNeedsContainer(slots: Record<string, ButtonChild | ButtonChild[]> | undefined): boolean {
+  return Object.values(slots ?? {}).flat().some(child => child.outlet ? buttonNeedsContainer(child.slots)
+    : !['icon', 'text', 'badge', 'avatar', 'almaBrand', 'image', 'spinner', 'kbd'].includes(child.component));
 }
 
 export interface Cell {

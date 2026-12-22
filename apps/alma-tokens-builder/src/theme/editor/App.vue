@@ -7,22 +7,21 @@
       <IconButton size="sm" intent="action" treatment="transparent" label="Open settings" @click="settingsOpen=true"><SettingsIcon/></IconButton>
     </WorkspaceHeader></template>
     <WorkspaceSidebar :inert="previewFocused||undefined" :items="sidebarItems" :active="store.step" :selection="editor?.selection" :contexts="contextItems" :collapsed="compactNavigation" @search="searchOpen=true" @select="selectStep" @context="selectSidebarContext" @update:collapsed="setNavigationCollapsed"/>
-    <EditorPage :inert="previewFocused||undefined" ref="page" :title="activeStep.label" :context="store.step==='themes'?`${themeName} / ${themeBranchLabel}`:store.step==='validation'?'Errors':store.step==='preview'?store.projectName:undefined" @home="selectStep('platform')">
+    <EditorPage :inert="previewFocused||undefined" ref="page" :hide-header="store.step==='preview'" :title="activeStep.label" :trail="themeTrail" :context="store.step==='validation'?'Errors':undefined" @home="selectStep('platform')">
       <template #toolbar><EditorToolbar :label="activeStep.label+' workspace controls'">
-        <Select v-if="store.step==='themes'&&compactNavigation" class="workspace-theme-section-select" :model-value="themeBranch" :items="themeBranches.map(item=>({value:item.id,label:`${themeName} / ${item.label}`}))" label="Theme section" @update:model-value="selectContext($event)"/>
         <Select v-if="store.step==='themes'&&themeBranch==='appearance'" :model-value="editor?.selection??'appearance'" :items="defaultThemeEditors" label="Default token editor" @update:model-value="selectContext($event)"/>
         <template v-if="store.step==='validation'">
           <ValidationAutoFix/>
           <Button intent="action" treatment="transparent" size="sm" @click="diagnosticsOpen=true">Diagnostics · {{diagnostics.length}}</Button>
         </template>
-        <Button v-if="hasPreview&&!panelOpen" size="sm" intent="action" treatment="transparent" @click="panelOpen=true">{{store.step==='typography'?'Setup':kitDetail?'Parameters':'Preview'}}</Button>
-        <IconButton class="workspace-nav-arrow" size="sm" intent="action" treatment="transparent" label="Previous page" :disabled="historyIndex===0" @click="navigateHistory(-1)"><img :src="backIcon" alt="" class="workspace-navigation-asset"/></IconButton>
-        <IconButton class="workspace-nav-arrow" size="sm" intent="action" treatment="transparent" label="Next page" :disabled="historyIndex>=navigationHistory.length-1" @click="navigateHistory(1)"><img :src="forwardIcon" alt="" class="workspace-navigation-asset"/></IconButton>
+        <Button v-if="hasPreview&&!panelOpen" size="sm" intent="action" treatment="transparent" @click="panelOpen=true">{{store.step==='typography'?'Setup':'Preview'}}</Button>
+        <IconButton class="workspace-nav-arrow" size="sm" intent="action" treatment="transparent" label="Previous page" :disabled="historyIndex===0" @click="navigateHistory(-1)"><span v-if="store.step==='themes'" class="workspace-navigation-asset theme-back" aria-hidden="true"/><img v-else :src="backIcon" alt="" class="workspace-navigation-asset"/></IconButton>
+        <IconButton class="workspace-nav-arrow" size="sm" intent="action" treatment="transparent" label="Next page" :disabled="historyIndex>=navigationHistory.length-1" @click="navigateHistory(1)"><span v-if="store.step==='themes'" class="workspace-navigation-asset theme-forward" aria-hidden="true"/><img v-else :src="forwardIcon" alt="" class="workspace-navigation-asset"/></IconButton>
       </EditorToolbar></template>
       <template #navigation><nav v-if="store.step!=='themes'&&store.step!=='typography'&&store.step!=='colors'&&store.step!=='icons'&&contextItems.length>1" class="editor-navigation" :aria-label="activeStep.label+' sections'"><Tabs :model-value="editor?.selection??''" :items="contextItems.map(item=>({value:item.id,label:item.label}))" :label="activeStep.label+' sections'" @update:model-value="selectContext(String($event))" list-only/></nav></template>
       <KeepAlive>
         <component :is="activeView" ref="editor" v-bind="store.step==='validation' ? {onInspect:inspectContrast}
-          : store.step==='preview' ? {onNavigated:recordNavigation}
+          : store.step==='preview' ? {onNavigated:recordNavigation,showParameters:kitDetail&&!panelOpen,onOpenParameters:()=>panelOpen=true}
           : {workspace:true}"/>
       </KeepAlive>
     </EditorPage>
@@ -35,6 +34,7 @@
   </AppShell>
 </template>
 <script setup lang="ts">
+import {provide as provideScopeNavigation} from 'vue';
 import {computed,nextTick,onMounted,onUnmounted,ref,watch} from 'vue';
 import {Button,IconButton,Tabs,Select,SettingsIcon,UndoIcon,RedoIcon,useTheme} from '@alma-tokens/ds-vue';
 import {useThemeBuilderStore} from './store';
@@ -42,7 +42,7 @@ import {useThemeExport} from './themeExport';
 import {ALMA_EXTENDED_ROOT,almaCodeRoleSchema,type StepId} from './domain';
 import {useTokenAuthoring} from './useTokenAuthoring';
 import {contractCssName} from './dtcg/css';
-import type {WorkspaceEditor} from './components/workspace/types';
+import type {BreadcrumbMenu,WorkspaceEditor} from './components/workspace/types';
 import {loadWorkspaceLayout,workspaceSearch,themeBranches,defaultThemeEditors,WORKSPACE_LAYOUT_STORAGE_KEY,type SearchDestination} from './workspaceNavigation';
 import {diagnosticInventory,type WorkspaceDiagnostic} from './workspaceDiagnostics';
 import PlatformView from './views/PlatformView.vue';
@@ -53,6 +53,7 @@ import ThemesView from './views/ThemesView.vue';
 import ValidationView from './views/ValidationView.vue';
 import ShieldCheckedIcon from 'alma-icons/vue/icons/ShieldCheckedOutline400';
 import GeometryView from './views/ComponentsView.vue';
+import SettingsView from './views/SettingsView.vue';
 import ExportView from './views/ExportView.vue';
 import PreviewView from './views/PreviewView.vue';
 import AppShell from './components/workspace/AppShell.vue';
@@ -69,7 +70,7 @@ import LayoutIcon from 'alma-icons/vue/icons/LayoutOutline400';
 import DownloadIcon from 'alma-icons/vue/icons/DownloadOutline400';
 import backIcon from '../../assets/navigation/workspaceBack.svg';
 import forwardIcon from '../../assets/navigation/workspaceForward.svg';
-import {appearancePath,THEME_ARCHETYPES} from './tokenArchitecture';
+import {appearancePath,APPEARANCE_OWNERS} from './tokenArchitecture';
 import {appearancePreviewOwner} from './workbench/appearancePalette';
 import {catalogEntries} from './workbench/catalog/entries';
 import {iconCount} from './icons/iconColumns';
@@ -108,12 +109,12 @@ let restoringAppearance=true;
 store.previewMode=resolvedTheme.value;
 watch(resolvedTheme,mode=>{if(store.previewMode!==mode)store.previewMode=mode;});
 watch(()=>store.previewMode,mode=>{if(!restoringAppearance&&resolvedTheme.value!==mode)setThemeMode(mode);});
-const steps=[{id:'preview' as const,label:'Editor',icon:LayoutIcon},{id:'icons' as const,label:'Icons',icon:IconLibrary},{id:'assets' as const,label:'Assets',icon:AssetsIcon},{id:'platform' as const,label:'Platform',icon:BookEmptyIcon},{id:'foundations' as const,label:'Foundations',icon:ComponentIcon},{id:'typography' as const,label:'Typography',icon:TextIcon},{id:'colors' as const,label:'Colors',icon:PaletteIcon},{id:'themes' as const,label:'Themes',icon:ColorPaletteIcon},{id:'validation' as const,label:'Validation',icon:ShieldCheckedIcon},{id:'geometry' as const,label:'Geometry',icon:VariableIcon},{id:'export' as const,label:'Export',icon:DownloadIcon}];
+const steps=[{id:'preview' as const,label:'Editor',icon:LayoutIcon},{id:'icons' as const,label:'Icons',icon:IconLibrary},{id:'assets' as const,label:'Assets',icon:AssetsIcon},{id:'platform' as const,label:'Platform',icon:BookEmptyIcon},{id:'foundations' as const,label:'Foundations',icon:ComponentIcon},{id:'typography' as const,label:'Typography',icon:TextIcon},{id:'colors' as const,label:'Colors',icon:PaletteIcon},{id:'themes' as const,label:'Themes',icon:ColorPaletteIcon},{id:'validation' as const,label:'Validation',icon:ShieldCheckedIcon},{id:'geometry' as const,label:'Geometry',icon:VariableIcon},{id:'settings' as const,label:'Settings',icon:SettingsIcon},{id:'export' as const,label:'Export',icon:DownloadIcon}];
 const sidebarItems=computed(()=>{
-  const counts:Record<StepId,number|typeof store.validationCounts>={platform:3,foundations:store.generated.foundations.length,typography:store.generated.typography.length,colors:store.config.colors.sources.length,themes:THEME_ARCHETYPES.length+1,validation:store.validationCounts,geometry:store.generated.components.length,icons:editor.value?.itemCount??iconCount,assets:Object.keys(store.config.assets??{}).length,preview:catalogEntries.length,export:EXPORT_FORMAT_OPTIONS.length};
+  const counts:Record<StepId,number|typeof store.validationCounts>={platform:3,foundations:store.generated.foundations.length,typography:store.generated.typography.length,colors:store.config.colors.sources.length,themes:APPEARANCE_OWNERS.length,validation:store.validationCounts,geometry:store.generated.components.length,icons:editor.value?.itemCount??iconCount,assets:Object.keys(store.config.assets??{}).length,preview:catalogEntries.length,settings:1,export:EXPORT_FORMAT_OPTIONS.length};
   return steps.map(step=>({...step,count:counts[step.id]}));
 });
-const views={platform:PlatformView,foundations:FoundationsView,typography:TypographyView,colors:ColorsView,themes:ThemesView,validation:ValidationView,geometry:GeometryView,icons:IconsView,assets:AssetsView,preview:PreviewView,export:ExportView};
+const views={platform:PlatformView,foundations:FoundationsView,typography:TypographyView,colors:ColorsView,themes:ThemesView,validation:ValidationView,geometry:GeometryView,icons:IconsView,assets:AssetsView,preview:PreviewView,settings:SettingsView,export:ExportView};
 // Leave room for the canvas library without changing other workspaces' preferences.
 const canvasNavigationCollapsed = ref(true);
 function setNavigationCollapsed(value: boolean) {
@@ -122,9 +123,19 @@ function setNavigationCollapsed(value: boolean) {
 }
 const activeView=computed(()=>views[store.step]),activeStep=computed(()=>steps.find(step=>step.id===store.step)!),compactNavigation=computed(()=>viewport.value<980||(store.step==='preview'?canvasNavigationCollapsed.value:sidebarCollapsed.value)),contextItems=computed(()=>editor.value?.navigation??[]),contextLabel=computed(()=>contextItems.value.find(item=>item.id===editor.value?.selection)?.label??'');
 const themeExport=useThemeExport();
-const themeName=computed(()=>themeExport.activeGroup.label);
 const themeBranch=computed(()=>themeBranches.find(item=>item.id===editor.value?.selection)?.id??'appearance');
-const themeBranchLabel=computed(()=>themeBranches.find(item=>item.id===themeBranch.value)?.label);
+const themeTrail=computed<BreadcrumbMenu[]|undefined>(()=>store.step==='themes'?[
+  {
+    label:'Theme',value:themeExport.activeGroup.id,
+    items:themeExport.groups.map(({id,label})=>({value:id,label})),
+    select(id){themeExport.selectGroup(id);recordNavigation();},
+  },
+  {
+    label:'Theme section',value:themeBranch.value,
+    items:themeBranches.map(({id,label})=>({value:id,label:label[0].toUpperCase()+label.slice(1)})),
+    select(id){if(id!==themeBranch.value)void selectContext(id);},
+  },
+]:undefined);
 const kitDetail = computed(() => store.step === 'preview' && !!editor.value?.preview?.entity);
 // Below the docked layout breakpoint, parameters cover the workbench. Open them on demand.
 const compactParameters = ref(false);
@@ -137,14 +148,17 @@ const panelOpen = computed({
   },
 });
 watch(overlay, () => { compactParameters.value = false; });
-const hasPreview=computed(()=>kitDetail.value || store.step!=='assets'&&!(store.step==='themes'&&['gradients','materials'].includes(themeBranch.value))&&store.step!=='validation'&&store.step!=='icons'&&store.step!=='preview');
+const hasPreview=computed(()=>kitDetail.value || store.step!=='settings'&&store.step!=='assets'&&!(store.step==='themes'&&['materials','scopes'].includes(editor.value?.preview?.entity??''))&&store.step!=='validation'&&store.step!=='icons'&&store.step!=='preview');
 const previewTitle=computed(()=>store.step==='colors'?'Color scales':kitDetail.value?'Component preview':store.step==='themes'&&editor.value?.preview?.entity==='extended-roles'?'Role preview':store.step==='themes'&&editor.value?.preview?.entity==='extensions'&&store.config.themes.extended.code.enabled?'Code preview':'Application preview');
-const navigationHistory=ref<{section:StepId;context?:string}[]>([{section:store.step}]);
+function navigationEntry(){
+  return {section:store.step,context:editor.value?.selection,theme:store.step==='themes'?themeExport.activeGroup.id:undefined};
+}
+const navigationHistory=ref([navigationEntry()]);
 const historyIndex=ref(0);
 function recordNavigation(){
-  const entry={section:store.step,context:editor.value?.selection};
+  const entry=navigationEntry();
   const current=navigationHistory.value[historyIndex.value];
-  if(current?.section===entry.section&&current.context===entry.context)return;
+  if(current?.section===entry.section&&current.context===entry.context&&current.theme===entry.theme)return;
   navigationHistory.value=[...navigationHistory.value.slice(0,historyIndex.value+1),entry];
   historyIndex.value=navigationHistory.value.length-1;
 }
@@ -152,8 +166,10 @@ async function navigateHistory(direction:number){
   const index=historyIndex.value+direction,entry=navigationHistory.value[index];
   if(!entry)return;
   historyIndex.value=index;await selectStep(entry.section,false);
+  if(entry.theme)themeExport.selectGroup(entry.theme);
   if(entry.context)await selectContext(entry.context,false);
 }
+provideScopeNavigation('openThemeScope',async(id:string)=>{await selectStep('themes',false);await selectContext('scopes/'+id)});
 async function selectSidebarContext(section:string,id:string){await selectStep(section,false);await selectContext(id);}
 const searchResults=computed(()=>searchOpen.value&&searchQuery.value.trim()?workspaceSearch(store.generated,store.config,searchQuery.value):{items:[],total:0});
 const commandEntries=computed(()=>[...steps.filter(step=>step.label.toLowerCase().includes(searchQuery.value.toLowerCase())).map(step=>({key:'section:'+step.id,label:step.label,detail:step.id==='preview'?'UI Kit · Product DS':'Editor'})),...searchResults.value.items.map((item,i)=>({key:'token:'+i,label:item.label,detail:item.detail}))]);
@@ -190,8 +206,14 @@ onMounted(async () => {
   restoringAppearance = false;
   await nextTick();
   if (saved === 'components') await selectContext('kit', false);
-  navigationHistory.value = [{ section: store.step, context: editor.value?.selection }];
+  navigationHistory.value = [navigationEntry()];
   historyIndex.value = 0;
 });
 onUnmounted(()=>{window.removeEventListener('alma:diagnostic',externalDiagnostic);window.removeEventListener('alma:token-navigate',tokenNavigation);window.removeEventListener('keydown',keys);window.removeEventListener('resize',resize);});
 </script>
+
+<style>
+@media (prefers-reduced-motion: reduce) {
+  [style*="--alma-gradient-idle-target"] { animation:none !important; transition:none !important; }
+}
+</style>

@@ -1,0 +1,6 @@
+@use '../../../../../../packages/tokens/scss/prefix' as *;
+
+:is(.workbench-stage, .example-stage) [data-kit-highlight] {
+  outline: 2px solid var(--#{$prefix}-color-palette-blue-500, var(--#{$prefix}-color-focus-border));
+  outline-offset: 2px;
+}

@@ -1,5 +1,5 @@
 <template>
-  <Sidebar class="workspace-sidebar" :class="{'is-collapsed':collapsed}" :width="collapsed ? 52 : 260" divider @keydown="navigationKeys">
+  <Sidebar class="workspace-sidebar" :class="{'is-collapsed':collapsed}" width="var(--shell-sidebar-width)" divider @keydown="navigationKeys">
     <WorkspaceSearchButton v-if="!collapsed" @search="$emit('search')"><template #leading-slot><Search aria-hidden="true"/></template></WorkspaceSearchButton>
     <nav class="workspace-sidebar__items" aria-label="Primary navigation">
       <section v-for="item in items" :key="item.id" class="workspace-sidebar__group">
@@ -33,7 +33,7 @@
                 </label>
               </div>
               <div v-if="expandedThemes.includes(theme.id)" class="workspace-theme-group__entries">
-                <Button v-for="context in themeBranches" :key="context.id" class="workspace-sidebar__child" size="sm" intent="action" treatment="transparent" :aria-current="active==='themes'&&activeTheme===theme.id&&(selection==='materials'||selection==='extensions'||selection==='gradients'?selection:'appearance')===context.id?'page':undefined" @click="selectTheme(theme.modes,context.id)">{{context.label}}</Button>
+                <Button v-for="context in themeBranches" :key="context.id" class="workspace-sidebar__child" size="sm" intent="action" treatment="transparent" :aria-current="active==='themes'&&activeTheme===theme.id&&(themeBranches.some(branch=>branch.id===selection)?selection:'appearance')===context.id?'page':undefined" @click="selectTheme(theme.id,context.id)">{{context.label}}</Button>
               </div>
             </section>
           </template>
@@ -52,7 +52,6 @@
 </template>
 <script setup lang="ts">
 import {computed,ref,watch,type Component} from 'vue';
-import {useThemeBuilderStore} from '../../store';
 import {useThemeExport} from '../../themeExport';
 import {Sidebar,Button,Checkbox} from '@alma-tokens/ds-vue';
 import type {ContextItem} from './types';
@@ -64,13 +63,12 @@ import WorkspaceSearchButton from './WorkspaceSearchButton.vue';
 const props=defineProps<{items:{id:string;label:string;icon:Component;count:number|{failed:number;unchecked:number}}[];active:string;collapsed:boolean;contexts:ContextItem[];selection?:string}>();
 const emit=defineEmits<{'select':[id:string];'context':[section:string,id:string];'search':[];'update:collapsed':[value:boolean]}>();
 const expanded=ref<string[]>(['preview','themes']);
-const store=useThemeBuilderStore();
 const themeExport=useThemeExport();
 const activeTheme=computed(()=>themeExport.activeGroup.id);
 const expandedThemes=ref(['alma','alma-frost']);
 function toggleTheme(id:string){expandedThemes.value=expandedThemes.value.includes(id)?expandedThemes.value.filter(theme=>theme!==id):[...expandedThemes.value,id];}
-function selectTheme(modes:string[],section:string){
- store.previewAppearance=modes.find(id=>store.config.axes!.appearance[id]?.colorMode===store.previewMode)??modes[0];
+function selectTheme(id:string,section:string){
+ themeExport.selectGroup(id);
  emit('context','themes',section);
 }
 watch([()=>props.active,activeTheme],([active,theme])=>{if(active==='themes'&&!expandedThemes.value.includes(theme))expandedThemes.value.push(theme);},{immediate:true});

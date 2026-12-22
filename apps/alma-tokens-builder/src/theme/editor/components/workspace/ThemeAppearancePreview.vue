@@ -1,8 +1,39 @@
 <template>
- <section class="theme-appearance-preview" :style="previewStyle" :aria-label="`${ownerTitle} preview`">
+ <section class="theme-appearance-preview" :data-background="background" :style="[previewStyle,backgroundStyle]" :aria-label="`${ownerTitle} preview`">
   <div v-show="pane!=='code'" class="theme-preview-stage">
+   <template v-if="owner==='meta/color'">
+    <ul v-if="cards.length" class="key-color-grid">
+     <li v-for="card in cards" :key="card.key" :data-color-key="card.key">
+      <div class="key-color-swatch"><span :style="{backgroundColor:card.value}"/></div>
+      <strong>{{card.label}}</strong>
+      <code>{{card.caption}}</code>
+     </li>
+    </ul>
+    <p v-else class="theme-preview-empty">No key colors yet.</p>
+   </template>
+   <template v-else-if="owner==='meta/gradient'">
+    <ul v-if="gradients.length" class="key-color-grid" :style="roleColors">
+     <li v-for="[id,item] in gradients" :key="id" :data-gradient-key="id">
+      <div class="key-color-swatch"><span :style="{backgroundImage:gradientCss(item)}"/></div>
+      <strong>{{item.name}}</strong>
+     </li>
+    </ul>
+    <p v-else class="theme-preview-empty">No brand gradients yet.</p>
+   </template>
+   <template v-else-if="owner==='archetypes/gradientSurface'">
+    <template v-if="surface">
+     <strong>{{ surface.name }}</strong>
+     <div v-for="state in gradientStates" :key="state" class="gradient-sample">
+      <span>{{ appearanceLabel(state) }}</span>
+      <div :style="[roleColors,gradientPreview(surface,state)]" :data-gradient-state="state"/>
+     </div>
+    </template>
+    <p v-else class="theme-preview-empty">Select a gradient to preview its states.</p>
+   </template>
+   <template v-else>
    <AppearancePaletteSample v-for="variant in visibleVariants" :key="variant.key" :owner="owner" :variant="variant" :neutral="neutralSurface" :context="context" :idle-state="idleState" :selected="selectedKey===variant.key" @activate="activate(variant)"/>
    <p v-if="!visibleVariants.length" class="theme-preview-empty">No appearance colors are declared for this archetype.</p>
+   </template>
   </div>
   <div v-if="pane==='code'" class="theme-preview-code">
    <Code :code="paletteCode" language="css" :title="`CSS · ${store.appearanceOptions.find(option=>option.value===store.previewAppearance)?.label??store.previewAppearance}`" :line-numbers="false"/>
@@ -15,29 +46,49 @@ import {Code} from '@alma-tokens/ds-vue';
 import AppearancePaletteSample from '../../workbench/AppearancePaletteSample.vue';
 import {useThemeBuilderStore} from '../../store';
 import {useTokenAuthoring} from '../../useTokenAuthoring';
-import {appearancePalette,appearanceLabel,appearancePreviewBackground,appearancePreviewRole,type AppearanceOwner,type AppearanceVariant} from '../../workbench/appearancePalette';
+import {appearancePalette,appearanceLabel,appearancePreviewBackground,appearancePreviewRole,type AppearancePreviewOwner,type AppearanceVariant} from '../../workbench/appearancePalette';
 import {SCENE_STATES} from '../../workbench/sceneResolution';
+import {usePreviewBackground,type PreviewBackground} from '../../workbench/usePreviewBackground';
 import type {SpecimenContext} from '../../workbench/resolveSpecimen';
 import type {PreviewSelection} from './types';
 import {semanticAxes} from '../../../semanticPath';
 import {contractCssName} from '../../dtcg/css';
 import {elevationDepthPath} from '../../elevation';
-import {formatTokenValue} from '../../tokenAuthoring';
-import {backgroundDeclarations} from '@alma-tokens/tokens/backgrounds';
-import {paintLibrary} from '../../backgroundLayers';
+import {colorSwatchValue,formatTokenValue} from '../../tokenAuthoring';
+import {metaColors,metaColorPath} from '../../metaColors';
+import {backgroundDeclarations, gradientCss, gradientStates, libraryDeclarations, roleVariable} from '@alma-tokens/tokens/backgrounds';
+import {paintLibrary,gradientPreview} from '../../backgroundLayers';
 import {backgroundEffectOwner,backgroundEffectCssName,backgroundBlur} from '../../backgroundEffects';
 
-const props=defineProps<{owner:AppearanceOwner;context:SpecimenContext;selection?:PreviewSelection;pane?:string}>();
+const props=defineProps<{owner:AppearancePreviewOwner;context:SpecimenContext;background:PreviewBackground;selection?:PreviewSelection;pane?:string}>();
 const store=useThemeBuilderStore(),catalog=useTokenAuthoring();
+const gradients=computed(()=>Object.entries(store.config.themes.gradients??{}));
+const gradientId=computed(()=>props.selection?.path?.split('/')[4]);
+const surface=computed(()=>gradientId.value && store.config.themes.gradients?.[gradientId.value]);
+const roleColors=computed(()=>Object.fromEntries(store.generated.colorRoles.map(role=>[roleVariable(role.name),role.hex])));
+const backgroundStyle=usePreviewBackground(()=>props.background,()=>props.context);
 const previewStyle=computed<CSSProperties>(()=>{
  const {mode,product}=props.context;
  const foreground=appearancePreviewRole(catalog.resolved,mode,product,'text/primary/foreground');
  const color=appearancePreviewRole(catalog.resolved,mode,product,'text/secondary/foreground')??foreground??'currentColor';
  return {'--preview-page':appearancePreviewBackground(catalog.resolved,mode,product),color:foreground??'var(--workspace-text)','--preview-checker-color':color};
 });
-const variants=computed(()=>appearancePalette(store.generated.canonicalTheme,props.owner,props.context.product));
+const variants=computed<AppearanceVariant[]>(()=>{
+ if(props.owner==='meta/gradient')return [];
+ if(props.owner!=='meta/color')return appearancePalette(store.generated.canonicalTheme,props.owner,props.context.product);
+ return metaColors(store.config).map(({name,label})=>{
+  const key=metaColorPath(name);
+  return {key,label:label||name,states:{default:{color:key}}};
+ });
+});
+const cards=computed(()=>variants.value.map(({key,label})=>{
+ const value=catalog.resolved(key,props.context.mode);
+ const swatch=colorSwatchValue(value);
+ const caption=swatch?swatch.hex+(swatch.alpha===1?'':' · '+formatTokenValue(swatch.alpha*100,'%')):'Unresolved';
+ return {key,label,value:typeof value==='string'?value:undefined,caption};
+}));
 const isSurface=computed(()=>props.owner==='models/surface');
-const ownerTitle=computed(()=>appearanceLabel(props.owner.split('/')[1]));
+const ownerTitle=computed(()=>props.owner==='meta/color'?'Key colors':props.owner==='meta/gradient'?'Brand gradients':appearanceLabel(props.owner.split('/')[1]));
 const axes=computed(()=>semanticAxes(props.selection?.path?.replace(/^theme\/[^/]+\//,'theme/default/')??''));
 const idleState=computed(()=>SCENE_STATES.find(state=>state===axes.value.state)??'default');
 const surfaceOrder=['action','neutral','warning','success','danger','debug','accent','info','neutralInverse'];
@@ -50,6 +101,16 @@ const neutralSurface=computed(()=>isSurface.value?visibleVariants.value.find(var
 const selectedKey=ref('');
 function activate(variant:AppearanceVariant){selectedKey.value=selectedKey.value===variant.key?'':variant.key;}
 const paletteCode=computed(()=>{
+ if(props.owner==='meta/gradient'){
+  const declarations=libraryDeclarations({gradients:store.config.themes.gradients},'alma');
+  return [':root {',...[...declarations].map(([name,value])=>'  '+name+': '+value+';'),'}'].join('\n');
+ }
+ if(props.owner==='archetypes/gradientSurface'){
+  if(!gradientId.value||!surface.value)return '';
+  const library={gradients:{[gradientId.value]:surface.value}};
+  const bindings=backgroundDeclarations(library,{'button/solid':{gradient:gradientId.value}},['button/solid'],'alma');
+  return [':root {', ...[...libraryDeclarations(library,'alma'),...bindings].map(([name,value])=>'  '+name+': '+value+';'),'}'].join('\n');
+ }
  const groups=visibleVariants.value.map(variant=>{
   const paths=new Set(Object.values(variant.states).flatMap(channels=>Object.values(channels)));
   const declarations=[...paths].flatMap(path=>{
@@ -72,9 +133,35 @@ const paletteCode=computed(()=>{
 </script>
 <style scoped lang="scss">
 @use "../../workbench/previewCheckerboard" as preview;
-.theme-appearance-preview { display:flex; flex:1; flex-direction:column; min-width:0; min-height:100%; background-color:var(--preview-page); @include preview.checkerboard(var(--preview-checker-color)); }
+.theme-appearance-preview { display:flex; flex:1; flex-direction:column; min-width:0; min-height:100%; }
+.theme-appearance-preview[data-background="checker"] { @include preview.checkerboard(var(--preview-checker-color)); }
 .theme-preview-stage { min-width:0; flex:1; padding:16px; display:flex; flex-direction:column; gap:16px; box-sizing:border-box; }
+.key-color-grid {
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));
+ gap:16px 12px;
+ list-style:none;
+ padding:0;
+ margin:0;
+}
+.key-color-grid li { display:grid; align-content:start; gap:4px; overflow-wrap:anywhere; }
+.key-color-swatch {
+ @include preview.checkerboard(var(--preview-checker-color));
+ border-radius:10px;
+ overflow:hidden;
+ margin-bottom:4px;
+}
+.key-color-swatch span {
+ display:block;
+ height:clamp(84px,22cqi,128px);
+ border-radius:inherit;
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 10%,transparent);
+}
+.key-color-grid strong { font-size:13px; font-weight:500; }
+.key-color-grid code { color:var(--preview-checker-color); font-size:11px; }
 .theme-preview-code { flex:1; min-width:0; padding:16px; background:var(--workspace-bg); color:var(--workspace-text); }
 .theme-preview-code :deep(pre) { min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.gradient-sample { display:grid; grid-template-columns:68px minmax(0,1fr); align-items:center; gap:8px; }
+.gradient-sample div { height:40px; border-radius:10px; box-shadow:inset 0 0 0 1px var(--workspace-border); }
 .theme-preview-empty { margin:0; font-size:13px; }
 </style>

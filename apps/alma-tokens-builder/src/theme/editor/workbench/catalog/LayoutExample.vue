@@ -27,7 +27,7 @@ const collection = ref('');
     <Text>Include semantic token references.</Text>
   </kit.AccordionSection>
   <kit.AspectRatio v-else-if="name === 'AspectRatio'" :ratio="2"><div class="example-panel example-center">2:1</div></kit.AspectRatio>
-  <kit.Container v-else-if="name === 'Container'" class="example-panel"><Text>Workspace container</Text></kit.Container>
+  <kit.Container v-else-if="name === 'Container'" v-bind="variant"><Text>Workspace container</Text></kit.Container>
   <kit.Content v-else-if="name === 'Content'" class="example-panel"><Text>Collection content</Text></kit.Content>
   <kit.Direction v-else-if="name === 'Direction'" dir="rtl" locale="ar" v-bind="variant"><div class="example-panel"><Text lang="ar">عرض مساحة العمل</Text></div></kit.Direction>
   <kit.Field v-else-if="name === 'Field'" :label="label || 'Collection name'" />
@@ -44,7 +44,7 @@ const collection = ref('');
     <div class="example-panel">Type</div>
   </kit.Group>
   <GroupHeader v-else-if="name === 'GroupHeader'" title="Export options" v-bind="variant" />
-  <kit.Inline v-else-if="name === 'Inline'" :gap="`var(--${dsPrefix}-sizing-spacing-4)`">
+  <kit.Inline v-else-if="name === 'Inline'" gap="sm" v-bind="variant">
     <Button size="md">Cancel</Button><Button size="md" intent="accent">Save</Button>
   </kit.Inline>
   <Surface v-else-if="name === 'Inset'" class="example-panel">
@@ -88,7 +88,7 @@ const collection = ref('');
     <div class="example-panel">Workspace</div>
   </kit.Layout>
   <kit.Inline v-else-if="name === 'Spacer'"><Text>Collection</Text><Spacer v-bind="variant" /><Button size="sm">Edit</Button></kit.Inline>
-  <kit.Stack v-else-if="name === 'Stack'" :gap="12"><div class="example-panel">Colors</div><div class="example-panel">Type</div></kit.Stack>
+  <kit.Stack v-else-if="name === 'Stack'" gap="md" v-bind="variant"><div class="example-panel">Colors</div><div class="example-panel">Type</div></kit.Stack>
   <SurfaceHeader v-else-if="name === 'SurfaceHeader'" title="Palette editor" subtitle="Adjust the accent scale." />
   <kit.ValuesGroup v-else-if="name === 'ValuesGroup'"><Text>Minimum 16</Text><Text>Maximum 64</Text></kit.ValuesGroup>
 </template>

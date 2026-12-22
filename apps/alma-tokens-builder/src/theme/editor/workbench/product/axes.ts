@@ -1,4 +1,5 @@
 import {validateMaterials, type MaterialConfig} from '@alma-tokens/tokens/materials';
+import { parseTokenJson } from '../../importSafety';
 import { isImageContent } from '../../imageAsset';
 import { createCatalog, variants, themePatch, withMaterials } from './contracts/catalog';
 import { validate, diagnostic, unpack } from './contracts/document';
@@ -7,6 +8,8 @@ import { SCENE_STATES } from '../sceneResolution';
 import { matrixColumns } from './stateMatrices';
 import { buttonPreview } from '../catalog/previewDefaults';
 import { createTypographyConfig, generateTypography } from '@alma-tokens/typography';
+import { getAlmaFoundationProfile } from '@alma-tokens/foundations';
+import { presets as layoutPresets, spacing } from '@alma-tokens/tokens/layout';
 import { iconSizes } from './contentSizing';
 import { brandLogoIds } from '@alma-tokens/ds-vue/brands';
 import { defaultTheme } from '@alma-tokens/ds-vue/theme';
@@ -28,16 +31,17 @@ export interface Axis {
 // Only presentation props are editable. Routing, events, form submission and
 // overlay bindings continue to be owned by the interactive catalog examples.
 const flags = new Set([
-  'disabled', 'readonly', 'invalid', 'success', 'required', 'selected', 'active', 'compact',
+  'reverse', 'wrap', 'native', 'busy', 'showProviders', 'showRegistration', 'loading', 'disabled', 'readonly', 'invalid', 'success', 'warning', 'required', 'selected', 'active', 'compact',
   'closable', 'divider', 'striped', 'block', 'lineNumbers', 'inline', 'copyable', 'filterable',
   'searchable', 'showAlpha', 'mask', 'destructive', 'pending', 'showPasswordHint', 'paused',
   'listOnly', 'showLabel', 'isLabelShown', 'expandable', 'withHandle', 'hideScrollbar', 'paddingInline',
-  'spacingInline', 'actionDisabled', 'secondaryActionDisabled', 'overlay', 'trigger', 'animateContent',
+  'spacingInline', 'isSystemMode', 'actionDisabled', 'secondaryActionDisabled', 'overlay', 'trigger', 'animateContent',
 ]);
 
 // Explicit props in the sample override the library's fallback.
 const sampleDefaults: Partial<Record<CatalogId, Record<string, AxisValue>>> = {
-  button: buttonPreview, iconButton: buttonPreview,
+  inputGroup: defaultTheme.components.Input, inputOTP: defaultTheme.components.Input,
+  button: buttonPreview, iconButton: buttonPreview, splitButton: buttonPreview,
   almaBrand: { logo: 'google_mark_default' },
   badge: { intent: 'success' }, alert: { intent: 'success' }, actionMessage: { intent: 'success' },
   palettePreview: { layout: 'grid' }, paletteSwatch: { size: 'grid' }, swatch: { size: 'lg' },
@@ -55,11 +59,16 @@ const typeStyles = (['advanced-ds', 'apple-hig'] as const).flatMap(model =>
   generateTypography(createTypographyConfig('alma', { model })).map(row => row.id));
 
 export function sizingAxes(id: CatalogId, specimen = false): Axis[] {
-  if (['icon', 'image', 'almaBrand', 'separator', 'skeleton', 'spinner'].includes(id)) return [];
+  if (['icon', 'image', 'almaBrand', 'inputStepper', 'separator', 'skeleton', 'spinner'].includes(id)) return [];
   const axes: Axis[] = [];
   if (id !== 'iconButton' && (id !== 'text' || specimen)) axes.push({ key: 'typography', choices: typeStyles });
   if (id !== 'text' && !(specimen && ['card', 'tooltip'].includes(id))) axes.push({ key: 'iconSize', choices: iconSizes });
   return axes;
+}
+
+const { modules } = getAlmaFoundationProfile('desktop');
+function layoutSteps(family: 'spacing' | 'sizing') {
+  return modules[family].map(path => family + '/' + path.split('/').at(-1));
 }
 
 function componentAxes(id: CatalogId): Axis[] {
@@ -70,7 +79,7 @@ function componentAxes(id: CatalogId): Axis[] {
   };
   const props = [...api[name].props];
   if (id === 'textInput' || id === 'passwordInput') {
-    props.push(...api.Input.props.filter(prop => ['intent', 'treatment', 'invalid', 'success', 'disabled', 'readonly'].includes(prop.name)));
+    props.push(...api.Input.props.filter(prop => ['intent', 'treatment', 'prominence', 'invalid', 'success', 'disabled', 'readonly'].includes(prop.name)));
   }
   const axes: Axis[] = [];
   for (const prop of props) {
@@ -86,6 +95,12 @@ function componentAxes(id: CatalogId): Axis[] {
     if (flags.has(key) && prop.type === 'boolean') choices.push(false, true);
     const iconSize = (id === 'icon' || id === 'almaBrand') && key === 'size';
     if (iconSize) choices.push(...iconSizes);
+    if (['container','inline','stack'].includes(id)) {
+      if (key === 'preset') choices.push(...Object.keys(layoutPresets));
+      if (/^(inset|gap$|rowGap$|columnGap$)/.test(key))
+        choices.push('default', 'inherit', ...Object.keys(spacing), 'zero', ...layoutSteps('spacing'));
+      if (/^(min|max)?(inline|block)Size$/i.test(key)) choices.push('fill','content','auto','auth', ...layoutSteps('sizing'));
+    }
     if (!choices.length) continue;
     if (key === 'size' && !iconSize) {
       const order = ['xs', 'sm', 'md', 'lg', 'xl'];
@@ -100,9 +115,9 @@ function componentAxes(id: CatalogId): Axis[] {
     }
     const value = defaults[key] ?? choices.find(choice => JSON.stringify(choice) === prop.default);
     const initial = choices.includes(value) ? value : undefined;
-    axes.push({ key, choices, initial });
+    axes.push({ key, choices: [...new Set(choices)], initial });
   }
-  if (id !== 'field') axes.push(...sizingAxes(id));
+  if (!['field', 'container', 'inline', 'stack'].includes(id)) axes.push(...sizingAxes(id));
   const priority = ['size', 'typography', 'iconSize', 'intent', 'treatment', 'prominence', 'radiusStrategy',
     'insetInlineStart', 'insetInlineEnd', 'state'];
   const rank = (axis: Axis) => priority.includes(axis.key) ? priority.indexOf(axis.key) : priority.length;
@@ -265,9 +280,115 @@ export function upgradeBrand(brand: StoredBrand): Brand {
   return { version: 3, sheets: [...sheets.values()] };
 }
 
+// Translate the old Input treatment only on controls that used that axis.
+function treatmentValue(id: string, key: string, value: AxisValue, plain: boolean) {
+  if (key !== 'treatment' || value !== 'opaque') return value;
+  if (id === 'nativeSelect' || id === 'textarea') return 'transparent';
+  if (['input', 'field', 'textInput', 'passwordInput'].includes(id)) return plain ? 'transparent' : 'solid';
+  return value;
+}
+
+export function readCompositionTree(row: Composition): Composition {
+  const axes = importAxes.get(row.component);
+  // Child IDs belong to one set. A duplicated set can retain its internal keys.
+  const children = new Set<string>();
+  function readChild(child: SlotComponent): SlotComponent {
+    if (!child || typeof child.name !== 'string' || !entries.has(child.component)
+      || !child.props || typeof child.props !== 'object' || Array.isArray(child.props)) throw new Error('Invalid slot component.');
+    if (child.component === 'icon' && !slotIcons.some(icon => icon === child.name)) throw new Error('Unknown slot icon.');
+    const props: SlotComponent['props'] = {};
+    for (const [key, value] of Object.entries(child.props)) {
+      const axis = importAxes.get(child.component)?.find(axis => axis.key === key);
+      const normalized = treatmentValue(child.component, key, value, child.props.intent === 'plain');
+      if (!axis?.choices.includes(normalized)) throw new Error('Invalid slot property ' + key + '.');
+      props[key] = normalized;
+    }
+    if (props.intent === 'debug' && props.prominence !== 'high') throw new Error('Debug requires high prominence.');
+    const slot: SlotComponent = { component: child.component, name: child.name, props };
+    if (child.component === 'inline' && child.outlet === true) slot.outlet = true;
+    if (child.sizeOverrides !== undefined) {
+      const sizes = importAxes.get(child.component)?.find(axis => axis.key === 'size')?.choices;
+      if (!sizes || !Array.isArray(child.sizeOverrides)) throw new Error('Invalid slot size overrides.');
+      slot.sizeOverrides = child.sizeOverrides.map(rule => {
+        if (!rule?.when || typeof rule.when !== 'object' || Array.isArray(rule.when) || !Object.keys(rule.when).length
+          || !Object.entries(rule.when).every(([key, value]) => isPresentationAxis(key)
+            && axes?.some(axis => axis.key === key && axis.choices.includes(value)))
+          || (rule.size !== null && !sizes.includes(rule.size))) throw new Error('Invalid slot size override.');
+        return { when: rule.when, size: rule.size };
+      });
+    }
+    readComposition(child, slot);
+    return slot;
+  }
+  function readComposition(source: Composition, target: Composition) {
+    if (source.image !== undefined) {
+      if (source.component !== 'image' || !isImageContent(source.image)) throw new Error('Invalid embedded image.');
+      target.image = { src: source.image.src, alt: source.image.alt };
+    }
+    if (source.parts !== undefined) {
+      if (source.component !== 'card' || source.slots !== undefined || !source.parts || typeof source.parts !== 'object'
+        || Array.isArray(source.parts) || Object.keys(source.parts).some(key => !cardParts.includes(key as CardPart))) {
+        throw new Error('Invalid card structure.');
+      }
+      target.parts = {};
+      for (const part of cardParts) {
+        const list = source.parts[part];
+        if (list === undefined) continue;
+        if (!Array.isArray(list)) throw new Error('Invalid card part.');
+        target.parts[part] = list.map((child: CardChild) => {
+          if (!child || typeof child.id !== 'string' || !/^[a-z0-9-]+$/i.test(child.id) || children.has(child.id)) {
+            throw new Error('Invalid card child ID.');
+          }
+          children.add(child.id);
+          return { ...readChild(child), id: child.id };
+        });
+      }
+    }
+    if (source.slots === undefined) return;
+    const allowed = slotsByComponent.get(source.component)!;
+    if (!source.slots || typeof source.slots !== 'object' || Array.isArray(source.slots)
+      || Object.keys(source.slots).some(key => !allowed.some(slot => slot.key === key))) throw new Error('Invalid ' + source.component + ' slots.');
+    target.slots = {};
+    for (const [side, value] of Object.entries(source.slots)) {
+      const list = slotList(value);
+      if (!list.length || (list.length > 1 && !allowsMultiple(source.component, side))) {
+        throw new Error('Invalid component count in ' + source.component + '.' + side + '.');
+      }
+      const keys = new Set<string>();
+      const rows = list.map(child => {
+        if (!child || !acceptsSlot(source.component, side, child.component)) throw new Error('Invalid slot component.');
+        const row = readChild(child);
+        // Older single assignments have no ID. Keep their implicit address
+        // when they share the slot with newly added siblings.
+        const id = child.id === undefined && keys.has('') ? crypto.randomUUID() : child.id;
+        if (id !== undefined) {
+          if (typeof id !== 'string' || !/^[a-z0-9-]+$/i.test(id)) throw new Error('Invalid slot child ID.');
+          row.id = id;
+        }
+        if (keys.has(id ?? '')) throw new Error('Duplicate slot child ID.');
+        keys.add(id ?? '');
+        return row;
+      });
+      target.slots[side] = Array.isArray(value) ? rows : rows[0];
+    }
+  }
+  const result: Composition = { component: row.component };
+  readComposition(row, result);
+  return result;
+}
+
 // Import only known visual values. Never forward arbitrary JSON as Vue props.
 export function readProduct(raw: string, dimensions?: Context['dimensions']): Brand & { surfaceMaterials?: MaterialConfig } {
-  const parsed = JSON.parse(raw);
+  const parsed = parseTokenJson(raw, 'product') as {
+    format: string;
+    version: number;
+    items?: Extract<StoredBrand, { version: 1 }>['items'];
+    sections?: BrandSection[];
+    sheets?: BrandSheet[];
+    product?: Parameters<typeof unpack>[0];
+    surfaceMaterials?: { contract?: { version?: number }; config?: MaterialConfig };
+    $extensions?: Brand['$extensions'];
+  };
   if (parsed?.format !== 'alma.product' || ![1, 2, 3].includes(parsed.version)) {
     throw new Error('Choose a Product JSON file exported from Brand docs.');
   }
@@ -281,6 +402,20 @@ export function readProduct(raw: string, dimensions?: Context['dimensions']): Br
     ...(Object.hasOwn(parsed, '$extensions') ? { $extensions: parsed.$extensions } : {}),
   };
   const product = parsed.product === undefined ? undefined : unpack(parsed.product);
+  for (const layer of [product?.extends, product]) {
+    if (!layer) continue;
+    for (const [id, defaults] of Object.entries(layer.defaults)) {
+      if (defaults.treatment === 'opaque') defaults.treatment = treatmentValue(id, 'treatment', 'opaque', defaults.intent === 'plain');
+    }
+    for (const [key, assignments] of Object.entries(layer.overrides)) {
+      const definition = get(layer.definitions, key) ?? get(product?.extends?.definitions, key);
+      for (const part of definition?.parts ?? []) {
+        const address = part.id + '.treatment';
+        if (assignments[address] === 'opaque') assignments[address] = treatmentValue(part.component, 'treatment', 'opaque',
+          assignments[part.id + '.intent'] === 'plain');
+      }
+    }
+  }
   const ids = new Set<string>();
   const validId = (id: unknown) => typeof id === 'string' && /^[a-z0-9-]+$/i.test(id) && !ids.has(id);
   function readItem(row: BrandItem, index: number): BrandItem {
@@ -293,11 +428,12 @@ export function readProduct(raw: string, dimensions?: Context['dimensions']): Br
     const selection: Selection = {};
     for (const [key, values] of Object.entries(row.axes)) {
       const axis = axes.find(axis => axis.key === key);
-      if (!axis || !Array.isArray(values) || !values.length || values.length !== new Set(values).size
-        || !values.every(value => axis.choices.includes(value))) {
+      if (!axis || !Array.isArray(values) || !values.length || values.length !== new Set(values).size) {
         throw new Error('Unsupported values for ' + row.component + '.' + key + '.');
       }
-      selection[key] = values;
+      const normalized = values.map(value => treatmentValue(row.component, key, value, row.axes.intent?.[0] === 'plain'));
+      if (!normalized.every(value => axis.choices.includes(value))) throw new Error('Unsupported values for ' + row.component + '.' + key + '.');
+      selection[key] = [...new Set(normalized)];
     }
     if (selection.intent?.includes('debug') && selection.prominence?.some(value => value !== 'high')) {
       throw new Error('Debug requires high prominence.');
@@ -311,87 +447,7 @@ export function readProduct(raw: string, dimensions?: Context['dimensions']): Br
         throw Error('Invalid composition reference ' + row.definitionId);
       result.definitionId = row.definitionId;
     }
-    // Child IDs belong to one set. A duplicated set can retain its internal keys.
-    const children = new Set<string>();
-    function readChild(child: SlotComponent): SlotComponent {
-      if (!child || typeof child.name !== 'string' || !entries.has(child.component)
-        || !child.props || typeof child.props !== 'object' || Array.isArray(child.props)) throw new Error('Invalid slot component.');
-      if (child.component === 'icon' && !slotIcons.some(icon => icon === child.name)) throw new Error('Unknown slot icon.');
-      const props: SlotComponent['props'] = {};
-      for (const [key, value] of Object.entries(child.props)) {
-        const axis = importAxes.get(child.component)?.find(axis => axis.key === key);
-        if (!axis?.choices.includes(value)) throw new Error('Invalid slot property ' + key + '.');
-        props[key] = value;
-      }
-      if (props.intent === 'debug' && props.prominence !== 'high') throw new Error('Debug requires high prominence.');
-      const slot: SlotComponent = { component: child.component, name: child.name, props };
-      if (child.sizeOverrides !== undefined) {
-        const sizes = importAxes.get(child.component)?.find(axis => axis.key === 'size')?.choices;
-        if (!sizes || !Array.isArray(child.sizeOverrides)) throw new Error('Invalid slot size overrides.');
-        slot.sizeOverrides = child.sizeOverrides.map(rule => {
-          if (!rule?.when || typeof rule.when !== 'object' || Array.isArray(rule.when) || !Object.keys(rule.when).length
-            || !Object.entries(rule.when).every(([key, value]) => isPresentationAxis(key)
-              && axes?.some(axis => axis.key === key && axis.choices.includes(value)))
-            || (rule.size !== null && !sizes.includes(rule.size))) throw new Error('Invalid slot size override.');
-          return { when: rule.when, size: rule.size };
-        });
-      }
-      readComposition(child, slot);
-      return slot;
-    }
-    function readComposition(source: Composition, target: Composition) {
-      if (source.image !== undefined) {
-        if (source.component !== 'image' || !isImageContent(source.image)) throw new Error('Invalid embedded image.');
-        target.image = { src: source.image.src, alt: source.image.alt };
-      }
-      if (source.parts !== undefined) {
-        if (source.component !== 'card' || source.slots !== undefined || !source.parts || typeof source.parts !== 'object'
-          || Array.isArray(source.parts) || Object.keys(source.parts).some(key => !cardParts.includes(key as CardPart))) {
-          throw new Error('Invalid card structure.');
-        }
-        target.parts = {};
-        for (const part of cardParts) {
-          const list = source.parts[part];
-          if (list === undefined) continue;
-          if (!Array.isArray(list)) throw new Error('Invalid card part.');
-          target.parts[part] = list.map((child: CardChild) => {
-            if (!child || typeof child.id !== 'string' || !/^[a-z0-9-]+$/i.test(child.id) || children.has(child.id)) {
-              throw new Error('Invalid card child ID.');
-            }
-            children.add(child.id);
-            return { ...readChild(child), id: child.id };
-          });
-        }
-      }
-      if (source.slots === undefined) return;
-      const allowed = slotsByComponent.get(source.component)!;
-      if (!source.slots || typeof source.slots !== 'object' || Array.isArray(source.slots)
-        || Object.keys(source.slots).some(key => !allowed.some(slot => slot.key === key))) throw new Error('Invalid ' + source.component + ' slots.');
-      target.slots = {};
-      for (const [side, value] of Object.entries(source.slots)) {
-        const list = slotList(value);
-        if (!list.length || (list.length > 1 && !allowsMultiple(source.component, side))) {
-          throw new Error('Invalid component count in ' + source.component + '.' + side + '.');
-        }
-        const keys = new Set<string>();
-        const rows = list.map(child => {
-          if (!child || !acceptsSlot(source.component, side, child.component)) throw new Error('Invalid slot component.');
-          const row = readChild(child);
-          // Older single assignments have no ID. Keep their implicit address
-          // when they share the slot with newly added siblings.
-          const id = child.id === undefined && keys.has('') ? crypto.randomUUID() : child.id;
-          if (id !== undefined) {
-            if (typeof id !== 'string' || !/^[a-z0-9-]+$/i.test(id)) throw new Error('Invalid slot child ID.');
-            row.id = id;
-          }
-          if (keys.has(id ?? '')) throw new Error('Duplicate slot child ID.');
-          keys.add(id ?? '');
-          return row;
-        });
-        target.slots[side] = Array.isArray(value) ? rows : rows[0];
-      }
-    }
-    readComposition(row, result);
+    Object.assign(result, readCompositionTree(row));
     return result;
   }
   if (parsed.version === 1) {
@@ -412,7 +468,7 @@ export function readProduct(raw: string, dimensions?: Context['dimensions']): Br
   }
   const source = parsed.version === 2 ? [{ id: 'sheet-main', title: 'Product', sections: parsed.sections }] : parsed.sheets;
   if (!Array.isArray(source) || !source.length) throw new Error('Missing product sheets.');
-  const sheets = source.map((sheet: BrandSheet) => {
+  const sheets = source.map(sheet => {
     if (!validId(sheet?.id) || typeof sheet.title !== 'string' || !sheet.title.trim()
       || !Array.isArray(sheet.sections)) throw new Error('Invalid product sheet.');
     ids.add(sheet.id);

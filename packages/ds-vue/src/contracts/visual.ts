@@ -1,29 +1,36 @@
+import {buttonDefaults,inputDefaults,groupDefaults,iconDefaults,inputAxes,groupAxes,insets as buttonInsets,
+ CONTROL_SIZES,ICON_SIZES,COLOR_TREATMENTS,PROMINENCES,SURFACE_INTENTS} from '@alma-tokens/tokens/recipe-facets'
 import type { RadiusStrategy } from './control.ts'
 
 const control = ['sm', 'md', 'lg'] as const
-const buttonInsets = ['default', 'insetVertical'] as const
+
+export type TooltipSize = 'sm' | 'md'
 export type IconSize = 'sm' | 'md' | 'lg'
 const button = {
-  intent: ['accent', 'danger', 'success', 'warning', 'info', 'action', 'neutral', 'debug', 'neutralInverse'],
-  treatment: ['solid', 'subtle', 'transparent'],
-  prominence: ['high', 'medium', 'low'],
-  size: [...control, 'xl'],
+  intent: ['accent', 'danger', 'success', 'warning', 'info', 'action', 'neutral', 'debug', 'neutralInverse'] satisfies (typeof SURFACE_INTENTS[number] | 'debug')[],
+  treatment: COLOR_TREATMENTS,
+  prominence: ['high','medium','low'] satisfies (typeof PROMINENCES[number])[],
+  size: CONTROL_SIZES,
   radiusStrategy: ['system', 'full', 'harmonic'] satisfies RadiusStrategy[],
 } as const
 
 export const axes = {
   Button: { ...button, insetInlineStart: buttonInsets, insetInlineEnd: buttonInsets },
-  Group: {
-    orientation: ['vertical', 'horizontal'],
-    gap: ['none', 'sm', 'md', 'lg'],
-    widthStrategy: ['fill', 'auto'],
-  },
+  Group: groupAxes,
   Surface: {}, Popover: {}, Sidebar: {},
-  Icon: { size: ['sm', 'md', 'lg'] satisfies IconSize[] },
+  Tooltip: { size: ['sm', 'md'] satisfies TooltipSize[] },
+  Icon: { size: ICON_SIZES },
   AlmaBrand: { size: control },
   Image: { size: control, layout: ['thumbnail', 'wide'], fit: ['cover', 'contain'] },
   IconButton: { ...button, size: ['xs', ...button.size] },
-  Input: { size: control, intent: ['primary', 'plain', 'accent'], treatment: ['solid', 'subtle', 'opaque'] },
+  Input: inputAxes,
+  InputStepper: {
+    size: ['inherit', 'xs', ...inputAxes.size],
+    intent: ['inherit', ...SURFACE_INTENTS],
+    treatment: ['inherit', ...COLOR_TREATMENTS],
+    prominence: ['inherit', ...PROMINENCES],
+    radiusStrategy: ['inherit', ...button.radiusStrategy],
+  },
   Badge: { intent: ['accent', 'success'] },
 } as const
 
@@ -37,13 +44,15 @@ export type ControlSize = Visual['Button']['size'] & IconButtonSize & InputSize
 
 export const builtins = {
   Surface: {}, Popover: {}, Sidebar: {},
-  Button: { size: 'md', intent: 'accent', treatment: 'solid', prominence: 'high', radiusStrategy: 'system',
-    insetInlineStart: 'insetVertical', insetInlineEnd: 'insetVertical' },
-  Group: { orientation: 'vertical', gap: 'md', widthStrategy: 'fill' },
-  Icon: { size: 'md' },
+  // Existing Vue callers default to md. Standalone web recipes use lg.
+  Button: { ...buttonDefaults, size: 'md' },
+  Group: groupDefaults,
+  Tooltip: { size: 'md' },
+  Icon: iconDefaults,
   AlmaBrand: { size: 'md' },
   Image: { size: 'md', layout: 'thumbnail', fit: 'cover' },
   IconButton: { size: 'md', intent: 'action', treatment: 'transparent', prominence: 'high', radiusStrategy: 'system' },
-  Input: { size: 'md', intent: 'primary', treatment: 'opaque' },
+  Input: inputDefaults,
+  InputStepper: { size: 'inherit', intent: 'inherit', treatment: 'transparent', prominence: 'inherit', radiusStrategy: 'inherit' },
   Badge: { intent: 'accent' },
 } as const satisfies Visual

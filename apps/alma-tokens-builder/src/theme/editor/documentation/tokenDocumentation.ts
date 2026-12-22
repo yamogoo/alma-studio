@@ -36,7 +36,7 @@ const appearanceDescriptions:Record<string,string>={
 const geometryDescriptions:Record<string,string>={
   view:'View geometry defines the inset and gap relationships used to arrange content within an application region.',
   card:'Card geometry defines the padding and corner radius of grouped content at the declared sizes and densities.',
-  control:'Control geometry defines shared dimensions, minimum height, padding, gap and radius for interactive controls.',
+  control:'Control geometry defines shared dimensions, minimum height and width, padding, gap and radius for interactive controls.',
   item:'Item geometry defines the dimensions and spacing of selectable or repeated content rows.',
   icon:'Icon geometry defines glyph sizes and the geometry roles used for graphical indicators.',
   thumbnail:'Thumbnail geometry defines dimensions and corner treatment for compact content previews.',

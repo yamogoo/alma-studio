@@ -23,6 +23,7 @@ async function selectSection(value: string) {
   <Tabs v-if="documentation" :model-value="section" @update:model-value="selectSection" :items="sections" :label="label" list-only :panel-id="panelId" :ids="tabIds" class="documentation-section-tabs" />
   <div ref="panel" :id="documentation ? panelId : undefined" :role="documentation ? 'tabpanel' : undefined" :aria-labelledby="documentation ? tabIds.trigger(section) : undefined" class="documentation-section-panel">
     <div v-show="!documentation || section === 'setup'" class="documentation-setup-panel"><slot /></div>
+    <slot v-if="section === 'api'" name="api-actions" />
     <ApiDocumentation v-if="documentation && section === 'api'" :key="documentation.title" :documentation="documentation" />
   </div>
 </template>

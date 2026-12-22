@@ -7,7 +7,7 @@ const channels = { bg: 'background', fg: 'foreground', border: 'border' } as con
 
 // Only the affected facets take precedence over the direct Figma bindings.
 // Keep the var() on the button so local surface and button variables still win.
-function buttonRules(scope: Scope) {
+export function surfaceButtonRules(scope: Scope) {
   const rules = new Map<string, string>()
   for (const name of Object.keys(scope)) {
     if (!name.startsWith(prefix + 'color-surface-')) continue
@@ -35,7 +35,7 @@ export function themeStyles(theme: AlmaTheme, parent: AlmaTheme) {
     const explicit = `[data-theme="${mode}"]`
     const values = (names: string[], density: 'default' | 'compact' | 'comfortable' = 'default') =>
       names.map(name => `${name}:${scope[name] ?? profileValue(name, mode, density) ?? 'initial'};`).join('')
-    const buttons = buttonRules(scope)
+    const buttons = surfaceButtonRules(scope)
     if (buttons) rules.push(`@container ${inherited}{${buttons}}`)
     if (colors.length) {
       const css = values(colors)

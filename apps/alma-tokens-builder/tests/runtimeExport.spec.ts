@@ -53,8 +53,8 @@ describe('public runtime export',()=>{
   for(const declaration of previewDeclarations)expect(css).toContain(declaration.trim());
 
   const names=new Set([...css.matchAll(/(--[\w-]+):/g)].map(m=>m[1]).filter(name=>!name.startsWith('--alma-effect-background-')||!name.endsWith('-filter')));
-  expect(names.size).toBe(prepared.tokens.length);
-  expect(names).toEqual(new Set([...prepared.names.byId.values()].map(cssName)));
+  expect(names.size).toBe(prepared.tokens.filter(t=>t.metadata.layer!=='component').length);
+  expect(names).toEqual(new Set(prepared.tokens.filter(t=>t.metadata.layer!=='component').map(t=>cssName(prepared.names.byId.get(t.metadata.id)!))));
   expect(css).toContain('--alma-color-surface-accent-solid-high-default-bg:');
   expect(css).toContain('--alma-color-palette-blue-500: oklch(');
   expect(css).toContain('--alma-color-palette-gray-0: oklch(');
@@ -112,7 +112,7 @@ describe('public runtime export',()=>{
    if(process.env.ALMA_CSS_CHECK_PATH)writeFileSync(process.env.ALMA_CSS_CHECK_PATH,css);
    console.log('Verified DTCG resolver',verification);
   }
-  expect(flatten(resolvePackage(prepared)).size).toBe(names.size);
+  expect(flatten(resolvePackage(prepared)).size).toBe(prepared.tokens.length);
  },120000);
  it('exports selected facets consistently while retaining only necessary token dependencies',async()=>{
   const registry=readRegistry(config);
@@ -145,7 +145,7 @@ describe('public runtime export',()=>{
   const diff=await buildDiff(resolvePackage(prepared),resolvePackage(prepareRegistry(registry,options)),filtered);
   expect(diff.metadata.removed).toEqual([]);
   const css=registryCss(registry,filtered),names=new Set([...css.matchAll(/(--[\w-]+):/g)].map(match=>match[1]).filter(name=>!name.startsWith('--alma-effect-background-')||!name.endsWith('-filter')));
-  expect(names).toEqual(new Set([...prepared.names.byId.values()].map(cssName)));
+  expect(names).toEqual(new Set(prepared.tokens.filter(t=>t.metadata.layer!=='component').map(t=>cssName(prepared.names.byId.get(t.metadata.id)!))));
   expect(prepareSelectedExport(registry,'scss','dark','compact','alma',filtered.excludedFacets!)).not.toContain('--alma-typography-subhead-sm-fontsize:');
   const ts=registryTypeScript(registry,filtered);
   expect(ts).not.toContain('alma.typography.subhead.sm.fontsize');

@@ -1,152 +1,291 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Button, Field, Input, Select } from '@alma-tokens/ds-vue';
-import { gradientCss, type GradientLayer, type GradientStop } from '@alma-tokens/tokens/backgrounds';
+import { computed, ref, watch, toRaw } from 'vue';
+import { Button, IconButton, Input, PlusIcon, SegmentedControl, Text, TextInput } from '@alma-tokens/ds-vue';
+import { defaultMotion, gradientCss, gradientStates, gradientVariant, roleVariable,
+  type GradientLayer, type GradientMotion, type GradientState, type GradientVariant } from '@alma-tokens/tokens/backgrounds';
 import { useThemeBuilderStore } from '../../store';
-import { backgroundUses, libraryId } from '../../backgroundLayers';
+import { backgroundUses, libraryId, gradientPreview } from '../../backgroundLayers';
+import { layerCss } from './gradientEditing';
+import { gradientPresets, makeLayer } from '../../gradientSurface';
+import GradientMotionEditor from './GradientMotionEditor.vue';
+import GradientLayerEditor from './GradientLayerEditor.vue';
 import NumericTokenCell from './NumericTokenCell.vue';
 
+const emit = defineEmits<{preview: [id: string]; states: [id: string]}>();
+const props = defineProps<{query?: string; brand?: boolean}>();
+const newName = ref('');
 const selected = defineModel<string>({ required: true });
 const store = useThemeBuilderStore();
 const entries = computed(() => Object.entries(store.config.themes.gradients ?? {}));
-const current = computed(() => entries.value.find(([id]) => id === selected.value) ?? entries.value[0]);
+const filtered = computed(() => entries.value.filter(([, item]) => item.name.toLowerCase().includes(props.query?.trim().toLowerCase() ?? '')));
+const current = computed(() => filtered.value.find(([id]) => id === selected.value) ?? filtered.value[0]);
+const roles = computed(() => new Map(store.generated.colorRoles.map(role => [role.name, role.hex])));
+const variables = computed(() => Object.fromEntries([...roles.value].map(([name, hex]) => [roleVariable(name), hex])));
+const presets = computed(() => gradientPresets.filter(({layer}) => layer.stops.every(stop => roles.value.has(stop.color))));
 const gradient = computed(() => current.value?.[1]);
 const uses = computed(() => current.value ? backgroundUses(store.config, 'gradient', current.value[0]) : []);
-const types = ['linear', 'radial', 'conic'].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
-const keys = new WeakMap<object, number>();
+const index = ref(0);
+const state = ref<GradientState>('default');
+const states = gradientStates.map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
+const variant = computed(() => gradient.value && gradientVariant(gradient.value, state.value));
+const layers = computed(() => variant.value?.layers ?? gradient.value?.layers ?? []);
+const active = computed(() => layers.value[index.value]);
+const motion = computed(() => variant.value?.motion ?? gradient.value?.motion ?? defaultMotion());
+const inherited = computed(() => state.value !== 'default' && !variant.value?.layers);
+function patch(change: GradientVariant) {
+  const item = gradient.value!;
+  store.editTokens(() => {
+    if (state.value === 'default') Object.assign(item, change);
+    else {
+      const states = item.states ??= {};
+      states[state.value] = { ...states[state.value], ...change };
+    }
+  });
+}
+function changeMotion(change: Partial<GradientMotion>) {
+  patch({ motion: { ...motion.value, ...change } });
+}
+function customize() { patch({ layers: structuredClone(toRaw(gradient.value!.layers)) }); }
+function resetState() {
+  store.editTokens(() => {
+    if (state.value !== 'default') delete gradient.value!.states?.[state.value];
+  });
+}
+function toggleIdle() {
+  const item = gradient.value!;
+  store.editTokens(() => {
+    if (item.idle) delete item.idle;
+    else item.idle = { ...defaultMotion(), x: motion.value.x > 50 ? 0 : 100, y: motion.value.y, duration: 4000 };
+  });
+}
+function preview(value: string) {
+  return gradientPreview(gradient.value!, value);
+}
+const live = ref<GradientState>('default');
+watch(() => current.value?.[0], id => {
+  state.value = 'default';
+  index.value = 0;
+  emit('preview', id ?? '');
+}, { immediate: true });
+watch(state, () => { index.value = 0; });
+watch(layers, items => { index.value = Math.max(0, Math.min(index.value, items.length - 1)); });
+const keys = new WeakMap<GradientLayer, number>();
 let nextKey = 0;
-function key(value: object) {
-  if (!keys.has(value)) keys.set(value, ++nextKey);
-  return keys.get(value)!;
+function key(layer: GradientLayer) {
+  if (!keys.has(layer)) keys.set(layer, ++nextKey);
+  return keys.get(layer)!;
 }
-function newLayer(overlay = false): GradientLayer {
-  const roles = store.generated.colorRoles;
-  const tone = (step: number) => roles.find(token => token.name === 'accent/' + step)?.hex
-    ?? store.generated.colors.find(token => token.step === step)?.hex ?? store.config.colors.sources[0].hex;
-  return {
-    type: overlay ? 'radial' : 'linear', angle: 135, x: overlay ? 25 : 50, y: overlay ? 20 : 50,
-    stops: [
-      { color: tone(overlay ? 100 : 400), position: 0, opacity: 100 },
-      { color: tone(overlay ? 100 : 800), position: 100, opacity: overlay ? 0 : 100 },
-    ],
-  };
+function accent(step: number) {
+  const name = 'accent/' + step;
+  return roles.value.has(name) ? name : store.generated.colorRoles.find(role => role.step === step)?.name ?? store.generated.colorRoles[0].name;
 }
-function add() {
+function add(preset?: typeof gradientPresets[number]) {
   store.editTokens(() => {
     const library = store.config.themes.gradients ??= {};
-    const id = libraryId('gradient', 'gradient', library);
-    library[id] = { name: id.replace('gradient', 'Gradient').replace('-', ' '), layers: [newLayer()] };
+    const label = newName.value.trim() || preset?.name;
+    const id = libraryId(label || 'gradient', 'gradient', library);
+    const name = label || id.replace('gradient', 'Gradient').replace('-', ' ');
+    const layer = preset ? structuredClone(preset.layer) : makeLayer([accent(400), accent(800)], 135);
+    library[id] = { name, layers: [layer] };
     selected.value = id;
   });
+  newName.value = '';
+}
+function rename(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const name = input.value.trim();
+  if (name && name !== gradient.value!.name) store.editTokens(() => { gradient.value!.name = name; });
+  input.value = gradient.value!.name;
 }
 function remove() {
   if (!current.value || uses.value.length) return;
   const id = current.value[0];
   store.editTokens(() => { delete store.config.themes.gradients![id]; });
 }
-function move(index: number, offset: number) {
-  const layers = gradient.value!.layers;
-  store.editTokens(() => layers.splice(index + offset, 0, ...layers.splice(index, 1)));
+function overlay() {
+  const color = accent(100);
+  const layer = makeLayer([color, color], 0, 'radial');
+  layer.x = 25;
+  layer.y = 20;
+  layer.stops[1].opacity = 0;
+  store.editTokens(() => layers.value.unshift(layer));
+  index.value = 0;
 }
-function addStop(stops: GradientStop[]) {
-  let at = 1;
-  for (let i = 2; i < stops.length; i++)
-    if (stops[i].position - stops[i - 1].position > stops[at].position - stops[at - 1].position) at = i;
-  const position = (stops[at].position + stops[at - 1].position) / 2;
-  store.editTokens(() => stops.splice(at, 0, { ...stops[at - 1], position }));
+function duplicate() {
+  const layer = active.value;
+  store.editTokens(() => layers.value.splice(index.value, 0, { ...layer, stops: layer.stops.map(stop => ({ ...stop })) }));
 }
-function updateColor(stop: GradientStop, event: Event) {
-  const input = event.target as HTMLInputElement;
-  if (/^#[\da-f]{6}$/i.test(input.value)) stop.color = input.value;
-  else input.value = stop.color;
+function move(offset: number) {
+  const target = index.value + offset;
+  store.editTokens(() => layers.value.splice(target, 0, ...layers.value.splice(index.value, 1)));
+  index.value = target;
+}
+function removeLayer() {
+  if (layers.value.length < 2) return;
+  store.editTokens(() => layers.value.splice(index.value, 1));
+  index.value = Math.min(index.value, layers.value.length - 1);
 }
 </script>
 
 <template>
-  <section class="gradient-library" aria-label="Gradients">
-    <header>
-      <div><h2>Gradients</h2><p>Shared across themes. Choose a gradient in a Surface or component background.</p></div>
-      <Button size="md" @click="add">Add gradient</Button>
+  <section class="gradient-library" :style="variables" :aria-label="brand ? 'Brand Gradients' : 'Gradient Surface'">
+    <header v-if="brand">
+      <Text as="h2" variant="title-md">Brand Gradients</Text>
+      <form @submit.prevent="add()">
+        <TextInput v-model="newName" size="sm" aria-label="New gradient name" placeholder="Gradient name"/>
+        <Button type="submit" size="sm" intent="action" :disabled="!roles.size || !!query">
+          <template #leading-slot><PlusIcon/></template>Add gradient
+        </Button>
+      </form>
     </header>
-    <div v-if="gradient" class="gradient-layout">
+    <header v-else>
+      <div><h2>Gradient Surface</h2><p>Assign a gradient in Surface or Button background settings.</p></div>
+      <Button size="sm" :disabled="!roles.size || !!query" @click="add()">Add gradient</Button>
+    </header>
+    <template v-if="gradient">
       <nav aria-label="Saved gradients">
-        <button v-for="[id, item] in entries" :key="id" type="button" :aria-pressed="id === current[0]" @click="selected = id">
-          <span class="swatch" :style="{backgroundImage: gradientCss(item)}"/>{{ item.name }}
+        <button v-for="[id, item] in filtered" :key="id" type="button" :aria-pressed="id === current[0]" @click="selected = id">
+          <span class="swatch"><span :style="{backgroundImage: gradientCss(item)}"/></span>{{ item.name }}
         </button>
       </nav>
       <div class="gradient-detail" :key="current[0]">
-        <div class="checker"><div class="gradient-preview" :style="{backgroundImage: gradientCss(gradient)}"/></div>
-        <div class="row">
-          <Field label="Gradient name"><Input :model-value="gradient.name" aria-label="Gradient name"
-            @change="gradient.name = ($event.target as HTMLInputElement).value.trim() || gradient.name"/></Field>
+        <div class="name">
+          <Input :model-value="gradient.name" aria-label="Gradient name" @change="rename"
+            @keydown.enter="($event.target as HTMLInputElement).blur()"/>
+          <Button v-if="brand" size="sm" treatment="subtle" @click="emit('states', current[0])">Edit states</Button>
           <Button size="sm" treatment="transparent" :disabled="!!uses.length" @click="remove">Delete gradient</Button>
         </div>
         <p v-if="uses.length">Used by {{ uses.join(', ') }}. Unlink to delete.</p>
-        <header><div><h3>Layers</h3><p>The first layer is on top.</p></div>
-          <Button size="sm" treatment="subtle" @click="store.editTokens(() => gradient.layers.unshift(newLayer(true)))">Add layer</Button>
-        </header>
-        <section v-for="(layer, i) in gradient.layers" :key="key(layer)" class="layer" :aria-label="'Layer ' + (i + 1)">
-          <header>
-            <div class="layer-title"><span class="swatch" :style="{backgroundImage: gradientCss({name: '', layers: [layer]})}"/>Layer {{ i + 1 }}</div>
-            <div class="buttons">
-              <Button size="sm" treatment="transparent" :disabled="!i" @click="move(i, -1)">Move up</Button>
-              <Button size="sm" treatment="transparent" :disabled="i === gradient.layers.length - 1" @click="move(i, 1)">Move down</Button>
-              <Button size="sm" treatment="transparent" :disabled="gradient.layers.length === 1" @click="gradient.layers.splice(i, 1)">Remove layer</Button>
+        <div v-if="!brand" class="state-bar">
+          <SegmentedControl size="sm" :items="states" label="Gradient state" :model-value="state"
+            @update:model-value="state = $event as GradientState"/>
+          <Button v-if="variant" size="sm" treatment="transparent" @click="resetState">Reset state</Button>
+        </div>
+        <div class="checker">
+          <div class="gradient-preview" :style="brand ? {backgroundImage: gradientCss(gradient)} : preview(state)"/>
+        </div>
+        <template v-if="!brand">
+          <div class="state-bar">
+            <button type="button" class="live-button" :style="preview(live)" aria-label="Try gradient"
+              @pointerenter="live='hover'" @pointerdown="live='pressed'" @pointerup="live='hover'"
+              @pointerleave="live='default'" @pointercancel="live='default'"
+              @focus="($event.target as HTMLElement).matches(':focus-visible') && (live='focused')" @blur="live='default'"
+              @keydown.space="live='pressed'" @keyup.space="live='focused'"><span>Try gradient</span></button>
+            <small>Hover or press to test the transition</small>
+          </div>
+          <GradientMotionEditor :motion="motion" @change="changeMotion"/>
+          <template v-if="state === 'default'">
+            <div class="state-bar">
+              <Button size="sm" treatment="subtle" :aria-pressed="!!gradient.idle" @click="toggleIdle">Idle loop · {{ gradient.idle ? 'On' : 'Off' }}</Button>
+              <small>Move to the destination and back continuously</small>
             </div>
-          </header>
-          <div class="row">
-            <Field label="Type"><Select :model-value="layer.type" :items="types" label="Gradient type" @update:model-value="layer.type = $event as GradientLayer['type']"/></Field>
-            <Field v-if="layer.type !== 'radial'" label="Angle"><NumericTokenCell v-model="layer.angle" unit="°" aria-label="Angle"/></Field>
-            <template v-if="layer.type !== 'linear'">
-              <Field label="Center X"><NumericTokenCell v-model="layer.x" :min="0" :max="100" unit="%" aria-label="Center X"/></Field>
-              <Field label="Center Y"><NumericTokenCell v-model="layer.y" :min="0" :max="100" unit="%" aria-label="Center Y"/></Field>
-            </template>
-          </div>
-          <div class="stops">
-            <span>Color</span><span>Position</span><span>Opacity</span><span/>
-            <template v-for="(stop, j) in layer.stops" :key="key(stop)">
-              <div class="color">
-                <input type="color" :aria-label="'Pick stop ' + (j+1) + ' color'" :value="stop.color" @input="updateColor(stop, $event)"/>
-                <Input :model-value="stop.color" :aria-label="'Stop ' + (j+1) + ' hex'" @change="updateColor(stop, $event)"/>
+            <GradientMotionEditor v-if="gradient.idle" idle :motion="gradient.idle" @change="Object.assign(gradient.idle, $event)"/>
+          </template>
+        </template>
+        <div v-if="inherited" class="state-bar">
+          <p>Layers inherited from Default</p>
+          <Button size="sm" treatment="subtle" @click="customize">Customize layers</Button>
+        </div>
+        <div v-else class="workspace">
+          <section class="stack" aria-label="Gradient layers">
+            <header>
+              <strong>Layers · {{ layers.length }}</strong>
+              <Button size="sm" treatment="subtle" @click="overlay">Add layer</Button>
+            </header>
+            <div class="layer-list">
+              <div v-for="(layer,i) in layers" :key="key(layer)" class="layer" :class="{ active:i === index }">
+                <button type="button" class="select-layer" :aria-pressed="i === index" :aria-label="'Layer ' + (i+1)" @click="index = i">
+                  <span class="swatch"><span :style="{ backgroundImage: layerCss(layer) }"/></span>
+                  <span>{{ layer.type }}</span>
+                  <small>{{ layer.opacity ?? 100 }}%</small>
+                </button>
+                <IconButton size="sm" treatment="transparent" :name="layer.hidden ? 'eye-off' : 'eye'"
+                  :label="(layer.hidden ? 'Show' : 'Hide') + ' layer ' + (i+1)"
+                  @click="store.editTokens(() => layer.hidden = !layer.hidden)" />
               </div>
-              <NumericTokenCell v-model="stop.position" :min="layer.stops[j-1]?.position ?? 0" :max="layer.stops[j+1]?.position ?? 100" unit="%" :aria-label="'Stop ' + (j+1) + ' position'"/>
-              <NumericTokenCell v-model="stop.opacity" :min="0" :max="100" unit="%" :aria-label="'Stop ' + (j+1) + ' opacity'"/>
-              <Button size="sm" treatment="transparent" :aria-label="'Remove stop ' + (j+1)" :disabled="layer.stops.length <= 2" @click="layer.stops.splice(j, 1)">×</Button>
-            </template>
-          </div>
-          <Button class="add-stop" size="sm" treatment="transparent" @click="addStop(layer.stops)">Add stop</Button>
-        </section>
+            </div>
+            <div class="buttons">
+              <IconButton size="sm" treatment="transparent" name="arrow-up" label="Move up" title="Move up" :disabled="!index" @click="move(-1)"/>
+              <IconButton size="sm" treatment="transparent" name="arrow-down" label="Move down" title="Move down" :disabled="index === layers.length-1" @click="move(1)"/>
+              <Button size="sm" treatment="transparent" @click="duplicate">Duplicate</Button>
+              <IconButton size="sm" treatment="transparent" name="delete" label="Remove layer" title="Remove layer" :disabled="layers.length === 1" @click="removeLayer"/>
+            </div>
+            <div class="opacity">
+              <label>Layer opacity
+                <NumericTokenCell :model-value="active.opacity ?? 100" :min="0" :max="100" unit="%" aria-label="Layer opacity"
+                  @update:model-value="active.opacity = $event" />
+              </label>
+              <input type="range" aria-label="Adjust layer opacity" min="0" max="100" :value="active.opacity ?? 100"
+                @input="active.opacity = ($event.target as HTMLInputElement).valueAsNumber"/>
+            </div>
+            <p>{{ active.hidden ? 'This layer is hidden.' : 'The first layer is on top.' }}</p>
+          </section>
+          <GradientLayerEditor :key="key(active)" :layer="active"/>
+        </div>
       </div>
-    </div>
+    </template>
+    <p v-else-if="query">No matching gradients</p>
+    <p v-else-if="!roles.size">Assign color roles before creating gradients.</p>
+    <section v-else class="empty">
+      <h3>Start with a preset</h3>
+      <div class="gallery">
+        <button v-for="preset in presets" :key="preset.name" type="button" @click="add(preset)">
+          <span :style="{ backgroundImage: layerCss(preset.layer) }"/>{{ preset.name }}
+        </button>
+      </div>
+    </section>
   </section>
 </template>
 
 <style scoped lang="scss">
 @use '../../workbench/previewCheckerboard' as preview;
-@use '../../../../../../../packages/tokens/scss/foundation/metrics/spacing' as *;
-.gradient-library, .gradient-detail, .layer { display:grid; min-width:0; gap:$spacing-7; align-content:start; }
-.gradient-library { padding-block:$spacing-6; }
-header, .row, .buttons, .color, .layer-title { display:flex; gap:$spacing-4; align-items:center; min-width:0; }
-header, .row { flex-wrap:wrap; justify-content:space-between; }
-.row { align-items:end; }
-.row > :not(button) { flex:1 1 100px; min-width:0; }
+.gradient-library, .gradient-detail, .stack, .empty { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:12px; align-content:start; }
+.gradient-library { padding-block:8px; container:library / inline-size; }
+header, .name, .buttons, nav, .layer, .opacity label { display:flex; gap:6px; align-items:center; min-width:0; }
+header, nav, .name { flex-wrap:wrap; }
+header form { display:grid; grid-template-columns:minmax(110px,200px) auto; gap:12px; align-items:center; }
+header, .opacity label { justify-content:space-between; }
 h2,h3,p { margin:0; }
-p,.stops > span { color:var(--workspace-muted); font-size:12px; }
-.gradient-layout { display:grid; gap:$spacing-8; grid-template-columns:minmax(160px, 22%) minmax(0, 1fr); align-items:start; }
-nav { display:grid; gap:$spacing-3; }
-nav button { display:flex; align-items:center; gap:$spacing-5; border:0; padding:$spacing-4; color:inherit; font:inherit; border-radius:8px; background:transparent; cursor:pointer; overflow-wrap:anywhere; text-align:start; }
-nav button:is(:hover,[aria-pressed=true]) { background:var(--workspace-control); }
-.swatch { flex:none; width:36px; height:30px; border-radius:6px; }
-.checker { @include preview.checkerboard; overflow:hidden; border-radius:12px; }
-.gradient-preview { height:clamp(120px, 19vh, 230px); }
-.layer { padding-block:$spacing-6; border-top:1px solid var(--workspace-border); }
-.stops { display:grid; align-items:center; gap:$spacing-4; grid-template-columns:minmax(116px,1.5fr) repeat(2,minmax(64px,1fr)) auto; }
-.stops > * { min-width:0; }
-.color input[type=color] { padding:0; border:0; background:none; width:28px; height:32px; flex:none; cursor:pointer; }
-.add-stop { justify-self:start; }
-@container editor (max-width: 760px) {
-  .gradient-layout { grid-template-columns:minmax(0,1fr); }
-  nav { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); }
-  .stops { gap:4px; }
+p, small { color:var(--workspace-muted); font:var(--shell-font); }
+.name > :first-child { flex:1; max-width:320px; }
+nav { border-bottom:1px solid var(--workspace-border); padding-bottom:12px; }
+nav button, .select-layer, .gallery button {
+  display:flex; align-items:center; gap:8px; border:0; padding:5px 8px; color:inherit; font:inherit;
+  border-radius:8px; background:transparent; cursor:pointer; overflow-wrap:anywhere; text-align:start;
+}
+nav button:is(:hover,[aria-pressed=true]), .layer.active, .gallery button:hover { background:var(--workspace-control); }
+nav button[aria-pressed=true], .layer.active .select-layer { font-weight:600; }
+.swatch, .checker { @include preview.checkerboard; overflow:hidden; border-radius:10px; }
+.swatch { flex:none; width:30px; height:24px; border-radius:5px; }
+.swatch span, .gradient-preview { display:block; height:100%; box-shadow:inset 0 0 0 1px var(--workspace-border); border-radius:inherit; }
+.gradient-preview { height:clamp(100px,16vh,190px); }
+.state-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; overflow:auto; }
+.state-bar small { margin:0; }
+.live-button { border:0; border-radius:9px; padding:8px 20px; cursor:pointer; font:inherit; }
+.live-button span { background:var(--workspace-bg); color:var(--workspace-text); padding:2px 6px; border-radius:5px; }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) 215px; gap:20px; padding-block:8px; align-items:start; }
+.stack { grid-area:1/2; border-left:1px solid var(--workspace-border); padding-left:16px; gap:8px; }
+.layer-list { max-height:244px; overflow:auto; }
+.layer { padding:3px 5px; border-radius:8px; }
+.layer:hover { background:var(--workspace-hover); }
+.select-layer { flex:1; padding:4px; text-transform:capitalize; }
+small, .buttons > :last-child { margin-inline-start:auto; }
+.opacity { display:grid; gap:8px; border-top:1px solid var(--workspace-border); padding-top:12px; }
+.opacity input { accent-color:var(--workspace-text); margin:0; width:100%; }
+.opacity :deep(.token-numeric-cell) { width:66px; }
+.gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.gallery button { flex-direction:column; align-items:start; padding:8px; }
+.gallery span { display:block; width:100%; border-radius:8px; height:clamp(90px,15vh,180px); }
+@container library (max-width: 780px) {
+  .workspace { grid-template-columns:minmax(0,1fr); }
+  .stack { grid-area:auto; border:0; border-bottom:1px solid var(--workspace-border); padding:0 0 12px; grid-template-columns:minmax(0,1fr) 200px; gap:6px 16px; }
+  .stack header, .layer-list { grid-column:1; }
+  .buttons, .opacity { grid-column:2; }
+  .buttons { grid-row:1; }
+  .opacity { grid-row:2; align-self:start; }
+}
+@container library (max-width: 460px) {
+  .stack { display:flex; flex-direction:column; }
+  .gallery { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 </style>

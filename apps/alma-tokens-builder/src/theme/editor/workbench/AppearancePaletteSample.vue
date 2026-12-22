@@ -20,8 +20,8 @@
     <PaletteIcon v-else-if="ownerName==='icon'" class="appearance-glyph"/>
     <span v-else-if="ownerName==='text'" class="appearance-text">The quick brown fox</span>
     <span v-else-if="ownerName==='caret'" class="appearance-caret-sample">Text<span class="appearance-caret" :style="{backgroundColor:colors.foreground}"/></span>
-    <span v-else-if="ownerName==='accessibility'" class="appearance-focus-demo" :style="{outlineColor:colors.border}">Focus</span>
-    <span v-else-if="ownerName==='elevation'" class="appearance-elevation-demo" :style="{boxShadow:elevationBoxShadow,backgroundColor:elevationSurfaceColor}"/>
+    <span v-else-if="ownerName==='accessibility'" class="appearance-focus-demo" :style="ring">Focus</span>
+    <ElevationSample v-else-if="ownerName==='elevation'" class="appearance-elevation-demo" :level="variant.key.split('/').at(-1)" :mode="context.mode" :density="context.density" :product="context.product"/>
     <span v-else-if="ownerName==='scrollbar'||ownerName==='track'||ownerName==='thumb'" class="appearance-slider-demo"><span :style="{...layers,backgroundColor:colors.background,borderColor:colors.border,'--preview-backdrop-filter':backdropFilter}"/></span>
     <span v-else-if="ownerName==='overlay'" class="appearance-overlay-demo"><span :style="{...layers,backgroundColor:colors.background,'--preview-backdrop-filter':backdropFilter}"/></span>
     <span v-else-if="ownerName==='indicator'" class="appearance-indicator-demo">1</span>
@@ -39,10 +39,11 @@ import {useTokenAuthoring} from '../useTokenAuthoring';
 import {useThemeBuilderStore} from '../store';
 import {previewLayers,backgroundTarget} from '../backgroundLayers';
 import {backgroundEffectOwner,backgroundBlur} from '../backgroundEffects';
-import {elevationDepthPath,elevationShadow} from '../elevation';
+import {elevationDepthPath} from '../elevation';
+import ElevationSample from '../components/ElevationSample.vue';
 import type {SpecimenContext} from './resolveSpecimen';
 import {SCENE_STATES,type SceneState} from './sceneResolution';
-import {appearanceLabel,appearanceStatePaths,appearancePreviewRole,type AppearanceOwner,type AppearanceVariant} from './appearancePalette';
+import {appearanceLabel,appearanceStatePaths,previewFocusRing,type AppearanceOwner,type AppearanceVariant} from './appearancePalette';
 
 const props=defineProps<{
  owner:AppearanceOwner;
@@ -75,7 +76,7 @@ const runtimeState=computed<SceneState>(()=>{
 });
 function surfaceColors(control:'button'|'input'):CSSProperties {
  const target=backgroundTarget(props.variant.key,control);
- const styles:CSSProperties={...previewLayers(store.config,store.previewAppearance,target),'--preview-backdrop-filter':backdropFilter.value};
+ const styles:CSSProperties={...ring.value,...previewLayers(store.config,store.previewAppearance,target,control === 'button' ? runtimeState.value : 'default',store.generated.colorRoles),'--preview-backdrop-filter':backdropFilter.value};
  const prefix=control==='button'?`--${dsPrefix}-button-surface`:'--preview-input';
  for(const state of SCENE_STATES){
   const paths=appearanceStatePaths(props.variant,state);
@@ -90,6 +91,7 @@ function surfaceColors(control:'button'|'input'):CSSProperties {
  }
  return styles;
 }
+const ring=computed(()=>previewFocusRing(catalog.resolved,props.context.mode,props.context.product,props.context.density));
 const buttonColors=computed(()=>surfaceColors('button'));
 const inputColors=computed(()=>surfaceColors('input'));
 const colors=computed(()=>{
@@ -102,8 +104,6 @@ const elevationDepth=computed(()=>{
  const depth=catalog.resolved(elevationDepthPath(level),props.context.density);
  return typeof depth==='number'?depth:undefined;
 });
-const elevationSurfaceColor=computed(()=>appearancePreviewRole(catalog.resolved,props.context.mode,props.context.product,'panel/background'));
-const elevationBoxShadow=computed(()=>elevationDepth.value===undefined?undefined:elevationShadow(elevationDepth.value,colors.value.background??'transparent'));
 
 const paint=computed<CSSProperties>(()=>{
  const {background,foreground,border,icon}=colors.value;
@@ -121,6 +121,7 @@ function focus(value:boolean,event?:FocusEvent){focused.value=value&&!!(event?.t
 function activate(){emit('activate');}
 </script>
 <style scoped lang="scss">
+@use "../../../../../../packages/tokens/scss/prefix" as *;
 .appearance-palette-sample.is-archetype {
  display: grid; min-width: 0; width: 100%; padding: 0; border: 0;
  background: transparent; color: inherit; font: inherit; cursor: pointer;
@@ -158,8 +159,8 @@ function activate(){emit('activate');}
 .appearance-text { font-size: 16px; }
 .appearance-caret-sample { display:flex; align-items:center; gap:3px; }
 .appearance-caret { width: 1px; height: 18px; }
-.appearance-focus-demo { padding: 8px 18px; border-radius: 5px; outline: 2px solid; outline-offset: 3px; }
-.appearance-elevation-demo { width: 76px; height: 36px; background: var(--preview-page); border-radius: 6px; border: 1px solid color-mix(in srgb,currentColor 12%,transparent); }
+.appearance-focus-demo { padding: 8px 18px; border-radius: 5px; outline: var(--#{$prefix}-sizing-archetype-accessibility-focusring-borderwidth) solid var(--#{$prefix}-color-accessibility-focusring-border);
+ outline-offset: var(--#{$prefix}-sizing-archetype-accessibility-focusring-offset); }
 .appearance-slider-demo { width: 92px; height: 5px; background: color-mix(in srgb,currentColor 16%,transparent); border-radius: 999px; position:relative; }
 .appearance-slider-demo > span { display:block; width:36px; height:5px; border-radius:inherit; border:1px solid transparent; box-sizing:border-box; }
 .sample-thumb .appearance-slider-demo > span, .sample-scrollbar .appearance-slider-demo > span { width: 26px; height: 10px; margin: -2px 0 0 32px; }

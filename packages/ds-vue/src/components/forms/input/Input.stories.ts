@@ -21,13 +21,15 @@ const meta = {
     docs: {
       description: {
         component:
-          'Base native input using Low Surface colors. Solid uses a fill, subtle uses a subtle Surface, and opaque keeps the default fill and border. Supports v-model, defaultValue, validation, disabled and readonly states. Leading and actions slots compose wrappers.',
+          'Base native input with independent intent, treatment and prominence. Solid uses a fill, subtle uses a subtle Surface, and transparent leaves the underlying surface visible. Supports v-model, defaultValue, validation, disabled and readonly states. Leading and actions slots compose wrappers.',
       },
     },
   },
   args: { 'aria-label': 'Input' },
   argTypes: {
-    treatment: { control: 'inline-radio', options: ['solid', 'subtle', 'opaque'] },
+    intent: { control: 'inline-radio', options: ['primary', 'plain', 'accent'] },
+    prominence: { control: 'inline-radio', options: ['low', 'medium', 'high'] },
+    treatment: { control: 'inline-radio', options: ['solid', 'subtle', 'transparent'] },
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
   },
   render: (args) => ({
@@ -50,7 +52,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 export const Solid: Story = { args: { treatment: 'solid', modelValue: 'Solid' } }
 export const Subtle: Story = { args: { treatment: 'subtle', modelValue: 'Subtle' } }
-export const Opaque: Story = { args: { treatment: 'opaque', modelValue: 'Opaque' } }
+export const Transparent: Story = { args: { treatment: 'transparent', modelValue: 'Transparent' } }
 export const Filled: Story = { args: { modelValue: 'Value' } }
 export const Error: Story = {
   // Known token contrast issue; tracked in CoreDS accessibility documentation.

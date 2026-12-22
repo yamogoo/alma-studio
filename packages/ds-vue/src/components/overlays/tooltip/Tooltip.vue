@@ -4,7 +4,10 @@ import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { Tooltip } from '@ark-ui/vue/tooltip'
 import { computed, onBeforeUnmount, onMounted, useId, type CSSProperties } from 'vue'
 import { useScopedTeleport } from '../../../composables/useScopedTeleport'
+import { useAlmaTheme } from '../../../composables/useAlmaTheme'
+import type { TooltipSize } from '../../../contracts/visual'
 
+const { components } = useAlmaTheme()
 const teleportTarget = useScopedTeleport()
 
 defineOptions({ inheritAttrs: false })
@@ -12,6 +15,7 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(
   defineProps<{
     text?: string
+    size?: TooltipSize
     placement?: 'top' | 'bottom' | 'bottom-end'
     contentClass?: string
     openOnClick?: boolean
@@ -53,12 +57,16 @@ onBeforeUnmount(() => document.removeEventListener('click', dismissOutside, true
     lazy-mount
     unmount-on-exit
   >
-    <Tooltip.Trigger as-child @click="toggle"><slot /></Tooltip.Trigger
-    ><Teleport :to="teleportTarget">
+    <Tooltip.Trigger as-child @click="toggle"><slot /></Tooltip.Trigger>
+    <Teleport :to="teleportTarget">
       <Tooltip.Positioner :class="`${dsPrefix}-tooltip__positioner`">
-        <Tooltip.Content :class="[`${dsPrefix}-tooltip`, [contentClass, $attrs.class]]"  :style="contentStyle"
-          ><slot name="content">{{ text }}</slot></Tooltip.Content
+        <Tooltip.Content
+          :class="[`${dsPrefix}-tooltip`, contentClass, $attrs.class]"
+          :data-size="size ?? components.Tooltip.size"
+          :style="contentStyle"
         >
+          <slot name="content">{{ text }}</slot>
+        </Tooltip.Content>
       </Tooltip.Positioner>
     </Teleport>
   </Tooltip.Root>

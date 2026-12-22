@@ -17,6 +17,7 @@ const style=computed<CSSProperties>(()=>Object.fromEntries(['font-family','font-
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
 
+:is(h1,h2,h3,h4,h5,h6,p).#{$prefix}-text { margin-block: 0; }
 .#{$prefix}-text[data-disabled='false'][data-color='primary'] { color: var(--#{$prefix}-color-text-primary-fg); }
 .#{$prefix}-text[data-disabled='false'][data-color='secondary'] { color: var(--#{$prefix}-color-text-secondary-fg); }
 .#{$prefix}-text[data-disabled='false'][data-color='tertiary'] { color: var(--#{$prefix}-color-text-tertiary-fg); }

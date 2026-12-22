@@ -1,3 +1,4 @@
+import {isMetaColor} from './metaColors';
 import {assetSections} from './backgroundLayers';
 import {CONCRETE_COMPONENTS,appearancePath} from './tokenArchitecture';
 import {isUnassignedColorRole} from './colorRole';
@@ -15,9 +16,13 @@ export const editorModes = [
 ] as const;
 export const kitOverview = 'kit/overview';
 export function kitContext(id: CatalogId) { return 'kit/' + id; }
-export const themeBranches=[{id:'appearance',label:'default'},{id:'gradients',label:'gradients'},{id:'materials',label:'Materials'},{id:'extensions',label:'extends'}];
+export const themeBranches=[{id:'appearance',label:'default'},{id:'extensions',label:'extends'}];
 export const defaultThemeEditors=[
+ {value:'key-colors',label:'Key Colors'},
+ {value:'brand-gradients',label:'Brand Gradients'},
  {value:'appearance',label:'Archetypes'},
+ {value:'scopes',label:'Theme scopes'},
+ {value:'materials',label:'Materials'},
  {value:'composed',label:'Composition mappings'},
  {value:'opacity',label:'Opacity roles'},
  {value:'contracts',label:'Component appearance'},
@@ -33,21 +38,23 @@ export function workspaceSearch(generated:Generated,config:ThemeBuilderConfig,qu
  for(const entry of catalogEntries)add({section:'preview',id:'',contextId:kitContext(entry.id),label:entry.label,detail:`Editor · UI Kit · ${entry.group}${entry.aliases?' · '+entry.aliases:''}`},'UIKit '+entry.name);
  for(const section of assetSections)add({section:'assets',id:'',contextId:section.id,label:section.label,detail:'Assets'});
  for(const [id,asset] of Object.entries(config.assets??{}))add({section:'assets',id,contextId:asset.kind,label:asset.name,detail:'Assets · '+asset.kind});
- for(const [id,gradient] of Object.entries(config.themes.gradients??{}))add({section:'themes',id:'gradients/'+id,contextId:'gradients',label:gradient.name,detail:'Themes · Gradients'});
+ for(const [id,gradient] of Object.entries(config.themes.gradients??{}))add({section:'themes',id:'gradients/'+id,contextId:'appearance',label:gradient.name,detail:'Meta · Brand Gradients'});
  for(const token of generated.foundations)add({section:'foundations',id:token.name,label:token.name,detail:'Foundations · '+token.kind});
  for(const row of generated.typography)add({section:'typography',id:row.id,label:row.id,detail:'Typography · '+row.role});
  for(const source of config.colors.sources)add({section:'colors',id:source.id,label:(isUnassignedColorRole(source.role)?'None':source.role)+' · '+source.name,detail:'Colors · '+source.hex});
  for(const token of generated.colors){const source=config.colors.sources.find(source=>token.name.startsWith(source.name+'/'));if(source)add({section:'colors',id:token.name,label:token.name,detail:'Primitive color · '+token.hex})}
  for(const token of generated.colorRoles){const source=config.colors.sources.find(source=>source.role.toLowerCase()===token.name.split('/')[0].toLowerCase())??config.colors.sources.find(source=>token.sourceRef.startsWith(source.name+'/'));if(source)add({section:'colors',id:source.id,label:token.name,detail:'Color role · '+token.sourceRef})}
- for(const token of generated.canonicalTheme){const id=appearancePath(token);add({section:'themes',id,label:id,detail:'Themes'})}
+ for(const token of generated.canonicalTheme){const id=appearancePath(token);add({section:'themes',id,label:isMetaColor(id)?'theme.default.meta.color.'+id.split('/').at(-1):id,detail:'Themes'},isMetaColor(id)?'Key Colors theme.color.'+id.split('/').at(-1):'')}
  for(const token of generated.themeGeometry)add({section:'themes',id:token.id,label:token.id,detail:'Themes · Composed geometry'});
  for(const token of config.opacity)add({section:'themes',id:token.id,label:token.id,detail:'Themes · Opacity'});
  for(const token of generated.components)add({section:'geometry',id:token.id,label:token.id,detail:'Geometry'});
  for(const component of CONCRETE_COMPONENTS)add({section:'geometry',id:'',contextId:'contracts:'+component.id,label:component.recipe,detail:'Component contract · '+component.id});
  for(const [contextId,label]of [['environment','Platform environment'],['baseline','Platform baseline'],['presets','System and visual presets']])add({section:'platform',id:'',contextId,label,detail:'Settings'});
+ add({section:'settings',id:'',contextId:'defineTheme',label:'defineTheme',detail:'Settings · AlmaDS'},'Vue theme code');
  for(const [contextId,label]of [['export','Export system'],['import','Import system'],['document','Figma snapshot']])add({section:'export',id:'',contextId,label,detail:'Data workflow'});
  for(const [id,name] of [['alma','Alma'],['alma-frost','AlmaFrost']])for(const branch of themeBranches)add({section:'themes',id:'',contextId:`${id}/${branch.id}`,label:`${name} / ${branch.label}`,detail:branch.id==='extensions'?'Custom roles':'Theme settings'});
- add({section:'themes',id:'',contextId:'code-colors',label:'Code Colors',detail:'Alma / extends'});
+ add({section:'themes',id:'',contextId:'code-colors',label:'Code Colors',detail:'Alma / extends'},'syntax');
+ add({section:'themes',id:'',contextId:'nested-themes',label:'Nested themes',detail:'Alma / extends'},'UI syntax child inheritance');
  for(const editor of defaultThemeEditors)add({section:'themes',id:'',contextId:editor.value,label:editor.label,detail:'Alma / default'});
  add({section:'validation',id:'',contextId:'errors',label:'Validation / Errors',detail:'WCAG accessibility · Contrast failures and unchecked pairs'});
  add({section:'themes',id:'',contextId:'states',label:'Surface state patterns',detail:'Alma / default · Surface global settings'});

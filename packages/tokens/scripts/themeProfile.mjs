@@ -17,7 +17,8 @@ function metadata(name) {
     const property = { bg: 'background', fg: 'foreground', border: 'border' }[channel]
     return { id, family: 'appearance', category: 'color', owner: 'surface', intent, treatment, prominence, state, property }
   }
-  const control = /^sizing-archetype-control-(sm|md|lg)-(height|minheight|gap|radius|paddinginline|paddingblock)$/.exec(id)
+  const control = /^sizing-archetype-control-(sm|md|lg|xl)-(minwidth)$/.exec(id)
+    ?? /^sizing-archetype-control-(sm|md|lg)-(height|minheight|gap|radius|paddinginline|paddingblock)$/.exec(id)
   if (control) {
     const [, size, property] = control
     return { id, family: 'geometry', category: 'sizing', owner: 'control', archetype: 'control', size, property }
@@ -46,7 +47,7 @@ export function themeProfile(css) {
     if (!meta) continue
     const path = publicName(meta, { prefix: 'alma' })
     if (publicCssName(path) !== name || paths.has(path)) throw Error('Invalid Vue path ' + path)
-    if (meta.category === 'sizing' && !/^var\(--alma-sizing-(size|spacing|radius)-(\d+|control)\)$/.test(value)) throw Error('Invalid dimension ' + path)
+    if (meta.category === 'sizing' && !/^var\(--alma-sizing-((size|spacing|radius)-(\d+|control)|size-wide)\)$/.test(value)) throw Error('Invalid dimension ' + path)
     exposed.add(name)
     paths.add(path)
   }

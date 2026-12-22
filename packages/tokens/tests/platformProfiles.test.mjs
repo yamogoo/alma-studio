@@ -20,7 +20,7 @@ test('optional platform geometry is generated from the current Foundation Profil
     assert.equal(values.find(token=>token.name==='sizing/3').value,12);
     assert.equal(values.find(token=>token.name==='sizing/4').value,16);
   }
-  assert.match(output,/\[data-alma-foundation-profile="web"\] \{[^}]*--alma-sizing-archetype-control-md-height: var\(--alma-sizing-size-6\)/);
+  assert.match(output,/\[data-alma-foundation-profile="web"\] \{[^}]*--alma-sizing-archetype-control-md-height: var\(--alma-sizing-size-7\)/);
   assert.match(output,/\[data-alma-foundation-profile="hmi"\] \{[^}]*--alma-sizing-archetype-control-md-height: var\(--alma-sizing-size-8\)/);
   assert.doesNotMatch(output, /--alma-color-/);
   assert.match(output, /@scope \(\[data-density="compact"\]\)/);

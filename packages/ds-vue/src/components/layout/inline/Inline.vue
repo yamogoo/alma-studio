@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
-defineProps<{ gap?: string; justifyContent?: string; alignItems?: string }>()</script>
-<template><ark.div :class="`${dsPrefix}-inline`" :style="{justifyContent, alignItems}"><slot /></ark.div></template>
+import type { Row } from '@alma-tokens/tokens/layout'
+import { useLayout, type LayoutOptions } from '../layout/useLayout'
+const props = defineProps<Row & LayoutOptions>()
+const { root, style, config } = useLayout(props, 'inline')
+</script>
+<template>
+  <div ref="root" :class="dsPrefix + '-inline'" :style="style" :data-distribution="config.distribution"><slot /></div>
+</template>

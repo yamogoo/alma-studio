@@ -1,6 +1,6 @@
 import {materialDocument} from '../materials';
 import {materialOwners} from '@alma-tokens/tokens/materials';
-import {projectStyles} from '../recipeStyles';
+import {projectStyles,validateRecipeBindings} from '../recipeStyles';
 import {COMPONENT_RECIPE_EXPORT_VERSION,type ComponentRecipeDocument,type ComponentRecipeRecord,type RecipeTokenReferences} from '../componentRecipes';
 import type {ExportOptions,Registry,SourceToken} from './types';
 import {matchesFacets,selectedRecipe} from './facets';
@@ -18,9 +18,28 @@ function registryReferences(recipe:ComponentRecipeRecord,tokens:readonly SourceT
 }
 function selectedRecipes(registry:Registry,options:ExportOptions){return (registry.componentRecipes??[]).filter(recipe=>selectedRecipe(recipe,options));}
 
+// Keep overrides separate from the base recipe, including when a filtered
+// package needs a token that only occurs in a theme-specific patch.
+function overrideReferences(registry:Registry,recipes:ComponentRecipeRecord[]):string[] {
+ validateRecipeBindings(registry.recipeOverrides);
+ const refs=new Set<string>();
+ for(const appearance of registry.axes.appearance.contexts){
+  const entries=registry.recipeOverrides?.appearances[appearance];
+  if(!entries)continue;
+  for(const recipe of recipes)for(const {set} of entries[recipe.id]??[]){
+   for(const slot of Object.values(set))for(const value of Object.values(slot)){
+    if(typeof value==='object'&&value&&'token' in value)refs.add(value.token);
+   }
+  }
+ }
+ return [...refs];
+}
+
 export function recipeDependencyIds(registry:Registry,options:ExportOptions,available:SourceToken[]):string[]{
  const eligible=available.filter(token=>matchesFacets(token,options.excludedFacets,true));
- return [...new Set(selectedRecipes(registry,options).flatMap(recipe=>Object.values(registryReferences(recipe,eligible)).flat()))];
+ const recipes=selectedRecipes(registry,options);
+ const refs=recipes.flatMap(recipe=>Object.values(registryReferences(recipe,eligible)).flat());
+ return [...new Set([...refs,...overrideReferences(registry,recipes)])];
 }
 
 export function projectedRecipes(registry:Registry,options:ExportOptions,tokens:SourceToken[],canonical:boolean):ComponentRecipeRecord[] {
@@ -43,6 +62,16 @@ export function projectedRecipes(registry:Registry,options:ExportOptions,tokens:
  });
 }
 
+function overrides(registry:Registry,recipes:ComponentRecipeRecord[]) {
+ const patches=registry.recipeOverrides;
+ if(!patches)return {};
+ const selected=new Set(recipes.map(recipe=>recipe.id));
+ const appearances=Object.fromEntries(Object.entries(patches.appearances)
+   .filter(([appearance])=>registry.axes.appearance.contexts.includes(appearance))
+   .map(([appearance,entries])=>[appearance,Object.fromEntries(Object.entries(entries).filter(([id])=>selected.has(id)))]));
+ return {recipeOverrides:{version:patches.version,appearances}};
+}
+
 function materials(registry:Registry,recipes:ComponentRecipeRecord[]){
  const owners=materialOwners.filter(owner=>recipes.some(r=>r.id===owner));
  return registry.surfaceMaterials && owners.length?{surfaceMaterials:materialDocument(registry.surfaceMaterials,owners)}:{};
@@ -52,12 +81,13 @@ function materials(registry:Registry,recipes:ComponentRecipeRecord[]){
 export function publicComponentRecipes(registry:Registry,options:ExportOptions,tokens:SourceToken[],names:Map<string,string>):ComponentRecipeDocument|undefined {
  const recipes=projectedRecipes(registry,options,tokens,false);
  if(!recipes.length)return;
- const ids=[...new Set(recipes.flatMap(recipe=>Object.values(recipe.tokenRefs).flat()))].sort();
- return {schemaVersion:COMPONENT_RECIPE_EXPORT_VERSION,semanticCoreVersion:registry.coreVersion,...materials(registry,recipes),recipes,publicNames:Object.fromEntries(ids.map(id=>[id,names.get(id)!]))};
+ const refs=recipes.flatMap(recipe=>Object.values(recipe.tokenRefs).flat());
+ const ids=[...new Set([...refs,...overrideReferences(registry,recipes)])].sort();
+ return {schemaVersion:COMPONENT_RECIPE_EXPORT_VERSION,semanticCoreVersion:registry.coreVersion,...materials(registry,recipes),...overrides(registry,recipes),recipes,publicNames:Object.fromEntries(ids.map(id=>[id,names.get(id)!]))};
 }
 
 /** Standalone recipe exports retain the canonical typography-row identities. */
 export function canonicalComponentRecipes(registry:Registry,options:ExportOptions,tokens:SourceToken[]):ComponentRecipeDocument {
  const recipes=projectedRecipes(registry,options,tokens,true);
- return {schemaVersion:COMPONENT_RECIPE_EXPORT_VERSION,semanticCoreVersion:registry.coreVersion,...materials(registry,recipes),recipes,...(registry.backgrounds?{backgrounds:registry.backgrounds}:{})};
+ return {schemaVersion:COMPONENT_RECIPE_EXPORT_VERSION,semanticCoreVersion:registry.coreVersion,...materials(registry,recipes),...overrides(registry,recipes),recipes,...(registry.backgrounds?{backgrounds:registry.backgrounds}:{})};
 }

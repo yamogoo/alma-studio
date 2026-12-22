@@ -1,4 +1,5 @@
 import { brandFullNames } from 'alma-brands'
+import { compositions } from '@alma-tokens/tokens/compositions'
 import { materialContract } from '@alma-tokens/tokens/materials'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -132,6 +133,12 @@ for (const [name, filename] of [...files].sort()) {
         for (const symbol of spec.match(/\w+/g) ?? []) if (files.get(symbol) === target + '.ts') dependencies.push(symbol)
       }
     }
+  }
+  const recipe = compositions[name[0].toLowerCase() + name.slice(1)]
+  for (const { component } of recipe?.parts ?? []) {
+    const child = component[0].toUpperCase() + component.slice(1)
+    if (!files.has(child)) throw Error('Unknown recipe dependency ' + child)
+    dependencies.push(child)
   }
   if (name === 'ResizablePanelGroup') dependencies.push('ResizablePanel', 'ResizableHandle')
   if (name === 'Text') {

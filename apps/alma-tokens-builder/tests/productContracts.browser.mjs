@@ -48,6 +48,13 @@ try {
   const propsButton = search.locator('..').getByRole('button', { name: 'Props', exact: true });
   const props = frame.getByRole('group', { name: 'SearchBar props' });
   await propsButton.click();
+  const disabled = props.getByLabel('disabled', { exact: true });
+  await disabled.selectOption({ label: 'true' });
+  await field.and(frame.locator(':disabled')).waitFor();
+  await clear.and(frame.locator(':disabled')).waitFor();
+  await disabled.selectOption({ label: 'false' });
+  await field.and(frame.locator(':enabled')).waitFor();
+  await clear.and(frame.locator(':enabled')).waitFor();
   const busy = props.getByLabel('busy', { exact: true });
   await busy.selectOption({ label: 'true' });
   await search.getByRole('status', { name: 'Searching' }).waitFor();
@@ -146,7 +153,7 @@ try {
   await control('Actions root.treatment').click();
   await button('Expose').click();
   await control('Public name').fill('surface');
-  await editor.getByRole('button', { name: 'opaque', exact: true }).click();
+  await editor.getByRole('button', { name: 'transparent', exact: true }).click();
   await button('Publish facet').click();
   await control('Part name').fill('Renamed field');
   await control('Part name').press('Tab');

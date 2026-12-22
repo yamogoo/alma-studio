@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { dsPrefix } from '@alma-tokens/tokens/prefix'
-
-import Link from '../../data-display/link/Link.vue'
-import AuthField from './AuthField.vue'
+import { compositions } from '@alma-tokens/tokens/compositions'
 import AuthForm from './AuthForm.vue'
 import type { AuthFormProps, LoginCredentials } from './authForm'
 
-withDefaults(defineProps<AuthFormProps & {
+const props = withDefaults(defineProps<AuthFormProps & {
   forgotPasswordHref?: string
   forgotPasswordLabel?: string
   registerHref?: string
   registerLabel?: string
 }>(), {
+  showProviders: undefined,
+  showRegistration: undefined,
   title: 'Log in to your account',
   emailLabel: 'Email',
   passwordLabel: 'Password',
@@ -19,7 +18,7 @@ withDefaults(defineProps<AuthFormProps & {
   forgotPasswordLabel: 'Forgot password?',
   registerLabel: 'Create an account',
 })
-const emit = defineEmits<{ submit: [credentials: LoginCredentials] }>()
+const emit = defineEmits<{ providerClick: []; submit: [credentials: LoginCredentials] }>()
 
 function submit(form: HTMLFormElement) {
   const data = new FormData(form)
@@ -28,37 +27,14 @@ function submit(form: HTMLFormElement) {
 </script>
 
 <template>
-  <AuthForm
-    :title="title"
-    :description="description"
-    :submit-label="submitLabel"
-    :pending-label="pendingLabel"
-    :pending="pending"
-    :error="error"
-    @submit="submit"
-  >
-    <AuthField :label="emailLabel" name="email" type="email" autocomplete="username" required />
-    <AuthField
-      :label="passwordLabel"
-      name="password"
-      type="password"
-      autocomplete="current-password"
-      :show-password-label="showPasswordLabel"
-      :hide-password-label="hidePasswordLabel"
-      required
-      maxlength="128"
-    />
-    <slot name="recovery">
-      <Link v-if="forgotPasswordHref" :class="`${dsPrefix}-login-form__recovery`" :href="forgotPasswordHref">
-        {{ forgotPasswordLabel }}
-      </Link>
-    </slot>
-    <template v-if="$slots.provider" #after-submit>
-      <div :class="`${dsPrefix}-auth-form__provider`"><slot name="provider" /></div>
-    </template>
-    <template v-if="registerHref || $slots.navigation" #navigation>
-      <slot name="navigation"><Link :href="registerHref">{{ registerLabel }}</Link></slot>
-    </template>
+  <AuthForm :recipe="compositions.loginForm" :options="props"
+    :copy="{ heading: title, description, emailLabel, passwordLabel, submitButton: submitLabel,
+      recover: forgotPasswordLabel, navigate: registerLabel }"
+    :links="{ recover: forgotPasswordHref, navigate: registerHref }"
+    @submit="submit" @provider-click="emit('providerClick')">
+    <template v-if="$slots.recovery" #recovery><slot name="recovery" /></template>
+    <template v-if="$slots.provider" #provider><slot name="provider" /></template>
+    <template v-if="$slots.navigation" #navigation><slot name="navigation" /></template>
     <template v-if="$slots.footer" #footer><slot name="footer" /></template>
   </AuthForm>
 </template>

@@ -1,3 +1,4 @@
+import {isMetaColor} from '../metaColors';
 import {backgroundDeclarations,libraryDeclarations,type BackgroundTarget} from '@alma-tokens/tokens/backgrounds';
 import {publicCssName} from '@alma-tokens/core-tokens/public-naming';
 import {declarationBlock,scopeDeclarations,validateCssGraph,type Declarations} from '@alma-tokens/core-tokens/css-scopes';
@@ -6,9 +7,7 @@ import type {ColorToken,ColorRoleToken} from '../domain';
 import {resolveNames,publicName,segment} from './naming';
 import {dsPrefix} from '@alma-tokens/tokens/prefix';
 import {assertValid} from './validator';
-import {selectTokens} from './package';
-import {projectedRecipes} from './recipes';
-import {recipeCss} from './recipeCss';
+import {tokenClosure} from './tokenClosure';
 import {isAlias,isObject,fail,type Registry,type SourceToken,type ExportOptions} from './types';
 
 /** DTCG uses $root to represent a token which also owns a group.
@@ -19,7 +18,7 @@ export const cssName=publicCssName;
 export function contractCssName(path:string,category:'color'|'sizing',config:Parameters<typeof contractMetadata>[2]={products:[]}):string {
  return cssName(publicName(path.startsWith('themes/extends/')?extensionMetadata(path):contractMetadata(path,category,config),{prefix:dsPrefix}));
 }
-function cssValue(token:SourceToken,value:unknown,names:Map<string,string>):string {
+export function cssValue(token:SourceToken,value:unknown,names:Map<string,string>):string {
  const ref=(id:string)=>{const name=names.get(id);if(!name)fail('missing-target',token.metadata.id,`Missing CSS dependency ${id}.`,'Include the dependency in the registry.');return `var(${name})`;};
  if(isAlias(value))return ref(value.alias);
  if(token.type==='color'&&isObject(value)){
@@ -51,9 +50,11 @@ export function colorScalesCss(colors:readonly ColorToken[],roles:readonly Color
  return declarationBlock(':root',values,dsPrefix)+'\n';
 }
 
-function renderTokens(registry:Registry,options:ExportOptions) {
+export type ColorOutput = 'static' | 'referenced' | 'runtime' | 'preview';
+export function renderTokens(registry:Registry,options:ExportOptions,mode: ColorOutput = 'referenced') {
  assertValid(registry.diagnostics);
- const selected=new Set(selectTokens(registry,options).map(token=>token.metadata.id));
+ const globalLayers = (options.layers ?? ['primitive','semantic','archetype','product'] as const).filter(layer=>layer!=='component');
+ const selected=new Set(tokenClosure(registry,{...options,layers:globalLayers}).map(token=>token.metadata.id));
  const tokens=registry.tokens.filter(token=>selected.has(token.metadata.id)),naming=resolveNames(tokens,options),names=new Map<string,string>(),owners=new Map<string,string>();
  for(const [id,publicPath] of naming.byId){
   const name=cssName(publicPath);
@@ -72,10 +73,23 @@ function renderTokens(registry:Registry,options:ExportOptions) {
  const library=registry.backgrounds;
  const prefix=segment(options.prefix,'backgrounds');
  const paints=library?libraryDeclarations(library,prefix):new Map<string,string>();
- const targets=new Set(Object.values(library?.appearances??{}).flatMap(bindings=>Object.keys(bindings) as BackgroundTarget[]));
+ const targets=new Set(Object.values(library?.appearances??{}).flatMap(bindings=>Object.keys(bindings) as BackgroundTarget[]).filter(id=>!id.startsWith('button/')&&!id.startsWith('input/')));
  const layers=new Map(registry.axes.appearance.contexts.map(id=>[id,library?backgroundDeclarations(library,library.appearances[id]??{},targets,prefix):new Map<string,string>()]));
+ const roleNames = tokens.filter(t=>t.metadata.family==='role').map(t=>names.get(t.metadata.id)!);
+ const staticColors = new Set(tokens.filter(t=>t.type==='color').map(t=>names.get(t.metadata.id)!));
  const definitions=(context:Record<string,string>):Declarations=>{
-  const result=new Map(tokens.map(t=>[names.get(t.metadata.id)!,cssValue(t,contextValue(t,context),names)]));
+  const result=new Map<string,string>();
+  for(const token of tokens){
+   const value=contextValue(token,context);
+   const products=token.extensions?.['org.alma.colorCompositions'];
+   const inputs=isObject(products)?products[context.appearance]:undefined;
+   if(isObject(inputs)&&typeof inputs.colorRef==='string'&&isMetaColor(inputs.colorRef)&&typeof inputs.opacityRef==='string'
+     && isObject(value) && value.colorSpace==='oklch' && typeof value.alpha==='number'){
+    const color=names.get(inputs.colorRef), opacity=names.get(inputs.opacityRef);
+    if(!color||!opacity)throw Error('Missing opacity dependency for '+token.metadata.id);
+    result.set(names.get(token.metadata.id)!,`oklch(from var(${color}) l c h / calc(alpha * var(${opacity})))`);
+   }else result.set(names.get(token.metadata.id)!,cssValue(token,value,names));
+  }
   for(const [name,value] of paints)result.set(name,value);
   for(const [name,value] of layers.get(context.appearance)!)result.set(name,value);
   for (const [index,effect] of effects.entries()) {
@@ -83,10 +97,23 @@ function renderTokens(registry:Registry,options:ExportOptions) {
    const radius=source?contextValue(source,context):value;
    result.set(filterNames[index]!,isObject(radius)&&radius.value===0?'none':`blur(var(${names.get(effect.metadata.id)}))`);
   }
+  if (mode === 'static') {
+   validateCssGraph(result);
+   const expand = (name: string): string => result.get(name)!.replace(/var\((--[\w-]+)\)/g,(_,key)=>expand(key));
+   for (const name of staticColors) result.set(name,expand(name));
+   for (const name of paints.keys()) result.set(name,expand(name));
+  }
   return result;
  };
  const base=definitions(defaults);validateCssGraph(base);
- const rootOnly=new Map(base),blocks:string[]=[];
+ const runtime = mode === 'runtime' || mode === 'preview';
+ const dependents = (values: Declarations) => {
+  const affected = scopeDeclarations(values,new Map(),roleNames);
+  for(const key of roleNames) affected.delete(key);
+  return affected;
+ };
+ const extraScopes: string[] = [];
+ const rootOnly=new Map(base),blocks:string[]=[],themes:string[]=[];
  const previousAxisValues=new Map<string,Set<string>>();
  const attrs:Record<string,string>={appearance:'theme',density:'density',platform:'platform',viewport:'viewport'};
  const palette=tokens.filter(t=>t.metadata.family==='palette'||t.metadata.family==='foundation'&&t.metadata.category==='opacity').map(t=>names.get(t.metadata.id)!);
@@ -94,6 +121,7 @@ function renderTokens(registry:Registry,options:ExportOptions) {
  for(const axis of axes){
   const contexts=registry.axes[axis]!.contexts.map(context=>({context,values:definitions({...defaults,[axis]:context})}));
   const changed=new Set(tokens.filter(token=>token.variants?.[axis]&&Object.keys(token.variants[axis]!).length).map(token=>names.get(token.metadata.id)!));
+  if(mode==='static' && axis==='appearance')for(const name of staticColors)changed.add(name);
   if(axis==='appearance')for(const name of [...filterNames,...layers.get(defaults.appearance)!.keys()])changed.add(name);
   if(!changed.size&&axis!=='appearance')continue;
   const scopes=contexts.map(({context,values})=>{
@@ -103,6 +131,18 @@ function renderTokens(registry:Registry,options:ExportOptions) {
    const scoped=scopeDeclarations(base,overrides,bound);
    // Blur aliases are appearance-local and their Foundation dimensions do not vary with density.
    if(axis!=='appearance')for(const name of [...effectNames,...filterNames])scoped.delete(name);
+   if (runtime && axis==='appearance') {
+    // Keep the input variable on the owning element. Theme boundaries inherit
+    // that input and recompute their semantic tokens, including relative alpha.
+    for (const key of roleNames) scoped.delete(key);
+    if (mode==='runtime') {
+     const affected = dependents(values);
+     const theme = '[data-theme='+JSON.stringify(context)+']';
+     const start = (context === defaults.appearance ? ':root:not([data-theme]), ' : '') + theme;
+     extraScopes.push('@scope ('+start+') to ([data-theme]) {\n'+
+       declarationBlock('[data-'+prefix+'-colors]:not(:root):not([data-theme])',affected,prefix)+'\n}');
+    }
+   }
    return {context,values:scoped};
   });
   // A token affected by multiple independent dimensions can be rebound safely
@@ -129,10 +169,20 @@ function renderTokens(registry:Registry,options:ExportOptions) {
    values.set(name,expression);groups.set(selector,values);
   }
   const ordered=[...groups].sort(([a],[b])=>Number(b.startsWith(':root'))-Number(a.startsWith(':root'))||a.localeCompare(b));
-  blocks.push(...ordered.map(([selector,values])=>declarationBlock(selector,values,options.prefix)));
+  for(const [selector,values] of ordered){
+   if(!values.size)continue;
+   blocks.push(declarationBlock(selector,values,options.prefix));
+   themes.push(declarationBlock(selector.replace(/^:root, /,''),values,options.prefix));
+  }
  }
- blocks.unshift(declarationBlock(':root',rootOnly,options.prefix));
- return {css:blocks.join('\n\n')+'\n',tokens,names,targets};
+ if (runtime) {
+  const inherit = declarationBlock('[data-theme]:not(:root)',new Map(roleNames.map(key=>[key,'inherit'])),prefix);
+  blocks.push(inherit,...extraScopes);
+  themes.push(inherit,...extraScopes);
+ }
+ if(rootOnly.size)blocks.unshift(declarationBlock(':root',rootOnly,options.prefix));
+ const boundary = mode==='runtime' ? declarationBlock('[data-'+prefix+'-colors]:not(:root)',dependents(base),prefix)+'\n' : '';
+ return {boundary,base:declarationBlock(':root',base,options.prefix)+'\n',themes:themes.join('\n\n')+'\n',css:blocks.join('\n\n')+'\n',tokens,names,targets};
 }
 
 /** The live preview and naming audits need only the public token graph. */
@@ -141,18 +191,11 @@ export function registryCss(registry:Registry,options:ExportOptions):string {
 }
 
 export function registryStylesheet(registry:Registry,options:ExportOptions,format:'css'|'scss'):string {
- const {css,tokens,names,targets}=renderTokens(registry,options);
- const recipes=projectedRecipes(registry,options,tokens,false);
- let output=css;
- if(recipes.length){
-  const properties=recipeCss(recipes,names,options.prefix,targets);
-  const index=recipes.map(recipe=>recipe.id).join(', ');
-  output=`/* Component recipes at the end of this file include ${index}. */\n${css}\n${properties}`;
- }
+ const output=registryCss(registry,options);
  if(format==='scss'&&output.includes('#{'))throw new Error('SCSS export contains unsafe interpolation syntax.');
- return format==='scss'?`// Alma generated token aliases; compatible with SCSS and CSS.\n${output}`:output;
+ return format==='scss'?`/* Alma generated token aliases. */\n${output}`:output;
 }
 
 export function exportRegistryCss(config:Parameters<typeof readRegistry>[0],options:ExportOptions,format:'css'|'scss'='css'):string {
- return registryStylesheet(readRegistry(config,'oklch',options),options,format);
+ return registryStylesheet(readRegistry(config,'oklch',{...options,includeRecipes:false}),options,format);
 }

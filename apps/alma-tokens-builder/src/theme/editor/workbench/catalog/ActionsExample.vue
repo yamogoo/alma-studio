@@ -44,7 +44,7 @@ const result = ref('');
     <kit.Button size="md" intent="neutral" treatment="subtle" :pressed="result === 'Grid view'" @click="result = 'Grid view'">Grid</kit.Button>
     <kit.Button size="md" intent="neutral" treatment="subtle" :pressed="result === 'List view'" @click="result = 'List view'">List</kit.Button>
   </kit.ButtonGroup>
-  <label v-else-if="name === 'Checkbox'" class="example-row"><Checkbox v-bind="variant" v-model="checked" /> Include references</label>
+  <label v-else-if="name === 'Checkbox'" class="example-row"><Checkbox v-model="checked" v-bind="variant" /> Include references</label>
   <RadioGroup v-else-if="name === 'RadioButton'" v-model="radio" label="View layout">
     <kit.RadioButton v-bind="variant" value="grid" label="Grid" />
     <kit.RadioButton v-bind="variant" value="list" label="List" />
@@ -60,10 +60,10 @@ const result = ref('');
     v-model:selected-value="format"
     label="Export"
     :items="actions"
-    @click="result = actions.find(action => action.value === format)?.label ?? 'Export'" v-bind="variant" />
-  <kit.Toggle v-else-if="name === 'Toggle'" v-bind="variant" v-model="checked">Show grid</kit.Toggle>
+    v-bind="variant" />
+  <kit.Toggle v-else-if="name === 'Toggle'" v-model="checked" v-bind="variant">Show grid</kit.Toggle>
   <ToggleGroup v-else-if="name === 'ToggleGroup'" v-model="layout" label="View layout" :options="layouts" v-bind="variant" />
-  <output v-if="result">{{ result }}</output>
+  <output v-if="name === 'ButtonGroup' && result">{{ result }}</output>
 </template>
 
 <style scoped lang="scss">

@@ -1,3 +1,5 @@
+import { assertBinding, bindingProblem, tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
+import {isMetaColor} from './metaColors';
 import {componentStyles} from './componentStyles';
 import type {RecipeStyles} from './recipeStyles';
 import {deriveSurfaceBorders} from './surfaceBorder';
@@ -116,6 +118,11 @@ export const THEME_ARCHETYPES = [
   "elevation",
   "accessibility",
   "scrollbar",
+] as const;
+// Gradient surfaces are authored layer stacks, outside the generated color alias matrix.
+export const APPEARANCE_OWNERS = [
+  'models/surface', 'archetypes/gradientSurface',
+  ...THEME_ARCHETYPES.map(owner => `archetypes/${owner}` as const),
 ] as const;
 export const COLOR_MODELS=['surface'] as const;
 export const COMPONENT_ARCHETYPES = [
@@ -476,7 +483,7 @@ export function generateConcreteTheme(
       });
     }
   }
-  for (const override of config.themes.componentOverrides ?? []) {
+  for (const override of [...config.themes.default?.bindings ?? [], ...config.themes.componentOverrides ?? []]) {
     const index = output.findIndex(
         (token) => canonicalSemanticPath(legacyAppearancePath(token)) === canonicalSemanticPath(override.id),
       ),
@@ -501,7 +508,7 @@ export function generateConcreteTheme(
       };
       // A palette-only color edit keeps the slot's existing opacity contract.
       // Theme references already inherit their own composition exactly once.
-      const opacityRef = override[`${mode}OpacityRef`]??(!override[mode].startsWith("theme/")?inheritedOpacity(prior):undefined);
+      const opacityRef = override[`${mode}OpacityRef`]??(!override[mode].startsWith("theme/") || isMetaColor(override[mode]) ? inheritedOpacity(prior) : undefined);
       if (opacityRef) {
         const raw =
             config.opacity.find((role) => role.id === opacityRef)?.reference ??
@@ -559,7 +566,9 @@ export function validateArchitecture(
     const colors=palette?new Set(palette.map(color=>color.name)):undefined,families=new Set(config.colors.sources.flatMap(source=>isUnassignedColorRole(source.role)?[source.name]:[source.name,source.role.toLowerCase()]));
     for(const [path,values]of Object.entries(model.branches)){
       if(!branches.has(path))fail(path,"Base colors require an existing Interactive semantic branch.");
-      for(const reference of Object.values(values)){const match=reference?.match(/^(.+)\/(\d+)$/);if(!match||(colors?!colors.has(reference!):!families.has(match[1]!)))fail(path,`Unresolved palette base color ${reference}.`)}
+      for(const reference of Object.values(values)){
+        if(reference && isMetaColor(reference) && appearance.has(reference))continue;
+        const match=reference?.match(/^(.+)\/(\d+)$/);if(!match||(colors?!colors.has(reference!):!families.has(match[1]!)))fail(path,`Unresolved palette base color ${reference}.`)}
     }
   }
   const ownership = (from: string, to: string) => {
@@ -624,6 +633,11 @@ export function validateArchitecture(
   for (const token of components) {
     if (/listItem|component[/.]theme|theme\/default\/dimension/.test(token.id))
       fail(token.id, "Legacy identity in canonical output.");
+    for (const source of [token.reference, ...Object.values(token.density ?? {})]) {
+      if (!source) continue;
+      const problem = bindingProblem(tokenKind(token.id), source);
+      if (problem) fail(token.id, problem);
+    }
     visit(token.id);
   }
   for (const mode of ["light", "dark"] as const) {
@@ -698,7 +712,7 @@ export function validateArchitecture(
 /** Numeric alias traversal shared by consumer previews and composition tests. */
 export function resolveGeometryToken(tokens:ComponentToken[],foundations:FoundationToken[],identity:string,density:"default"|"compact"|"comfortable"="default"):number {
  const geometry=new Map(tokens.map(token=>[token.id,token])),primitives=new Map(foundations.map(token=>[token.name,token.value])),seen=new Set<string>();
- const resolve=(id:string):number=>{if(seen.has(id))throw new Error(`Alias cycle at ${id}`);if(primitives.has(id))return primitives.get(id)!;const token=geometry.get(id);if(!token)throw new Error(`Unresolved geometry ${id}`);seen.add(id);const reference=token.density?.[density]??token.reference;const value=reference?resolve(reference):token.value;if(value===undefined||!Number.isFinite(value))throw new Error(`Non-finite geometry ${id}`);return value};
+ const resolve=(id:string):number=>{if(seen.has(id))throw new Error(`Alias cycle at ${id}`);if(primitives.has(id))return primitives.get(id)!;const token=geometry.get(id);if(!token)throw new Error(`Unresolved geometry ${id}`);seen.add(id);const reference=token.density?.[density]??token.reference;if(reference)assertBinding(id,reference);const value=reference?resolve(reference):token.value;if(value===undefined||!Number.isFinite(value))throw new Error(`Non-finite geometry ${id}`);return value};
  assertCanonicalTokenPaths([identity]);
  return resolve(identity);
 }

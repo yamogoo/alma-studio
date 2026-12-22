@@ -1,3 +1,4 @@
+import { bindingProblem, tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
 /** Presentation and reference inspection only. Values come from the existing generated inventory. */
 export type EditorTokenType='color'|'dimension'|'number'|'typography'|'string'|'boolean'|'branch';
 export type EditorValueStatus='direct'|'reference'|'inherited'|'overridden'|'invalid'|'generated';
@@ -41,7 +42,12 @@ export function referenceProblem(index:ReadonlyMap<string,InspectedToken>,target
  const namespace=target.split('/')[1],sourceNamespace=source.split('/')[1];
  if(/^(theme|component)\//.test(target)&&/^(theme|component)\//.test(source)&&sourceNamespace!=='default'&&namespace!==sourceNamespace)return 'Default cannot depend on a Product; sibling Products cannot depend on each other.';
  const seen=new Set<string>();let path=source;
- while(path){if(path===target)return 'This reference would create a cycle.';if(seen.has(path))return 'The source already contains a reference cycle.';seen.add(path);const token=index.get(path);if(!token)return `Unresolved target: ${path}`;path=token.references?.[mode]??token.references?.reference??'';}
+ while(path){if(path===target)return 'This reference would create a cycle.';if(seen.has(path))return 'The source already contains a reference cycle.';seen.add(path);
+  if(targetToken?.type==='dimension'||targetToken?.type==='number'){
+   const problem=bindingProblem(tokenKind(target),path);
+   if(problem)return problem;
+  }
+  const token=index.get(path);if(!token)return `Unresolved target: ${path}`;path=token.references?.[mode]??token.references?.reference??'';}
 }
 export function inspectToken(index:ReadonlyMap<string,InspectedToken>,path:string,mode:string):TokenInspection {
  const chain:InspectedToken[]=[],seen=new Set<string>();let current=path,missing:string|undefined,cycle=false;

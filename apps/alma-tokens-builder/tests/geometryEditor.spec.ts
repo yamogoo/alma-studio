@@ -1,12 +1,49 @@
 import {describe, expect, it} from 'vitest';
 import {VIEW_SIZES, viewTokens} from '../src/theme/editor/composition';
-import {defaultConfig, defaultThemeDimensions, generateThemeContract} from '../src/theme/editor/domain';
+import {defaultConfig, defaultThemeDimensions, generateFoundations, generateThemeContract, validateSemanticDimensions} from '../src/theme/editor/domain';
 import {geometryCalibration, resetGeometryReference, writeGeometryReference} from '../src/theme/editor/geometryAuthoring';
 import {normalizeEditorConfig} from '../src/theme/editor/store';
-import {generateComponentContracts} from '../src/theme/editor/tokenArchitecture';
+import {generateComponentContracts, resolveGeometryToken} from '../src/theme/editor/tokenArchitecture';
 import {geometryMatrix} from '../src/theme/editor/tokenMatrix';
 
 describe('geometry editor', () => {
+  it('adds editable 136px minimum widths to existing Control sizes without changing Item', () => {
+    const config = normalizeEditorConfig(defaultConfig());
+    const sizes = ['sm', 'md', 'lg', 'xl'] as const;
+    for (const dimensions of [config.components.dimensions, ...Object.values(config.axes!.density)]) {
+      for (const size of sizes) Reflect.deleteProperty(dimensions.control[size], 'minWidth');
+    }
+    const restored = normalizeEditorConfig(config);
+    const foundations = generateFoundations(restored.foundations);
+    const tokens = generateComponentContracts(restored, generateThemeContract(restored));
+    const row = geometryMatrix(tokens.filter(t => t.id.includes('/archetypes/control/')), 'control')
+      .rows.find(row => row.property === 'minWidth')!;
+    expect(Object.keys(row.cells)).toEqual(sizes);
+    expect(restored.components.dimensions.item.md).not.toHaveProperty('minWidth');
+    for (const size of sizes) {
+      for (const density of ['compact', 'default', 'comfortable'] as const) {
+        expect(resolveGeometryToken(tokens, foundations, row.cells[size].id, density)).toBe(136);
+      }
+    }
+    writeGeometryReference(restored, row.cells.md, 'compact', 'sizing/5');
+    const edited = normalizeEditorConfig(restored);
+    expect(edited.axes!.density.compact.control.md.minWidth).toBe('sizing/5');
+    expect(edited.axes!.density.default.control.md.minWidth).toBe('sizing/wide');
+    resetGeometryReference(edited, row.cells.md.id, 'compact', 'sizing/wide');
+    expect(edited.axes!.density.compact.control.md.minWidth).toBe('sizing/wide');
+  });
+
+  it('keeps Material geometry aliases complete with Control minimum widths', () => {
+    const config = defaultConfig();
+    config.foundations.profile = 'android-material3';
+    config.components.dimensions = defaultThemeDimensions('android-material3');
+    const foundations = generateFoundations(config.foundations);
+    const geometry = generateThemeContract(config).filter(t => t.id.startsWith('component/default/archetypes/'));
+    expect(geometry).toHaveLength(93);
+    expect(validateSemanticDimensions(config, foundations).map(issue => issue.id))
+      .not.toContain('android-material3-semantic-completeness');
+  });
+
   it('restores desktop control spacing without replacing a custom density', () => {
     const config = normalizeEditorConfig(defaultConfig());
     const baseline = defaultThemeDimensions('desktop').control;

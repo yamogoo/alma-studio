@@ -1,15 +1,14 @@
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
+import { spacing, type Space } from '@alma-tokens/tokens/layout'
 export type LayoutSpacing = 'none' | 'xs' | 'sm' | 'md' | 'lg'
 
-const spacing: Record<LayoutSpacing, string> = {
-  none: '0px',
-  xs: `var(--${dsPrefix}-sizing-spacing-2)`,
-  sm: `var(--${dsPrefix}-sizing-spacing-4)`,
-  md: `var(--${dsPrefix}-sizing-spacing-7)`,
-  lg: `var(--${dsPrefix}-sizing-spacing-9)`,
-}
-
-export function layoutSpacing(value: LayoutSpacing | boolean | undefined): string | undefined {
-  if (value === undefined) return undefined
-  return spacing[value === true ? 'md' : value === false ? 'none' : value]
+export function layoutSpacing(value: Space | boolean | undefined): string | undefined {
+  if (value === undefined || value === 'default') return undefined
+  if (value === 'inherit') return 'inherit'
+  if (value === false || value === 'none' || value === 'zero') return '0px'
+  if (typeof value === 'number') return value + 'px'
+  const id = value === true ? 'md' : value
+  const token = Object.hasOwn(spacing, id) ? spacing[id as keyof typeof spacing] : id
+  if (!Object.values<string>(spacing).includes(token) && !/^spacing\/\d+$/.test(token)) throw Error('Unknown spacing ' + id)
+  return 'var(--' + dsPrefix + '-sizing-' + token.toLowerCase().replaceAll('/', '-') + ')'
 }

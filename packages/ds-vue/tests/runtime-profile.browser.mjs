@@ -48,7 +48,8 @@ try {
   if(reportDirectory){
     await mkdir(reportDirectory,{recursive:true});
     const audit=async (stylesheet,legacy=false,buttons=false)=>{
-      await page.setContent(`<style>${stylesheet}</style><div id="sample"></div>`);
+      await page.setContent(`<style>${stylesheet}
+*,*::before,*::after{transition:none!important;animation:none!important}</style><div id="sample"></div>`);
       const names = legacy?Object.fromEntries(Object.entries(migration.renamed).filter(([old])=>old.startsWith('theme-default-models-surface-')).map(([old,name])=>[name,old])):{};
       return page.evaluate(({prefix,names,variants,buttons})=>{
         const documentRoot=document.documentElement,probe=document.getElementById('sample');
@@ -134,11 +135,16 @@ try {
     const summary=report=>Object.fromEntries(['pass','fail','exempt','informational'].map(status=>[status,report.records.filter(r=>r.status===status&&r.declaredContext).length]));
     console.log('Runtime contrast after',summary(after));
     if(baseline){
-      const before=await audit(await readFile(baseline,'utf8'),true);
+      const source=await readFile(baseline,'utf8');
+      const before=await audit(source,!source.includes(`--${prefix}-color-surface-neutral-solid-low-default-bg:`));
+      await writeFile(resolve(reportDirectory,'runtime-contrast-before.json'),JSON.stringify(before)+'\n');
       console.log('Runtime contrast before',summary(before));
       await writeFile(resolve(reportDirectory,'runtime-contrast-summary.json'),JSON.stringify({before:summary(before),after:summary(after)},null,2)+'\n');
     }
-    console.log('Button contract failures',component.records.filter(r=>r.tokenPath.startsWith('button-')&&r.status==='fail').length);
+    const failures=component.records.filter(r=>r.tokenPath.startsWith('button-')&&r.status==='fail');
+    console.log('Button contract failures',failures.length);
+    assert.equal(summary(after).fail,0,'Mandatory text/focus contrast. See runtime-contrast.json');
+    assert.equal(failures.length,0,'See button-contrast.json');
   }
   if(process.env.ALMA_BUILDER_CSS&&reportDirectory){
     const graph=JSON.parse(await readFile(resolve(reportDirectory,'canonical-dependency-graph.json'),'utf8'));

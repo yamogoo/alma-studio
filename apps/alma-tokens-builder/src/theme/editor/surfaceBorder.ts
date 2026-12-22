@@ -42,7 +42,7 @@ export function deriveSurfaceBorders(config:ThemeBuilderConfig,theme:ResolvedAli
    if(protection?.[id]?.[mode]||protection?.[background.id]?.[mode]||token.prominenceDerivation?.modes[mode]?.status==='unresolved'||background.prominenceDerivation?.modes[mode]?.status==='unresolved')continue;
    const defaultSource=defaultBackground?resolveColor(defaultBackground[`${mode}ColorValue`]?.colorRef??defaultBackground[mode],mode):undefined;
    const source=defaultSource??resolveColor(background[`${mode}ColorValue`]?.colorRef??background[mode],mode);if(!source)continue;
-   const family=source.name.slice(0,source.name.lastIndexOf('/')),scale=colors.filter(color=>color.name.startsWith(family+'/'));
+   const family=source.name.slice(0,source.name.lastIndexOf('/')),scale=colors.filter(color=>(!color.supplemental || color.name===source.name) && color.name.startsWith(family+'/'));
    // Preserve the existing border contrast direction, including inverse surfaces.
    const direction=source.step<500?1:source.step>500?-1:mode==='light'?1:-1;
    const offset=defaultSource?stateOffset!:tones;

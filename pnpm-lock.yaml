@@ -347,6 +347,9 @@ importers:
       '@alma-tokens/foundations':
         specifier: workspace:*
         version: link:../../generators/foundations
+      '@alma-tokens/typography':
+        specifier: workspace:*
+        version: link:../../generators/typography
       sass:
         specifier: ^1.99.0
         version: 1.99.0

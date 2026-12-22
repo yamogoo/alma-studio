@@ -9,6 +9,10 @@ export interface AuthFormProps {
   pendingLabel?: string
   /** Disable editing and submission while the application handles a request. */
   pending?: boolean
+  disabled?: boolean
+  loading?: boolean
+  showProviders?: boolean
+  showRegistration?: boolean
   /** Submission error supplied by the application. */
   error?: string
 }

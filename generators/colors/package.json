@@ -9,6 +9,11 @@
     "node": ">=22.18.0"
   },
   "exports": {
+    "./runtime": {
+      "types": "./dist/colors/src/runtime.d.ts",
+      "import": "./dist/runtime.js"
+    },
+    "./runtime.d.ts": "./dist/colors/src/runtime.d.ts",
     ".": {
       "types": "./dist/colors/src/index.d.ts",
       "import": "./dist/index.js"

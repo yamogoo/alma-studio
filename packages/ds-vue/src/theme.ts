@@ -145,10 +145,12 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     Surface: components.Surface!.defaults!, Popover: components.Popover!.defaults!, Sidebar: components.Sidebar!.defaults!,
     Button: Object.freeze({ ...builtins.Button, ...size, ...components.Button?.defaults }),
     Group: Object.freeze({ ...builtins.Group, ...components.Group?.defaults }),
+    Tooltip: Object.freeze({ ...builtins.Tooltip, ...components.Tooltip?.defaults }),
     Icon: Object.freeze({ ...builtins.Icon, ...components.Icon?.defaults }),
     AlmaBrand: Object.freeze({ ...builtins.AlmaBrand, ...components.AlmaBrand?.defaults }),
     Image: Object.freeze({ ...builtins.Image, ...components.Image?.defaults }),
     IconButton: Object.freeze({ ...builtins.IconButton, ...size, ...components.IconButton?.defaults }),
+    InputStepper: Object.freeze({ ...builtins.InputStepper, ...components.InputStepper?.defaults }),
     Input: Object.freeze({ ...builtins.Input, ...size, ...components.Input?.defaults }),
     Badge: Object.freeze({ ...builtins.Badge, ...components.Badge?.defaults }),
   })

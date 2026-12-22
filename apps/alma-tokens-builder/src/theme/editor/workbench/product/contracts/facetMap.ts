@@ -3,7 +3,7 @@ import { changeSource } from './commands';
 import { decisions } from './document';
 import { accepts, compatible, exposed, get, mergeLayer, sources, validId,
   type Axis, type Binding, type Context, type Definition, type Facet, type Product, type Value, type Values } from './model';
-import { combinations } from './rules';
+import { combinations, dependencies } from './rules';
 
 export function parseChoices(text: string): Value[] {
   return text.split(',').map(token => {
@@ -150,6 +150,7 @@ export interface Pattern {
   interactionPart?: string;
   routes: Route[];
   unavailable?: string;
+  source?: string;
 }
 
 // The catalog determines which patterns are possible. Only an explicit choice
@@ -190,7 +191,16 @@ export function patternsFor(p: Product, ctx: Context, id: string, part: string, 
   direct('treatment', 'Treatment');
   direct('prominence', 'Prominence');
   direct('selected', 'Selection');
+  const ownerOf = (route: Route) => d.bindings[route.key]?.source ?? exposed(d, route.key);
   for (const pattern of patterns) {
+    // Status and Intent share a target. Match the input domain as well as
+    // every route so a conflicting or computed owner never gets toggled.
+    const source = ownerOf(pattern.routes[0]);
+    const facet = source && d.facets[source];
+    if (source && facet && !facet.compute && facet.interactionPart === pattern.interactionPart &&
+        pattern.routes.every(route => ownerOf(route) === source) &&
+        facet.choices.length === pattern.choices.length && pattern.choices.every(v => facet.choices.includes(v)))
+      pattern.source = source;
     for (const { key } of pattern.routes) {
       const owner = d.bindings[key]?.source;
       pattern.unavailable = owner ? 'Mapped by ' + (domains[owner]?.display ?? owner) : protectedTarget(p, d, key, domains[key]);
@@ -217,4 +227,25 @@ export function applyPattern(p: Product, ctx: Context, id: string, part: string,
     changeSource(p, id, route.key, { op: 'bind', binding });
   }
   return source;
+}
+
+// Undo a fresh selection without removing saved facets or subsequent graph edits.
+export function selectPattern(p: Product, ctx: Context, id: string, part: string, pattern: Pattern, values: Values) {
+  const d = p.definitions[id];
+  const previous = pattern.routes.map(({ key }) => ({ key, value: p.overrides[id]?.[key] }));
+  const source = applyPattern(p, ctx, id, part, pattern.name, values);
+  const signature = () => JSON.stringify([d.facets[source], ...previous.map(({ key }) => d.bindings[key])]);
+  const initial = signature();
+  function undo() {
+    if (signature() !== initial || previous.some(({ key }) => d.locks[key]) ||
+        dependencies(d, source).some(ref => !previous.some(({ key }) => key === ref)) ||
+        Object.values(d.variantOverrides ?? {}).some(rule => rule.source === source)) return false;
+    for (const { key, value } of previous) {
+      delete d.bindings[key];
+      if (value !== undefined) (p.overrides[id] ??= {})[key] = value;
+    }
+    delete d.facets[source];
+    return true;
+  }
+  return { source, undo };
 }

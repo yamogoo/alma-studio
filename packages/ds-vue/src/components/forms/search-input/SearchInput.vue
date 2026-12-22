@@ -28,6 +28,7 @@ defineExpose(inputHandle(field))
 <template>
   <TextInput
     ref="field"
+    :treatment="intent === 'plain' ? 'transparent' : undefined"
     v-bind="$attrs"
     :class="`${dsPrefix}-search-input`"
     :as="trigger ? 'button' : 'input'"

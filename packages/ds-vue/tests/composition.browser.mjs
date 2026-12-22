@@ -39,9 +39,33 @@ try {
   assert.match(typography.family, /monospace/)
   assert.deepEqual(typography.actual.map(Number.parseFloat), typography.expected.map(Number.parseFloat))
   await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' })
+  const otp = page.locator('.alma-input-otp .alma-input-group')
+  const digits = otp.locator('.alma-input > input')
+  assert.equal(await digits.count(), 6)
+  await digits.first().click()
+  await page.keyboard.type('012')
+  assert.ok(await digits.nth(3).evaluate(el => el === document.activeElement))
+  await digits.first().focus()
+  await digits.first().evaluate(el => {
+    const data = new DataTransfer()
+    data.setData('text/plain', '098765')
+    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }))
+  })
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('.alma-input-otp__cells input'), el => el.value).join('') === '098765')
+  await digits.last().press('Backspace')
+  assert.equal(await digits.last().inputValue(), '')
+  await page.evaluate(() => document.activeElement.blur())
+  await page.mouse.move(0, 0)
   const snapshots = {}
   for (const theme of ['light', 'dark']) {
     await page.evaluate(theme => document.documentElement.dataset.theme = theme, theme)
+    assert.ok(await otp.locator('.alma-input').evaluateAll(cells => {
+      const base = getComputedStyle(document.querySelector('#app > .alma-input'))
+      return cells.every(cell => {
+        const style = getComputedStyle(cell)
+        return style.height === style.width && style.height === base.height && style.backgroundColor === base.backgroundColor
+      })
+    }), 'PIN cells match the base Input in ' + theme)
     snapshots[theme] = await page.evaluate(() => {
       const props = ['height', 'padding', 'borderRadius', 'fontSize', 'lineHeight', 'fontWeight', 'backgroundColor', 'color', 'gap', 'borderTopWidth', 'width']
       const nodes = document.querySelectorAll('#app *[class], #app [data-slot]')

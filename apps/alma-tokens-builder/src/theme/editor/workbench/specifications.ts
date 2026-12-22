@@ -1,6 +1,7 @@
 import {catalogEntries,type CatalogId} from './catalog/entries';
 import type {ButtonInset,RadiusStrategy} from '@alma-tokens/ds-vue';
 import fixture from '../fixtures/workbenchFigmaComponents.json';
+import {inputAxes, inputDefaults} from '@alma-tokens/tokens/recipe-facets';
 import {CONTROL_SIZES} from '../../semanticPath';
 import type {DensityModeId,PlatformModeId,ThemeConfiguration} from '../themeAxes';
 
@@ -20,6 +21,12 @@ const definitions:[ComponentId,string,string,string[]][]=[
  ['icon','Icon','Symbol',['glyph']],['tooltip','Tooltip','Overlay',['trigger','title','description']],
  ['card','Card','Static surface',['header','content','footer','actions']],
 ];
+function inputVariantIntent(variant:string){
+ return variant==='plain'?'plain':inputDefaults.intent;
+}
+function inputVariantTreatment(variant:string){
+ return variant==='plain'||variant?.endsWith('-outline')?'transparent':inputDefaults.treatment;
+}
 function variantDefault(properties:Record<string,unknown>,key:string):string {
  const property=properties[key];
  if(!property||typeof property!=='object'||!('defaultValue' in property))throw new Error(`Missing Figma variant default: ${key}`);
@@ -53,6 +60,19 @@ export const COMPONENT_SPECIFICATIONS:ComponentSpecification[]=definitions.map((
    }
    spec.adapterAxes.push({id:'RadiusStrategy',values:extra,source:'Vue control radius strategy'});
   }
+  if(id==='input'){
+   for(const [axis,key] of [['Intent','intent'],['Treatment','treatment'],['Prominence','prominence']] as const){
+    const values=[...inputAxes[key]];
+    spec.axes.push({id:axis,values});
+    spec.defaults[axis]=inputDefaults[key];
+    spec.adapterAxes.push({id:axis,values,source:'Vue Input surface '+key});
+   }
+   for(const {selection} of spec.variants){
+    selection.Intent=inputVariantIntent(selection.Variant);
+    selection.Treatment=inputVariantTreatment(selection.Variant);
+    selection.Prominence=inputDefaults.prominence;
+   }
+  }
   if(id==='button'){
    for(const axis of ['InsetInlineStart','InsetInlineEnd'] as const){
     const values:ButtonInset[]=['default','insetVertical'];
@@ -74,15 +94,21 @@ export function validateVariant(spec:ComponentSpecification,selection:Variant):'
 /** Explicit edit wins; retain the largest number of other axes, tie-break by source order. */
 export function changeVariant(spec:ComponentSpecification,selection:Variant,axis:string,value:string){
  if(!spec.axes.some(item=>item.id===axis&&item.values.includes(value)))throw new Error(`Invalid ${axis}: ${value}`);
- const direct={...selection,[axis]:value};if(validateVariant(spec,direct)==='supported')return {selection:direct,adjusted:[]};
+ const direct={...selection,[axis]:value};
+ if(spec.id==='input' && axis==='Variant'){
+  if(selection.Treatment===inputVariantTreatment(selection.Variant))direct.Treatment=inputVariantTreatment(value);
+  if(selection.Intent===inputVariantIntent(selection.Variant))direct.Intent=inputVariantIntent(value);
+ }
+ if(validateVariant(spec,direct)==='supported')return {selection:direct,adjusted:[]};
  const candidates=spec.variants.map(item=>({...item,selection:{...item.selection,...Object.fromEntries((spec.adapterAxes??[]).filter(extension=>extension.values.includes(direct[extension.id])).map(extension=>[extension.id,direct[extension.id]]))}})).filter(item=>item.selection[axis]===value).map((item,index)=>({item,index,score:spec.axes.filter(a=>a.id!==axis&&selection[a.id]===item.selection[a.id]).length})).sort((a,b)=>b.score-a.score||a.index-b.index);
  if(!candidates.length)throw new Error(`Unsupported ${axis}: ${value}`);
  const next={...candidates[0].item.selection};
  return {selection:next,adjusted:spec.axes.filter(a=>a.id!==axis&&next[a.id]!==selection[a.id]).map(a=>a.id)};
 }
-export interface SpecimenContent {label:string;value:string;placeholder:string;title:string;description:string;body:string;footer:string;glyph:string;weight:string;appearance:string;leading:boolean;trailing:boolean;showLabel:boolean;actions:boolean;header:boolean;showFooter:boolean;open:boolean}
+export interface SpecimenContent {label:string;value:string;placeholder:string;title:string;description:string;body:string;footer:string;glyph:string;leadingGlyph?:string;trailingGlyph?:string;weight:string;appearance:string;leading:boolean;trailing:boolean;showLabel:boolean;actions:boolean;header:boolean;showFooter:boolean;open:boolean}
 export function defaultContent():SpecimenContent{return {label:'Button',value:'',placeholder:'Enter a value',title:'Card title',description:'Supporting description',body:'Content',footer:'Footer',glyph:'dashedCircle',weight:'300',appearance:'outline',leading:true,trailing:true,showLabel:true,actions:false,header:true,showFooter:true,open:false};}
-export interface WorkbenchPreferences {id:CatalogId;variants:Partial<Record<ComponentId,Variant>>;natural:boolean;background:'page'|'canvas'|'panel';zoom:number;product:string;density?:DensityModeId;platform?:PlatformModeId}
+export const SPECIMEN_BACKGROUNDS = ['checker', 'default', 'page', 'view', 'canvas', 'card', 'panel', 'sidebar'] as const;
+export interface WorkbenchPreferences {id:CatalogId;variants:Partial<Record<ComponentId,Variant>>;background:typeof SPECIMEN_BACKGROUNDS[number];zoom:number;product:string;density?:DensityModeId;platform?:PlatformModeId}
 /** Migrate only local preview preferences; editable token configuration is untouched. */
 function migrateButtonSelection(selection:Variant,prominence:unknown):Variant {
  const next={...selection};
@@ -95,7 +121,7 @@ function migrateButtonSelection(selection:Variant,prominence:unknown):Variant {
  return next;
 }
 export function readWorkbenchPreferences(context?:Pick<ThemeConfiguration,'density'|'platform'>):WorkbenchPreferences{
- const defaults:WorkbenchPreferences={id:'button',variants:{},natural:true,background:'page',zoom:1,product:'default',density:context?.density,platform:context?.platform};
+ const defaults:WorkbenchPreferences={id:'button',variants:{},background:'checker',zoom:1,product:'default',density:context?.density,platform:context?.platform};
  try{
   const raw=JSON.parse(localStorage.getItem('alma.components.v1')??'{}');
   const spec=catalogEntries.find(s=>s.id===raw.id);
@@ -104,9 +130,13 @@ export function readWorkbenchPreferences(context?:Pick<ThemeConfiguration,'densi
    const stored=raw.variants?.[entry.id];
    if(!stored)continue;
    const selection=entry.id==='button'?migrateButtonSelection(stored,raw.prominence):
-    entry.id==='input'?{RadiusStrategy:entry.defaults.RadiusStrategy,...stored}:stored;
+    entry.id==='input'?{RadiusStrategy:entry.defaults.RadiusStrategy,Prominence:entry.defaults.Prominence,
+     Intent:inputVariantIntent(stored.Variant),...stored,
+     Treatment:stored.Treatment && stored.Treatment!=='opaque'?stored.Treatment:inputVariantTreatment(stored.Variant??'primary')}:stored;
+   // Older interactive previews retained the last pinned state behind the Natural option.
+   if(raw.natural===true && entry.defaults.State==='default')selection.State='default';
    if(validateVariant(entry,selection)==='supported')variants[entry.id]=selection;
   }
-  return {...defaults,id:spec?.id??defaults.id,variants,natural:raw.natural!==false,background:['page','canvas','panel'].includes(raw.background)?raw.background:'page',zoom:[.75,1,1.25,1.5].includes(raw.zoom)?raw.zoom:1,product:typeof raw.product==='string'?raw.product:'default',density:['default','compact','comfortable'].includes(raw.density)?raw.density:defaults.density,platform:['web','desktop','mobile','hmi'].includes(raw.platform)?raw.platform:defaults.platform};
+  return {...defaults,id:spec?.id??defaults.id,variants,background:SPECIMEN_BACKGROUNDS.find(value=>value===raw.background)??defaults.background,zoom:[.75,1,1.25,1.5].includes(raw.zoom)?raw.zoom:1,product:typeof raw.product==='string'?raw.product:'default',density:['default','compact','comfortable'].includes(raw.density)?raw.density:defaults.density,platform:['web','desktop','mobile','hmi'].includes(raw.platform)?raw.platform:defaults.platform};
  }catch{return defaults;}
 }

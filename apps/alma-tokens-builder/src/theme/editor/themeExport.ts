@@ -25,6 +25,11 @@ export const useThemeExport=defineStore('theme-export',()=>{
   return groups;
  });
  const activeGroup=computed(()=>groups.value.find(theme=>theme.modes.includes(store.previewAppearance))??groups.value[0]);
+ function selectGroup(id:string){
+  const group=groups.value.find(item=>item.id===id);
+  if(!group)return;
+  store.previewAppearance=group.modes.find(mode=>store.config.axes!.appearance[mode]?.colorMode===store.previewMode)??group.modes[0];
+ }
  const included=computed(()=>{
   const selected=groups.value.filter(group=>!excluded.value.includes(group.id));
   return selected.length?selected:groups.value;
@@ -40,5 +45,5 @@ export const useThemeExport=defineStore('theme-export',()=>{
   if(store.projectName){store.projectSettings.excludedThemes=ids;return;}
   try {localStorage.setItem(storageKey,JSON.stringify(ids));} catch { /* Keep the in-memory choice. */ }
  });
- return {groups,activeGroup,appearances,checked,locked,toggle};
+ return {groups,activeGroup,selectGroup,appearances,checked,locked,toggle};
 });

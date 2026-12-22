@@ -139,6 +139,30 @@ it('NumberInput steps within native bounds and disables both buttons when read-o
   expect(readonly.findAll('button').every(button => button.element.disabled)).toBe(true)
   readonly.unmount()
 })
+it('inherits input axes and applies independent stepper overrides without changing the field', async () => {
+  const v = mount(Input, { props: {
+    type: 'number', size: 'sm', intent: 'accent', treatment: 'subtle', radiusStrategy: 'full',
+    stepper: { treatment: 'inherit', prominence: 'medium' },
+  } })
+  const stepper = v.get('.alma-input-stepper')
+  expect(stepper.attributes('data-size')).toBe('sm')
+  for (const button of stepper.findAll('button')) {
+    expect(button.attributes()).toMatchObject({
+      'data-intent': 'accent', 'data-treatment': 'subtle', 'data-prominence': 'medium', 'data-radius-strategy': 'full',
+    })
+  }
+  await v.setProps({ size: 'lg', invalid: true })
+  expect(stepper.attributes('data-size')).toBe('lg')
+  expect(stepper.get('button').attributes('data-intent')).toBe('danger')
+  await v.setProps({ stepper: { size: 'xs', intent: 'action', radiusStrategy: 'system' } })
+  expect(stepper.attributes('data-size')).toBe('xs')
+  expect(stepper.get('button').attributes()).toMatchObject({
+    'data-intent': 'action', 'data-treatment': 'transparent', 'data-radius-strategy': 'system',
+  })
+  expect(v.attributes('data-size')).toBe('lg')
+  v.unmount()
+})
+
 it('NumberInput steps an unrestricted value by one without throwing or rounding fractional input', async () => {
   const v = mount(NumberInput, { props: { defaultValue: 0.25 }, attrs: { step: 'any', max: 2 } })
   await v.get('[aria-label="Increase value"]').trigger('click')
@@ -175,7 +199,7 @@ it('uses the same Input recipe and shortcut slot for search entry and native act
   for (const wrapper of [search, trigger]) {
     expect(wrapper.classes()).toContain('alma-input')
     expect(wrapper.classes()).toContain('alma-search-input')
-    expect(wrapper.attributes()).toMatchObject({ 'data-type': 'search', 'data-size': 'md', 'data-intent': 'plain', 'data-treatment': 'opaque' })
+    expect(wrapper.attributes()).toMatchObject({ 'data-type': 'search', 'data-size': 'md', 'data-intent': 'plain', 'data-treatment': 'transparent' })
     expect(wrapper.get('.alma-input__leading-slot svg').attributes('aria-hidden')).toBe('true')
     expect(wrapper.get('.alma-input__trailing-slot kbd').text()).toBe('⌘K')
   }

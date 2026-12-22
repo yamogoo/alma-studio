@@ -1,0 +1,3480 @@
+{
+  "format": "alma.product",
+  "version": 3,
+  "name": "Adaptive controls",
+  "sheets": [
+    {
+      "id": "sheet-actions",
+      "title": "Actions",
+      "sections": [
+        {
+          "column": 0,
+          "row": 0,
+          "id": "section-f4cdd446-3114-4070-9aa4-725e752dc961",
+          "title": "Button",
+          "description": "Triggers an action or submits a form through native button semantics. Intent, treatment, prominence and size control its presentation.",
+          "groups": [
+            {
+              "id": "group-f4cdd446-3114-4070-9aa4-725e752dc961",
+              "title": "Primary",
+              "description": "",
+              "items": [
+                {
+                  "id": "f4cdd446-3114-4070-9aa4-725e752dc961",
+                  "component": "button",
+                  "name": "Save",
+                  "annotation": "Use one primary action per decision. Start the label with a verb.",
+                  "axes": {
+                    "size": [
+                      "sm",
+                      "md",
+                      "lg"
+                    ],
+                    "intent": [
+                      "accent"
+                    ],
+                    "treatment": [
+                      "solid"
+                    ],
+                    "prominence": [
+                      "low"
+                    ],
+                    "radiusStrategy": [
+                      "system"
+                    ],
+                    "insetInlineStart": [
+                      "insetVertical"
+                    ],
+                    "insetInlineEnd": [
+                      "insetVertical"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-bad219e7-75b3-4c1e-a844-ef44bfbe1983",
+              "title": "Secondary",
+              "description": "",
+              "items": [
+                {
+                  "id": "bad219e7-75b3-4c1e-a844-ef44bfbe1983",
+                  "component": "button",
+                  "name": "Cancel",
+                  "annotation": "Offer a reversible alternative beside the primary action.",
+                  "axes": {
+                    "size": [
+                      "sm",
+                      "md",
+                      "lg"
+                    ],
+                    "intent": [
+                      "neutral"
+                    ],
+                    "treatment": [
+                      "subtle"
+                    ],
+                    "prominence": [
+                      "low"
+                    ],
+                    "radiusStrategy": [
+                      "system"
+                    ],
+                    "insetInlineStart": [
+                      "insetVertical"
+                    ],
+                    "insetInlineEnd": [
+                      "insetVertical"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-a8d670ef-14c7-4d22-939f-b06de0c1f409",
+              "title": "Tertiary",
+              "description": "",
+              "items": [
+                {
+                  "id": "a8d670ef-14c7-4d22-939f-b06de0c1f409",
+                  "component": "button",
+                  "name": "View details",
+                  "annotation": "Keep optional actions visually quiet in a toolbar.",
+                  "axes": {
+                    "size": [
+                      "md"
+                    ],
+                    "intent": [
+                      "action"
+                    ],
+                    "treatment": [
+                      "transparent"
+                    ],
+                    "prominence": [
+                      "low"
+                    ],
+                    "radiusStrategy": [
+                      "system"
+                    ],
+                    "insetInlineStart": [
+                      "insetVertical"
+                    ],
+                    "insetInlineEnd": [
+                      "insetVertical"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-3e87f6f1-371f-41fd-8f18-7bbf37d403c5",
+              "title": "Destructive",
+              "description": "",
+              "items": [
+                {
+                  "id": "3e87f6f1-371f-41fd-8f18-7bbf37d403c5",
+                  "component": "button",
+                  "name": "Delete",
+                  "annotation": "Name the object being removed and confirm irreversible changes.",
+                  "axes": {
+                    "size": [
+                      "sm",
+                      "md",
+                      "lg"
+                    ],
+                    "intent": [
+                      "danger"
+                    ],
+                    "treatment": [
+                      "solid"
+                    ],
+                    "prominence": [
+                      "low"
+                    ],
+                    "radiusStrategy": [
+                      "system"
+                    ],
+                    "insetInlineStart": [
+                      "insetVertical"
+                    ],
+                    "insetInlineEnd": [
+                      "insetVertical"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-c7abcc9e-4b0d-4dd2-ae58-a1448efb0cc6",
+              "title": "Leading icon",
+              "description": "",
+              "items": [
+                {
+                  "id": "c7abcc9e-4b0d-4dd2-ae58-a1448efb0cc6",
+                  "component": "button",
+                  "name": "Apply",
+                  "annotation": "Use a familiar symbol to reinforce the action. The icon follows the label color.",
+                  "axes": {
+                    "size": [
+                      "md"
+                    ],
+                    "intent": [
+                      "accent"
+                    ],
+                    "treatment": [
+                      "solid"
+                    ],
+                    "prominence": [
+                      "low"
+                    ],
+                    "radiusStrategy": [
+                      "system"
+                    ],
+                    "insetInlineStart": [
+                      "insetVertical"
+                    ],
+                    "insetInlineEnd": [
+                      "insetVertical"
+                    ]
+                  },
+                  "slots": {
+                    "leading": {
+                      "component": "icon",
+                      "name": "check",
+                      "props": {}
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-a66e958e-5fc2-41f2-b691-f58a5a2113d2",
+              "title": "Trailing icon",
+              "description": "",
+              "items": [
+                {
+                  "id": "a66e958e-5fc2-41f2-b691-f58a5a2113d2",
+                  "component": "button",
+                  "name": "Continue",
+                  "annotation": "Indicate that the action advances to the next step.",
+                  "axes": {
+                    "size": [
+                      "md"
+                    ],
+                    "intent": [
+                      "accent"
+                    ],
+                    "treatment": [
+                      "solid"
+                    ],
+                    "prominence": [
+                      "low"
+                    ],
+                    "radiusStrategy": [
+                      "system"
+                    ],
+                    "insetInlineStart": [
+                      "insetVertical"
+                    ],
+                    "insetInlineEnd": [
+                      "insetVertical"
+                    ]
+                  },
+                  "slots": {
+                    "trailing": {
+                      "component": "icon",
+                      "name": "arrow-right",
+                      "props": {}
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-158b7270-baa0-4801-89db-8604739754fb",
+              "title": "Component slot",
+              "description": "",
+              "items": [
+                {
+                  "id": "158b7270-baa0-4801-89db-8604739754fb",
+                  "component": "button",
+                  "name": "Export",
+                  "annotation": "Keep the main action available while a secondary control explains the export.",
+                  "axes": {
+                    "size": [
+                      "md"
+                    ],
+                    "intent": [
+                      "neutral"
+                    ],
+                    "treatment": [
+                      "subtle"
+                    ],
+                    "prominence": [
+                      "low"
+                    ],
+                    "radiusStrategy": [
+                      "system"
+                    ],
+                    "insetInlineStart": [
+                      "insetVertical"
+                    ],
+                    "insetInlineEnd": [
+                      "insetVertical"
+                    ]
+                  },
+                  "slots": {
+                    "trailing": {
+                      "component": "infoButton",
+                      "name": "About exports",
+                      "props": {
+                        "size": "sm",
+                        "radiusStrategy": "harmonic"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-1c8a430d-0205-41d4-82d1-5c2ef5a6b60d",
+              "title": "Prominence",
+              "description": "",
+              "items": [
+                {
+                  "id": "1c8a430d-0205-41d4-82d1-5c2ef5a6b60d",
+                  "component": "button",
+                  "name": "Save",
+                  "annotation": "Low follows the base tone. Use medium or high to increase emphasis within the same intent.",
+                  "axes": {
+                    "size": [
+                      "md"
+                    ],
+                    "intent": [
+                      "accent"
+                    ],
+                    "treatment": [
+                      "solid"
+                    ],
+                    "prominence": [
+                      "low",
+                      "medium",
+                      "high"
+                    ],
+                    "radiusStrategy": [
+                      "system"
+                    ],
+                    "insetInlineStart": [
+                      "insetVertical"
+                    ],
+                    "insetInlineEnd": [
+                      "insetVertical"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-57af3cb7-99b4-4dba-9075-72244442cd1a",
+              "title": "Large target",
+              "description": "",
+              "items": [
+                {
+                  "id": "57af3cb7-99b4-4dba-9075-72244442cd1a",
+                  "component": "button",
+                  "name": "Continue",
+                  "annotation": "Use a large target for a prominent standalone task on a touch screen.",
+                  "axes": {
+                    "size": [
+                      "xl"
+                    ],
+                    "intent": [
+                      "accent"
+                    ],
+                    "treatment": [
+                      "solid"
+                    ],
+                    "prominence": [
+                      "low"
+                    ],
+                    "radiusStrategy": [
+                      "system",
+                      "full"
+                    ],
+                    "insetInlineStart": [
+                      "insetVertical"
+                    ],
+                    "insetInlineEnd": [
+                      "insetVertical"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sheet-forms",
+      "title": "Forms",
+      "sections": [
+        {
+          "column": 0,
+          "row": 3,
+          "id": "section-468d6cf8-4118-40af-8997-7201e4954978",
+          "title": "Input",
+          "description": "Provides a text or numeric entry control with optional leading and action content.",
+          "groups": [
+            {
+              "id": "group-468d6cf8-4118-40af-8997-7201e4954978",
+              "title": "Collection name",
+              "description": "",
+              "items": [
+                {
+                  "id": "468d6cf8-4118-40af-8997-7201e4954978",
+                  "component": "input",
+                  "name": "Collection name",
+                  "annotation": "Use a persistent label. Reserve the placeholder for a short example.",
+                  "axes": {
+                    "size": [
+                      "sm",
+                      "md",
+                      "lg"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-084dd54e-0e56-4a1a-b4b3-e762136bc87e",
+              "title": "Emphasis",
+              "description": "",
+              "items": [
+                {
+                  "id": "084dd54e-0e56-4a1a-b4b3-e762136bc87e",
+                  "component": "input",
+                  "name": "Workspace",
+                  "annotation": "Choose a treatment that keeps the control distinct from its surrounding surface.",
+                  "axes": {
+                    "treatment": [
+                      "solid",
+                      "subtle",
+                      "transparent"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "column": 1,
+          "row": 10,
+          "id": "section-f24256a4-cb8b-4178-a63d-e8a7fd1193b4",
+          "title": "Select",
+          "description": "Allows a value to be selected from a list of available options.",
+          "groups": [
+            {
+              "id": "group-f24256a4-cb8b-4178-a63d-e8a7fd1193b4",
+              "title": "Short list",
+              "description": "",
+              "items": [
+                {
+                  "id": "f24256a4-cb8b-4178-a63d-e8a7fd1193b4",
+                  "component": "select",
+                  "name": "Select",
+                  "annotation": "Show the full list when the options are easy to scan.",
+                  "axes": {
+                    "radiusStrategy": [
+                      "large"
+                    ],
+                    "searchable": [
+                      false
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "group-e6ebd886-98d3-4aab-bd37-891799ddd710",
+              "title": "Searchable",
+              "description": "",
+              "items": [
+                {
+                  "id": "e6ebd886-98d3-4aab-bd37-891799ddd710",
+                  "component": "select",
+                  "name": "Select",
+                  "annotation": "Use for a longer option list. Enable search when scanning becomes difficult.",
+                  "axes": {
+                    "radiusStrategy": [
+                      "large"
+                    ],
+                    "searchable": [
+                      true
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "product": {
+    "schemaVersion": 1,
+    "base": {
+      "id": "@alma-tokens/ds-vue",
+      "revision": "1.0.0"
+    },
+    "definitions": {},
+    "overrides": {},
+    "defaults": {},
+    "responsive": {
+      "version": 1,
+      "templates": {
+        "compactList": {
+          "rules": [
+            {
+              "id": "touchList",
+              "priority": 1,
+              "if": {
+                "all": [
+                  {
+                    "equals": [
+                      "narrow",
+                      true
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "touch",
+                      true
+                    ]
+                  }
+                ]
+              },
+              "then": "Sheet"
+            }
+          ]
+        }
+      },
+      "select": {
+        "extends": "compactList",
+        "breakpoint": "breakpoint/sm",
+        "overrides": {},
+        "fallback": "Popover",
+        "binding": {
+          "source": "presentation"
+        },
+        "slot": {
+          "id": "overlay",
+          "owner": "select",
+          "outlet": "overlay",
+          "min": 1,
+          "max": 1,
+          "fallback": [],
+          "accept": [
+            {
+              "component": "sheet",
+              "variants": [
+                {
+                  "side": [
+                    "bottom"
+                  ]
+                }
+              ]
+            },
+            {
+              "component": "popover",
+              "variants": [
+                {
+                  "placement": [
+                    "bottom-start"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "changes": {}
+  },
+  "delivery": {
+    "rules": {
+      "version": 1,
+      "core": 44,
+      "preset": "alma-default",
+      "platform": "desktop",
+      "profile": "desktop",
+      "profileSource": "foundations.profile",
+      "target": "desktop",
+      "adapter": "alma",
+      "density": "default",
+      "appearance": "light",
+      "responsive": {
+        "version": 1,
+        "templates": {
+          "compactList": {
+            "rules": [
+              {
+                "id": "touchList",
+                "priority": 1,
+                "if": {
+                  "all": [
+                    {
+                      "equals": [
+                        "narrow",
+                        true
+                      ]
+                    },
+                    {
+                      "equals": [
+                        "touch",
+                        true
+                      ]
+                    }
+                  ]
+                },
+                "then": "Sheet"
+              }
+            ]
+          }
+        },
+        "select": {
+          "extends": "compactList",
+          "breakpoint": "breakpoint/sm",
+          "overrides": {},
+          "fallback": "Popover",
+          "binding": {
+            "source": "presentation"
+          },
+          "slot": {
+            "id": "overlay",
+            "owner": "select",
+            "outlet": "overlay",
+            "min": 1,
+            "max": 1,
+            "fallback": [],
+            "accept": [
+              {
+                "component": "sheet",
+                "variants": [
+                  {
+                    "side": [
+                      "bottom"
+                    ]
+                  }
+                ]
+              },
+              {
+                "component": "popover",
+                "variants": [
+                  {
+                    "placement": [
+                      "bottom-start"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "profiles": {
+        "desktop": {
+          "version": 7,
+          "values": {
+            "spacing/4": 4,
+            "spacing/5": 6,
+            "spacing/6": 8,
+            "sizing/6": 28,
+            "sizing/7": 36,
+            "sizing/8": 44,
+            "sizing/9": 56,
+            "strokeWidth/1": 0.5,
+            "strokeWidth/2": 1,
+            "strokeWidth/3": 1.5,
+            "breakpoint/sm": 600
+          }
+        },
+        "mobile": {
+          "version": 7,
+          "values": {
+            "spacing/4": 4,
+            "spacing/5": 6,
+            "spacing/6": 8,
+            "sizing/6": 32,
+            "sizing/7": 44,
+            "sizing/8": 48,
+            "sizing/9": 64,
+            "strokeWidth/1": 0.5,
+            "strokeWidth/2": 1,
+            "strokeWidth/3": 1.5,
+            "breakpoint/sm": 360
+          }
+        },
+        "web": {
+          "version": 7,
+          "values": {
+            "spacing/4": 4,
+            "spacing/5": 6,
+            "spacing/6": 8,
+            "sizing/6": 32,
+            "sizing/7": 36,
+            "sizing/8": 40,
+            "sizing/9": 56,
+            "strokeWidth/1": 0.5,
+            "strokeWidth/2": 1,
+            "strokeWidth/3": 1.5,
+            "breakpoint/sm": 640
+          }
+        },
+        "hmi": {
+          "version": 7,
+          "values": {
+            "spacing/4": 6,
+            "spacing/5": 8,
+            "spacing/6": 12,
+            "sizing/6": 32,
+            "sizing/7": 48,
+            "sizing/8": 56,
+            "sizing/9": 72,
+            "strokeWidth/1": 0.5,
+            "strokeWidth/2": 1,
+            "strokeWidth/3": 1.5,
+            "breakpoint/sm": 800
+          }
+        }
+      },
+      "tokens": {
+        "component/default/control/button/size/md/height": {
+          "value": "component/default/archetypes/control/size/md/height"
+        },
+        "component/default/control/input/control/size/md/height": {
+          "value": "component/default/archetypes/control/size/md/height"
+        },
+        "component/default/control/input/control/size/md/minHeight": {
+          "value": "component/default/archetypes/control/size/md/minHeight"
+        },
+        "component/default/archetypes/separator/default/borderWidth": {
+          "value": "strokeWidth/2",
+          "density": {
+            "default": "strokeWidth/2",
+            "compact": "strokeWidth/1",
+            "comfortable": "strokeWidth/3"
+          }
+        },
+        "component/default/archetypes/control/size/md/height": {
+          "value": "sizing/7",
+          "density": {
+            "default": "sizing/7",
+            "compact": "sizing/6",
+            "comfortable": "sizing/8"
+          },
+          "profileDensity": {
+            "hmi": {
+              "compact": "sizing/7",
+              "default": "sizing/8",
+              "comfortable": "sizing/9"
+            }
+          }
+        },
+        "component/default/archetypes/control/size/md/minHeight": {
+          "value": "sizing/7",
+          "density": {
+            "default": "sizing/7",
+            "compact": "sizing/6",
+            "comfortable": "sizing/8"
+          },
+          "profileDensity": {
+            "hmi": {
+              "compact": "sizing/7",
+              "default": "sizing/8",
+              "comfortable": "sizing/9"
+            }
+          }
+        },
+        "body-sm/font-size": {
+          "value": 13,
+          "appearance": {
+            "desktop/light": 13,
+            "desktop/dark": 13,
+            "desktop/alma-frost-light": 13,
+            "desktop/alma-frost-dark": 13,
+            "mobile/light": 14,
+            "mobile/dark": 14,
+            "mobile/alma-frost-light": 14,
+            "mobile/alma-frost-dark": 14,
+            "web/light": 13,
+            "web/dark": 13,
+            "web/alma-frost-light": 13,
+            "web/alma-frost-dark": 13,
+            "hmi/light": 17,
+            "hmi/dark": 17,
+            "hmi/alma-frost-light": 17,
+            "hmi/alma-frost-dark": 17
+          }
+        },
+        "body-sm/line-height": {
+          "value": 20,
+          "appearance": {
+            "desktop/light": 20,
+            "desktop/dark": 20,
+            "desktop/alma-frost-light": 20,
+            "desktop/alma-frost-dark": 20,
+            "mobile/light": 24,
+            "mobile/dark": 24,
+            "mobile/alma-frost-light": 24,
+            "mobile/alma-frost-dark": 24,
+            "web/light": 20,
+            "web/dark": 20,
+            "web/alma-frost-light": 20,
+            "web/alma-frost-dark": 20,
+            "hmi/light": 28,
+            "hmi/dark": 28,
+            "hmi/alma-frost-light": 28,
+            "hmi/alma-frost-dark": 28
+          }
+        },
+        "label-md/font-size": {
+          "value": 16,
+          "appearance": {
+            "desktop/light": 16,
+            "desktop/dark": 16,
+            "desktop/alma-frost-light": 16,
+            "desktop/alma-frost-dark": 16,
+            "mobile/light": 17,
+            "mobile/dark": 17,
+            "mobile/alma-frost-light": 17,
+            "mobile/alma-frost-dark": 17,
+            "web/light": 16,
+            "web/dark": 16,
+            "web/alma-frost-light": 16,
+            "web/alma-frost-dark": 16,
+            "hmi/light": 21,
+            "hmi/dark": 21,
+            "hmi/alma-frost-light": 21,
+            "hmi/alma-frost-dark": 21
+          }
+        },
+        "label-md/line-height": {
+          "value": 24,
+          "appearance": {
+            "desktop/light": 24,
+            "desktop/dark": 24,
+            "desktop/alma-frost-light": 24,
+            "desktop/alma-frost-dark": 24,
+            "mobile/light": 24,
+            "mobile/dark": 24,
+            "mobile/alma-frost-light": 24,
+            "mobile/alma-frost-dark": 24,
+            "web/light": 24,
+            "web/dark": 24,
+            "web/alma-frost-light": 24,
+            "web/alma-frost-dark": 24,
+            "hmi/light": 32,
+            "hmi/dark": 32,
+            "hmi/alma-frost-light": 32,
+            "hmi/alma-frost-dark": 32
+          }
+        }
+      },
+      "recipes": {
+        "Button": {
+          "slots": [
+            "root",
+            "label",
+            "hit"
+          ],
+          "actions": [
+            "Provide a name",
+            "Reserve target space",
+            "Activate on click, Enter or Space"
+          ],
+          "bindings": {
+            "root.height": "component/default/control/button/size/md/height",
+            "root.fontSize": "label-md/font-size",
+            "root.lineHeight": "label-md/line-height",
+            "hit.minTouch": "sizing/8",
+            "hit.minTargetSize": "platform/interaction/minTargetSize"
+          },
+          "defaults": {
+            "state": "default",
+            "size": "md",
+            "intent": "accent",
+            "treatment": "solid",
+            "prominence": "high",
+            "radiusStrategy": "system",
+            "insetInlineStart": "insetVertical",
+            "insetInlineEnd": "insetVertical",
+            "density": "default",
+            "motion": "normal"
+          },
+          "states": [
+            "default",
+            "selected",
+            "hover",
+            "focused",
+            "pressed",
+            "disabled"
+          ],
+          "facets": {
+            "intent": [
+              "neutral",
+              "neutralInverse",
+              "accent",
+              "action",
+              "danger",
+              "success",
+              "warning",
+              "info"
+            ],
+            "prominence": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "treatment": [
+              "solid",
+              "subtle",
+              "transparent"
+            ],
+            "density": [
+              "compact",
+              "default",
+              "comfortable"
+            ],
+            "radiusStrategy": [
+              "system",
+              "full",
+              "harmonic"
+            ],
+            "motion": [
+              "normal",
+              "reduced"
+            ],
+            "insetInlineStart": [
+              "default",
+              "insetVertical"
+            ],
+            "insetInlineEnd": [
+              "default",
+              "insetVertical"
+            ],
+            "size": [
+              "md"
+            ],
+            "state": [
+              "default",
+              "selected",
+              "hover",
+              "focused",
+              "pressed",
+              "disabled"
+            ]
+          },
+          "stateBindings": {
+            "default": {
+              "root.background": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/default/background",
+              "root.color": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/default/foreground",
+              "root.strokeColor": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/default/border"
+            },
+            "selected": {
+              "root.background": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/selected/background",
+              "root.color": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/selected/foreground",
+              "root.strokeColor": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/selected/border"
+            },
+            "hover": {
+              "root.background": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/hover/background",
+              "root.color": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/hover/foreground",
+              "root.strokeColor": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/hover/border"
+            },
+            "focused": {
+              "root.outlineColor": "theme/default/archetypes/accessibility/focusRing/border",
+              "root.background": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/focused/background",
+              "root.color": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/focused/foreground",
+              "root.strokeColor": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/focused/border"
+            },
+            "pressed": {
+              "root.background": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/pressed/background",
+              "root.color": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/pressed/foreground",
+              "root.strokeColor": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/pressed/border"
+            },
+            "disabled": {
+              "root.background": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/disabled/background",
+              "root.color": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/disabled/foreground",
+              "root.strokeColor": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/disabled/border"
+            }
+          },
+          "conditions": []
+        },
+        "Input": {
+          "slots": [
+            "root",
+            "input",
+            "label",
+            "message"
+          ],
+          "actions": [
+            "Associate label and error",
+            "Allow height to grow with text"
+          ],
+          "bindings": {
+            "root.height": "component/default/control/input/control/size/md/height",
+            "root.minHeight": "component/default/control/input/control/size/md/minHeight",
+            "root.paddingBlock": "spacing/4",
+            "root.paddingInlineStart": "spacing/5",
+            "root.paddingInlineEnd": "spacing/5",
+            "input.fontSize": "label-md/font-size",
+            "input.lineHeight": "label-md/line-height",
+            "input.paddingInlineStart": "spacing/6",
+            "input.paddingInlineEnd": "spacing/4",
+            "label.fontSize": "label-md/font-size",
+            "label.lineHeight": "label-md/line-height",
+            "message.fontSize": "body-sm/font-size",
+            "message.lineHeight": "body-sm/line-height",
+            "root.borderWidth": "component/default/archetypes/separator/default/borderWidth"
+          },
+          "defaults": {
+            "state": "default",
+            "size": "md",
+            "intent": "primary",
+            "treatment": "solid",
+            "prominence": "low",
+            "validation": "none",
+            "radiusStrategy": "system",
+            "filled": "false",
+            "density": "default",
+            "type": "text",
+            "as": "input"
+          },
+          "states": [
+            "default",
+            "hover",
+            "focused",
+            "pressed",
+            "disabled"
+          ],
+          "facets": {
+            "intent": [
+              "primary",
+              "plain",
+              "accent"
+            ],
+            "treatment": [
+              "solid",
+              "subtle",
+              "transparent"
+            ],
+            "prominence": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "density": [
+              "default",
+              "compact",
+              "comfortable"
+            ],
+            "as": [
+              "input",
+              "button"
+            ],
+            "type": [
+              "text",
+              "number"
+            ],
+            "validation": [
+              "none",
+              "success",
+              "invalid",
+              "warning"
+            ],
+            "radiusStrategy": [
+              "system",
+              "full",
+              "harmonic"
+            ],
+            "filled": [
+              "false",
+              "true"
+            ],
+            "size": [
+              "md"
+            ],
+            "state": [
+              "default",
+              "hover",
+              "focused",
+              "pressed",
+              "disabled"
+            ]
+          },
+          "stateBindings": {
+            "default": {
+              "root.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+              "root.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/foreground",
+              "root.borderColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/border",
+              "input.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/foreground",
+              "input.caretColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/foreground",
+              "label.color": "theme/default/archetypes/text/primary/foreground",
+              "message.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/foreground"
+            },
+            "hover": {
+              "root.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/background",
+              "root.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/foreground",
+              "root.borderColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/border",
+              "input.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/foreground",
+              "input.caretColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/foreground",
+              "label.color": "theme/default/archetypes/text/primary/foreground",
+              "message.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/foreground"
+            },
+            "focused": {
+              "root.outlineColor": "theme/default/archetypes/accessibility/focusRing/border",
+              "root.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/focused/background",
+              "root.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/focused/foreground",
+              "root.borderColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/focused/border",
+              "input.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/focused/foreground",
+              "input.caretColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/focused/foreground",
+              "label.color": "theme/default/archetypes/text/primary/foreground",
+              "message.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/focused/foreground"
+            },
+            "pressed": {
+              "root.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/pressed/background",
+              "root.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/pressed/foreground",
+              "root.borderColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/pressed/border",
+              "input.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/pressed/foreground",
+              "input.caretColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/pressed/foreground",
+              "label.color": "theme/default/archetypes/text/primary/foreground",
+              "message.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/pressed/foreground"
+            },
+            "disabled": {
+              "root.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/disabled/background",
+              "root.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/disabled/foreground",
+              "root.borderColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/disabled/border",
+              "input.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/disabled/foreground",
+              "input.caretColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/disabled/foreground",
+              "label.color": "theme/default/archetypes/text/primary/foreground",
+              "message.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/disabled/foreground"
+            }
+          },
+          "conditions": []
+        },
+        "Select": {
+          "slots": [
+            "trigger",
+            "content",
+            "item"
+          ],
+          "actions": [
+            "Supply value and items",
+            "Commit one enabled option",
+            "Escape closes and restores focus"
+          ],
+          "bindings": {
+            "trigger.height": "component/default/archetypes/control/size/md/height",
+            "trigger.fontSize": "label-md/font-size",
+            "trigger.lineHeight": "label-md/line-height",
+            "item.minHeight": "component/default/archetypes/control/size/md/height"
+          },
+          "defaults": {
+            "state": "default",
+            "size": "md",
+            "radiusStrategy": "system",
+            "motion": "normal"
+          },
+          "states": [
+            "default",
+            "hover",
+            "selected",
+            "focused",
+            "highlighted",
+            "pressed",
+            "disabled"
+          ],
+          "facets": {
+            "radiusStrategy": [
+              "system",
+              "full",
+              "harmonic"
+            ],
+            "motion": [
+              "normal",
+              "reduced"
+            ],
+            "size": [
+              "md"
+            ],
+            "state": [
+              "default",
+              "hover",
+              "selected",
+              "focused",
+              "highlighted",
+              "pressed",
+              "disabled"
+            ]
+          },
+          "stateBindings": {
+            "default": {
+              "trigger.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+              "trigger.color": "theme/default/archetypes/text/primary/foreground",
+              "content.background": "theme/default/composed/popover/background",
+              "content.borderColor": "theme/default/composed/popover/border",
+              "content.color": "theme/default/archetypes/text/primary/foreground",
+              "item.color": "theme/default/archetypes/text/primary/foreground"
+            },
+            "hover": {
+              "trigger.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+              "trigger.color": "theme/default/archetypes/text/primary/foreground",
+              "content.background": "theme/default/composed/popover/background",
+              "content.borderColor": "theme/default/composed/popover/border",
+              "content.color": "theme/default/archetypes/text/primary/foreground",
+              "item.background": "theme/default/models/surface/intent/neutral/treatment/transparent/prominence/low/state/hover/background",
+              "item.color": "theme/default/archetypes/text/primary/foreground"
+            },
+            "selected": {
+              "trigger.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+              "trigger.color": "theme/default/archetypes/text/primary/foreground",
+              "content.background": "theme/default/composed/popover/background",
+              "content.borderColor": "theme/default/composed/popover/border",
+              "content.color": "theme/default/archetypes/text/primary/foreground",
+              "item.background": "theme/default/models/surface/intent/accent/treatment/solid/prominence/low/state/selected/background",
+              "item.color": "theme/default/models/surface/intent/accent/treatment/solid/prominence/low/state/selected/foreground"
+            },
+            "focused": {
+              "trigger.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+              "trigger.color": "theme/default/archetypes/text/primary/foreground",
+              "trigger.outlineColor": "theme/default/archetypes/accessibility/focusRing/border",
+              "content.background": "theme/default/composed/popover/background",
+              "content.borderColor": "theme/default/composed/popover/border",
+              "content.color": "theme/default/archetypes/text/primary/foreground",
+              "item.color": "theme/default/archetypes/text/primary/foreground"
+            },
+            "highlighted": {
+              "trigger.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+              "trigger.color": "theme/default/archetypes/text/primary/foreground",
+              "content.background": "theme/default/composed/popover/background",
+              "content.borderColor": "theme/default/composed/popover/border",
+              "content.color": "theme/default/archetypes/text/primary/foreground",
+              "item.color": "theme/default/archetypes/text/primary/foreground",
+              "item.outlineColor": "theme/default/archetypes/accessibility/focusRing/border"
+            },
+            "pressed": {
+              "trigger.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+              "trigger.color": "theme/default/archetypes/text/primary/foreground",
+              "content.background": "theme/default/composed/popover/background",
+              "content.borderColor": "theme/default/composed/popover/border",
+              "content.color": "theme/default/archetypes/text/primary/foreground",
+              "item.color": "theme/default/archetypes/text/primary/foreground"
+            },
+            "disabled": {
+              "trigger.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+              "trigger.color": "theme/default/archetypes/text/primary/foreground",
+              "content.background": "theme/default/composed/popover/background",
+              "content.borderColor": "theme/default/composed/popover/border",
+              "content.color": "theme/default/archetypes/text/primary/foreground",
+              "item.color": "theme/default/archetypes/text/disabled/foreground"
+            }
+          },
+          "conditions": []
+        }
+      },
+      "minimum": {
+        "web": 44,
+        "desktop": 32,
+        "mobile": 44,
+        "hmi": 56
+      }
+    },
+    "result": {
+      "context": {
+        "viewport": 1024,
+        "container": 320,
+        "pointer": true,
+        "touch": true,
+        "keyboard": true,
+        "supported": [
+          "Sheet",
+          "Popover"
+        ],
+        "unsupported": [],
+        "profileVersion": 7,
+        "preset": "alma-default",
+        "profile": "desktop",
+        "profileSource": "foundations.profile",
+        "platform": "desktop",
+        "density": "default",
+        "appearance": "light",
+        "textScale": 1,
+        "target": "desktop",
+        "adapter": "alma"
+      },
+      "components": {
+        "Button": {
+          "properties": {
+            "root.height": {
+              "token": "component/default/control/button/size/md/height",
+              "raw": 36,
+              "value": 36,
+              "unit": "px",
+              "chain": [
+                "component/default/control/button/size/md/height",
+                "component/default/archetypes/control/size/md/height",
+                "sizing/7"
+              ],
+              "source": "Button.md.root.height",
+              "overridden": []
+            },
+            "root.fontSize": {
+              "token": "label-md/font-size",
+              "raw": 16,
+              "value": 16,
+              "unit": "px",
+              "chain": [
+                "label-md/font-size"
+              ],
+              "source": "Button.md.root.fontSize",
+              "overridden": []
+            },
+            "root.lineHeight": {
+              "token": "label-md/line-height",
+              "raw": 24,
+              "value": 24,
+              "unit": "px",
+              "chain": [
+                "label-md/line-height"
+              ],
+              "source": "Button.md.root.lineHeight",
+              "overridden": []
+            },
+            "hit.minTouch": {
+              "token": "sizing/8",
+              "raw": 44,
+              "value": 44,
+              "unit": "px",
+              "chain": [
+                "sizing/8"
+              ],
+              "source": "Button.md.hit.minTouch",
+              "overridden": []
+            },
+            "hit.minTargetSize": {
+              "token": "platform/interaction/minTargetSize",
+              "raw": 32,
+              "value": 32,
+              "unit": "px",
+              "chain": [
+                "platform/interaction/minTargetSize"
+              ],
+              "source": "Button.md.hit.minTargetSize",
+              "overridden": []
+            }
+          },
+          "state": "default",
+          "facets": {
+            "state": "default",
+            "size": "md",
+            "intent": "accent",
+            "treatment": "solid",
+            "prominence": "high",
+            "radiusStrategy": "system",
+            "insetInlineStart": "insetVertical",
+            "insetInlineEnd": "insetVertical",
+            "density": "default",
+            "motion": "normal",
+            "appearance": "light"
+          },
+          "paint": {
+            "root.background": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/default/background",
+            "root.color": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/default/foreground",
+            "root.strokeColor": "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/default/border"
+          },
+          "slots": [
+            "root",
+            "label",
+            "hit"
+          ],
+          "actions": [
+            "Provide a name",
+            "Reserve target space",
+            "Activate on click, Enter or Space"
+          ],
+          "matched": [],
+          "minimum": 44,
+          "hitInset": 4,
+          "minimumSource": "hit.minTouch",
+          "layoutHeight": 44,
+          "reason": "reserve hit area"
+        },
+        "Input": {
+          "properties": {
+            "root.height": {
+              "token": "component/default/control/input/control/size/md/height",
+              "raw": 36,
+              "value": 36,
+              "unit": "px",
+              "chain": [
+                "component/default/control/input/control/size/md/height",
+                "component/default/archetypes/control/size/md/height",
+                "sizing/7"
+              ],
+              "source": "Input.md.root.height",
+              "overridden": []
+            },
+            "root.minHeight": {
+              "token": "component/default/control/input/control/size/md/minHeight",
+              "raw": 36,
+              "value": 36,
+              "unit": "px",
+              "chain": [
+                "component/default/control/input/control/size/md/minHeight",
+                "component/default/archetypes/control/size/md/minHeight",
+                "sizing/7"
+              ],
+              "source": "Input.md.root.minHeight",
+              "overridden": []
+            },
+            "root.paddingBlock": {
+              "token": "spacing/4",
+              "raw": 4,
+              "value": 4,
+              "unit": "px",
+              "chain": [
+                "spacing/4"
+              ],
+              "source": "Input.md.root.paddingBlock",
+              "overridden": []
+            },
+            "root.paddingInlineStart": {
+              "token": "spacing/5",
+              "raw": 6,
+              "value": 6,
+              "unit": "px",
+              "chain": [
+                "spacing/5"
+              ],
+              "source": "Input.md.root.paddingInlineStart",
+              "overridden": []
+            },
+            "root.paddingInlineEnd": {
+              "token": "spacing/5",
+              "raw": 6,
+              "value": 6,
+              "unit": "px",
+              "chain": [
+                "spacing/5"
+              ],
+              "source": "Input.md.root.paddingInlineEnd",
+              "overridden": []
+            },
+            "input.fontSize": {
+              "token": "label-md/font-size",
+              "raw": 16,
+              "value": 16,
+              "unit": "px",
+              "chain": [
+                "label-md/font-size"
+              ],
+              "source": "Input.md.input.fontSize",
+              "overridden": []
+            },
+            "input.lineHeight": {
+              "token": "label-md/line-height",
+              "raw": 24,
+              "value": 24,
+              "unit": "px",
+              "chain": [
+                "label-md/line-height"
+              ],
+              "source": "Input.md.input.lineHeight",
+              "overridden": []
+            },
+            "input.paddingInlineStart": {
+              "token": "spacing/6",
+              "raw": 8,
+              "value": 8,
+              "unit": "px",
+              "chain": [
+                "spacing/6"
+              ],
+              "source": "Input.md.input.paddingInlineStart",
+              "overridden": []
+            },
+            "input.paddingInlineEnd": {
+              "token": "spacing/4",
+              "raw": 4,
+              "value": 4,
+              "unit": "px",
+              "chain": [
+                "spacing/4"
+              ],
+              "source": "Input.md.input.paddingInlineEnd",
+              "overridden": []
+            },
+            "label.fontSize": {
+              "token": "label-md/font-size",
+              "raw": 16,
+              "value": 16,
+              "unit": "px",
+              "chain": [
+                "label-md/font-size"
+              ],
+              "source": "Input.md.label.fontSize",
+              "overridden": []
+            },
+            "label.lineHeight": {
+              "token": "label-md/line-height",
+              "raw": 24,
+              "value": 24,
+              "unit": "px",
+              "chain": [
+                "label-md/line-height"
+              ],
+              "source": "Input.md.label.lineHeight",
+              "overridden": []
+            },
+            "message.fontSize": {
+              "token": "body-sm/font-size",
+              "raw": 13,
+              "value": 13,
+              "unit": "px",
+              "chain": [
+                "body-sm/font-size"
+              ],
+              "source": "Input.md.message.fontSize",
+              "overridden": []
+            },
+            "message.lineHeight": {
+              "token": "body-sm/line-height",
+              "raw": 20,
+              "value": 20,
+              "unit": "px",
+              "chain": [
+                "body-sm/line-height"
+              ],
+              "source": "Input.md.message.lineHeight",
+              "overridden": []
+            },
+            "root.borderWidth": {
+              "token": "component/default/archetypes/separator/default/borderWidth",
+              "raw": 1,
+              "value": 1,
+              "unit": "px",
+              "chain": [
+                "component/default/archetypes/separator/default/borderWidth",
+                "strokeWidth/2"
+              ],
+              "source": "Input.md.root.borderWidth",
+              "overridden": []
+            }
+          },
+          "state": "default",
+          "facets": {
+            "state": "default",
+            "size": "md",
+            "intent": "primary",
+            "treatment": "solid",
+            "prominence": "low",
+            "validation": "none",
+            "radiusStrategy": "system",
+            "filled": "false",
+            "density": "default",
+            "type": "text",
+            "as": "input",
+            "appearance": "light"
+          },
+          "paint": {
+            "root.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+            "root.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/foreground",
+            "root.borderColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/border",
+            "input.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/foreground",
+            "input.caretColor": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/foreground",
+            "label.color": "theme/default/archetypes/text/primary/foreground",
+            "message.color": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/foreground"
+          },
+          "slots": [
+            "root",
+            "input",
+            "label",
+            "message"
+          ],
+          "actions": [
+            "Associate label and error",
+            "Allow height to grow with text"
+          ],
+          "matched": [],
+          "contentHeight": 34,
+          "height": 36,
+          "reason": "intrinsic height"
+        },
+        "Select": {
+          "properties": {
+            "trigger.height": {
+              "token": "component/default/archetypes/control/size/md/height",
+              "raw": 36,
+              "value": 36,
+              "unit": "px",
+              "chain": [
+                "component/default/archetypes/control/size/md/height",
+                "sizing/7"
+              ],
+              "source": "Select.md.trigger.height",
+              "overridden": []
+            },
+            "trigger.fontSize": {
+              "token": "label-md/font-size",
+              "raw": 16,
+              "value": 16,
+              "unit": "px",
+              "chain": [
+                "label-md/font-size"
+              ],
+              "source": "Select.md.trigger.fontSize",
+              "overridden": []
+            },
+            "trigger.lineHeight": {
+              "token": "label-md/line-height",
+              "raw": 24,
+              "value": 24,
+              "unit": "px",
+              "chain": [
+                "label-md/line-height"
+              ],
+              "source": "Select.md.trigger.lineHeight",
+              "overridden": []
+            },
+            "item.minHeight": {
+              "token": "component/default/archetypes/control/size/md/height",
+              "raw": 36,
+              "value": 36,
+              "unit": "px",
+              "chain": [
+                "component/default/archetypes/control/size/md/height",
+                "sizing/7"
+              ],
+              "source": "Select.md.item.minHeight",
+              "overridden": []
+            }
+          },
+          "state": "default",
+          "facets": {
+            "state": "default",
+            "size": "md",
+            "radiusStrategy": "system",
+            "motion": "normal",
+            "density": "default",
+            "appearance": "light"
+          },
+          "paint": {
+            "trigger.background": "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background",
+            "trigger.color": "theme/default/archetypes/text/primary/foreground",
+            "content.background": "theme/default/composed/popover/background",
+            "content.borderColor": "theme/default/composed/popover/border",
+            "content.color": "theme/default/archetypes/text/primary/foreground",
+            "item.color": "theme/default/archetypes/text/primary/foreground"
+          },
+          "slots": [
+            "trigger",
+            "content",
+            "item",
+            "dialog"
+          ],
+          "actions": [
+            "Supply value and items",
+            "Commit one enabled option",
+            "Escape closes and restores focus"
+          ],
+          "matched": [],
+          "presentation": "Sheet",
+          "overlay": {
+            "view": "Sheet",
+            "variant": {
+              "side": "bottom"
+            },
+            "requested": "Sheet",
+            "width": 320,
+            "threshold": 600,
+            "facts": {
+              "narrow": true,
+              "touch": true,
+              "pointer": true,
+              "hover": false,
+              "keyboard": true
+            },
+            "rule": "touchList",
+            "source": "compactList",
+            "cell": "Sheet",
+            "overridden": [],
+            "inactive": []
+          }
+        }
+      },
+      "dependencies": {
+        "breakpoint/sm": 600,
+        "component/default/control/button/size/md/height": "component/default/archetypes/control/size/md/height",
+        "component/default/archetypes/control/size/md/height": "sizing/7",
+        "sizing/7": 36,
+        "label-md/font-size": 16,
+        "label-md/line-height": 24,
+        "sizing/8": 44,
+        "platform/interaction/minTargetSize": 32,
+        "component/default/control/input/control/size/md/height": "component/default/archetypes/control/size/md/height",
+        "component/default/control/input/control/size/md/minHeight": "component/default/archetypes/control/size/md/minHeight",
+        "component/default/archetypes/control/size/md/minHeight": "sizing/7",
+        "spacing/4": 4,
+        "spacing/5": 6,
+        "spacing/6": 8,
+        "body-sm/font-size": 13,
+        "body-sm/line-height": 20,
+        "component/default/archetypes/separator/default/borderWidth": "strokeWidth/2",
+        "strokeWidth/2": 1
+      },
+      "instructions": "Button.md · 36px, reserve 44px · root, label, hit · Provide a name, Reserve target space, Activate on click, Enter or Space\nInput.md · 36px minimum · root, input, label, message · Associate label and error, Allow height to grow with text\nSelect.md · Sheet touchList · trigger, content, item, dialog · Supply value and items, Commit one enabled option, Escape closes and restores focus"
+    },
+    "theme": {
+      "appearance": "light",
+      "paint": {
+        "colors/primitive/accent/0": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              1,
+              1
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/100": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.8784313725490196,
+              0.9176470588235294,
+              1
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/200": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.7450980392156863,
+              0.8352941176470589,
+              1
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/25": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.9764705882352941,
+              0.9764705882352941,
+              1
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/400": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.4588235294117647,
+              0.6745098039215687,
+              1
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/50": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.9450980392156862,
+              0.9568627450980393,
+              1
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/500": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.2784313725490196,
+              0.592156862745098,
+              1
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/600": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.06274509803921569,
+              0.4627450980392157,
+              0.8627450980392157
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/700": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0,
+              0.34509803921568627,
+              0.6588235294117647
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/800": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0,
+              0.23137254901960785,
+              0.4549019607843137
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/accent/900": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0,
+              0.12549019607843137,
+              0.27058823529411763
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/info/400": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.39215686274509803,
+              0.6509803921568628,
+              1
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/0": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              1,
+              1
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/100": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.8823529411764706,
+              0.8862745098039215,
+              0.9137254901960784
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/200": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.7686274509803922,
+              0.7764705882352941,
+              0.8
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/25": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.9686274509803922,
+              0.9686274509803922,
+              0.996078431372549
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/400": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.5568627450980392,
+              0.5647058823529412,
+              0.5882352941176471
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/50": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.9372549019607843,
+              0.9411764705882353,
+              0.9686274509803922
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/500": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.4549019607843137,
+              0.4627450980392157,
+              0.48627450980392156
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/600": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.3568627450980392,
+              0.3686274509803922,
+              0.38823529411764707
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/700": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.26666666666666666,
+              0.27450980392156865,
+              0.2980392156862745
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/neutral/900": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.09803921568627451,
+              0.10980392156862745,
+              0.12549019607843137
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/primitive/success/400": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.2901960784313726,
+              0.7294117647058823,
+              0.5019607843137255
+            ],
+            "alpha": 1
+          }
+        },
+        "colors/roles/accent/0": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/0"
+          }
+        },
+        "colors/roles/accent/100": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/100"
+          }
+        },
+        "colors/roles/accent/200": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/200"
+          }
+        },
+        "colors/roles/accent/25": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/25"
+          }
+        },
+        "colors/roles/accent/400": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/400"
+          }
+        },
+        "colors/roles/accent/50": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/50"
+          }
+        },
+        "colors/roles/accent/500": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/500"
+          }
+        },
+        "colors/roles/accent/600": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/600"
+          }
+        },
+        "colors/roles/accent/700": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/700"
+          }
+        },
+        "colors/roles/accent/800": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/800"
+          }
+        },
+        "colors/roles/accent/900": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/accent/900"
+          }
+        },
+        "colors/roles/info/400": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/info/400"
+          }
+        },
+        "colors/roles/neutral/0": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/0"
+          }
+        },
+        "colors/roles/neutral/100": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/100"
+          }
+        },
+        "colors/roles/neutral/200": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/200"
+          }
+        },
+        "colors/roles/neutral/25": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/25"
+          }
+        },
+        "colors/roles/neutral/400": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/400"
+          }
+        },
+        "colors/roles/neutral/50": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/50"
+          }
+        },
+        "colors/roles/neutral/500": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/500"
+          }
+        },
+        "colors/roles/neutral/600": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/600"
+          }
+        },
+        "colors/roles/neutral/700": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/700"
+          }
+        },
+        "colors/roles/neutral/900": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/neutral/900"
+          }
+        },
+        "colors/roles/success/400": {
+          "type": "color",
+          "value": {
+            "alias": "colors/primitive/success/400"
+          }
+        },
+        "opacity/100": {
+          "type": "number",
+          "value": 1
+        },
+        "opacity/16": {
+          "type": "number",
+          "value": 0.16
+        },
+        "opacity/40": {
+          "type": "number",
+          "value": 0.4
+        },
+        "opacity/surface/treatment/solid/state/default/background": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/default/border": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/default/foreground": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/disabled/background": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/40"
+          }
+        },
+        "opacity/surface/treatment/solid/state/disabled/border": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/40"
+          }
+        },
+        "opacity/surface/treatment/solid/state/disabled/foreground": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/40"
+          }
+        },
+        "opacity/surface/treatment/solid/state/focused/background": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/focused/border": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/focused/foreground": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/hover/background": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/hover/border": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/hover/foreground": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/pressed/background": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/pressed/border": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/pressed/foreground": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/selected/background": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/selected/border": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/solid/state/selected/foreground": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/100"
+          }
+        },
+        "opacity/surface/treatment/transparent/state/hover/background": {
+          "type": "number",
+          "value": {
+            "alias": "opacity/16"
+          }
+        },
+        "theme/default/archetypes/accessibility/focusRing/border": {
+          "type": "color",
+          "value": {
+            "alias": "theme/default/meta/color/accent"
+          }
+        },
+        "theme/default/archetypes/popover/polarity/default/background": {
+          "type": "color",
+          "value": {
+            "alias": "colors/roles/neutral/50"
+          }
+        },
+        "theme/default/archetypes/popover/polarity/default/border": {
+          "type": "color",
+          "value": {
+            "alias": "colors/roles/neutral/100"
+          }
+        },
+        "theme/default/archetypes/text/disabled/foreground": {
+          "type": "color",
+          "value": {
+            "alias": "colors/roles/neutral/400"
+          }
+        },
+        "theme/default/archetypes/text/primary/foreground": {
+          "type": "color",
+          "value": {
+            "alias": "colors/roles/neutral/900"
+          }
+        },
+        "theme/default/composed/popover/background": {
+          "type": "color",
+          "value": {
+            "alias": "theme/default/archetypes/popover/polarity/default/background"
+          }
+        },
+        "theme/default/composed/popover/border": {
+          "type": "color",
+          "value": {
+            "alias": "theme/default/archetypes/popover/polarity/default/border"
+          }
+        },
+        "theme/default/meta/color/accent": {
+          "type": "color",
+          "value": {
+            "alias": "colors/roles/accent/500"
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/default/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/700",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/700",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/700",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/default/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/default/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/700",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/700",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/700",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/default/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/default/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/50",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/50",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/50",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/default/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/disabled/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/600",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/600",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/600",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/disabled/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/disabled/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/600",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/600",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/600",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/disabled/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/disabled/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/25",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/25",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/25",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/disabled/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/focused/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/focused/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/focused/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/focused/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/focused/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/100",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/100",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/100",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/focused/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/hover/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/hover/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/hover/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/hover/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/hover/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/100",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/100",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/100",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/hover/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/pressed/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/900",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/900",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/900",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/pressed/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/pressed/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/900",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/900",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/900",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/pressed/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/pressed/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/200",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/200",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/200",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/pressed/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/selected/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/selected/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/selected/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/800",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/selected/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/high/state/selected/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/100",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/100",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/100",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/selected/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/low/state/selected/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/600",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/600",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/600",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/selected/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/accent/treatment/solid/prominence/low/state/selected/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/accent/0",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/0",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/accent/0",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/selected/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/500",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/500",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/500",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/default/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/500",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/500",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/500",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/default/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/0",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/0",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/0",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/default/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/disabled/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/400",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/400",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/400",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/disabled/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/disabled/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/400",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/400",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/400",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/disabled/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/disabled/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/25",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/25",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/25",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/disabled/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/focused/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/focused/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/focused/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/focused/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/focused/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/100",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/100",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/100",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/focused/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/hover/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/hover/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/100",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/100",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/100",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/hover/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/pressed/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/700",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/700",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/700",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/pressed/background",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/pressed/border": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/700",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/700",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/700",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/pressed/border",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/pressed/foreground": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/200",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/200",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/200",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/solid/state/pressed/foreground",
+              "property": []
+            }
+          }
+        },
+        "theme/default/models/surface/intent/neutral/treatment/transparent/prominence/low/state/hover/background": {
+          "type": "color",
+          "value": {
+            "colorSpace": "srgb",
+            "components": [
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "0"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "1"
+                ]
+              },
+              {
+                "alias": "colors/roles/neutral/600",
+                "property": [
+                  "components",
+                  "2"
+                ]
+              }
+            ],
+            "alpha": {
+              "alias": "opacity/surface/treatment/transparent/state/hover/background",
+              "property": []
+            }
+          }
+        }
+      }
+    }
+  }
+}

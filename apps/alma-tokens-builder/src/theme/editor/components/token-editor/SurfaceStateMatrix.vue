@@ -9,18 +9,8 @@
   <BackgroundEffectSettings v-if="effectOwner&&!linkedSurface" :owner="effectOwner"/>
   <BackgroundLayerSettings v-if="effectOwner&&!linkedSurface" :owner="effectOwner"/>
   <div v-if="isSurface&&settingsOnly" class="surface-global-settings">
-   <Field v-if="showBase" label="Base color scope"><Select v-model="baseScope" :items="baseScopes" aria-label="Base color scope" :title="baseScopeDescription"/></Field>
    <Field label="Prominence model scope"><EnumTokenCell v-model="prominenceScope" :options="prominenceScopes" label="Prominence model scope"/></Field>
-   <SurfaceProminenceSettings v-model:scope="prominenceScope" :intent="intent" :treatment="treatment">
-    <template v-if="showBase" #base>
-     <Field :label="baseScope==='prominence'&&prominence!=='low'?'Variant base color':'Low base color'" class="surface-base-color" :title="baseScopeDescription">
-      <InteractiveBaseControl compact :path="basePath" :options="options" :modes="[mode]"/>
-     </Field>
-     <Field label="Low base opacity" class="surface-base-color" title="Default Background opacity shared by all intents, prominence levels and modes of this treatment">
-      <AppearanceOpacityControl compact stacked scope="global" :path="`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent}/treatment/${treatment}/prominence/low/state/default/background`" :mode="mode"/>
-     </Field>
-    </template>
-   </SurfaceProminenceSettings>
+   <SurfaceProminenceSettings v-model:scope="prominenceScope" :intent="intent" :treatment="treatment"/>
    <small>Low adjusts the base color. Medium and High count from Low. Light: +tone · Dark: −tone. Positive Border offsets move toward the palette center. Manual Border colors and independent opacity are kept.</small>
    <SurfaceStatePatternSettings v-for="patternTreatment in ALMA_COLOR_TREATMENTS" :key="patternTreatment" :treatment="patternTreatment"/>
    <AccordionSection title="State generation defaults" size="sm" spacing="none" :content-padding="false">
@@ -35,10 +25,24 @@
    </div>
   </div>
   <template v-else>
+   <div v-if="isSurface&&showBase&&!linkedSurface" class="surface-base-settings">
+   <Field class="surface-base-color" label="Base color scope"><Select v-model="baseScope" :items="baseScopes" aria-label="Base color scope" :title="baseScopeDescription"/></Field>
+     <Field :label="baseScope==='prominence'&&prominence!=='low'?'Variant base color':'Low base color'" class="surface-base-color" :title="baseScopeDescription">
+      <InteractiveBaseControl compact :path="basePath" :options="options" :modes="[mode]"/>
+     </Field>
+     <Field :label="baseScope==='prominence'&&prominence!=='low'&&baseColor?'Variant base opacity':'Low base opacity'" class="surface-base-color" :title="baseColor?alphaDescription:'Default Background opacity shared by all intents, prominence levels and modes of this treatment'">
+      <Select v-if="baseColor" :model-value="alphaPath" :items="alphaOptions"
+       :aria-label="'Low base opacity · '+baseColor.name" :title="alphaDescription" @update:model-value="setBaseAlpha">
+       <template #trigger-leading><img :src="opacityIcon" alt=""/></template>
+       <template #menu-top><small>{{alphaDescription}}</small></template>
+      </Select>
+      <AppearanceOpacityControl v-else compact stacked scope="global"  :path="`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent}/treatment/${treatment}/prominence/low/state/default/background`" :mode="mode"/>
+     </Field>
+   </div>
    <div v-if="isSurface" class="surface-setup-tools">
     <Tabs v-model="setupTab" :items="setupTabs" label="Surface setup sections" list-only :panel-id="setupPanelId" :ids="setupTabIds" class="surface-setup-tabs"/>
     <div v-if="showBase" class="surface-base-actions">
-     <Button size="md" intent="action" treatment="transparent" :disabled="!baseCounts.overridden" :title="`Reset ${mode} overrides for ${baseScopeDescription}`" @click="resetOverrides">Reset overrides</Button>
+     <Button size="sm" intent="action" treatment="transparent" :disabled="!baseCounts.overridden" :title="`Reset ${mode} overrides for ${baseScopeDescription}`" @click="resetOverrides">Reset overrides</Button>
      <small v-if="baseCounts.overridden" :title="baseCounts.inherited+' mappings inherit this base'">{{baseCounts.overridden}} local {{baseCounts.overridden===1?'override':'overrides'}} kept</small>
     </div>
    </div>
@@ -47,13 +51,14 @@
    <template v-else>
   <Field v-if="isSurface&&advanced" label="Compare"><EnumTokenCell v-model="comparison" :options="[{value:'none',label:'Selected variant'},{value:'intents',label:'All intents'},{value:'treatments',label:'All treatments'}]" label="State matrix comparison"/></Field>
   <div class="surface-state-list" role="table" :style="{'--state-columns':channels.length+1}" :aria-label="`${ownerTitle} ${mode} colors`">
-   <div class="surface-state-header" role="row"><span role="columnheader">{{isSurface?'State':'Appearance'}}</span><span v-for="channel in channels" :key="channel" role="columnheader">{{channel==='foreground'?'Text':humanize(channel)}}</span></div>
+   <div class="surface-state-header" role="row"><span role="columnheader">{{isSurface?'State':'Appearance'}}</span><span v-for="channel in channels" :key="channel" role="columnheader">{{channelLabel(channel)}}</span></div>
    <div v-for="row in rows.slice(0,limit)" :key="row.key" class="surface-state-row" role="row" :data-state-row="row.state" :aria-current="row.state===activeState||undefined">
     <div class="surface-state-name" role="rowheader">
-     <div class="surface-state-specimen" :style="{ backgroundColor: previewBackground }">
+     <div class="surface-state-specimen" :class="{'has-checker':!isSurface&&!row.key.endsWith('/accessibility/focusRing')}" :style="{ backgroundColor: previewBackground }">
       <Button v-if="isSurface" class="surface-state-button" size="md" :intent="row.intent as ButtonProps['intent']" :treatment="row.treatment as ButtonProps['treatment']" :prominence="prominence as ButtonProps['prominence']" :state="row.state as ButtonProps['state']" :style="sampleStyle(row)" @click="emit('selection',row.key)">{{humanize(row.state)}}</Button>
       <button v-else type="button" class="archetype-state-button" @click="emit('selection',row.key)">
-       <span class="archetype-state-swatch" :style="archetypeSampleStyle(row)">{{isElevation?'':'Aa'}}</span>
+       <ElevationSample v-if="isElevation" :level="row.key.split('/').at(-1)" :mode="mode" :product="ownerPath.split('/')[1]"/>
+       <span v-else class="archetype-state-swatch" :style="archetypeSampleStyle(row)"><PaletteIcon v-if="isIcon" aria-hidden="true"/><template v-else>Aa</template></span>
        <span>{{row.label}}</span>
       </button>
      </div>
@@ -68,10 +73,14 @@
      </details>
     </div>
     <div v-for="channel in channels" :key="channel" role="cell" class="surface-state-cell" :data-workspace-token="row.cells[channel]?appearancePath(row.cells[channel]):undefined" @focusin="selectCell(row.cells[channel])" @click.capture="selectCell(row.cells[channel])">
-     <span class="surface-cell-label">{{channel==='foreground'?'Text':humanize(channel)}}</span>
+     <span class="surface-cell-label">{{channelLabel(channel)}}</span>
      <template v-if="row.cells[channel]">
-      <AppearanceColorField :model-value="row.cells[channel][mode]" :path="appearancePath(row.cells[channel])" :options="options" :mode="mode" :status="status(row.cells[channel])" :resettable="appearanceColorIsOverridden(store.config,appearancePath(row.cells[channel]),mode)" :label="`${isSurface?`${row.intent} ${row.treatment} ${row.state}`:row.label} ${channel} ${mode}`" :opacity-scope="isSurface?opacityScope:'local'" @update:model-value="write(row.cells[channel],$event)" @reset="reset(row.cells[channel])"/>
-      <details class="surface-cell-details"><summary :aria-label="`Details for ${isSurface?row.state:row.label} ${channel}`" title="Opacity and source">⋯</summary><AppearanceOpacityControl :path="appearancePath(row.cells[channel])" :mode="mode"/><Button size="sm" intent="action" treatment="transparent" @click="inspected=appearancePath(row.cells[channel])">Inspect source</Button></details>
+      <AppearanceColorField :model-value="stateReference(row.cells[channel])" :path="appearancePath(row.cells[channel])" :options="options" :mode="mode" :status="status(row.cells[channel])" :resettable="appearanceColorIsOverridden(store.config,appearancePath(row.cells[channel]),mode)" :label="`${isSurface?`${row.intent} ${row.treatment} ${row.state}`:row.label} ${channel} ${mode}`" :opacity-scope="isSurface?opacityScope:'local'" @update:model-value="write(row.cells[channel],$event)" @reset="reset(row.cells[channel])"/>
+      <details class="surface-cell-details"><summary :aria-label="`Details for ${isSurface?row.state:row.label} ${channel}`" title="State settings and source">⋯</summary>
+       <KeyColorOffset v-if="isSurface && channel==='background' && !linkedSurface && (prominence==='low'||baseScope==='prominence')" :token="row.cells[channel]" :state="row.state" :path="appearancePath(row.cells[channel])" :mode="mode"/>
+       <AppearanceOpacityControl :path="appearancePath(row.cells[channel])" :mode="mode"/>
+       <Button size="sm" intent="action" treatment="transparent" @click="inspected=appearancePath(row.cells[channel])">Inspect source</Button>
+      </details>
      </template><span v-else class="surface-empty-cell">—</span>
     </div>
    </div>
@@ -88,7 +97,7 @@
  </section>
 </template>
 <script setup lang="ts">
-import {Field,Button,Select,SegmentedControl,Tabs,AccordionSection,dsPrefix} from '@alma-tokens/ds-vue';
+import {Field,Button,PaletteIcon,Select,SegmentedControl,Tabs,AccordionSection,dsPrefix} from '@alma-tokens/ds-vue';
 import {computed,ref,watch,onActivated,useId,type CSSProperties} from 'vue';
 import EnumTokenCell from './EnumTokenCell.vue';
 import BackgroundLayerSettings from './BackgroundLayerSettings.vue';
@@ -106,10 +115,15 @@ import SurfaceStatePatternSettings from './SurfaceStatePatternSettings.vue';
 import {PROMINENCES,SEMANTIC_AXES,semanticAxes} from '../../../semanticPath';
 import {useThemeBuilderStore} from '../../store';
 import {useTokenAuthoring} from '../../useTokenAuthoring';
-import {elevationDepthPath,elevationShadow} from '../../elevation';
-import {appearancePreviewBackground,appearancePreviewRole} from '../../workbench/appearancePalette';
+import {elevationDepthPath} from '../../elevation';
+import ElevationSample from '../ElevationSample.vue';
+import {appearancePreviewBackground,previewFocusRing} from '../../workbench/appearancePalette';
 import {ALMA_SURFACE_MODEL_ROOT,ALMA_INTERACTION_STATES,ALMA_COLOR_TREATMENTS,type ColorTreatment,type ThemeMode,type ResolvedAlias} from '../../domain';
 import {appearancePath} from '../../tokenArchitecture';
+import KeyColorOffset from './KeyColorOffset.vue';
+import {resolveBaseColor} from '../../interactiveInheritance';
+import opacityIcon from '../../../../assets/navigation/opacityToken.svg';
+import {isMetaColor,metaColors,metaColorPath,metaChannel,saveKeyColors} from '../../metaColors';
 import {appearanceColorIsOverridden,appearanceIsOverridden,writeAppearanceReference,resetAppearanceReference} from '../../tokenAuthoringMutations';
 import {colorSwatchValue,filterTokenItems,formatTokenValue,type EditorValueStatus,type TokenFilter} from '../../tokenAuthoring';
 import type {ContrastResult} from '../../contrast';
@@ -156,6 +170,8 @@ function setGeneratorPattern(setting:typeof patternSettings[number],value:number
 }
 const isSurface=computed(()=>props.ownerPath===ALMA_SURFACE_MODEL_ROOT);
 const isElevation=computed(()=>props.ownerPath.split('/').at(-1)==='elevation');
+const isIcon=computed(()=>props.ownerPath.endsWith('/archetypes/icon'));
+function channelLabel(channel:string){if(isElevation.value && channel==='background')return 'Shadow color';return channel==='foreground'?(isIcon.value?'Icon':'Text'):humanize(channel);}
 const ownerTitle=computed(()=>humanize(props.ownerPath.split('/').at(-1)??''));
 const tokens=computed(()=>store.generated.canonicalTheme.filter(token=>appearancePath(token).startsWith(props.ownerPath+'/')));
 const tokenPaths=computed(()=>tokens.value.map(appearancePath));
@@ -168,6 +184,21 @@ const channels=computed(()=>[...namedChannels,'color'].filter(channel=>tokenPath
 const selectionPath=computed(()=>isSurface.value?`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent.value}/treatment/${treatment.value}/prominence/${prominence.value}`:props.ownerPath);
 const baseScopes=[{value:'surface',label:'All Surface variants'},{value:'intent',label:'Whole intent'},{value:'treatment',label:'This treatment'},{value:'prominence',label:'This prominence'}];
 const basePath=computed(()=>baseScope.value==='surface'?ALMA_SURFACE_MODEL_ROOT:baseScope.value==='intent'?`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent.value}`:baseScope.value==='treatment'?`${ALMA_SURFACE_MODEL_ROOT}/intent/${intent.value}/treatment/${treatment.value}`:selectionPath.value);
+const baseColor=computed(()=>{
+ const ref=resolveBaseColor(store.config.themes.surfaceBases,basePath.value,props.mode)?.reference;
+ return metaColors(store.config).find(row=>metaColorPath(row.name)===ref);
+});
+const alphaPath=computed(()=>baseColor.value?metaChannel(metaColorPath(baseColor.value.name),'opacity'):'');
+const alphaDescription=computed(()=>alphaPath.value+' · '+(baseColor.value?.[`${props.mode}OpacityRef`]??'opacity/100')+' · Changes apply to all uses of this key');
+const alphaOptions=computed(()=>[
+ {value:alphaPath.value,label:alphaPath.value},
+ ...store.config.foundations.alphaSteps.map(step=>({value:'opacity/'+step,label:'opacity/'+step})),
+]);
+function setBaseAlpha(value:string) {
+ const color=baseColor.value;
+ if(!color||!store.config.foundations.alphaSteps.some(step=>'opacity/'+step===value))return;
+ store.editTokens(()=>saveKeyColors(store.config,metaColors(store.config).map(row=>row.name===color.name?{...row,[props.mode+'OpacityRef']:value}:row)));
+}
 const baseScopeDescription=computed(()=>baseScope.value==='surface'?'Applies across all intents, treatments and prominence levels':baseScope.value==='intent'?`Applies across ${intent.value} treatments and prominence levels`:baseScope.value==='treatment'?`Applies across ${intent.value} / ${treatment.value} prominence levels`:'Applies to this variant');
 const baseCounts=computed(()=>{const affected=tokens.value.filter(token=>appearancePath(token).startsWith(basePath.value+'/')),overridden=affected.filter(token=>appearanceIsOverridden(store.config,appearancePath(token),props.mode)).length;return{inherited:affected.length-overridden,overridden};});
 const failures=computed(()=>new Set(store.contrast.filter(pair=>pair.status==='fail'&&pair.mode===props.mode).map(pair=>pair.foreground)));
@@ -180,9 +211,18 @@ interface AppearanceRow {
  cells:Record<string,ResolvedAlias>;
 }
 function rowLabel(key:string){
+ if(isIcon.value&&key===props.ownerPath)return 'Default';
  const suffix=key.slice(props.ownerPath.length).split('/').filter(Boolean);
  const axes=semanticAxes(key);
  return suffix.filter(part=>!SEMANTIC_AXES.some(axis=>axis===part&&axis in axes)).map(humanize).join(' / ')||ownerTitle.value;
+}
+function stateReference(token:ResolvedAlias){
+ const reference=token[props.mode],path=appearancePath(token);
+ if(!isSurface.value||!path.endsWith('/background')||isMetaColor(reference)||appearanceColorIsOverridden(store.config,path,props.mode))return reference;
+ // A generated tone can differ from the key that drives the state.
+ const base=resolveBaseColor(store.config.themes.surfaceBases,path,props.mode);
+ if(!base||!isMetaColor(base.reference))return reference;
+ return prominence.value==='low'||semanticAxes(base.source).prominence===prominence.value?base.reference:reference;
 }
 function status(token:ResolvedAlias):EditorValueStatus {
  if(!token[`${props.mode}Hex`])return 'invalid';
@@ -207,7 +247,10 @@ const rows=computed(()=>{
  if(isSurface.value)result.sort((a,b)=>a.intent.localeCompare(b.intent)||a.treatment.localeCompare(b.treatment)||ALMA_INTERACTION_STATES.indexOf(a.state as 'default')-ALMA_INTERACTION_STATES.indexOf(b.state as 'default'));
  return result;
 });
-const options=computed(()=>props.referenceOptions??[...new Set([...store.generated.colorRoles,...store.generated.colors].map(token=>token.name))].map(value=>({value,label:value})));
+const options=computed(()=>props.referenceOptions??[
+ ...[...new Set([...store.generated.colorRoles,...store.generated.colors].map(token=>token.name))].map(value=>({value,label:value})),
+ ...store.generated.canonicalTheme.filter(token=>isMetaColor(token.id)).map(token=>({value:token.id,label:token.label})),
+]);
 function toggleComparison(){advanced.value=!advanced.value;if(!advanced.value)comparison.value='none';}
 function humanize(text:string){return text.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/-/g,' ').replace(/^./,c=>c.toUpperCase());}
 const contrastByState=computed(()=>{
@@ -237,7 +280,8 @@ function sampleColor(row:AppearanceRow,channel:string){
 }
 function sampleStyle(row:AppearanceRow):CSSProperties{
  return {
-  ...previewLayers(store.config,store.previewAppearance,backgroundTarget(row.key)),
+  ...previewFocusRing(catalog.resolved,props.mode,props.ownerPath.split('/')[1]??'default',store.config.axes!.selection.density),
+  ...previewLayers(store.config,store.previewAppearance,backgroundTarget(row.key),semanticAxes(row.key).state,store.generated.colorRoles),
   '--preview-backdrop-filter':backdropFilter.value,
   [`--${dsPrefix}-button-surface-background`]:sampleColor(row,'background')??'transparent',
   [`--${dsPrefix}-button-surface-foreground`]:sampleColor(row,'foreground')??'var(--workspace-text)',
@@ -254,10 +298,6 @@ function depthReference(row:AppearanceRow){
 }
 function archetypeSampleStyle(row:AppearanceRow):CSSProperties{
  const background=sampleColor(row,'background')??sampleColor(row,'color');
- if(isElevation.value){
-  const depth=catalog.resolved(rowDepthPath(row),store.config.axes!.selection.density);
-  return {backgroundColor:appearancePreviewRole(catalog.resolved,props.mode,props.ownerPath.split('/')[1]??'default','panel/background')??previewBackground.value,borderColor:'var(--workspace-border)',boxShadow:typeof depth==='number'?elevationShadow(depth,background??'transparent'):undefined};
- }
  const foreground=sampleColor(row,'foreground')??sampleColor(row,'icon');
  return {...previewLayers(store.config,store.previewAppearance,effectOwner.value),'--preview-backdrop-filter':backdropFilter.value,backgroundColor:background,color:foreground??'transparent',borderColor:sampleColor(row,'border')??'transparent'};
 }
@@ -280,6 +320,7 @@ function selectAxes(path:string){
 function reveal(path:string){
  setupTab.value='tokens';
  selectAxes(path);
+ if(!path.includes('/state/'))baseScope.value=path.includes('/prominence/')?'prominence':path.includes('/treatment/')?'treatment':path.includes('/intent/')?'intent':'surface';
 }
 watch(()=>props.linkedSurface,path=>{if(path)selectAxes(path);},{immediate:true});
 defineExpose({reveal});
@@ -317,6 +358,7 @@ onActivated(()=>emit('selection',selectionPath.value));
   padding-block: $spacing-9;
   border-bottom: var(--#{$prefix}-sizing-strokewidth-2) solid var(--workspace-border);
 }
+.surface-base-settings { display:grid; gap:$spacing-4; padding-block:$spacing-6; }
 .surface-global-settings { display: grid; gap: $spacing-6; padding-block: $spacing-8; }
 .surface-global-settings > small { color: var(--workspace-muted); font-size: type.$font-size-2; line-height: type.$line-height-2; }
 .surface-setup-tools { display: flex; justify-content: space-between; align-items: center; gap: $spacing-5; padding: $spacing-5 $spacing-4; flex-wrap: wrap; }
@@ -326,14 +368,15 @@ onActivated(()=>emit('selection',selectionPath.value));
   display: grid; grid-template-columns: var(--surface-setup-label-width) minmax(0,1fr);
   align-items: center; gap: $spacing-4; padding-block: $spacing-2;
 }
+.surface-base-color :deep([data-part='value-text']) { flex: 1; text-align: start; }
 .surface-base-color :deep(.#{$prefix}-field__label) {
   font-size: type.$font-size-2; line-height: type.$line-height-2; color: var(--workspace-muted); font-weight: 400;
 }
 .surface-base-actions {
   display: grid; justify-items: end; gap: $spacing-5; margin-inline-start: auto;
   > .#{$prefix}-button {
-    width: auto; height: $spacing-10; min-height: $spacing-10; padding-inline: $spacing-6;
-    border-radius: var(--#{$prefix}-sizing-radius-full); background: var(--workspace-hover);
+    width: auto;
+    background: var(--workspace-hover);
   }
   small { color: var(--workspace-muted); font-size: type.$font-size-2; }
 }
@@ -354,7 +397,7 @@ onActivated(()=>emit('selection',selectionPath.value));
 .surface-state-header {
   min-height: $spacing-10 + $spacing-1;
   padding: $spacing-4;
-  gap: $spacing-5;
+  gap: $spacing-8;
   color: var(--workspace-muted);
   font-size: var(--#{$prefix}-typography-label-sm-fontsize);
 }
@@ -363,6 +406,12 @@ onActivated(()=>emit('selection',selectionPath.value));
   gap: $spacing-8;
   padding: $spacing-4;
 }
+.is-surface-setup .surface-state-row {
+  align-items: start;
+  padding-block: $spacing-6 $spacing-4;
+}
+.is-surface-setup .surface-state-cell { padding-block-start: $spacing-1; }
+.is-surface-setup .appearance-color-field:not(.has-key-color) { row-gap: $spacing-6; }
 .surface-state-name, .surface-state-cell {
   min-width: 0;
   display: grid;
@@ -376,7 +425,7 @@ onActivated(()=>emit('selection',selectionPath.value));
 .surface-state-specimen {
   width: 100%;
   border-radius: $spacing-4;
-  &:has(.archetype-state-button) { @include preview.checkerboard(var(--workspace-text)); }
+  &.has-checker { @include preview.checkerboard(var(--workspace-text)); }
 }
 .surface-state-button.#{$prefix}-button {
   width: 100%;
@@ -390,6 +439,7 @@ onActivated(()=>emit('selection',selectionPath.value));
   color: var(--workspace-text); font: inherit; text-align: start;
   cursor: pointer; overflow-wrap: anywhere;
 }
+.archetype-state-button:has(.elevation-sample) { padding: $spacing-6; gap: $spacing-6; }
 .archetype-state-swatch {
   display: grid; place-items: center; flex: none;
   width: var(--#{$prefix}-sizing-size-7); height: var(--#{$prefix}-sizing-size-7);
@@ -412,6 +462,7 @@ onActivated(()=>emit('selection',selectionPath.value));
   position: absolute; inset: auto 0 100% auto;
   font-size: type.$font-size-2; color: var(--workspace-muted);
   &[open] { position: relative; inset: auto; grid-column: 1/-1; }
+  &[open] > summary { margin-inline-start: auto; }
   summary { opacity: 0; cursor: pointer; width: fit-content; }
   > .#{$prefix}-button { width: auto; }
 }

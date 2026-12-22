@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
-defineProps<{ gap?: number }>()</script>
-<template><ark.div :class="`${dsPrefix}-stack`" :style="gap == null ? undefined : { gap: gap + 'px' }"><slot/></ark.div></template>
+import type { Flow } from '@alma-tokens/tokens/layout'
+import { useLayout, type LayoutOptions } from '../layout/useLayout'
+const props = defineProps<Flow & LayoutOptions>()
+const { root, style, config } = useLayout(props, 'stack')
+</script>
+<template>
+  <div ref="root" :class="dsPrefix + '-stack'" :style="style" :data-distribution="config.distribution"><slot /></div>
+</template>

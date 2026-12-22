@@ -3,12 +3,21 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, p
 import { Button, CodeIcon, Dialog, IconButton, MenuStackedIcon, SearchInput, Text } from '@alma-tokens/ds-vue';
 import type { TokenEdit } from '../workbench/tokenCode';
 import EnumTokenCell from '../components/token-editor/EnumTokenCell.vue';
+import { readTokenFile } from '../importSafety';
 import { useThemeBuilderStore } from '../store';
 import type { PlatformModeId } from '../themeAxes';
+import RuntimeColors from '../workbench/RuntimeColors.vue';
 import { usePreviewTheme } from '../workbench/previewTheme';
 import { catalogEntries, catalogGroups, type CatalogId } from '../workbench/catalog/entries';
 import BrandSheets from '../workbench/product/BrandSheets.vue';
+import { componentOrigin, type OriginTarget } from '../workbench/componentOrigin';
 import BrandLibrary from '../workbench/product/BrandLibrary.vue';
+import ProductInspector from '../workbench/product/contracts/ProductInspector.vue';
+import { productRules, productDelivery } from '../workbench/product/contracts/productRules';
+import { resolveProduct, type Environment, type Pilot } from '@alma-tokens/core-tokens/product';
+import {useScopeColors} from '../useScopeColors';
+import type {ScopeCopy} from '../themeScopes';
+import {scopeInput} from '../workbench/product/contracts/scopeContext';
 import BrandInspector from '../workbench/product/BrandInspector.vue';
 import SectionInspector from '../workbench/product/SectionInspector.vue';
 import { resolveGeometryToken } from '../tokenArchitecture';
@@ -23,20 +32,24 @@ import { clipboardCommand, componentClipboard, pasteInSlot, pasteItem, pasteOpti
 import { isInitialControl, slotsByComponent } from '../workbench/product/slots';
 import { compositionClip, pasteIntoComposition, promote } from '../workbench/product/contracts/canvas';
 import { agent, instructions, pack } from '../workbench/product/contracts/document';
+import { kitProduct, kitId as contractId } from '../workbench/product/contracts/publication';
 import FacetMapDialog from '../workbench/product/contracts/FacetMapDialog.vue';
 import { mappingTypescript } from '../workbench/product/contracts/mappingExport';
 import { themePatch, variants, withMaterials } from '../workbench/product/contracts/catalog';
-import { accepts, address, copy, emptyProduct, get, mergeLayer, type Call, type Context, type Definition, type Product, type Values } from '../workbench/product/contracts/model';
+import { previewCall } from '../workbench/product/contracts/componentApi';
+import { accepts, address, componentApi, copy, emptyProduct, get, mergeLayer, type Call, type Context, type Definition, type Product, type Values } from '../workbench/product/contracts/model';
 import { resolve } from '../workbench/product/contracts/resolve';
 import { productCatalog, stateColumns, newCardChild, newComponent, readProduct, starterBrand, newGroup, newSection, upgradeBrand } from '../workbench/product/axes';
 import { moveSection, nextCell, validSectionSize } from '../workbench/product/grid';
 import { appendCardChild, brandMarkdown, cardParts, componentAt, entries, liveItem, removeChild, slotList, slotStep, variantAt, variantCount, type CardPart, type CardPath, groupTitle, partLabel, projectSheets, itemName, orderedSections, sectionItems, type BrandGroup, type Brand, type BrandItem, type BrandSection, type BrandSheet } from '../workbench/product/brand';
 import type { CanvasAction, CanvasSelection, ProductScene } from '../workbench/catalog/canvasContract';
+import { kitEntries, kitKey, type KitPatch } from '../workbench/kitComposition';
 import ComponentWorkbenchView from './ComponentWorkbenchView.vue';
 import { editorModes, kitContext, kitOverview } from '../workspaceNavigation';
 import { readWorkbenchPreferences } from '../workbench/specifications';
 
-const emit = defineEmits<{ navigated: [] }>();
+defineProps<{ showParameters?: boolean }>();
+const emit = defineEmits<{ navigated: []; openParameters: [] }>();
 
 const store = useThemeBuilderStore();
 const iframe = ref<HTMLIFrameElement>();
@@ -79,6 +92,15 @@ const brandExtensions = computed(() => {
   return brand?.version === 3 && brand.$extensions !== undefined ? { $extensions: brand.$extensions } : {};
 });
 const sheets = computed(() => projectSheets(store.projectSettings.brand && upgradeBrand(store.projectSettings.brand), starter));
+const kitCompositions = computed(() => kitEntries(brandExtensions.value.$extensions?.[kitKey]));
+function editKit(id: CatalogId, patch?: KitPatch, field?: string) {
+  const next = { ...kitCompositions.value };
+  if (patch) next[id] = { ...kitEntries(next[id]), ...patch };
+  else delete next[id];
+  const extensions = { ...brandExtensions.value.$extensions, [kitKey]: next };
+  store.editBrand({ version: 3, $extensions: extensions, product: product.value, sheets: sheets.value },
+    field && 'uiKit/' + id + '/' + field);
+}
 const sheetId = ref('');
 const sheet = computed(() => sheets.value.find(row => row.id === sheetId.value) ?? sheets.value[0]);
 const sections = computed(() => sheet.value.sections);
@@ -108,6 +130,12 @@ const product = computed(() => {
   return (saved?.version === 3 && saved.product) || emptyProduct();
 });
 const layer = computed(() => mergeLayer(product.value));
+function origin(target: OriginTarget) {
+  const rules = store.config.components.recipeOverrides?.appearances[store.previewAppearance];
+  const local = 'kit' in target && rules
+    ? Object.entries(rules).find(([key]) => key.toLowerCase() === target.kit.toLowerCase())?.[1]?.length : 0;
+  return componentOrigin(target, product.value, layer.value, kitCompositions.value, local);
+}
 const definitions = computed(() => Object.values(layer.value.definitions));
 const trials = ref<Record<string, Call>>({});
 // Interaction is transient and scoped to one rendered instance. Leaving
@@ -121,8 +149,11 @@ watch([mode, interactive, sheetId], () => {
 function instanceCall(id: string, definitionId: string) {
   const scopes = interactions.value[id];
   const pins = propPins.value[id];
-  if (!scopes && !pins) return trials.value[id];
-  const call = copy(trials.value[id] ?? {});
+  const api = apis.value[definitionId];
+  if (!api) return;
+  const clean = previewCall(api, trials.value[id]);
+  if (!scopes && !pins) return clean;
+  const call = copy(clean);
   for (const [scope, changes] of Object.entries(scopes ?? {})) {
     let current: Pick<Call, 'state' | 'children'> = call;
     for (const part of scope.split('/').slice(1)) current = (current.children ??= {})[part] ??= {};
@@ -131,8 +162,8 @@ function instanceCall(id: string, definitionId: string) {
   // Explicit pins win over live pointer/keyboard events. Auto releases a pin
   // without losing the host state, including text presence in a search field.
   for (const [key, value] of Object.entries(pins ?? {})) {
-    const facet = layer.value.definitions[definitionId]?.facets[key];
-    if (!facet || facet.compute || !accepts(facet, value)) continue;
+    const facet = api.facets[key];
+    if (!facet || facet.private || facet.compute || !accepts(facet, value)) continue;
     const bag = facet.state ? 'state' : 'props';
     (call[bag] ??= {})[key] = value;
   }
@@ -151,21 +182,56 @@ const dimensions = computed(() => {
 const materialConfig = computed(() => store.config.themes.surfaceMaterials);
 const context = computed<Context>(() => ({ surfaceMaterials: materialConfig.value, catalog: withMaterials(productCatalog, materialConfig.value), variants: variants(sheets.value), dimensions: dimensions.value,
   density: density.value, colorMode: store.previewMode, appearance: store.previewAppearance }));
+const trialEnvironment = ref<Environment>({ viewport: window.innerWidth, container: 320, touch: true, pointer: true,
+  keyboard: true, hover: true, supported: ['Sheet','Popover'] });
+const environment = computed(() => ({ ...trialEnvironment.value, platform: platform.value, density: density.value, appearance: store.previewAppearance }));
+const rules = computed(() => {
+  if (!['desktop','ios','web','hmi'].includes(store.config.foundations.profile ?? 'web')) return;
+  return productRules(store.config, store.generated, product.value);
+});
+const pilots: Record<string, Pilot> = { button: 'Button', input: 'Input', select: 'Select' };
 const allSheets = computed(() => mode.value === 'docs' || mode.value === 'matrices');
+const apis = computed(() => Object.fromEntries(definitions.value.map(d => [d.id, componentApi(d, context.value)])));
+const mapping = shallowRef<{ itemId?:string; product: Product; id: string; creating: boolean; call: Call; pinned?: boolean }>();
+const scoped=useScopeColors(()=>!!mapping.value?.itemId);
 const productScene = computed(() => {
-  if (!definitions.value.length && !Object.keys(layer.value.defaults).length) return {};
+  if (!product.value.responsive && !definitions.value.length && !Object.keys(layer.value.defaults).length) return {};
   const docs = mode.value === 'docs';
-  const instances = Object.fromEntries((allSheets.value ? sheets.value.flatMap(s => s.sections.flatMap(sectionItems)) : items.value)
-    .filter(i => i.definitionId).map(i => [i.id, resolve(product.value, context.value, i.definitionId!, instanceCall(i.id, i.definitionId!))]));
+  const components = (allSheets.value ? sheets.value.flatMap(s => s.sections.flatMap(sectionItems)) : items.value)
+    .filter(i => i.definitionId);
+  const calls = Object.fromEntries(components.map(i => [i.id, instanceCall(i.id, i.definitionId!)]));
+  const scopeData=store.config.themes.default?.scopes?scoped.data.value:undefined;
+  const instances = Object.fromEntries(components.map(i => [i.id, resolve(product.value, context.value, i.definitionId!, calls[i.id],scopeInput(scopeData,i.id))]));
+  const variantSource = mode.value === 'canvas' && components.length ? { product: product.value, context: context.value, calls, scopeData } : undefined;
   const defaults = Object.fromEntries(Object.entries(layer.value.defaults).map(([key, patch]) => [key,
     Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, typeof v === 'object' ? dimensions.value[v.token] : v]))]));
-  return { definitions: layer.value.definitions, instances, defaults, instructions: docs ? Object.fromEntries(definitions.value.map(d =>
+  if (product.value.responsive && rules.value) {
+    try {
+      const result = resolveProduct(rules.value, environment.value);
+      defaults.select = { ...defaults.select, presentation: result.components.Select.presentation };
+    } catch { /* A conflicting draft stays editable in the inspector. */ }
+  }
+  return { definitions: apis.value, instances, variantSource, defaults, instructions: docs ? Object.fromEntries(definitions.value.map(d =>
     [d.id, instructions(product.value, context.value, d).markdown])) : undefined };
 });
-function saveProduct(next: Product) {
-  store.editBrand({ version: 3, ...brandExtensions.value, sheets: sheets.value, product: next });
+function saveProduct(next: Product,duplicate?:ScopeCopy) {
+  store.editBrand({ version: 3, ...brandExtensions.value, sheets: sheets.value, product: next },undefined,undefined,duplicate);
 }
-const mapping = shallowRef<{ product: Product; id: string; creating: boolean; call: Call }>();
+function goToSource(target: OriginTarget) {
+  if ('kit' in target) return visit(kitContext(target.kit));
+  const { definition: id, pinned } = target;
+  const draft = copy(product.value);
+  if (pinned && draft.extends) {
+    draft.definitions = copy(draft.extends.definitions);
+    draft.overrides = {};
+    draft.defaults = {};
+  }
+  draft.definitions[id] ??= copy(layer.value.definitions[id]);
+  mapping.value = { product: draft, id, pinned, creating: false, call: {} };
+}
+function openKitMap(component: CatalogId) {
+  mapping.value = { product: copy(kitProduct(product.value, context.value, component)), id: contractId(component), creating: false, call: {} };
+}
 function openMap() {
   const item = current.value;
   if (!item) return;
@@ -173,7 +239,7 @@ function openMap() {
   if (item.definitionId) {
     const id = item.definitionId;
     draft.definitions[id] ??= copy(layer.value.definitions[id]);
-    mapping.value = { product: draft, id, creating: false, call: trials.value[item.id] ?? {} };
+    mapping.value = { itemId:item.id,product: draft, id, creating: false, call: trials.value[item.id] ?? {} };
     return;
   }
   const source = selectedClip(item, selection.value).item;
@@ -181,12 +247,16 @@ function openMap() {
   d.name = (source.name.trim() || entries.get(source.component)!.label) + ' component';
   mapping.value = { product: draft, id: d.id, creating: true, call: {} };
 }
-function applyMap(next: Product) {
+function applyMap(next: Product,scopes?:import('../themeScopes').ThemeScopes) {
   const session = mapping.value;
   const group = currentGroup.value;
-  if (!session || !group) return;
+  if (!session) return;
   mapping.value = undefined;
-  if (!session.creating) return saveProduct(next);
+  if (!session.creating) {
+    if(!scopes)return saveProduct(next);
+    return store.editBrand({version:3,...brandExtensions.value,sheets:sheets.value,product:next},undefined,undefined,undefined,scopes);
+  }
+  if (!group) return;
   const d = next.definitions[session.id];
   const item: BrandItem = { id: crypto.randomUUID(), definitionId: d.id, component: d.parts[0].component as CatalogId,
     name: d.name, annotation: '', axes: {} };
@@ -257,6 +327,22 @@ function select(id: string, focus = false, details: typeof selection.value = {})
   if (focus) reveal.value++;
   panel.value = id ? 'inspector' : '';
 }
+function selectPart(id: string) {
+  const item = current.value;
+  if (!item) return;
+  if (!item.definitionId) {
+    const next = copy(product.value);
+    const d = promote(next, item);
+    const updated = copy(sheets.value);
+    const target = updated.flatMap(s => s.sections).flatMap(sectionItems).find(row => row.id === item.id)!;
+    target.definitionId = d.id;
+    target.axes = {};
+    delete target.slots;
+    store.editBrand({ version: 3, ...brandExtensions.value, sheets: updated, product: next });
+  }
+  select(item.id, true, { compositionPart: id });
+  nextTick(() => inspector.value?.contract?.jump(id, false));
+}
 function openSheet(id: string) {
   sheetId.value = id;
   select(items.value[0]?.id ?? '');
@@ -280,26 +366,26 @@ function moveToSheet(id: string) {
   saveSheets(next, id);
   select(item, true);
 }
-function commit(next: BrandSection[], field?: string) {
+function commit(next: BrandSection[], field?: string,duplicate?:ScopeCopy) {
   store.editBrand({ version: 3, ...brandExtensions.value, product: product.value, sheets: sheets.value.map(row =>
-    row.id === sheet.value.id ? { ...row, sections: next } : row) }, field);
+    row.id === sheet.value.id ? { ...row, sections: next } : row) }, field,undefined,duplicate);
 }
-function editSection(section: BrandSection, field?: string) {
-  commit(sections.value.map(row => row.id === section.id ? section : row), field && section.id + '/' + field);
+function editSection(section: BrandSection, field?: string,duplicate?:ScopeCopy) {
+  commit(sections.value.map(row => row.id === section.id ? section : row), field && section.id + '/' + field,duplicate);
 }
-function editGroup(group: BrandGroup, field?: string) {
+function editGroup(group: BrandGroup, field?: string,duplicate?:ScopeCopy) {
   const section = sections.value.find(section => section.groups.some(row => row.id === group.id));
   if (!section) return;
   const next = section.groups.map(row => row.id === group.id ? group : row).filter(row => row.items.length);
-  if (next.length) editSection({ ...section, groups: next }, field && group.id + '/' + field);
+  if (next.length) editSection({ ...section, groups: next }, field && group.id + '/' + field,duplicate);
   else commit(sections.value.filter(row => row.id !== section.id));
 }
 function edit(item: BrandItem, field?: string) {
   const group = currentGroup.value;
   if (group) editGroup({ ...group, items: group.items.map(row => row.id === item.id ? item : row) }, field && item.id + '/' + field);
 }
-function append(group: BrandGroup, item: BrandItem) {
-  editGroup({ ...group, items: [...group.items, item] });
+function append(group: BrandGroup, item: BrandItem,from?:string) {
+  editGroup({ ...group, items: [...group.items, item] },undefined,from?{from,to:item.id}:undefined);
   select(item.id, true);
 }
 const notice = ref('');
@@ -432,14 +518,14 @@ function paste(clip: ComponentClip, key?: string) {
     editSelection(next, [...path, slotStep(slot, child.id)]);
   } else {
     const item = pasteItem(clip);
-    if (to.group) append(to.group, item);
+    if (to.group) append(to.group, item,clip.item.id);
     else {
       const section = newSection(item, nextCell(sections.value));
       if (item.definitionId) {
         section.title = item.name;
         section.description = 'ProductDS';
       }
-      commit([...sections.value, section]);
+      commit([...sections.value, section],undefined,{from:clip.item.id,to:item.id});
       select(item.id, true);
     }
     library.value?.revealLayer();
@@ -539,7 +625,7 @@ function clipboard(command: ClipboardCommand | 'delete' | 'duplicate', key?: str
     if (command === 'delete') return;
     if (command === 'duplicate') {
       const item = pasteItem(source);
-      append(currentGroup.value!, { ...item, name: itemName(item) + ' copy' });
+      append(currentGroup.value!, { ...item, name: itemName(item) + ' copy' },source.item.id);
       return;
     }
     clip.value = source;
@@ -592,12 +678,21 @@ async function action(event: CanvasAction) {
   }
   if (mode.value === 'canvas' && !interactive.value && (event.kind === 'output' || event.kind === 'inputPresence')) return;
   if (event.kind === 'previewProp') {
-    if (mode.value !== 'canvas' || !interactive.value) return;
+    if (mode.value !== 'canvas') return;
     const definition = items.value.find(item => item.id === event.id)?.definitionId;
     if (!definition) return;
     if (!event.key) { delete propPins.value[event.id]; return; }
-    const facet = get(layer.value.definitions[definition]?.facets, event.key);
-    if (!facet || facet.compute) return;
+    const facet = get(apis.value[definition]?.facets, event.key);
+    if (!facet || facet.private || facet.compute) return;
+    if (!interactive.value) {
+      if (event.value !== undefined && !accepts(facet, event.value)) return;
+      const call = trials.value[event.id] ??= {};
+      const bag = facet.state ? 'state' : 'props';
+      if (event.value === undefined) delete call[bag]?.[event.key];
+      else (call[bag] ??= {})[event.key] = event.value;
+      if (selected.value !== event.id) select(event.id);
+      return;
+    }
     if (event.value === undefined) delete propPins.value[event.id]?.[event.key];
     else if (accepts(facet, event.value)) (propPins.value[event.id] ??= {})[event.key] = event.value;
     return;
@@ -758,7 +853,7 @@ async function readFile(event: Event) {
   if (!file) return;
   fileError.value = '';
   candidate.value = undefined;
-  try { candidate.value = readProduct(await file.text(), dimensions.value); }
+  try { candidate.value = readProduct(await readTokenFile(file), dimensions.value); }
   catch (error) { fileError.value = error instanceof Error ? error.message : 'Could not load the product.'; }
 }
 function replaceCanvas() {
@@ -779,12 +874,15 @@ function download(format: 'json' | 'md' | 'ts') {
     fileError.value = '';
     const p = product.value;
     const materials = materialConfig.value ?? {};
-    const extra = format !== 'ts' && (materialConfig.value || definitions.value.length || Object.keys(layer.value.defaults).length) ?
+    if (format !== 'ts' && p.responsive && !rules.value) throw Error('Select.overlay requires an Alma Foundation profile');
+    const delivery = format !== 'ts' && rules.value && (p.responsive || ['label-md', 'body-sm'].every(id => rules.value?.tokens[id + '/font-size']))
+      ? productDelivery(rules.value, environment.value, store.config) : undefined;
+    const extra = format !== 'ts' && (p.responsive || materialConfig.value || definitions.value.length || Object.keys(layer.value.defaults).length) ?
       { product: pack(p), theme: themePatch(p, context.value), agent: agent(p, context.value),
         surfaceMaterials: materialDocument(materials) } : undefined;
     body = format === 'ts' ? mappingTypescript(p, context.value) : format === 'json'
-      ? JSON.stringify({ format: 'alma.product', version: 3, ...brandExtensions.value, name: title.value, sheets: sheets.value, ...extra }, null, 2)
-      : brandMarkdown(title.value, sheets.value) + (extra ? '\n' + extra.agent.markdown + '\n' + materialMarkdown(materials) : '');
+      ? JSON.stringify({ format: 'alma.product', version: 3, ...brandExtensions.value, name: title.value, sheets: sheets.value, ...extra, delivery }, null, 2)
+      : brandMarkdown(title.value, sheets.value) + (delivery ? '\n' + delivery.result.instructions + '\n' : '') + (extra ? '\n' + extra.agent.markdown + '\n' + materialMarkdown(materials) : '');
   } catch (e) { fileError.value = String(e); return; }
   const url = URL.createObjectURL(new Blob([body], { type: format === 'json' ? 'application/json' : format === 'ts' ? 'text/plain;charset=utf-8' : 'text/markdown;charset=utf-8' }));
   const link = document.createElement('a');
@@ -883,6 +981,8 @@ onBeforeUnmount(() => {
         <EnumTokenCell v-model="platform" :options="platformOptions" label="Editor platform"
           :title="`Minimum target size · ${store.config.axes!.platform[platform].minTargetSize} px`" />
       </div>
+      <RuntimeColors :colors="previewTheme.colors" />
+      <Button v-if="showParameters" size="sm" intent="action" treatment="transparent" @click="emit('openParameters')">Parameters</Button>
       <Button v-if="!kitId" class="code-toggle" size="sm" intent="action" :treatment="codeOpen ? 'subtle' : 'transparent'"
         :aria-expanded="codeOpen" :data-dirty="codeDirty" @click="codeOpen = !codeOpen">
         <template #leading-slot><CodeIcon /></template>Token code
@@ -911,7 +1011,7 @@ onBeforeUnmount(() => {
       </template>
     </div>
     <div v-if="mode === 'kit' && !kitId" class="editor-tools">
-      <SearchInput v-model="query" aria-label="Search editor" placeholder="Search components and compositions" />
+      <SearchInput size="sm" v-model="query" aria-label="Search editor" placeholder="Search components and compositions" />
       <EnumTokenCell v-model="group" :options="groupOptions" label="Editor group" />
       <EnumTokenCell v-model="zoom" :options="zoomOptions" label="Editor zoom" />
       <Button size="sm" intent="action" treatment="transparent" @click="reset++">Reset canvas</Button>
@@ -931,13 +1031,16 @@ onBeforeUnmount(() => {
       <button @click="retry++">Retry</button>
     </details>
     <KeepAlive>
-      <ComponentWorkbenchView v-if="kitId" ref="workbench" :component-id="kitId" :theme="previewTheme"
+      <ComponentWorkbenchView v-if="kitId" :origin="origin" @source="goToSource" ref="workbench" :component-id="kitId" :theme="previewTheme"
+        :api-product="product" :api-context="context" @map="openKitMap" @product="saveProduct" :composition="kitCompositions[kitId]" @edit="editKit"
         :density="density" :platform="platform" @select="visit(kitContext($event))" @overview="visit(kitOverview)" />
     </KeepAlive>
+      <FacetMapDialog v-if="mapping" v-bind="mapping" :scope-data="scoped.data.value" :context="context" :src="src" :style-sample="styleSample"
+        @apply="applyMap" @close="mapping = undefined" />
     <div v-show="!kitId" class="studio">
       <button v-if="editable && compact && panel" class="veil" aria-label="Close panel" @click="panel = ''" />
-      <BrandLibrary :definitions="definitions" @compose="compose" v-show="editable && (compact ? panel === 'kit' : showKit)" ref="library" :sections="sections" :target="target" @cancel="destination = ''"
-        :selected="current?.id ?? ''" :selected-section="selectedSection?.id" :path="selection.path" @nested="selectPath($event); panel = 'inspector'; reveal++" :paste-label="clip && pasteDestination.label" @clipboard="clipboard"
+      <BrandLibrary :assignments="scoped.scopes.value.instances" @part="selectPart" :active-part="selection.compositionPart" :origin="origin" @source="goToSource" :definitions="definitions" @compose="compose" v-show="editable && (compact ? panel === 'kit' : showKit)" ref="library" :sections="sections" :target="target" @cancel="destination = ''"
+        :selected="current?.id ?? ''" :selected-section="selectedSection?.id" :path="selection.path" @nested="selectPath($event); panel = 'inspector'; reveal++"
         @insert="insert" @select="(id, group) => select(id, true, { group })" />
       <div class="sheet-view">
         <BrandSheets v-if="mode === 'canvas'" :sheets="sheets" :active="sheet" :editable="editable" @select="openSheet" @update="saveSheets" />
@@ -951,9 +1054,13 @@ onBeforeUnmount(() => {
         @product="saveProduct" @trial="trials[current.id] = $event" @compose="compose()" @map="openMap"
         :edit-target="editTarget" @open-component="openComponent"
         :sheets="sheets" :sheet="sheet" @move="moveToSheet" :selection-label="selectionLabel" @whole="select(current.id)"
-        :item="current" :section="currentSection" :group="currentGroup" @group="editGroup" @section="editSection" @edit="edit" @duplicate="clipboard('duplicate')" @remove="clipboard('delete')" @close="compact ? panel = '' : select('')" />
-      <FacetMapDialog v-if="mapping" v-bind="mapping" :context="context" :src="src" :style-sample="styleSample"
-        @apply="applyMap" @close="mapping = undefined" />
+        :item="current" :section="currentSection" :group="currentGroup" @group="editGroup" @section="editSection" @edit="edit" @duplicate="clipboard('duplicate')" @remove="clipboard('delete')" @close="compact ? panel = '' : select('')">
+        <template #runtime>
+          <ProductInspector v-if="pilots[current.component] && rules" :name="pilots[current.component]" :rules="rules"
+            :product="product" :env="environment" @preview="trialEnvironment=$event" @product="saveProduct" />
+        </template>
+      </BrandInspector>
+
       <SlotPicker v-if="addPart" owner="card" side="default" :label="partLabel(addPart)" :part="addPart" multiple
         @insert="addToCard" @close="addPart = undefined" />
       <Dialog v-if="choices.length && editable" :open="true" :title="'Paste into ' + pasteDestination.label"
@@ -978,7 +1085,7 @@ onBeforeUnmount(() => {
 .system-preview-toolbar, .editor-tools {
   display: flex;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 8px 12px;
   flex-wrap: wrap;
   align-items: center;
   border-bottom: 1px solid var(--workspace-border);
@@ -994,42 +1101,27 @@ onBeforeUnmount(() => {
 .paste-choices { display: grid; gap: 8px; }
 .canvas-mode {
   display: flex;
-  padding: 3px;
-  background: var(--workspace-control);
-  border-radius: 8px;
+  gap: 4px;
   button {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 6px 10px;
-    color: var(--workspace-muted);
-    background: transparent;
-    border: 0;
-    border-radius: 6px;
-    font: 500 13px/18px 'Geist Variable', sans-serif;
-    cursor: pointer;
-    &:hover { color: var(--workspace-text); }
-    &[aria-pressed=true] {
-      color: var(--workspace-text);
-      background: var(--workspace-bg);
-      box-shadow: 0 1px 3px color-mix(in srgb, var(--workspace-text) 12%, transparent);
-    }
   }
   svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; fill: none; }
   [aria-pressed=true] svg { fill: currentColor; }
 }
 .tabs, .environment { display: flex; align-items: center; gap: 4px; }
 .tabs { margin-right: auto; flex-wrap: wrap; }
-.tabs button {
+.tabs button, .canvas-mode button {
   border: 0;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  padding: 8px 12px;
+  border-radius: var(--shell-radius);
+  height: var(--shell-height);
+  font: var(--shell-font);
+  padding: 0 8px;
   background: transparent;
   color: var(--workspace-muted);
   &:hover { background: var(--workspace-hover); }
-  &[aria-pressed=true] { background: var(--workspace-control); color: var(--workspace-text); }
+  &[aria-pressed=true] { background: var(--shell-fill); color: var(--workspace-text); font-weight: 600; }
 }
 .environment { flex-wrap: wrap; min-width: 0; }
 .environment > * { width: 124px; max-width: 100%; }
@@ -1048,8 +1140,7 @@ onBeforeUnmount(() => {
 .compact {
   .system-preview-toolbar { padding: 6px; gap: 4px; }
   .environment { order: 1; flex: 1 1 404px; }
-  .environment > * { flex: 1 1 110px; min-width: 0; }
-  .tabs button { font-size: 12px; padding: 8px; }
+  .environment > * { flex: 1 1 90px; min-width: 0; }
   .library, .inspector { position: absolute; inset-block: 0; z-index: 2; max-width: 90%; }
   .inspector { right: 0; }
   .library { left: 0; }

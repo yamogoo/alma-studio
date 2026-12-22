@@ -18,6 +18,7 @@ export function examples(): Product {
   search.facets = {
     size: { name: 'size', target: 'field.size', choices: ['sm', 'md', 'lg'] },
     appearance: { name: 'appearance', target: 'field.treatment', choices: ['solid', 'subtle'] },
+    disabled: { name: 'disabled', choices: [false, true], initial: false },
     clearable: flag('clearable', true), hasValue: flag('hasValue'), busy: flag('busy'),
     trailingMode: { name: 'trailingMode', choices: ['progress', 'clear', 'empty'], compute: {
       branches: [
@@ -25,6 +26,10 @@ export function examples(): Product {
         { id: 'showClear', if: { all: [equals('clearable', true), equals('hasValue', true)] }, then: 'clear' },
       ], else: 'empty',
     } },
+  };
+  search.projections = {
+    disableField: { source: 'disabled', target: 'field.disabled', value: true, behavior: 'disabled' },
+    disableClear: { source: 'disabled', target: 'clearAction.state', value: 'disabled', behavior: 'disabled' },
   };
   search.bindings['clearAction.size'] = { source: 'size', map: [
     { from: 'sm', to: 'xs' }, { from: 'md', to: 'sm' }, { from: 'lg', to: 'md' },

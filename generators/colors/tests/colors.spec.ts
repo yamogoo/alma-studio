@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {argbFromHex,hexFromArgb,Hct} from '@material/material-color-utilities';
-import {createColorConfig,generateColors,generateColorRoles,EXTENDED_COLOR_STEPS,STANDARD_COLOR_STEPS,colorAtStep,hexToRgb,rgbToOklch,hexToOklchColor,hexToOklchCss,type ColorConfig} from '../src/index.js';
+import {createColorConfig,generateColors,generateColorRoles,EXTENDED_COLOR_STEPS,STANDARD_COLOR_STEPS,colorScaleSteps,moveScaleStep,colorAtStep,hexToRgb,rgbToOklch,hexToOklchColor,hexToOklchCss,type ColorConfig} from '../src/index.js';
 describe('standalone Alma Colors',()=>{
  it('generates an ordered HCT palette by default without mutating configuration',()=>{
   const config=createColorConfig(),before=structuredClone(config),tokens=generateColors(config);
@@ -27,6 +27,22 @@ describe('standalone Alma Colors',()=>{
   const config=createColorConfig({sources:legacy.sources});
   expect(config.steps).toEqual(EXTENDED_COLOR_STEPS);
   expect(config.sources.every(source=>source.scale===undefined)).toBe(true);
+ });
+ it.each(['standard50','extended50'] as const)('adds intermediate tones on %s without moving existing colors', profile => {
+  const steps=colorScaleSteps(profile);
+  const expected=Array.from({length:21},(_,index)=>index*50);
+  if(profile==='extended50')expected.push(25,975);
+  expect(steps).toEqual(expected.sort((a,b)=>a-b));
+  expect(moveScaleStep(600,1,steps)).toBe(650);
+  expect(moveScaleStep(600,-1,steps)).toBe(550);
+  for(const curve of ['oklch','hct'] as const){
+   const base=colorScaleSteps(profile==='extended50'?'extended':'standard');
+   const config=createColorConfig({profile:curve,steps:[...steps]});
+   const colors=generateColors(config);
+   expect(colors.map(token=>token.step)).toEqual(steps);
+   expect(generateColorRoles(config,colors).map(token=>token.step)).toEqual(steps);
+   expect(colors.filter(token=>base.includes(token.step))).toEqual(generateColors({...config,steps:[...base]}));
+  }
  });
  it('guarantees true white and black extrema for every curve and custom scale',()=>{
   for(const profile of ['linear','perceptual','oklch','material','hct'] as const){

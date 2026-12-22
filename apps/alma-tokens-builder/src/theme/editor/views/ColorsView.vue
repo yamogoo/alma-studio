@@ -2,7 +2,7 @@
   <Section as="div" layout="content" class="tb-view palette-manager specialized-editor">
     <div class="token-editor-layout palette-layout">
     <div class="token-editor-toolbar palette-toolbar">
-      <SearchInput v-model="query" shortcut="⌘K" class="palette-search" aria-label="Search palettes" />
+      <SearchInput size="sm" v-model="query" shortcut="⌘K" class="palette-search" aria-label="Search palettes" />
     </div>
     <div class="token-editor-content palette-content">
       <DocumentationTabs v-model="editorSection" :documentation="documentation" label="Color editor sections" :scroll-on-change="false">
@@ -11,7 +11,7 @@
             <Select :model-value="store.config.colors.profile" :items="profiles" aria-label="Color generation method" radius-strategy="system" @update:model-value="setGenerationMethod" />
           </Field>
           <Field label="Scale steps">
-            <Select :model-value="globalScale" :items="globalScaleOptions" aria-label="Scale for all colors" :title="store.config.colors.steps.join(' – ')" radius-strategy="system" @update:model-value="setGlobalScale" />
+            <Select :disabled="changingScale" :model-value="globalScale" :items="globalScaleOptions" aria-label="Scale for all colors" :title="store.config.colors.steps.join(' – ')" radius-strategy="system" @update:model-value="setGlobalScale" />
           </Field>
         </div>
         <Text v-if="error" as="p" variant="body-sm" color="error" role="alert">{{ error }}</Text>
@@ -118,7 +118,9 @@
         </div>
         <Text v-if="error" as="p" variant="body-sm" color="error" role="alert">{{ error }}</Text>
         <Text v-if="store.config.colors.recovery?.palettes.some(palette => palette.name === detailsPalette?.name)" as="p" variant="body-sm">Sampled stops preserved by document recovery.</Text>
+        <Text v-if="waitingForScale" as="p" variant="body-sm" role="status">Updating tones…</Text>
         <PalettePreview
+          v-else
           :aria-label="detailsPalette.name + ' tonal scale'"
           :items="tokens(detailsPalette).map(token => ({ id: token.name, name: token.name, color: token.hex, label: String(token.step) }))"
           layout="grid"
@@ -190,7 +192,7 @@ import {Text,Section,Field,PalettePreview,Button,SearchInput,Select,Card,PlusIco
 
 import {describeColorRole,isUnassignedColorRole,NO_COLOR_ROLE} from '../colorRole';
 import{computed,ref,reactive,nextTick}from 'vue';import{hexToOklchCss,hexToOklchColor}from '@alma-tokens/colors';
-import {seedForeground} from '../contrast';import ColorTokenCell from '../components/token-editor/ColorTokenCell.vue';import DependencyInspector from '../components/token-editor/DependencyInspector.vue';import WorkspaceDialog from '../components/workspace/WorkspaceDialog.vue';import SemanticRoleSelect from '../components/SemanticRoleSelect.vue';import{useThemeBuilderStore}from '../store';import{useTokenAuthoring}from '../useTokenAuthoring';import{copyTokenText}from '../tokenClipboard';import{paletteUsage,paletteNameProblem,renamePalette,setPaletteSeed,rawPaletteConsumers}from '../specializedEditors';import{colorPrimitiveName,colorScaleSteps,resolveColorSteps,type SourceColor,type ColorToken}from '../domain';
+import {seedForeground} from '../contrast';import ColorTokenCell from '../components/token-editor/ColorTokenCell.vue';import DependencyInspector from '../components/token-editor/DependencyInspector.vue';import WorkspaceDialog from '../components/workspace/WorkspaceDialog.vue';import SemanticRoleSelect from '../components/SemanticRoleSelect.vue';import{useThemeBuilderStore}from '../store';import{useTokenAuthoring}from '../useTokenAuthoring';import{copyTokenText}from '../tokenClipboard';import{paletteUsage,paletteNameProblem,renamePalette,setPaletteSeed,rawPaletteConsumers}from '../specializedEditors';import{colorPrimitiveName,colorScaleSteps,resolveColorSteps,type ColorScaleProfile,type SourceColor,type ColorToken}from '../domain';
 defineProps<{workspace?:boolean}>();const store=useThemeBuilderStore(),catalog=useTokenAuthoring(),query=ref(''),selectedSource=ref(''),detailsSource=ref(''),seedDrafts=reactive<Record<string,string>>({}),nameDrafts=reactive<Record<string,string>>({}),selectedSwatch=ref<(ColorToken&{sourceId:string})>(),inspected=ref(''),usageSource=ref(''),usageLimit=ref(100),removing=ref(''),renaming=ref(''),error=ref(''),copyStatus=ref(''),draggedSourceId=ref<string|null>(null);
 const methods = [
  {value:'hct',label:'HCT (MD3)'},
@@ -204,13 +206,15 @@ function setGenerationMethod(method:string){
  store.editTokens(()=>{store.config.colors.profile=method;});
  error.value='';
 }
-const scaleOptions = [
+const scaleOptions: {value: ColorScaleProfile; label: string}[] = [
  {value:'standard',label:'0 – 50 – 100 … 950 – 1000'},
  {value:'extended',label:'0 – 25 – 50 – 100 … 950 – 975 – 1000'},
+ {value:'standard50',label:'Step 50 · 21 tones'},
+ {value:'extended50',label:'Step 50 + 25 and 975 · 23 tones'},
 ];
 const globalScale = computed(() => {
  const steps = resolveColorSteps(store.config.colors);
- for (const profile of ['standard','extended'] as const) {
+ for (const {value:profile} of scaleOptions) {
   const expected = colorScaleSteps(profile);
   if (expected.length === steps.length && expected.every((step,index) => step === steps[index])) return profile;
  }
@@ -234,6 +238,15 @@ const usage=(source:SourceColor)=>usages.value.get(source.id)??[],sourceById=(id
 const currentSwatch=computed(()=>store.generated.colors.find(token=>token.name===selectedSwatch.value?.name));
 const oklch=hexToOklchCss;
 const detailsPalette = computed(() => sourceById(detailsSource.value));
+const changingScale = ref(false);
+// The project edit and the worker's generated palette arrive separately.
+const waitingForScale = computed(() => {
+ if (changingScale.value) return true;
+ if (!store.validating || !detailsPalette.value) return false;
+ const palette = tokens(detailsPalette.value);
+ const steps = store.config.colors.steps;
+ return palette.length !== steps.length || palette.some((token,index) => token.step !== steps[index]);
+});
 function seedOklchLabel(hex: string) {
  if (!/^#[\da-f]{6}$/i.test(hex)) return "Invalid seed";
  const [lightness, chroma, hue] = hexToOklchColor(hex).components;
@@ -328,10 +341,15 @@ function changeRole(source:SourceColor,role:string){
  error.value='';
  void store.applyProjectEdit({kind:'role',id:source.id,role});
 }
-function setGlobalScale(scale: string) {
- if (scale !== 'standard' && scale !== 'extended') return;
- void store.applyProjectEdit({kind:'scale',scale});
- error.value = '';
+async function setGlobalScale(scale: string) {
+ const option = scaleOptions.find(item => item.value === scale);
+ if (!option) return;
+ changingScale.value = true;
+ try {
+  if (await store.applyProjectEdit({kind:'scale',scale:option.value})) error.value = '';
+ } finally {
+  changingScale.value = false;
+ }
 }
 async function add(){
  let suffix=1;
@@ -407,31 +425,14 @@ defineExpose({
 }
 .palette-content :deep(.documentation-section-tabs .#{$prefix}-tabs__list) {
   padding-block: 0;
-  height: calc(var(--#{$prefix}-sizing-size-6) + $spacing-2);
+  height: var(--shell-height);
 }
 .palette-settings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: $spacing-5;
-  padding-block: $spacing-9;
+  padding-block: $spacing-5;
   border-bottom: $stroke-2 solid var(--workspace-border);
-}
-.palette-settings :deep(.#{$prefix}-field__label) {
-  font-family: var(--#{$prefix}-typography-label-md-fontfamily);
-  font-size: var(--#{$prefix}-typography-body-md-fontsize);
-  line-height: var(--#{$prefix}-typography-body-sm-lineheight);
-  color: var(--workspace-text);
-}
-.palette-settings :deep(.#{$prefix}-select__trigger) {
-  height: calc(var(--#{$prefix}-sizing-size-6) + $spacing-2);
-  border: $stroke-2 solid var(--workspace-border);
-  background: var(--workspace-bg);
-  color: var(--workspace-muted);
-}
-.palette-settings :deep(.#{$prefix}-select__trigger [data-part='value-text']) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .palette-grid-frame {
   margin-block: $spacing-9;

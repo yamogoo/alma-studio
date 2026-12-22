@@ -32,6 +32,7 @@ const progressApi = useProgress(computed(() => ({
     v-bind="progressApi.getRootProps()"
     :class="`${dsPrefix}-progress-bar`"
     :data-size="size"
+    :style="{ [`--_${dsPrefix}-progress-bar-progress`]: ((progress ?? 0) / limit * 100) + '%' }"
     :max="limit"
     :value="progressApi.value ?? undefined"
     :aria-label="ariaLabel"

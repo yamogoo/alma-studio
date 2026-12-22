@@ -16,6 +16,7 @@
         "css/alma.css",
         "prefix.ts",
         "themeProfile.ts",
+        "scss/runtime/platformProfiles.scss",
         "scss/runtime/vueProfile.scss"
       ]
     }

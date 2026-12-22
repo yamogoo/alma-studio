@@ -1,6 +1,7 @@
 /* Standalone stylesheet for consumers that import the CSS entrypoint. */
 @use "../components/actions/button/button";
 @use "../components/actions/icon-button/iconButton";
+@use "../components/forms/input-stepper/inputStepper";
 @use "../components/motion/beam/beam";
 @use "./index";
 @use "../components/data-display/conversation/trace";

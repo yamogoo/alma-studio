@@ -3,6 +3,7 @@ import {
   getStrictContrastMode,
   contrastLevelFor,
 } from '../contrast';
+import { alphaDeclarations, colorManifest } from '../runtimeColors';
 import { generateMaterialTheme, type MaterialOptions } from '@alma-tokens/md3';
 import { initialize } from './project';
 import { editProject } from './edit';
@@ -18,7 +19,8 @@ import {
   type ExportFormat,
 } from '../exportWorkspace';
 import { readRegistry } from '../dtcg/registry';
-import { registryCss } from '../dtcg/css';
+import { componentSheets, webFiles, type WebSelection, type ComponentCache } from '../dtcg/recipeCss';
+import { renderTokens } from '../dtcg/css';
 import { assertValid, validateDocument } from '../dtcg/validator';
 import {
   buildDiff,
@@ -134,7 +136,31 @@ async function download(input: Download) {
   return stableJson(await buildDiff(document, input.baseline, options));
 }
 
+const previewCache: ComponentCache = new Map();
+// The DS uses a tiny non-zero duration for reduced motion. Avoid asking the
+// browser to compare every inherited property for transitions on every drag.
+const previewMotion = `@media (prefers-reduced-motion: reduce) {
+  :root, :root *, :root *::before, :root *::after { transition-property: none !important; }
+}`;
+
+import {scopeStyles} from './scopeStyles';
 export const services = {
+  scopeStyles,
+  web: async (input: PackageInput & { selection: WebSelection; appearance:string; density:string }) => {
+    const registry = readRegistry(input.config, input.selection.colorMode === 'static' ? 'srgb' : 'oklch', {
+      appearanceIds:input.appearanceIds, contrast:input.contrast,
+      includeRecipes: input.selection.recipes || input.selection.components || input.selection.overrides,
+    });
+    for (const axis of ['appearance','density'] as const) {
+      if (registry.axes[axis].contexts.includes(input[axis])) registry.axes[axis].default = input[axis];
+    }
+    const files = webFiles(registry,{prefix:input.prefix,excludedFacets:input.excludedFacets},input.selection,input.config.colors);
+    if (input.selection.colorMode === 'runtime') {
+      files['runtime.js'] = (await import('@alma-tokens/colors/runtime?raw')).default;
+      files['runtime.d.ts'] = (await import('@alma-tokens/colors/runtime.d.ts?raw')).default;
+    }
+    return new Blob([new Uint8Array(zipFiles(files))], { type:'application/zip' });
+  },
   initialize,
   edit: editProject,
   md3: (options: MaterialOptions) => generateMaterialTheme(options),
@@ -157,7 +183,8 @@ export const services = {
   preview: ({ config, prefix }: Project & { prefix: string }) => {
     const registry = readRegistry(config);
     return {
-      css: registryCss(registry, { prefix }),
+      css: renderTokens(registry, { prefix }, 'preview').css + alphaDeclarations(colorManifest(config.colors,prefix)) + previewMotion,
+      sheets: componentSheets(registry,{ prefix },previewCache).map(({id,css,overrides})=>({id,css:css+overrides})),
       compositions: canvasCompositions(
         registry,
         compositionRecipes(config).map((recipe) => recipe.owner),
@@ -177,13 +204,13 @@ export const services = {
     const { config, format, appearance, density, prefix, excludedFacets, contrast } = input;
     if (!EXPORT_FORMATS.some((item) => item.id === format)) throw new Error('Unknown export format.');
     return ['typescript', 'css', 'scss', 'component-recipes'].includes(format)
-      ? prepareSelectedExport(registryFor(input), format, appearance, density, prefix, excludedFacets)
+      ? prepareSelectedExport(format === 'css' || format === 'scss' ? readRegistry(config,'oklch',{appearanceIds:input.appearanceIds,contrast,includeRecipes:false}) : registryFor(input), format, appearance, density, prefix, excludedFacets)
       : prepareExport(config, format, appearance, density, prefix, {
           contrast,
           appearanceIds: input.appearanceIds,
         });
   },
-  import: ({ raw }: { raw: string }) => normalizeEditorConfig(prepareImport(raw)),
+  import: ({ raw }: { raw: string }) => normalizeEditorConfig(prepareImport(raw),false),
   baseline: ({ document }: { document: Document }) => {
     assertValid(validateDocument(document));
     return true;

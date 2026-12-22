@@ -35,7 +35,7 @@ const instance = getCurrentInstance()
 function attributes() {
   const attributes = buttonAttributes(visual.value, instance?.vnode.props?.pressed != null)
   if (props.as === 'button') return attributes
-  return { ...attributes, disabled: undefined, 'aria-pressed': undefined, 'data-button-state': attributes['data-button-state'] ?? 'default', 'aria-disabled': props.disabled || props.state === 'disabled' || undefined }
+  return { ...attributes, 'data-static-state': true, disabled: undefined, 'aria-pressed': undefined, 'data-button-state': attributes['data-button-state'] ?? 'default', 'aria-disabled': props.disabled || props.state === 'disabled' || undefined }
 }
 // Let the nested action finish on its own element. Stop bubbling at the slot
 // so ordinary text and decorative icons still activate the outer control.

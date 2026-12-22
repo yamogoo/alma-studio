@@ -307,7 +307,6 @@
   --alma-opacity-alpha-96: 0.96;
   --alma-opacity-alpha-100: 1;
   --alma-opacity-disabled: 0.5;
-  --alma-opacity-elevation-low-background: calc(26 / 255);
   --alma-opacity-subdued: 0.9;
   --alma-shadow-dialog: 0 10px 15px -3px oklch(0 0 0 / 10%), 0 4px 6px -4px oklch(0 0 0 / 10%);
   --alma-shadow-picker: 0 12px 40px oklch(0 0 0 / 20%);
@@ -358,6 +357,7 @@
   --alma-sizing-size-7: 36px;
   --alma-sizing-size-8: 44px;
   --alma-sizing-size-9: 56px;
+  --alma-sizing-size-wide: 136px;
   --alma-sizing-spacing-0: 0px;
   --alma-sizing-spacing-1: 1px;
   --alma-sizing-spacing-2: 2px;
@@ -509,6 +509,9 @@
 
 :root, [data-theme="light"], [data-theme="dark"] {
   --alma-motion-parameter-navigation-inactive: var(--alma-opacity-alpha-72);
+  --alma-opacity-elevation-high-background: var(--alma-opacity-alpha-24);
+  --alma-opacity-elevation-low-background: var(--alma-opacity-alpha-24);
+  --alma-opacity-elevation-medium-background: var(--alma-opacity-alpha-24);
   --alma-opacity-surface-solid-default-background: var(--alma-opacity-alpha-100);
   --alma-opacity-surface-solid-default-border: var(--alma-opacity-alpha-100);
   --alma-opacity-surface-solid-default-foreground: var(--alma-opacity-alpha-100);
@@ -813,8 +816,8 @@
   --alma-color-control-secondary-hover: color-mix(in oklch, var(--alma-color-control-secondary-bg), var(--alma-color-text-primary-fg) 5%);
   --alma-color-dialog-bg: var(--alma-color-modal-bg);
   --alma-color-dialog-border: var(--alma-color-modal-border);
-  --alma-color-elevation-high-bg: var(--alma-color-role-neutral-950);
-  --alma-color-elevation-medium-bg: var(--alma-color-role-neutral-900);
+  --alma-color-elevation-high-bg: oklch(from var(--alma-color-role-neutral-950) l c h / var(--alma-opacity-elevation-high-background));
+  --alma-color-elevation-medium-bg: oklch(from var(--alma-color-role-neutral-900) l c h / var(--alma-opacity-elevation-medium-background));
   --alma-color-focus-border: var(--alma-color-accessibility-focusring-border);
   --alma-color-focus-halo: oklch(from var(--alma-color-focus-border) l c h / var(--alma-opacity-disabled));
   --alma-color-handle-border: var(--alma-color-role-neutral-0);
@@ -946,7 +949,7 @@
 
 :root, [data-theme="light"] {
   --alma-color-accent-border: var(--alma-color-role-accent-600);
-  --alma-color-accessibility-focusring-border: var(--alma-color-ink-400);
+  --alma-color-accessibility-focusring-border: var(--alma-color-role-accent-550);
   --alma-color-canvas-bg: var(--alma-color-role-neutral-0);
   --alma-color-card-accent-subtle-bg: var(--alma-color-role-neutral-150);
   --alma-color-card-accent-subtle-border: var(--alma-color-role-neutral-150);
@@ -972,7 +975,7 @@
   --alma-color-control-secondary-bg: var(--alma-color-ink-100);
   --alma-color-control-switch-bg: var(--alma-color-ink-200);
   --alma-color-disabled-border: var(--alma-color-role-neutral-650);
-  --alma-color-elevation-low-bg: oklch(from var(--alma-color-role-neutral-500) l c h / var(--alma-opacity-elevation-low-background));
+  --alma-color-elevation-low-bg: oklch(from var(--alma-color-role-neutral-800) l c h / var(--alma-opacity-elevation-low-background));
   --alma-color-extension-code-surface-background: var(--alma-color-role-neutral-50);
   --alma-color-extension-code-surface-border: var(--alma-color-role-neutral-200);
   --alma-color-extension-code-surface-foreground: var(--alma-color-role-neutral-900);
@@ -2232,6 +2235,7 @@
   --alma-color-text-primary-fg: var(--alma-color-role-neutral-1000);
   --alma-color-text-secondary-fg: var(--alma-color-ink-500);
   --alma-color-text-success-fg: var(--alma-color-role-success-650);
+  --alma-color-view-primary-bg: var(--alma-color-role-neutral-25);
 }
 
 [data-theme="dark"] {
@@ -2262,7 +2266,7 @@
   --alma-color-control-secondary-bg: var(--alma-color-ink-800);
   --alma-color-control-switch-bg: oklch(from var(--alma-color-role-neutral-0) l c h / var(--alma-opacity-alpha-12));
   --alma-color-disabled-border: var(--alma-color-role-neutral-500);
-  --alma-color-elevation-low-bg: var(--alma-color-role-neutral-950);
+  --alma-color-elevation-low-bg: oklch(from var(--alma-color-role-neutral-950) l c h / var(--alma-opacity-elevation-low-background));
   --alma-color-extension-code-surface-background: var(--alma-color-role-neutral-950);
   --alma-color-extension-code-surface-border: var(--alma-color-role-neutral-700);
   --alma-color-extension-code-surface-foreground: var(--alma-color-role-neutral-100);
@@ -3469,7 +3473,7 @@
   --alma-color-surface-warning-subtle-medium-selected-fg: oklch(from var(--alma-color-role-warning-600) l c h / var(--alma-opacity-surface-subtle-selected-foreground));
   --alma-color-surface-warning-transparent-high-default-bg: oklch(from var(--alma-color-role-warning-400) l c h / var(--alma-opacity-surface-transparent-default-background));
   --alma-color-surface-warning-transparent-high-default-border: oklch(from var(--alma-color-role-warning-450) l c h / var(--alma-opacity-surface-transparent-default-border));
-  --alma-color-surface-warning-transparent-high-default-fg: oklch(from var(--alma-color-role-warning-700) l c h / var(--alma-opacity-surface-transparent-default-foreground));
+  --alma-color-surface-warning-transparent-high-default-fg: oklch(from var(--alma-color-role-warning-650) l c h / var(--alma-opacity-surface-transparent-default-foreground));
   --alma-color-surface-warning-transparent-high-disabled-bg: oklch(from var(--alma-color-role-warning-450) l c h / var(--alma-opacity-surface-transparent-disabled-background));
   --alma-color-surface-warning-transparent-high-disabled-fg: oklch(from var(--alma-color-role-warning-850) l c h / var(--alma-opacity-surface-transparent-disabled-foreground));
   --alma-color-surface-warning-transparent-high-focused-bg: oklch(from var(--alma-color-role-warning-350) l c h / var(--alma-opacity-surface-transparent-focused-background));
@@ -3485,7 +3489,7 @@
   --alma-color-surface-warning-transparent-high-selected-border: oklch(from var(--alma-color-role-warning-400) l c h / var(--alma-opacity-surface-transparent-selected-border));
   --alma-color-surface-warning-transparent-high-selected-fg: oklch(from var(--alma-color-role-warning-650) l c h / var(--alma-opacity-surface-transparent-selected-foreground));
   --alma-color-surface-warning-transparent-low-default-border: oklch(from var(--alma-color-role-warning-450) l c h / var(--alma-opacity-surface-transparent-default-border));
-  --alma-color-surface-warning-transparent-low-default-fg: oklch(from var(--alma-color-role-warning-700) l c h / var(--alma-opacity-surface-transparent-default-foreground));
+  --alma-color-surface-warning-transparent-low-default-fg: oklch(from var(--alma-color-role-warning-650) l c h / var(--alma-opacity-surface-transparent-default-foreground));
   --alma-color-surface-warning-transparent-low-disabled-bg: oklch(from var(--alma-color-role-warning-550) l c h / var(--alma-opacity-surface-transparent-disabled-background));
   --alma-color-surface-warning-transparent-low-disabled-fg: oklch(from var(--alma-color-role-warning-850) l c h / var(--alma-opacity-surface-transparent-disabled-foreground));
   --alma-color-surface-warning-transparent-low-focused-bg: oklch(from var(--alma-color-role-warning-450) l c h / var(--alma-opacity-surface-transparent-focused-background));
@@ -3497,7 +3501,7 @@
   --alma-color-surface-warning-transparent-low-selected-bg: oklch(from var(--alma-color-role-warning-450) l c h / var(--alma-opacity-surface-transparent-selected-background));
   --alma-color-surface-warning-transparent-low-selected-fg: oklch(from var(--alma-color-role-warning-650) l c h / var(--alma-opacity-surface-transparent-selected-foreground));
   --alma-color-surface-warning-transparent-medium-default-bg: oklch(from var(--alma-color-role-warning-450) l c h / var(--alma-opacity-surface-transparent-default-background));
-  --alma-color-surface-warning-transparent-medium-default-fg: oklch(from var(--alma-color-role-warning-700) l c h / var(--alma-opacity-surface-transparent-default-foreground));
+  --alma-color-surface-warning-transparent-medium-default-fg: oklch(from var(--alma-color-role-warning-650) l c h / var(--alma-opacity-surface-transparent-default-foreground));
   --alma-color-surface-warning-transparent-medium-disabled-border: oklch(from var(--alma-color-role-warning-450) l c h / var(--alma-opacity-surface-transparent-disabled-border));
   --alma-color-surface-warning-transparent-medium-disabled-fg: oklch(from var(--alma-color-role-warning-850) l c h / var(--alma-opacity-surface-transparent-disabled-foreground));
   --alma-color-surface-warning-transparent-medium-focused-bg: oklch(from var(--alma-color-role-warning-400) l c h / var(--alma-opacity-surface-transparent-focused-background));
@@ -3522,6 +3526,7 @@
   --alma-color-text-primary-fg: var(--alma-color-ink-50);
   --alma-color-text-secondary-fg: var(--alma-color-ink-400);
   --alma-color-text-success-fg: var(--alma-color-role-success-350);
+  --alma-color-view-primary-bg: var(--alma-color-canvas-bg);
 }
 
 :root, [data-density="default"] {
@@ -3592,21 +3597,25 @@
   --alma-sizing-archetype-control-lg-gap: var(--alma-sizing-spacing-5);
   --alma-sizing-archetype-control-lg-height: var(--alma-sizing-size-7);
   --alma-sizing-archetype-control-lg-minheight: var(--alma-sizing-size-7);
+  --alma-sizing-archetype-control-lg-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-control-lg-paddingblock: var(--alma-sizing-spacing-0);
   --alma-sizing-archetype-control-lg-paddinginline: var(--alma-sizing-spacing-7);
   --alma-sizing-archetype-control-lg-radius: var(--alma-sizing-radius-control);
   --alma-sizing-archetype-control-md-gap: var(--alma-sizing-spacing-5);
   --alma-sizing-archetype-control-md-height: var(--alma-sizing-size-control);
   --alma-sizing-archetype-control-md-minheight: var(--alma-sizing-size-control);
+  --alma-sizing-archetype-control-md-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-control-md-paddingblock: var(--alma-sizing-spacing-0);
   --alma-sizing-archetype-control-md-paddinginline: var(--alma-sizing-spacing-control);
   --alma-sizing-archetype-control-md-radius: var(--alma-sizing-radius-control);
   --alma-sizing-archetype-control-sm-gap: var(--alma-sizing-spacing-4);
   --alma-sizing-archetype-control-sm-height: var(--alma-sizing-size-6);
   --alma-sizing-archetype-control-sm-minheight: var(--alma-sizing-size-6);
+  --alma-sizing-archetype-control-sm-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-control-sm-paddingblock: var(--alma-sizing-spacing-0);
   --alma-sizing-archetype-control-sm-paddinginline: var(--alma-sizing-spacing-6);
   --alma-sizing-archetype-control-sm-radius: var(--alma-sizing-radius-2);
+  --alma-sizing-archetype-control-xl-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-field-lg-gap: var(--alma-sizing-spacing-3);
   --alma-sizing-archetype-field-md-gap: var(--alma-sizing-spacing-2);
   --alma-sizing-archetype-field-sm-gap: var(--alma-sizing-spacing-1);
@@ -3894,21 +3903,25 @@
   --alma-sizing-archetype-control-lg-gap: var(--alma-sizing-spacing-6);
   --alma-sizing-archetype-control-lg-height: var(--alma-sizing-size-7);
   --alma-sizing-archetype-control-lg-minheight: var(--alma-sizing-size-7);
+  --alma-sizing-archetype-control-lg-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-control-lg-paddingblock: var(--alma-sizing-spacing-5);
   --alma-sizing-archetype-control-lg-paddinginline: var(--alma-sizing-spacing-7);
   --alma-sizing-archetype-control-lg-radius: var(--alma-sizing-radius-2);
   --alma-sizing-archetype-control-md-gap: var(--alma-sizing-spacing-5);
   --alma-sizing-archetype-control-md-height: var(--alma-sizing-size-6);
   --alma-sizing-archetype-control-md-minheight: var(--alma-sizing-size-6);
+  --alma-sizing-archetype-control-md-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-control-md-paddingblock: var(--alma-sizing-spacing-5);
   --alma-sizing-archetype-control-md-paddinginline: var(--alma-sizing-spacing-6);
   --alma-sizing-archetype-control-md-radius: var(--alma-sizing-radius-2);
   --alma-sizing-archetype-control-sm-gap: var(--alma-sizing-spacing-5);
   --alma-sizing-archetype-control-sm-height: var(--alma-sizing-size-5);
   --alma-sizing-archetype-control-sm-minheight: var(--alma-sizing-size-5);
+  --alma-sizing-archetype-control-sm-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-control-sm-paddingblock: var(--alma-sizing-spacing-4);
   --alma-sizing-archetype-control-sm-paddinginline: var(--alma-sizing-spacing-5);
   --alma-sizing-archetype-control-sm-radius: var(--alma-sizing-radius-2);
+  --alma-sizing-archetype-control-xl-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-field-lg-gap: var(--alma-sizing-spacing-2);
   --alma-sizing-archetype-field-md-gap: var(--alma-sizing-spacing-1);
   --alma-sizing-archetype-field-sm-gap: var(--alma-sizing-spacing-1);
@@ -4084,21 +4097,25 @@
   --alma-sizing-archetype-control-lg-gap: var(--alma-sizing-spacing-8);
   --alma-sizing-archetype-control-lg-height: var(--alma-sizing-size-9);
   --alma-sizing-archetype-control-lg-minheight: var(--alma-sizing-size-9);
+  --alma-sizing-archetype-control-lg-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-control-lg-paddingblock: var(--alma-sizing-spacing-7);
   --alma-sizing-archetype-control-lg-paddinginline: var(--alma-sizing-spacing-9);
   --alma-sizing-archetype-control-lg-radius: var(--alma-sizing-radius-4);
   --alma-sizing-archetype-control-md-gap: var(--alma-sizing-spacing-7);
   --alma-sizing-archetype-control-md-height: var(--alma-sizing-size-8);
   --alma-sizing-archetype-control-md-minheight: var(--alma-sizing-size-8);
+  --alma-sizing-archetype-control-md-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-control-md-paddingblock: var(--alma-sizing-spacing-7);
   --alma-sizing-archetype-control-md-paddinginline: var(--alma-sizing-spacing-8);
   --alma-sizing-archetype-control-md-radius: var(--alma-sizing-radius-4);
   --alma-sizing-archetype-control-sm-gap: var(--alma-sizing-spacing-7);
   --alma-sizing-archetype-control-sm-height: var(--alma-sizing-size-7);
   --alma-sizing-archetype-control-sm-minheight: var(--alma-sizing-size-7);
+  --alma-sizing-archetype-control-sm-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-control-sm-paddingblock: var(--alma-sizing-spacing-6);
   --alma-sizing-archetype-control-sm-paddinginline: var(--alma-sizing-spacing-7);
   --alma-sizing-archetype-control-sm-radius: var(--alma-sizing-radius-4);
+  --alma-sizing-archetype-control-xl-minwidth: var(--alma-sizing-size-wide);
   --alma-sizing-archetype-field-lg-gap: var(--alma-sizing-spacing-4);
   --alma-sizing-archetype-field-md-gap: var(--alma-sizing-spacing-3);
   --alma-sizing-archetype-field-sm-gap: var(--alma-sizing-spacing-2);

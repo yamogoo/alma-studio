@@ -1,6 +1,27 @@
 <template>
   <section class="component-geometry-matrix">
-    <template v-if="layout==='table'">
+    <template v-if="layout==='inspector'">
+      <div v-if="matrix.sizes.length > 1" class="inspector-size">
+        <span>Size</span>
+        <EnumTokenCell v-model="focusedSize" :options="sizeOptions.slice(1)" label="Geometry size" />
+      </div>
+      <div v-for="token in inspectorTokens" :key="token.id" class="inspector-property"
+        :data-geometry-cell="token.id" :aria-current="token.id === selected || undefined">
+        <span>{{ humanize(token.id.slice(ownerPrefix.length + 1).replace(/(?:^|\/)size\/[^/]+\/?/, '')) }}</span>
+        <button type="button" class="inspector-reference" :disabled="!editable(token,density)"
+          :aria-label="token.id + ' reference'" @click="picking = token.id">
+          <span>{{ reference(token,density) || 'Direct value' }}</span>
+          <b>{{ formatTokenValue(catalog.resolved(token.id,density),'px') }}</b>
+        </button>
+        <button v-if="cellProps(token,density).resettable" type="button" class="inspector-reset"
+          :aria-label="'Reset ' + token.id" @click="reset(token,density)">Reset</button>
+        <ReferencePicker v-if="picking === token.id" :candidates="cellProps(token,density).candidates()"
+          :model-value="reference(token,density)" :resolved="catalog.resolved(token.id,density)" value-type="dimension"
+          :mode="density" :resettable="cellProps(token,density).resettable"
+          @select="write(token,density,$event)" @reset="reset(token,density)" @close="picking = ''" />
+      </div>
+    </template>
+    <template v-else-if="layout==='table'">
       <div class="geometry-matrix-controls">
         <TokenAxisSlice v-model="slice" :paths="ownerTokens.map(token=>token.id)" :exclude="['size','density']" label="Geometry slice"/>
         <Field v-if="matrix.sizes.length>1" label="Size" class="geometry-size-field">
@@ -34,7 +55,7 @@
             <td v-if="row.conflicts.length" :colspan="visibleSizes.length">Choose an axis above to edit these properties.</td>
             <template v-else><td v-for="size in visibleSizes" :key="size" :data-geometry-cell="row.cells[size]?.id" :data-size="size" @focusin="activate(row.cells[size]?.id)" @click="activate(row.cells[size]?.id)">
               <template v-if="row.cells[size]">
-                <ReferenceTokenCell v-bind="cellProps(row.cells[size],density)" :label="`${owner} ${size} ${row.property} reference`" @update:model-value="write(row.cells[size],density,$event)" @reset="reset(row.cells[size],density)"/>
+                <ReferenceTokenCell dimension-input :key="row.cells[size].id + density" v-bind="cellProps(row.cells[size],density)" :label="`${owner} ${size} ${row.property}`" @update:model-value="write(row.cells[size],density,$event)" @reset="reset(row.cells[size],density)"/>
                 <Button size="sm" intent="action" treatment="transparent" class="matrix-inspect" :aria-label="`Inspect ${owner} ${size} ${row.property}`" title="Inspect token dependencies" @click="inspect(row.cells[size].id,density)">⋯</Button>
               </template>
               <span v-else>Not declared</span>
@@ -66,8 +87,11 @@
   </section>
 </template>
 <script setup lang="ts">
+import { tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
 import {Button,Field,SegmentedControl} from '@alma-tokens/ds-vue';
 import {computed,ref,watch} from 'vue';
+import EnumTokenCell from './EnumTokenCell.vue';
+import ReferencePicker from './ReferencePicker.vue';
 import ReferenceTokenCell from './ReferenceTokenCell.vue';
 import DependencyInspector from './DependencyInspector.vue';
 import TokenAxisSlice from './TokenAxisSlice.vue';
@@ -86,25 +110,30 @@ import {createThemeAxes} from '../../themeAxes';
 import {geometryModelPath,semanticAxes} from '../../../semanticPath';
 import type {ComponentToken} from '../../tokenArchitecture';
 
-const props=withDefaults(defineProps<{owner:string;filter?:TokenFilter;query?:string;layout?:'table'|'tree';treeGroup?:string;compare?:boolean;selected?:string;scrollTarget?:HTMLElement|null}>(),{layout:'table',treeGroup:'',filter:'all'});
+const props=withDefaults(defineProps<{owner:string;filter?:TokenFilter;query?:string;layout?:'table'|'tree'|'inspector';previewDensity?:GeometryDensity;treeGroup?:string;compare?:boolean;selected?:string;scrollTarget?:HTMLElement|null}>(),{layout:'table',treeGroup:'',filter:'all'});
 const emit=defineEmits<{selection:[path:string|undefined]}>();
 const store=useThemeBuilderStore(),catalog=useTokenAuthoring();
 const slice=ref<Record<string,string>>({}),focusedSize=ref('all'),inspected=ref<{path:string;mode:GeometryDensity}>();
 const prefix='component/default/archetypes/';
 const ownerPrefix=computed(()=>prefix+props.owner);
-const density=computed(()=>store.config.axes!.selection.density);
+const density=computed(()=>props.previewDensity??store.config.axes!.selection.density);
 const allTokens=computed(()=>store.generated.components.filter(token=>token.id.startsWith(prefix)));
 const ownerTokens=computed(()=>allTokens.value.filter(token=>token.id.startsWith(ownerPrefix.value+'/')));
 const tokenByPath=computed(()=>new Map(allTokens.value.map(token=>[token.id,token])));
 const matrix=computed(()=>geometryMatrix(ownerTokens.value,props.owner,slice.value));
 const visibleSizes=computed(()=>focusedSize.value==='all'||!matrix.value.sizes.includes(focusedSize.value)?matrix.value.sizes:[focusedSize.value]);
+const picking = ref('');
+const inspectorTokens = computed(() => ownerTokens.value.filter(token => {
+  const { size } = semanticAxes(token.id);
+  return !size || size === focusedSize.value;
+}));
 const visibleDensities=computed<GeometryDensity[]>(()=>props.compare?['default','compact','comfortable']:[density.value]);
 const defaults=computed(()=>createThemeAxes(defaultThemeDimensions(store.config.foundations.profile)).density);
 const cardDefaults=computed(()=>store.defaults.card);
 const viewDefaults=computed(()=>store.defaults.composition.view);
 const densityLabel=computed(()=>humanize(density.value));
 const humanize=(text:string)=>text.replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('/',' / ').replace(/^./,part=>part.toUpperCase());
-const propertyHints:Record<string,string>={height:'Visible height',minHeight:'Minimum visible height',paddingInline:'Left / right',paddingBlock:'Top / bottom',gap:'Between children',radius:'Corner radius'};
+const propertyHints:Record<string,string>={height:'Visible height',minHeight:'Minimum visible height',minWidth:'Minimum visible width',paddingInline:'Left / right',paddingBlock:'Top / bottom',gap:'Between children',radius:'Corner radius'};
 const sizeLabel=(size:string)=>size==='value'?'Value':size==='none'?'None':size.toUpperCase();
 const sizeOptions=computed(()=>[{value:'all',label:'All'},...matrix.value.sizes.map(size=>({value:size,label:`${sizeLabel(size)} · ${sizeSummary(size)}`}))]);
 function sizeSummary(size:string){
@@ -141,8 +170,7 @@ function matches(token:ComponentToken,label:string,mode:GeometryDensity){
 const visibleRows=computed(()=>matrix.value.rows.filter(row=>Object.values(row.cells).some(token=>matches(token,humanize(row.property),density.value))));
 const treeNodes=computed(()=>buildAxisTree(allTokens.value.filter(token=>(!props.treeGroup||token.id.startsWith(props.treeGroup+'/'))&&visibleDensities.value.some(mode=>matches(token,token.id.split('/').at(-1)!,mode))),token=>token.id));
 function options(token:ComponentToken){
-  const property=token.id.split('/').at(-1)!;
-  const kind=property==='depth'?'elevation':['height','minHeight','size','innerSize','crossAxisSize','minMainAxisSize','thickness'].includes(property)?'sizing':property==='radius'?'radius':property==='borderWidth'?'strokeWidth':'spacing';
+  const kind=tokenKind(token.id);
   return store.generated.foundations.filter(token=>token.kind===kind).map(token=>({value:token.name,label:token.name}));
 }
 function cellProps(token:ComponentToken,mode:GeometryDensity){
@@ -164,9 +192,30 @@ function sizeBranch(size:string){const branch=`${ownerPrefix.value}/size/${size}
 function activate(path?:string){emit('selection',path);}
 function inspect(path:string,mode:GeometryDensity){activate(path);inspected.value={path,mode};}
 watch(()=>props.owner,()=>{slice.value={};inspected.value=undefined;focusedSize.value='all';});
+watch(() => [props.selected, props.layout, props.owner], () => {
+  if (props.layout !== 'inspector') return;
+  focusedSize.value = semanticAxes(props.selected ?? '').size ?? matrix.value.sizes[0];
+  picking.value = '';
+}, { immediate: true });
 </script>
 <style scoped lang="scss">
 @use "../../../../../../../packages/tokens/scss/prefix" as *;
+.inspector-size, .inspector-property {
+  display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 6px;
+  > span { width: 34%; color: var(--workspace-muted); overflow-wrap: anywhere; }
+  &[aria-current] { background: var(--workspace-hover); border-radius: var(--inspector-radius); }
+  button { font: inherit; cursor: pointer; color: inherit; background: none; border: none; padding: 0; }
+  .inspector-reference {
+    flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    min-height: var(--inspector-height); padding: 4px 8px; border-radius: var(--inspector-radius);
+    background: var(--inspector-fill); overflow-wrap: anywhere; text-align: start;
+    b { font-weight: 500; font-variant-numeric: tabular-nums; }
+    &:hover { background: var(--workspace-control); }
+    &:disabled { cursor: default; }
+  }
+  .inspector-reset { color: var(--workspace-muted); }
+}
+.inspector-size { margin-bottom: 6px; border-bottom: 1px solid var(--workspace-border); }
 .geometry-matrix-controls {
   display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-block: 8px 20px;
   .matrix-axis-slice { margin: 0; }
@@ -180,16 +229,13 @@ watch(()=>props.owner,()=>{slice.value={};inspected.value=undefined;focusedSize.
 }
 .geometry-column-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .geometry-table {
-  width: 100%; min-width: calc(128px + var(--geometry-size-count) * 128px);
+  width: 100%; min-width: calc(128px + var(--geometry-size-count) * 168px);
   th:first-child { width: 128px; }
   thead { background: var(--workspace-bg); color: var(--workspace-muted); }
   th, td { padding: 12px 8px; vertical-align: middle; border-bottom: 1px solid var(--workspace-border); }
   thead th { font-size: 12px; font-weight: 400; }
   tbody th { font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
-  tbody td { position: relative; padding-inline-end: 14px; vertical-align: top; }
-  :deep(.token-value-trigger) { width: fit-content; max-width: 100%; min-height: 28px; height: auto; padding: 4px 6px; border: 1px solid var(--workspace-border); border-radius: 7px; box-shadow: none; }
-  :deep(.token-value-trigger .#{$prefix}-button__label) { gap: 4px; flex-wrap: wrap; }
-  :deep(.token-reference-label) { flex: 0 1 auto; font-size: 11px; }
+  tbody td { position: relative; padding-inline-end: 24px; vertical-align: top; }
   :deep(.token-value-meta > .compact-token-path) { display: none; }
   :deep(.token-value-meta:not(:has([data-status],button[aria-label='Reset local override']))) { display: none; }
   :deep(.token-reference-cell) { grid-template-columns: minmax(0,1fr); }

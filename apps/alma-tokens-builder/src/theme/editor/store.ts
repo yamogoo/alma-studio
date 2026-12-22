@@ -1,3 +1,4 @@
+import {copiedInstances,type ScopeCopy} from './themeScopes';
 import type { Brand, StoredBrand } from './workbench/product/brand';
 import { type ProjectSettings, createDraftStorage, projectId, projectDocument } from '../../draftStorage';
 import { planAxisReference, applyAxisReference } from './axisRelink';
@@ -269,12 +270,16 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
   // appearance, invalidate the worker or copy an entire token graph per drag.
   let typingKey: string | undefined;
   let typedAt = 0;
-  function editBrand(brand: Brand, field?: string, materials?: import('@alma-tokens/tokens/materials').MaterialConfig) {
+  function editBrand(brand: Brand, field?: string, materials?: import('@alma-tokens/tokens/materials').MaterialConfig, duplicate?:ScopeCopy, nextScopes?:import('./themeScopes').ThemeScopes) {
+    const scopes=config.value.themes.default?.scopes;
+    const instances=scopes && duplicate && copiedInstances(scopes,duplicate);
     if (field === undefined || field !== typingKey || Date.now() - typedAt > 900) {
       if (persistTimer !== undefined && previous !== JSON.stringify(config.value)) commitPending();
-      history.value.push({ brand: projectSettings.value.brand, ...(materials ? { config: JSON.stringify(config.value) } : {}) });
-      if (materials) {
-        config.value.themes.surfaceMaterials = materials;
+      history.value.push({ brand: projectSettings.value.brand, ...(materials || instances || nextScopes ? { config: JSON.stringify(config.value) } : {}) });
+      if (materials || instances || nextScopes) {
+        if (nextScopes) (config.value.themes.default??={}).scopes=nextScopes;
+        if (scopes && instances) scopes.instances=instances;
+        if (materials) config.value.themes.surfaceMaterials = materials;
         previous = JSON.stringify(config.value);
       }
       if (history.value.length > 50) history.value.shift();

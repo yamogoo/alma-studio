@@ -207,7 +207,7 @@ export function generateColors(
       id: `${source.id}/${step}`,
       name: `${name}/${step}`,
       step,
-      hex: generatedColorAtStep(source, config.profile, step),
+      hex: generatedColorAtStep(source, source.algorithm ?? config.profile, step),
     })),
   );
 }

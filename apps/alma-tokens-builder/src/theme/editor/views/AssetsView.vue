@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { Button, Field, Input } from '@alma-tokens/ds-vue';
 import { assetKinds, backgroundStyle, type AssetKind } from '@alma-tokens/tokens/backgrounds';
-import { imageTypes, readImageAsset } from '../imageAsset';
+import { imageTypes, readImageAssets } from '../imageAsset';
 import { assetSections, backgroundUses, libraryId } from '../backgroundLayers';
 import { useThemeBuilderStore } from '../store';
 
@@ -43,7 +43,7 @@ async function upload(event: Event) {
   loading.value = true;
   const kind = selection.value, id = replaceId.value;
   try {
-    const added = await Promise.all(files.map(file => readImageAsset(file, kind)));
+    const added = await readImageAssets(files, kind);
     store.editTokens(() => {
       const library = store.config.assets ??= {};
       if (id && library[id]) library[id].src = added[0].src;
@@ -67,7 +67,7 @@ defineExpose({ navigation: assetSections, selection, navigate, reveal });
     <header>
       <div><h2>{{ section.label }}</h2><p>{{ descriptions[selection] }} Files are stored in this project.</p></div>
       <input ref="picker" type="file" hidden :accept="imageTypes" :multiple="!replaceId" @change="upload"/>
-      <Button size="md" :disabled="loading" @click="choose()">{{ loading ? 'Loading…' : 'Add files' }}</Button>
+      <Button size="sm" :disabled="loading" @click="choose()">{{ loading ? 'Loading…' : 'Add files' }}</Button>
     </header>
     <p v-if="error" role="alert">{{ error }}</p>
     <div v-if="!entries.length" class="workspace-empty">

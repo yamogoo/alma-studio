@@ -54,6 +54,12 @@ describe("core foundations", () => {
     expect(Object.isFrozen(ALMA_FOUNDATION_MODULE_SCHEMA)).toBe(true);
     expect(Object.values(ALMA_FOUNDATION_MODULE_SCHEMA).every(Object.isFrozen)).toBe(true);
   });
+  it("keeps wide sizing independent of the numeric sizing scale", () => {
+    for (const platform of Object.keys(ALMA_FOUNDATION_PROFILES) as Array<keyof typeof ALMA_FOUNDATION_PROFILES>) {
+      const tokens = generateAlmaFoundations({platform, elevation: "medium", spacingBase: 1, sizingBase: 1.125, radiusBase: 8, strokeBase: 1});
+      expect(tokens.filter(token => token.name === "sizing/wide").map(token => token.value)).toEqual([136]);
+    }
+  });
   it("keeps three blur radii independent of sizing in every profile", () => {
     for (const platform of Object.keys(ALMA_FOUNDATION_PROFILES) as Array<keyof typeof ALMA_FOUNDATION_PROFILES>) {
       const tokens = generateAlmaFoundations({platform, elevation: "medium", spacingBase: 1, sizingBase: 3, radiusBase: 8, strokeBase: 2});
@@ -67,11 +73,11 @@ describe("core foundations", () => {
     const expected={web:[0,4,8,12,16,24,32,36,40,56],desktop:[0,4,8,12,16,24,28,36,44,56],mobile:[0,4,8,12,16,24,32,44,48,64],hmi:[0,4,8,12,16,24,32,48,56,72,96],"desktop-modern-ide":[0,4,8,12,16,24,28,36,44,56]};
     for(const platform of Object.keys(expected) as Array<keyof typeof expected>){
       const tokens=generateAlmaFoundations({...config,platform});
-      expect(tokens.filter(token=>token.name.startsWith("sizing/")).map(token=>token.value)).toEqual(expected[platform]);
-      expect(ALMA_FOUNDATION_PROFILES[platform].version).toBe(platform==="desktop-modern-ide"?3:7);
+      expect(tokens.filter(token=>token.name.startsWith("sizing/")).map(token=>token.value)).toEqual([...expected[platform],136]);
+      expect(ALMA_FOUNDATION_PROFILES[platform].version).toBe(platform==="desktop-modern-ide"?4:8);
     }
   });
-  it("materializes the independent versioned android-material3 profile",()=>{const profile=ALMA_FOUNDATION_PROFILES["android-material3"],tokens=generateAlmaFoundations({platform:"android-material3",elevation:"medium",spacingBase:9,sizingBase:9,radiusBase:9,strokeBase:9});expect(profile.version).toBe(2);expect(tokens).toHaveLength(101);expect(profile.modules.sizing).toHaveLength(21);expect(profile.modules.motionDuration).toHaveLength(16);expect(tokens.find(token=>token.name==="sizing/19")?.value).toBe(88);expect(tokens.find(token=>token.name==="radius/6")?.value).toBe(28);expect(tokens.find(token=>token.name==="elevation/5")?.value).toBe(12);expect(profile.motionCurves?.standard).toEqual([.2,0,0,1]);expect(tokens.map(token=>token.name)).not.toEqual(ALMA_FOUNDATION_TOKEN_IDS);});
+  it("materializes the independent versioned android-material3 profile",()=>{const profile=ALMA_FOUNDATION_PROFILES["android-material3"],tokens=generateAlmaFoundations({platform:"android-material3",elevation:"medium",spacingBase:9,sizingBase:9,radiusBase:9,strokeBase:9});expect(profile.version).toBe(3);expect(tokens).toHaveLength(102);expect(profile.modules.sizing).toHaveLength(22);expect(profile.modules.motionDuration).toHaveLength(16);expect(tokens.find(token=>token.name==="sizing/19")?.value).toBe(88);expect(tokens.find(token=>token.name==="radius/6")?.value).toBe(28);expect(tokens.find(token=>token.name==="elevation/5")?.value).toBe(12);expect(profile.motionCurves?.standard).toEqual([.2,0,0,1]);expect(tokens.map(token=>token.name)).not.toEqual(ALMA_FOUNDATION_TOKEN_IDS);});
   it("generates spacing-like linear scales with warnings", () => {
     const result = generateLinearScale({
       naming: { prefix: "space", suffix: "" },

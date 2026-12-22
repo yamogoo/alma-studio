@@ -1,0 +1,49 @@
+@use "../../../../../packages/tokens/scss/prefix" as *;
+@use "../../../../../packages/tokens/scss/foundation/metrics/spacing" as *;
+
+.editor-inspector {
+  --inspector-font-size: var(--shell-font-size);
+  --inspector-height: var(--shell-height);
+  --inspector-radius: var(--shell-radius);
+  --inspector-fill: var(--shell-fill);
+  > .#{$prefix}-tabs {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: $spacing-11;
+    min-width: 0;
+    padding-inline: $spacing-4;
+    border-bottom: 1px solid var(--workspace-border);
+  }
+
+  .focus-settings {
+    min-width: 0;
+    padding-block: $spacing-4;
+    border-block: 1px solid var(--workspace-border);
+    > strong { display: block; padding-block: $spacing-4; font-weight: 600; }
+  }
+  .workbench-fields > .#{$prefix}-field {
+    grid-template-columns: minmax(0, 100px) minmax(0, 1fr);
+    align-items: center;
+    gap: $spacing-4;
+    min-height: $spacing-9;
+    .#{$prefix}-field__label {
+      font: inherit;
+      font-weight: 500;
+      letter-spacing: inherit;
+      color: var(--workspace-muted);
+      overflow-wrap: anywhere;
+    }
+  }
+  .#{$prefix}-labeled-checkbox, small { font: inherit; }
+}
+
+.workbench-inspector.editor-inspector {
+  border-inline-start: 1px solid var(--workspace-border);
+  .workbench-fields { padding-inline: $spacing-6 0; }
+  .workbench-fields .workbench-fields { padding-inline: 0; }
+}
+.workbench-catalog.editor-inspector {
+  h3 { font-size: inherit; font-weight: 600; line-height: inherit; letter-spacing: inherit; }
+}

@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { Button, CrossIcon, IconButton, Textarea, TextInput } from '@alma-tokens/ds-vue';
 import type { BrandSection, BrandSheet } from './brand';
-import { minSectionSize, sectionWidth, validSectionSize } from './grid';
+import { automaticWidth, frameWidth, minSectionSize, validSectionSize } from './grid';
 
 const props = defineProps<{ section: BrandSection; sheets: BrandSheet[]; sheet: BrandSheet; embedded?: boolean }>();
 const emit = defineEmits<{
@@ -18,9 +18,9 @@ function resize(key: 'width' | 'height', event: Event) {
   const next = { ...props.section };
   if (!input.value) delete next[key];
   else next[key] = Math.max(minSectionSize[key], Math.round(input.valueAsNumber));
-  if (next.width === sectionWidth) delete next.width;
+  if (key === 'width' && next.width === automaticWidth(next)) delete next.width;
   const value = validSectionSize(next) ? next : props.section;
-  input.value = String(value[key] ?? (key === 'width' ? sectionWidth : ''));
+  input.value = String(value[key] ?? (key === 'width' ? automaticWidth(value) : ''));
   if (value.width !== props.section.width || value.height !== props.section.height) emit('edit', value);
 }
 function resetSize(resetWidth: boolean) {
@@ -44,7 +44,7 @@ function resetSize(resetWidth: boolean) {
       </label>
       <div class="dimensions">
         <label>Width (px)
-          <input type="number" aria-label="Section width" :min="minSectionSize.width" :value="section.width ?? sectionWidth"
+          <input type="number" aria-label="Section width" :min="minSectionSize.width" :value="frameWidth(section)"
             @change="resize('width', $event)" @keydown.enter.prevent="($event.target as HTMLInputElement).blur()" />
         </label>
         <label>Height (px)
@@ -74,16 +74,16 @@ function resetSize(resetWidth: boolean) {
 </template>
 
 <style scoped>
-.inspector { background: var(--workspace-bg); overflow-y: auto; border-left: 1px solid var(--workspace-border); font-size: 13px; }
+.inspector { background: var(--workspace-bg); overflow-y: auto; border-left: 1px solid var(--workspace-border); font: var(--shell-font); }
 header, section { border-bottom: 1px solid var(--workspace-border); }
-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; }
 section { display: grid; gap: 12px; padding: 16px; }
-label { display: grid; min-width: 0; gap: 5px; color: var(--workspace-muted); font-size: 12px; font-weight: 500; }
+label { display: grid; min-width: 0; gap: 5px; color: var(--workspace-muted); font-size: inherit; font-weight: 500; }
 label :deep(textarea) { width: 100%; min-height: 74px; color: var(--workspace-text); }
 select, input {
-  box-sizing: border-box; width: 100%; min-width: 0; height: 32px; padding: 5px 8px;
+  box-sizing: border-box; width: 100%; min-width: 0; height: var(--shell-height); padding: 0 8px;
   border: 1px solid var(--workspace-border); background: var(--workspace-bg); color: var(--workspace-text);
-  border-radius: 6px; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums;
+  border-radius: var(--shell-radius); font: var(--shell-font); font-variant-numeric: tabular-nums;
 }
 .dimensions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }

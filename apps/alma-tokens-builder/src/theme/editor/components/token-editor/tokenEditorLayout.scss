@@ -1,16 +1,8 @@
 @use "../../../../../../../packages/tokens/scss/prefix" as *;
 @use "../../../../../../../packages/tokens/scss/foundation/metrics/spacing.scss" as *;
-@use "../../../../../../../packages/tokens/scss/foundation/metrics/roundness.scss" as *;
 
 @mixin section-tabs {
-  :deep(.#{$prefix}-tabs__list) { gap: $spacing-4; padding-block: $spacing-2; }
-  :deep(.#{$prefix}-tab) {
-    padding: $spacing-3 $spacing-5;
-    border-radius: $roundness-5;
-    background: var(--workspace-hover);
-    color: var(--workspace-muted);
-  }
-  :deep(.#{$prefix}-tab[data-selected]) { color: var(--workspace-text); font-weight: 500; }
+  :deep(.#{$prefix}-tabs__list) { gap: $spacing-2; padding: 0; background: transparent; }
 }
 
 @mixin styles {
@@ -31,13 +23,14 @@
   .token-editor-archetypes {
     padding: $spacing-9 $spacing-8 $spacing-8;
     min-width: 0;
-    h2 { margin: 0 0 12px; font-size: 12px; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; }
+    h2 { margin: 0 0 $spacing-4; padding-inline: $spacing-4; color: var(--workspace-muted); font: var(--shell-font); text-transform:uppercase; font-weight:500; letter-spacing:.04em; }
+    @container editor (min-width: 571px) { .token-editor-archetype + h2 { margin-block-start:$spacing-6; } }
     .token-editor-archetype {
-      width: 100%; min-height: 28px; height: 28px; padding: 4px 12px;
-      justify-content: flex-start; border-radius: 0; box-shadow: none;
-      border-inline-start: 1px solid var(--workspace-border); color: var(--workspace-muted);
-      font: inherit; font-size: 13px; text-align: start;
-      &[aria-current='page'] { color: var(--workspace-text); border-inline-start-color: var(--workspace-text); }
+      width: 100%; min-height: var(--shell-height); height: auto; padding: 0 $spacing-4;
+      justify-content: flex-start; border-radius: var(--shell-radius); box-shadow: none;
+      border: 0; color: var(--workspace-muted);
+      font: var(--shell-font); text-align: start;
+      &[aria-current='page'] { color: var(--workspace-text); background: var(--shell-fill); font-weight: 600; }
       &:hover { background: var(--workspace-hover); }
     }
   }
@@ -49,13 +42,13 @@
   }
   .has-archetype-navigation:not(.is-tree-layout) > .token-editor-content { padding-inline: 0 20px; }
   .token-editor-toolbar {
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-    grid-area: toolbar; margin-bottom: 12px; padding-block:12px; min-width: 0; background:var(--workspace-bg);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: $spacing-4;
+    grid-area: toolbar; margin-bottom: $spacing-4; padding-block: $spacing-4; min-width: 0; background:var(--workspace-bg);
   }
   .token-editor-search {
     flex: 1 1 180px; max-width: 292px; min-width: 160px;
   }
-  .token-editor-switches { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-inline-start: auto; }
+  .token-editor-switches { display: flex; align-items: center; flex-wrap: wrap; gap: $spacing-4; margin-inline-start: auto; }
   .token-editor-switches :deep(.#{$prefix}-segmented-control) { flex-wrap: nowrap; }
   .token-editor-switches :deep(.#{$prefix}-segmented-control__indicator) { box-shadow: 0 1px 2px color-mix(in srgb,var(--workspace-text) 10%,transparent); }
   .is-tree-layout {
@@ -64,8 +57,8 @@
       grid-template-areas: 'toolbar toolbar' 'navigation body';
     }
     .token-editor-content { padding-inline-start: 16px; }
-    .token-editor-toolbar { padding-block: 12px; background: var(--workspace-bg); }
-    .token-comparison-head { position: sticky; top: 0; z-index: 2; background: var(--workspace-bg); display: grid; grid-template-columns: minmax(110px,.85fr) repeat(2,minmax(0,1fr)) 32px; gap: 0; border: 1px solid var(--workspace-border); border-bottom: 0; padding: 0; font-size: 13px; }
+    .token-editor-toolbar { padding-block: $spacing-4; background: var(--workspace-bg); }
+    .token-comparison-head { position: sticky; top: 0; z-index: 2; background: var(--workspace-bg); display: grid; grid-template-columns: minmax(110px,.85fr) repeat(2,minmax(0,1fr)) 32px; gap: 0; border: 1px solid var(--workspace-border); border-bottom: 0; padding: 0; font-size: var(--shell-font-size); }
     .token-comparison-head.is-focus { grid-template-columns: minmax(110px,.85fr) minmax(0,1fr) 32px; }
     .token-comparison-head > span { display: block; padding: 10px; border-inline-end: 1px solid var(--workspace-border); }
     .token-comparison-head > span:last-child { border: 0; }
@@ -74,14 +67,14 @@
     :deep(.token-row--comparison) { grid-template-columns: minmax(110px,.85fr) repeat(2,minmax(0,1fr)) 32px; }
     :deep(.token-row__identity), :deep(.token-row__value) { padding: 8px 10px; border-inline-end: 1px solid var(--workspace-border); align-content: center; min-width: 0; }
     :deep(.token-row__identity) { align-items: center; grid-column: auto; }
-    :deep(.token-row__identity b) { font-size: 13px; font-weight: 400; }
+    :deep(.token-row__identity b) { font-size: var(--shell-font-size); font-weight: 400; }
     :deep(.token-row__value) { position: relative; }
     :deep(.token-row__actions) { padding: 9px 4px; grid-column: auto; }
     :deep(.token-row__actions[open]) { grid-column: 1/-1; padding: 10px; }
     :deep(.token-reference-cell:not(.is-compact-color)) { display: grid; grid-template-columns: minmax(0,1fr); gap: 4px; }
-    :deep(.token-reference-cell:not(.is-compact-color) .token-value-trigger) { width: fit-content; min-height: 28px; height: 28px; max-width: 100%; padding: 3px 8px; border: 1px solid var(--workspace-border); border-radius: 7px; box-shadow: none; }
+    :deep(.token-reference-cell:not(.is-compact-color) .token-value-trigger) { width: fit-content; min-height: var(--shell-height); height: var(--shell-height); max-width: 100%; padding: 0 $spacing-4; border: 0; border-radius: var(--shell-radius); box-shadow: none; }
     :deep(.token-reference-cell:not(.is-dimension) .token-value-trigger:has(.token-reference-label) .token-resolved-value) { display: none; }
-    :deep(.token-reference-cell:not(.is-compact-color) .token-reference-label) { color: var(--workspace-text); font-size: 13px; }
+    :deep(.token-reference-cell:not(.is-compact-color) .token-reference-label) { color: var(--workspace-text); font-size: var(--shell-font-size); }
     :deep(.token-value-meta > .compact-token-path) { display: none; }
     :deep(.token-value-meta:not(:has([data-status],button[aria-label='Reset local override']))) { display: none; }
     :deep(.token-value-meta) { grid-column: 1; grid-row: auto; }

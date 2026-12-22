@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { presets, spacing } from '@alma-tokens/tokens/layout';
 import { computed, nextTick, ref } from 'vue';
-import { axesFor, copy, get, glyphs, mergeLayer, sources, validId, type Assignment, type Call, type Context,
+import { axesFor, baseProperties, componentApi, copy, get, glyphs, mergeLayer, sources, validId, type Assignment, type Call, type Context,
   type Definition, type Facet, type Product, type Value } from './model';
 import { part } from './examples';
+import { extractPart, layouts, wrap, unwrap, movePart, duplicatePart, treeRows, nest } from './layoutTree';
 import { appendPart } from './canvas';
 import { dependencies, describe } from './rules';
 import { availableOutlets, recursive, resolve } from './resolve';
@@ -15,15 +17,36 @@ import RuleEditor from './RuleEditor.vue';
 import FacetRow from './FacetRow.vue';
 import SlotEditor from './SlotEditor.vue';
 import ValueSelect from './ValueSelect.vue';
+import PreviewValue from './PreviewValue.vue';
+import { previewCall, previewGroups } from './componentApi';
 
-const props = defineProps<{ product: Product; context: Context; id: string; call: Call; output?: string }>();
-const emit = defineEmits<{ product: [p: Product]; trial: [call: Call] }>();
+import ThemeScopeRows from '../../../components/token-editor/ThemeScopeRows.vue';
+import {useThemeBuilderStore} from '../../../store';
+import {inject} from 'vue';
+const store=useThemeBuilderStore();
+const openTheme=inject<(id:string)=>void>('openThemeScope');
+const props = defineProps<{ itemId?:string; product: Product; context: Context; id: string; call: Call; output?: string }>();
+const emit = defineEmits<{ product: [p: Product, duplicate?:import('../../../themeScopes').ScopeCopy]; trial: [call: Call] }>();
 const layer = computed(() => mergeLayer(props.product));
 const def = computed(() => layer.value.definitions[props.id]);
-const tree = computed(() => resolve(props.product, props.context, props.id, props.call));
+const api = computed(() => componentApi(def.value, props.context));
+const groups = computed(() => previewGroups(api.value));
+const hidden = computed(() => Object.entries(api.value.facets).filter(([, f]) => f.private));
+const managed = computed(() => baseProperties(def.value, props.context).filter(p => !p.owner && p.reason));
+const inputs = computed(() => previewCall(api.value, props.call));
+const tree = computed(() => resolve(props.product, props.context, props.id, inputs.value));
+function canSave(f: Facet) {
+  if (f.state || f.compute) return false;
+  if (!f.automatic) return true;
+  const [owner, key] = f.target!.split('.');
+  const part = def.value.parts.find(p => p.id === owner);
+  return !!part && !!props.context.catalog[part.component]?.axes[key];
+}
 const domains = computed(() => sources(def.value, layer.value, props.context));
 const selected = ref(def.value.parts[0]?.id);
 const current = computed(() => def.value.parts.find(row => row.id === selected.value));
+const overrideKeys = computed(() => [...Object.keys(layer.value.overrides[props.id] ?? {}), ...Object.keys(def.value.variantOverrides ?? {})]);
+const partOverrideCount = computed(() => overrideKeys.value.filter(key => key.startsWith(selected.value + '.')).length);
 const slot = computed(() => def.value.slots.find(row => 'slot.' + row.id === selected.value));
 const slotEditor = ref<InstanceType<typeof SlotEditor>>();
 const pasteSlot = computed(() => slot.value && { id: slot.value.id, target: slotEditor.value?.target ?? 'content' });
@@ -54,6 +77,29 @@ const impact = computed(() => {
   return sites;
 });
 const editor = ref<HTMLElement>();
+const presetName = ref('');
+const presetBase = ref('panel');
+const presetInset = ref('md');
+function savePreset() {
+  const id = presetName.value.trim();
+  if (!validId(id) || !/^[a-z]/i.test(id) || Object.hasOwn(presets,id)) { error.value = 'Choose a new preset ID.'; return; }
+  edit((d,p) => {
+    (p.layoutPresets ??= {})[id] = { extends: presetBase.value, inset: presetInset.value as keyof typeof spacing };
+    (d.parts.find(part => part.id === selected.value)!.settings ??= {}).preset = id;
+  });
+}
+function replacePart(component: string) {
+  restructure(d => {
+    const current = d.parts.find(p => p.id === selected.value)!;
+    current.component = component;
+    current.name = props.context.catalog[component]?.name ?? layer.value.definitions[component].name;
+    const axes = axesFor(layer.value,props.context,component);
+    current.settings = Object.fromEntries(Object.entries(current.settings ?? {}).filter(([key]) => Object.hasOwn(axes,key)));
+    const slot = d.slots.find(s => (s.content ?? s.fallback).includes(current.id));
+    if (slot && !slot.accept.some(r => r.component === component)) slot.accept.push({ component, variants: 'all' });
+    return current.id;
+  });
+}
 function jump(key: string, focus = true) {
   selected.value = def.value.slots.some(s => s.id === key) ? 'slot.' + key : key.startsWith('slot.') ? key : key.split('.')[0];
   error.value = ''; outlet.value = ''; addition.value = '';
@@ -65,19 +111,40 @@ function jump(key: string, focus = true) {
     panel.scrollIntoView({ block: 'start' });
   });
 }
-function edit(fn: (d: Definition, p: Product) => void) {
+function edit(fn: (d: Definition, p: Product) => void, parts?:Map<string,string>) {
   const p = copy(props.product);
   const d = p.definitions[props.id] ??= copy(def.value);
   error.value = '';
-  try { fn(d, p); emit('product', p); } catch (e) { error.value = String(e); }
+  try { fn(d, p); emit('product', p,parts?.size?{definition:d.id,parts}:undefined); } catch (e) { error.value = String(e); }
 }
 function editPart(fn: (row: Definition['parts'][number]) => void) {
   edit(d => fn(d.parts.find(p => p.id === selected.value)!));
 }
 function move(step: number) {
-  edit(d => {
-    const i = d.parts.findIndex(p => p.id === selected.value);
-    d.parts.splice(i + step, 0, d.parts.splice(i, 1)[0]);
+  edit(d => movePart(d,selected.value,step));
+}
+function restructure(fn: (d: Definition, p: Product, ids:Map<string,string>) => string) {
+  const ids=new Map<string,string>();
+  edit((d,p) => {
+    const id = fn(d,p,ids);
+    const issue = resolve(p,props.context,d.id).issues.find(i => !i.warning);
+    if (issue) throw Error(diagnostic(issue));
+    nextTick(() => jump(id));
+  },ids);
+}
+function dropPart(e: DragEvent, owner: string) {
+  const id = e.dataTransfer?.getData('application/x-alma-part');
+  const component = e.dataTransfer?.getData('application/x-alma-component');
+  restructure(d => {
+    let node = d.parts.find(p => p.id === id);
+    if (!node && component && props.context.catalog[component]) {
+      node = part(crypto.randomUUID(), component, component === 'icon' ? undefined : props.context.catalog[component].name);
+      node.name = props.context.catalog[component].name;
+      appendPart(d,node);
+    }
+    if (!node) throw Error('Choose a component or part.');
+    nest(d,node,owner);
+    return node.id;
   });
 }
 function addPart() {
@@ -106,14 +173,14 @@ function addFacet() {
   jump(key); newName.value = '';
 }
 function trial(key: string, value?: Value) {
-  const call = copy(props.call);
-  const values = def.value.facets[key].state ? (call.state ??= {}) : (call.props ??= {});
+  const call = copy(inputs.value);
+  const values = api.value.facets[key].state ? (call.state ??= {}) : (call.props ??= {});
   if (value === undefined) delete values[key];
   else values[key] = value;
   emit('trial', call);
 }
 function saveDefault(key: string, value: Assignment) {
-  const f = def.value.facets[key];
+  const f = api.value.facets[key];
   edit((d, p) => {
     if (f.target) changeSource(p, props.id, f.target, { op: 'set', value });
     else d.facets[key].initial = value;
@@ -170,16 +237,35 @@ function renameFacet(name: string) {
   <div ref="editor" class="contract-editor">
     <details open>
       <summary>Preview · this instance</summary>
-      <div v-for="(f, key) in def.facets" :key="key" class="line">
-        <button @click="jump(key)">{{ f.label || f.name }}</button>
-        <button v-if="f.compute" @click="jump(key)">Computed · {{ tree.values[key] }} →</button>
-        <template v-else>
-          <ValueSelect :axis="f" :label="'Preview ' + f.name" :model-value="(f.state ? call.state : call.props)?.[key]"
-            :placeholder="(f.state ? 'State' : 'Default') + ' · ' + tree.values[key]" @change="trial(key, $event as Value)" />
-          <button v-if="!f.state && call.props?.[key] !== undefined" title="Save as ProductDS default"
-            @click="saveDefault(key, call.props[key])">Save</button>
-        </template>
+      <div v-for="group in groups" :key="group.label" class="api-group" role="group" :aria-label="group.label">
+        <strong>{{ group.label }}</strong>
+        <div v-for="[key, f] in group.rows" :key="key" class="line">
+          <span v-if="f.automatic" :title="f.description || f.target">{{ f.name }}</span>
+          <button v-else @click="jump(key)">{{ f.label || f.name }}</button>
+          <button v-if="f.compute" @click="jump(key)">Computed · {{ tree.values[key] }} →</button>
+          <template v-else>
+            <PreviewValue :facet="f" :label="'Preview ' + f.name" :value="(f.state ? inputs.state : inputs.props)?.[key]"
+              :current="tree.values[key]" @change="trial(key, $event)" />
+            <button v-if="canSave(f) && inputs.props?.[key] !== undefined" title="Save as ProductDS default"
+              @click="saveDefault(key, inputs.props[key])">Save</button>
+          </template>
+        </div>
       </div>
+      <details v-if="managed.length" class="api-group">
+        <summary>Managed props · {{ managed.length }}</summary>
+        <div v-for="row in managed" :key="row.id" class="line">
+          <span :title="row.meta?.type">{{ row.name }}</span>
+          <small>{{ row.reason }} · {{ tree.values[row.target] ?? row.meta?.default ?? row.meta?.type }}</small>
+        </div>
+      </details>
+      <details v-if="hidden.length" class="api-group">
+        <summary>Private · {{ hidden.length }}</summary>
+        <div v-for="[id, f] in hidden" :key="id" class="line">
+          <span v-if="f.automatic">{{ f.name }}</span>
+          <button v-else @click="jump(id)">{{ f.name }}</button>
+          <small>{{ tree.values[id] ?? f.hint ?? 'Default' }}</small>
+        </div>
+      </details>
       <small v-if="output" role="status">Event · {{ output }}</small>
       <button @click="emit('trial',{})">Reset preview</button>
     </details>
@@ -191,6 +277,16 @@ function renameFacet(name: string) {
         <button @click="emit('trial', {})">Restore defaults</button>
       </div>
     </div>
+    <div class="line wrap">
+      <label>Validation<select :value="product.validation ?? 'extended'" @change="e => edit((_,p) => p.validation = raw(e) as Product['validation'])">
+        <option value="strict">Strict</option><option value="extended">Extended</option>
+      </select></label>
+      <small>Overrides · {{ overrideKeys.length }}</small>
+      <button :aria-pressed="!!def.pattern" @click="edit(d => d.pattern = !d.pattern)">{{ def.pattern ? 'Remove from patterns' : 'Save as pattern' }}</button>
+    </div>
+    <small v-if="overrideKeys.length" :role="product.validation === 'strict' ? 'alert' : 'status'">
+      {{ product.validation === 'strict' ? 'Strict export blocked' : 'Local exceptions' }} · {{ overrideKeys.join(', ') }}
+    </small>
     <label>Definition · all instances<input :value="def.name" @change="e => edit(d => d.name = raw(e))" /></label>
     <div class="line wrap">
       <button @click="addition = 'part'">+ Part</button>
@@ -218,19 +314,23 @@ function renameFacet(name: string) {
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <nav aria-label="Composition tree" class="stack">
-      <template v-for="row in def.parts" :key="row.id">
-        <button :aria-pressed="selected === row.id" :class="{ nested: !!first(row.id) }" @click="jump(row.id)">
+      <template v-for="{ part: row, depth } in treeRows(def)" :key="row.id">
+        <button draggable="true" @dragstart="$event.dataTransfer?.setData('application/x-alma-part',row.id)"
+          @dragover.prevent @drop.stop.prevent="dropPart($event,row.id)" :style="{paddingInlineStart: (8 + depth * 8) + 'px'}"
+          :aria-pressed="selected === row.id" :class="{ nested: !!first(row.id) }" @click="jump(row.id)">
           {{ first(row.id) ? '↳ ' : '' }}{{ row.name }} · {{ context.catalog[row.component]?.name ?? layer.definitions[row.component]?.name }}
+          <small v-if="itemId&&store.config.themes.default?.scopes?.instances[itemId]?.[id+'/'+row.id]" title="Theme scope">◆</small>
           <small>{{ tree.active[row.id] ? '' : 'absent' }}</small>
         </button>
         <button class="nested" v-for="s in def.slots.filter(s => s.owner === row.id)" :key="s.id"
           :aria-pressed="selected === 'slot.' + s.id" @click="jump('slot.' + s.id)">◇ {{ s.name ?? s.outlet }} · Slot</button>
       </template>
     </nav>
+    <ThemeScopeRows v-if="itemId && current?.component==='container'" :tree="tree" :item-id="itemId" :path="id+'/'+current.id" @open="openTheme?.($event)"/>
     <SlotEditor ref="slotEditor" v-if="slot" :key="slot.id" :product="product" :context="context" :sources="domains" :def="def" :tree="tree" :slot="slot" :call="call"
       @jump="jump" @product="emit('product',$event)" @trial="emit('trial',$event)" />
     <section v-else-if="facet" :key="selected">
-      <strong>{{ facet.name }} · {{ facet.compute ? 'Computed' : facet.interactionPart ? 'Self state' : facet.state ? 'State' : facet.target ? 'Exposed' : 'Public' }}</strong>
+      <strong>{{ facet.name }} · {{ facet.compute ? 'Computed' : facet.interactionPart ? 'Self state' : facet.state ? 'State' : facet.private ? 'Private' : facet.target ? 'Exposed' : 'Public' }}</strong>
       <small>Rename or removal affects callers and {{ impact.join(', ') || 'no internal references' }}</small>
       <label>API name<input :value="facet.name" @change="renameFacet(raw($event))" /></label>
       <label>UI label<input :value="facet.label" @change="e => edit(d => d.facets[selected].label = raw(e))" /></label>
@@ -246,10 +346,28 @@ function renameFacet(name: string) {
       <button @click="removeFacet">{{ facet.target ? 'Remove Expose' : 'Remove facet' }}</button>
     </section>
     <section v-else-if="current" :key="current.id">
+      <small>{{ current.name }} · Overrides {{ partOverrideCount }}</small>
       <div class="line"><input aria-label="Part name" :value="current.name" @change="e => editPart(p => p.name = raw(e))" />
         <button aria-label="Move part up" :disabled="current === def.parts[0]" @click="move(-1)">↑</button>
         <button aria-label="Move part down" :disabled="current === def.parts.at(-1)" @click="move(1)">↓</button>
       </div>
+      <div class="line wrap">
+        <button v-for="kind in layouts" :key="kind" @click="restructure(d => wrap(d,selected,kind))">Wrap in {{ kind }}</button>
+        <button v-if="layouts.some(kind => kind === current?.component)" @click="restructure(d => unwrap(d,selected))">Unwrap</button>
+        <button @click="restructure((d,p,ids) => duplicatePart(d,selected,p,ids))">Duplicate part</button>
+        <button @click="restructure((d,p) => extractPart(d,selected,p))">Convert to component</button>
+      </div>
+      <details v-if="current.component === 'container'">
+        <summary>Shared preset</summary>
+        <label>Preset ID<input v-model="presetName" /></label>
+        <label>Extends<select v-model="presetBase"><option v-for="(_,key) in presets" :key="key">{{ key }}</option></select></label>
+        <label>Inset<select v-model="presetInset"><option v-for="(path,key) in spacing" :value="key" :key="key">{{ key }} · {{ path }}</option></select></label>
+        <button @click="savePreset">Save and apply preset</button>
+      </details>
+      <label>Replace component<select :value="current.component" @change="replacePart(raw($event))">
+        <option v-for="[key, entry] in catalog" :key="key" :value="key">{{ entry.name }}</option>
+        <option v-for="d in nested" :key="d.id" :value="d.id">{{ d.name }}</option>
+      </select></label>
       <ImageEditor v-if="current.component === 'image'" :image="current.image" @edit="image => editPart(p => p.image = image)" />
       <label v-else-if="current.component !== 'icon'">Accessible label<input :value="current.label" @change="e => editPart(p => p.label = raw(e))" /></label>
       <select v-if="current.glyph" aria-label="Glyph" :value="current.glyph" @change="e => editPart(p => p.glyph = raw(e))">
@@ -284,6 +402,10 @@ function renameFacet(name: string) {
   overflow-wrap: anywhere;
   &, section, details[open] > .stack, .box, .stack, .predicate { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
   .line { display: flex; align-items: center; gap: 5px; margin: 3px 0; }
+  .api-group { margin: 10px 0; }
+  .api-group > strong { display: block; font-size: 12px; margin-bottom: 6px; }
+  .api-group .line > :first-child { width: 40%; text-align: left; font-size: 12px; }
+  .api-group .line > small { flex: 1; }
   .wrap { flex-wrap: wrap; }
   .line > :is(select, input, strong) { flex: 1; }
   .line > * { min-width: 0; }

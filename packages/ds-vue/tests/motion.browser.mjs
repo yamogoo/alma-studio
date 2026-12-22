@@ -44,13 +44,33 @@ try {
     const animation = (selector, type) => page.waitForFunction(([s, t]) =>
       document.querySelector(s)?.getAnimations().some(a => a.constructor.name === t), [selector, type])
     await page.waitForSelector('#spin')
-    const beamPosition = () => page.locator('#beam').evaluate(el => {
-      const edge = getComputedStyle(el.firstElementChild, '::before')
-      const glow = getComputedStyle(el, '::after')
-      return [edge.offsetDistance, glow.offsetDistance]
-    })
+    const edges = page.locator('#beam .' + dsPrefix + '-beam__edge')
+    const beamPosition = () => edges.evaluateAll(elements =>
+      elements.map(edge => getComputedStyle(edge, '::before').offsetDistance))
     if (mode === 'reduced') {
       assert.deepEqual(await beamPosition(), ['61%', '61%'], 'Keep the light and glow together on the bottom edge')
+      // Freeze the beam at the top-right corner of the example card.
+      await page.locator('#beam').evaluate((el, prefix) => {
+        el.style.cssText = 'position:fixed;inset:100px auto auto 100px;width:256px;height:96px;border-radius:8px'
+        el.style.setProperty('--' + prefix + '-beam-progress', '-26%')
+        el.style.setProperty('--' + prefix + '-beam-color', 'red')
+        el.dataset.size = 'sm'
+        document.body.style.background = 'white'
+        document.body.style.paddingTop = '240px'
+      }, dsPrefix)
+      const corner = await page.screenshot({ clip: { x: 324, y: 68, width: 64, height: 64 } })
+      const [top, right, inside, outside] = await page.evaluate(async png => {
+        const image = await createImageBitmap(new Blob([png], { type: 'image/png' }))
+        const ctx = new OffscreenCanvas(64, 64).getContext('2d')
+        ctx.drawImage(image, 0, 0)
+        const red = (x, y) => {
+          const [r, g] = ctx.getImageData(x, y, 1, 1).data
+          return r - g
+        }
+        return [red(16, 28), red(35, 48), red(16, 48), red(48, 16)]
+      }, new Uint8Array(corner))
+      assert.ok(top > 10 && right > 10, 'Glow must follow both sides of the corner')
+      assert.ok(inside < 3 && outside < 3, 'Glow must stay outside the card and fade near the rim')
       await page.click('#toggle')
       assert.equal(requested, 0)
       assert.equal(await page.evaluate(() => document.getAnimations().filter(a => a.effect.getTiming().iterations === Infinity).length), 0)
@@ -66,7 +86,7 @@ try {
     const [line, glow] = await beamPosition()
     assert.equal(line, glow)
     await page.waitForFunction(start =>
-      getComputedStyle(document.querySelector('#beam'), '::after').offsetDistance !== start, glow)
+      getComputedStyle(document.querySelector('#beam > span'), '::before').offsetDistance !== start, glow)
     await animation('#progress', advanced ? 'Animation' : 'CSSAnimation')
     assert.equal(requested, mode === 'css' || mode === 'unsupported' ? 0 : 1, mode)
     await page.evaluate(prefix => {

@@ -4,7 +4,7 @@ import {changeColorScale} from '../src/theme/editor/specializedEditors';
 import {normalizeEditorConfig} from '../src/theme/editor/store';
 import {generateTokenDocument} from '../src/theme/editor/tokenIo';
 import {THEME_ARCHETYPES} from '../src/theme/editor/tokenArchitecture';
-import {appearancePalette,appearancePreviewBackground,appearancePreviewOwner,appearanceStatePaths} from '../src/theme/editor/workbench/appearancePalette';
+import {appearancePalette,appearancePreviewBackground,appearancePreviewOwner,appearanceStatePaths,previewPlaneBackground} from '../src/theme/editor/workbench/appearancePalette';
 import {SCENE_STATES} from '../src/theme/editor/workbench/sceneResolution';
 import {ownerDocumentation} from '../src/theme/editor/documentation/tokenDocumentation';
 
@@ -22,9 +22,23 @@ it('uses neutral 0 for the light canvas and page and neutral 25 for both views',
  expect(backgrounds()).toEqual(['neutral/0','neutral/0',expect.stringMatching(/^neutral\/(0|50)$/),expect.stringMatching(/^neutral\/(0|50)$/)]);
 },15000);
 
+it('uses the shell View as the default light backdrop independently of the project palette',()=>{
+ expect(appearancePreviewBackground(()=>'#ffffff','light','brand')).toBe('var(--workspace-view-bg)');
+});
+
 it('previews the translucent dark page over its own canvas',()=>{
  const resolve=(path:string)=>path.endsWith('/canvas/background')?'#101010':'rgba(32, 32, 32, 0.4)';
  expect(appearancePreviewBackground(resolve,'dark')).toBe('color-mix(in srgb, #202020 40%, #101010)');
+});
+
+it('uses the default sidebar mode of the active theme over the page',()=>{
+ const resolve=(path:string,mode:string)=>{
+  if(path==='theme/default/archetypes/page/background')return '#101010';
+  if(path==='theme/default/archetypes/sidebar/mode/default/background')return '#f5f5f5';
+  if(path==='theme/brand/archetypes/sidebar/mode/default/background'&&mode==='dark')return 'rgba(32, 32, 32, 0.4)';
+ };
+ expect(previewPlaneBackground(resolve,'light','default','sidebar')).toBe('#f5f5f5');
+ expect(previewPlaneBackground(resolve,'dark','brand','sidebar')).toBe('color-mix(in srgb, #202020 40%, #101010)');
 });
 
 it('groups every declared appearance role into real preview variants with the full Surface state inventory',()=>{

@@ -15,7 +15,7 @@ const groups = {
   ],
   Forms: [
     'Calendar', 'ColorInput', 'ColorPicker', 'ColorPickerSlider', 'DatePicker', 'Input',
-    'InputGroup', 'InputOTP', 'Label', 'LabeledCheckbox', 'LocaleSelector', 'NativeSelect', 'NumberInput',
+    'InputGroup', 'InputOTP', 'InputStepper', 'Label', 'LabeledCheckbox', 'LocaleSelector', 'NativeSelect', 'NumberInput',
     'OpacityInput', 'PasswordInput', 'Questionnaire', 'RadioGroup', 'SearchField', 'SearchInput',
     'SegmentedControl', 'Select', 'Slider', 'Switch', 'Textarea', 'TextInput', 'ThemePicker',
   ],
@@ -35,7 +35,12 @@ export type CatalogGroup = keyof typeof groups;
 export type ComponentName = typeof groups[CatalogGroup][number];
 export type CatalogId = Uncapitalize<ComponentName>;
 
+export const defaultSegments = () => [
+  { value: 'css', label: 'CSS' }, { value: 'json', label: 'JSON' }, { value: 'scss', label: 'SCSS' },
+];
+
 export interface CatalogExampleProps {
+  segments?: readonly import('@alma-tokens/ds-vue').SegmentedControlItem[];
   name: ComponentName;
   variant?: Record<string, string | boolean | number>;
   label?: string;

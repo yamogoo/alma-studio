@@ -1,9 +1,10 @@
 import {
-  assetKinds, backgroundStyle, checkBackgrounds, effectiveLayers, libraryDeclarations,
-  type BackgroundCollection, type BackgroundTarget, type PaintLibrary,
+  assetKinds, backgroundStyle, gradientVariant, roleVariable, checkBackgrounds, effectiveLayers, libraryDeclarations,
+  type ThemeGradient, type BackgroundCollection, type BackgroundTarget, type PaintLibrary,
 } from '@alma-tokens/tokens/backgrounds';
+import { checkEmbeddedImageSize } from './imageAsset';
 import { backgroundEffectOwner } from './backgroundEffects';
-import type { ThemeBuilderConfig } from './domain';
+import { generateColorRoles, type ColorRoleToken, type ThemeBuilderConfig } from './domain';
 import type { AppearanceMode } from './themeAxes';
 import type { ContrastResult } from './contrast';
 
@@ -16,6 +17,7 @@ export function paintLibrary(config: ThemeBuilderConfig): PaintLibrary {
 export function validateBackgrounds(config: ThemeBuilderConfig) {
   const library = paintLibrary(config);
   libraryDeclarations(library, 'alma');
+  for (const asset of Object.values(library.assets ?? {})) checkEmbeddedImageSize(asset.src);
   for (const appearance of Object.values(config.axes?.appearance ?? {}))
     checkBackgrounds(library, appearance.backgroundLayers ?? {});
 }
@@ -33,11 +35,23 @@ export function backgroundTarget(path: string, component?: string): BackgroundTa
   return control === 'button' || control === 'input' ? owner.replace('surface', control) as BackgroundTarget : owner;
 }
 
-export function previewLayers(config: ThemeBuilderConfig, appearance: string, target?: BackgroundTarget) {
+export function gradientPreview(surface: ThemeGradient, state: string) {
+  const { idlePosition, ...style } = backgroundStyle({ gradients: { sample: surface } }, {gradient:'sample'}, undefined, state);
+  return { ...style, '--alma-gradient-idle-target': idlePosition };
+}
+
+export function previewLayers(config: ThemeBuilderConfig, appearance: string, target?: BackgroundTarget, state = 'default', colors?: readonly ColorRoleToken[]) {
   const bindings = config.axes?.appearance[appearance]?.backgroundLayers;
   if (!target || !bindings) return;
   const layers = effectiveLayers(bindings, target);
-  if (layers.gradient || layers.image) return backgroundStyle(paintLibrary(config), layers);
+  if (!layers.gradient && !layers.image) return;
+  const { idlePosition, transition, animation, ...style } = backgroundStyle(paintLibrary(config), layers, undefined, state);
+  const item = layers.gradient && config.themes.gradients?.[layers.gradient];
+  if (!item) return style;
+  const roles = new Map((colors ?? generateColorRoles(config.colors)).map(role => [role.name, role.hex]));
+  const stack = gradientVariant(item, state)?.layers ?? item.layers;
+  const variables = Object.fromEntries(stack.flatMap(layer => layer.stops.map(stop => [roleVariable(stop.color), roles.get(stop.color)])));
+  return { ...style, ...variables, transition, animation, '--alma-gradient-idle-target': idlePosition };
 }
 
 export function backgroundUses(config: ThemeBuilderConfig, channel: 'gradient' | 'image', id: string) {

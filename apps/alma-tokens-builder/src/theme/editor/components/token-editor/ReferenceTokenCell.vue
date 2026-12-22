@@ -1,6 +1,9 @@
 <template>
  <div class="token-reference-cell" :class="{'is-dimension':type==='dimension','is-invalid':isInvalid,'is-compact-color':compact&&type==='color'}" @click.stop>
-  <Button size="sm" intent="action" treatment="transparent" type="button" class="token-value-trigger" :aria-label="label??'Choose token reference'" :aria-description="triggerDescription" aria-haspopup="dialog" :aria-expanded="open" :aria-invalid="isInvalid||undefined" :title="compact?triggerDescription:modelValue||statusLabel" :disabled="readonly" @click="open=true">
+  <GeometryValueInput v-if="dimensionInput" :label="label" :reference="modelValue" :resolved="resolved"
+    :candidates="candidates" :readonly="readonly" :invalid="isInvalid" :open="open"
+    @pick="open=true" @select="$emit('update:modelValue',$event)"/>
+  <Button v-else size="sm" intent="action" treatment="transparent" type="button" class="token-value-trigger" :aria-label="label??'Choose token reference'" :aria-description="triggerDescription" aria-haspopup="dialog" :aria-expanded="open" :aria-invalid="isInvalid||undefined" :title="compact?triggerDescription:modelValue||statusLabel" :disabled="readonly" @click="open=true">
    <Swatch v-if="type==='color'&&swatch" :hex="swatch.hex" :alpha="swatch.alpha" size="sm" :interactive="false"/>
    <span class="token-resolved-value" :class="{'token-dimension-value':type==='dimension'}">{{displayValue}}</span>
    <span v-if="modelValue" class="token-reference-label" aria-hidden="true">{{shortReference}}</span>
@@ -20,15 +23,17 @@ import {Button,Swatch} from '@alma-tokens/ds-vue';
 import selectorIcon from '../../../../assets/navigation/tokenSelector.svg';
 import {computed,ref} from 'vue';
 import ReferencePicker from './ReferencePicker.vue';
+import GeometryValueInput from './GeometryValueInput.vue';
 import TokenPath from './TokenPath.vue';
+import {isMetaColor,metaChannel} from '../../metaColors';
 import {colorSwatchValue,formatTokenValue,type ReferenceCandidate,type EditorTokenType,type EditorValueStatus} from '../../tokenAuthoring';
-const props=defineProps<{modelValue?:string;candidates:readonly ReferenceCandidate[]|(()=>readonly ReferenceCandidate[]);resolved?:unknown;paletteReference?:string;type?:EditorTokenType;mode?:string;status?:EditorValueStatus;label?:string;unit?:string;invalid?:boolean;compact?:boolean;readonly?:boolean;resettable?:boolean;resetLabel?:string;clearable?:boolean;validate?:(path:string)=>string|undefined}>();
+const props=defineProps<{dimensionInput?:boolean;modelValue?:string;candidates:readonly ReferenceCandidate[]|(()=>readonly ReferenceCandidate[]);resolved?:unknown;paletteReference?:string;type?:EditorTokenType;mode?:string;status?:EditorValueStatus;label?:string;unit?:string;invalid?:boolean;compact?:boolean;readonly?:boolean;resettable?:boolean;resetLabel?:string;clearable?:boolean;validate?:(path:string)=>string|undefined}>();
 defineEmits<{'update:modelValue':[value:string];reset:[];clear:[]}>();
 const open=ref(false),swatch=computed(()=>colorSwatchValue(props.resolved));
 const isInvalid=computed(()=>props.invalid||props.status==='invalid');
 const statusLabel=computed(()=>isInvalid.value?'Invalid reference':({direct:'Direct value',reference:'Linked',inherited:'Inherited',overridden:'Override',invalid:'Invalid reference',generated:'Generated · read only'}[props.status??'reference']));
 const displayValue=computed(()=>swatch.value?swatch.value.hex+(swatch.value.alpha===1?'':` · ${Number((swatch.value.alpha*100).toFixed(2))}%`):formatTokenValue(props.resolved,props.unit));
-const shortReference=computed(()=>props.modelValue?.split('/').slice(-2).join('/'));
+const shortReference=computed(()=>props.modelValue&&isMetaColor(props.modelValue)?metaChannel(props.modelValue,'color'):props.modelValue?.split('/').slice(-2).join('/'));
 const triggerDescription=computed(()=>[displayValue.value,props.modelValue,statusLabel.value].filter(Boolean).join(' · '));
 </script>
 <style scoped lang="scss">

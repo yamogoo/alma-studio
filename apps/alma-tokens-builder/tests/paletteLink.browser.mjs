@@ -17,6 +17,19 @@ try {
 
   await linked('action').waitFor();
   await linked('neutral').waitFor();
+  const scale = page.getByLabel('Scale for all colors', { exact: true }).first();
+  for (const [label, count] of [['Step 50 · 21 tones', 21], ['Step 50 + 25 and 975 · 23 tones', 23]]) {
+    await scale.click();
+    await page.getByRole('option', { name: label, exact: true }).click();
+    await seed('accent').click();
+    const tones = page.getByRole('dialog').locator('[data-layout="grid"] button');
+    await tones.first().waitFor();
+    assert.equal(await tones.count(), count);
+    await tones.filter({ hasText: /^650$/ }).click();
+    await page.locator('.palette-swatch-inspector').getByText(/Tone 650/).waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  }
   await card('accent').locator('.palette-name button').click();
   const gray = page.getByRole('option', { name: 'gray', exact: true });
   await gray.waitFor();

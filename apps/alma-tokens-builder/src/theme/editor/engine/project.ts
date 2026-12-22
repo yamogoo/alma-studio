@@ -10,7 +10,10 @@ import {
   type HmiDeviceType,
   type ViewingDistance,
 } from '../domain';
+import { DEFAULT_SURFACE_STATE_TONES, defaultSurfaceTreatmentPattern, usesAlmaSurfacePattern } from '../surfaceModel';
+import { stableJson } from '../dtcg/graph';
 import { normalizeEditorConfig } from '../normalizeConfig';
+import { linkAccentDefaults } from '../metaColors';
 import { normalizeThemeAppearances } from '../themeAxes';
 import { defaultCompositionConfig } from '../composition';
 
@@ -51,7 +54,7 @@ export function initialize({ draft }: { draft?: { version: 1 | 2; config: unknow
     return { config: normalizeEditorConfig(initial), presets, migrated: false };
   }
   const savedConfig = draft.config as ThemeBuilderConfig;
-  const restored = normalizeEditorConfig(savedConfig);
+  const restored = normalizeEditorConfig(savedConfig,false);
   const removedSubheadCalibration = ['subhead-lg', 'subhead-md'].some((id) =>
     Object.hasOwn(savedConfig.typography?.calibration ?? {}, id),
   );
@@ -96,8 +99,26 @@ export function initialize({ draft }: { draft?: { version: 1 | 2; config: unknow
   if (upgradedBorderOpacity)
     for (const { role } of transparentBorders) if (role) role.reference = 'opacity/100';
 
+  // Only upgrade the former shared or complete preset pattern, never individual edited offsets.
+  const { statePattern, surfaceModel } = restored.themes;
+  const solid = statePattern.treatmentPatterns?.solid;
+  const previousSolid = {
+    strategy: 'auto',
+    toneOffsets: { hover: -2, pressed: 2, focused: 1, selected: 1, disabled: -1 },
+    channelToneOffsets: { foreground: { hover: 3 } },
+    borderToneOffset: -1,
+  };
+  const upgradedSolid = usesAlmaSurfacePattern(restored) && !restored.documentVariables &&
+    (!solid || stableJson(solid) === stableJson(previousSolid)) && !statePattern.channelToneOffsets &&
+    statePattern.strategy === 'auto' && surfaceModel?.version === 3 && !surfaceModel.borderToneOffset &&
+    Object.entries(DEFAULT_SURFACE_STATE_TONES).every(([key, offset]) =>
+      statePattern.toneOffsets?.[key as keyof typeof DEFAULT_SURFACE_STATE_TONES] === offset);
+  if (upgradedSolid) (statePattern.treatmentPatterns ??= {}).solid = defaultSurfaceTreatmentPattern('solid');
   const upgradedLightBackgrounds = upgradeLightBackgrounds(restored);
+  const upgradedAccent = linkAccentDefaults(restored);
   const migrated = Boolean(
+    upgradedAccent ||
+    upgradedSolid ||
     upgradedLightBackgrounds ||
     draft.version === 1 ||
     upgradedDefaultOpacity ||

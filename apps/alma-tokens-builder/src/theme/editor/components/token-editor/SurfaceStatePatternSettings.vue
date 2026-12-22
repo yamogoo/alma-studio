@@ -138,7 +138,10 @@ const tones = computed(() => ({
 const hasChannelOverrides = (channel: Exclude<SurfaceStateChannel, 'background'>) => (channel==='border' && treatmentPattern.value.borderToneOffset !== undefined) || states.some(state => treatmentPattern.value.channelToneOffsets?.[channel]?.[state] !== undefined);
 const isInherited = (channel: SurfaceStateChannel, state: keyof SurfaceStateToneOffsets) => channel !== 'background' && treatmentPattern.value.channelToneOffsets?.[channel]?.[state] === undefined;
 const displayTone = (channel: SurfaceStateChannel, state: keyof SurfaceStateToneOffsets) => channel==='border' && isInherited(channel,state) ? defaultBorderOffset.value + tones.value.background[state] : tones.value[channel][state];
-const defaults = computed(() => defaultSurfaceTreatmentPattern(props.treatment));
+function initialPattern() {
+  return defaultSurfaceTreatmentPattern(props.treatment, store.config);
+}
+const defaults = computed(initialPattern);
 const modified = computed(() => treatmentPattern.value.borderToneOffset !== defaults.value.borderToneOffset || states.some(state =>
   tones.value.background[state] !== defaults.value.toneOffsets[state] ||
   treatmentPattern.value.channelToneOffsets?.foreground?.[state] !== defaults.value.channelToneOffsets?.foreground?.[state] ||
@@ -182,7 +185,7 @@ function resetChannel(channel: Exclude<SurfaceStateChannel, 'background'>) {
 function reset() {
   store.editTokens(() => {
     const current = editablePattern();
-    const initial = defaultSurfaceTreatmentPattern(props.treatment);
+    const initial = initialPattern();
     current.toneOffsets = initial.toneOffsets;
     if (initial.channelToneOffsets) current.channelToneOffsets = initial.channelToneOffsets;
     else delete current.channelToneOffsets;
@@ -244,12 +247,6 @@ function reset() {
   padding-inline: $spacing-4 $spacing-3;
 }
 .surface-state-pattern__tones :deep(.#{$prefix}-input__leading-slot) { color: inherit; font: inherit; }
-.surface-state-pattern__tones :deep(.#{$prefix}-input__number-stepper .#{$prefix}-icon-button) {
-  --#{$prefix}-button-surface-height: #{$spacing-5};
-  --#{$prefix}-button-surface-padding-inline: 0;
-  color: inherit;
-}
-.surface-state-pattern__tones :deep(.#{$prefix}-input__number-stepper .#{$prefix}-icon) { width: $spacing-4; height: $spacing-4; }
 .surface-state-pattern__footer {
   display: flex;
   justify-content: flex-end;

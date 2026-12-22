@@ -21,6 +21,14 @@ const materialRoot=join(consumer,'node_modules','@material');mkdirSync(materialR
 symlinkSync(resolve(root,'generators/colors/node_modules/@material/material-color-utilities'),join(materialRoot,'material-color-utilities'),'dir');
 const program=`
 import assert from 'node:assert/strict';
+import {createColorRuntime,colorEngineVersion} from '@alma-tokens/colors/runtime';
+const runtime=createColorRuntime({manifest:{schemaVersion:1,engineVersion:colorEngineVersion,gamut:'srgb',prefix:'test',
+  seeds:{source:{name:'source',hex:'#000000',algorithm:'oklch'}},
+  roles:{brand:{seedId:'source',stops:[{step:500,hex:'#000000',sourceRef:'source/500',alphaByte:32,
+    variable:'--test-color-role-brand-500',alphaVariable:'--test-color-alpha-brand-500'}]}}}});
+runtime.set('brand','#8B5CF6');
+assert.equal(runtime.getScale('brand').alpha[500],'#8B5CF620');
+runtime.destroy();
 import {createColorConfig,generateColors} from '@alma-tokens/colors';
 import {createFoundationSystemConfig,generateFoundations} from '@alma-tokens/foundations';
 import {createTypographyConfig,generateTypography} from '@alma-tokens/typography';
@@ -44,6 +52,10 @@ import {createColorConfig,generateColors} from '@alma-tokens/colors';
 import {createFoundationSystemConfig,generateFoundations} from '@alma-tokens/foundations';
 import {createTypographyConfig,generateTypography} from '@alma-tokens/typography';
 import {generateMaterialTheme,materialThemeToDtcg, type MaterialTheme} from '@alma-tokens/md3';
+import {createColorRuntime,type ColorManifest} from '@alma-tokens/colors/runtime';
+declare const manifest: ColorManifest;
+const runtime=createColorRuntime({manifest,target:document.documentElement});
+runtime.set('brand','#8B5CF6',{algorithm:'hct'});
 const colors=generateColors(createColorConfig({profile:'hct'}));
 const foundations=generateFoundations(createFoundationSystemConfig());
 const typography=generateTypography(createTypographyConfig());

@@ -29,6 +29,7 @@ export interface ComponentRecipeRecord extends RecipeDefinition {
  tokenRefs:RecipeTokenReferences;
 }
 export interface ComponentRecipeDocument {
+ recipeOverrides?:import('./recipeStyles').RecipeOverrides;
  surfaceMaterials?:ReturnType<typeof import('./materials').materialDocument>;
  backgrounds?:import('@alma-tokens/tokens/backgrounds').BackgroundCollection;
  schemaVersion:typeof COMPONENT_RECIPE_EXPORT_VERSION;
@@ -58,6 +59,39 @@ const typographyRows: Record<string, Record<string,string>> = {
  },
  material3: {'caption-md':'body-sm', 'code-md':'body-md'},
 };
+
+// Both the inspector and export must use the same materialized slot when present.
+export function recipeColorReference(id:string, bindings:ConcreteAppearanceBinding[], concrete:ReadonlySet<string>){
+ const aliases=new Map<string,string>();
+ const component=CONCRETE_COMPONENTS.find(item=>item.id===id);
+ const owner='theme/default/'+component?.category+'/'+id;
+ if(component && id!=='button' && concrete.size){
+  for(const binding of bindings){
+   const path=canonicalSemanticPath(owner+'/'+binding.slot);
+   if(!concrete.has(path))continue;
+   const part=id==='input'?binding.slot.split('/').find(key=>['container','value','placeholder','icon'].includes(key)):'';
+   aliases.set(binding.source+'#'+part,path);
+  }
+ }
+ return (token:string,slot:string)=>{
+  if(id==='button' && token.startsWith(SURFACE_MODEL_ROOT+'/')){
+   const path=owner+token.slice(SURFACE_MODEL_ROOT.length);
+   return concrete.has(path)?path:token;
+  }
+  const part=id!=='input'?'':slot==='input'?'value':slot==='root'?(token.endsWith('/foreground')?'value':'container'):slot;
+  return aliases.get(token+'#'+part)??token;
+ };
+}
+
+export function recipeGeometryReference(component: ComponentDefinition, token: string, available: { has(path: string): boolean }) {
+ const prefix = 'component/default/archetypes/';
+ if (!token.startsWith(prefix)) return token;
+ const local = token.slice(prefix.length);
+ if (!component.geometryArchetypes.includes(local.split('/')[0])) return token;
+ const candidate = 'component/default/' + component.category + '/' + component.id + '/' +
+   (component.flatGeometry ? local.slice(local.indexOf('/') + 1) : local);
+ return available.has(candidate) ? candidate : token;
+}
 
 /** Recipes exist independently of optional concrete aliases. References come from the generated inventory. */
 export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:ComponentToken[],appearance:ResolvedAlias[],compositions:ComponentToken[],typography:TypographyRow[],foundations:readonly {name:string}[],effects:readonly {id:string}[]):ComponentRecipeRecord[]{
@@ -99,16 +133,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
    materialized,
   };
   const concrete=new Set(materialized);
-  const aliases=new Map<string,string>();
-  if(component && component.id!=='button' && concrete.size){
-   for(const binding of appearanceBindings){
-    const path=canonicalSemanticPath(`theme/default/${component.category}/${component.id}/${binding.slot}`);
-    if(!concrete.has(path))continue;
-    // Value, placeholder and icon may share a source but have independent overrides.
-    const part=component.id==='input'?binding.slot.split('/').find(key=>['container','value','placeholder','icon'].includes(key)):'';
-    aliases.set(binding.source+'#'+part,path);
-   }
-  }
+  const localColor=recipeColorReference(component?.id??'',appearanceBindings,concrete);
   const styles=projectStyles(recipe.styles,(ref,slot)=>{
    if(rows && ref.field){
     const row=rows[ref.token.slice('typography/'.length)];
@@ -120,19 +145,9 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
    if(!group)throw new Error(`Unknown ${recipe.id} style token ${ref.token}`);
    tokenRefs[group].push(ref.token);
    if(!component)return ref;
-   const owner=component.category+'/'+component.id;
-   let candidate:string|undefined;
-   if(group==='geometry'&&ref.token.startsWith('component/default/archetypes/')){
-    const local=ref.token.slice('component/default/archetypes/'.length);
-    if(component.geometryArchetypes.includes(local.split('/')[0]))
-     candidate='component/default/'+owner+'/'+(component.flatGeometry?local.slice(local.indexOf('/')+1):local);
-   }else if(component.id==='button'&&ref.token.startsWith(SURFACE_MODEL_ROOT+'/')){
-    candidate='theme/default/'+owner+ref.token.slice(SURFACE_MODEL_ROOT.length);
-   }else if(group==='appearance'){
-    const part=component.id!=='input'?'':slot==='input'?'value':slot==='root'?(ref.token.endsWith('/foreground')?'value':'container'):slot;
-    candidate=aliases.get(ref.token+'#'+part);
-   }
-   return candidate&&concrete.has(candidate)?{token:candidate}:ref;
+   const candidate = group === 'geometry' ? recipeGeometryReference(component, ref.token, concrete)
+    : group === 'appearance' ? localColor(ref.token,slot) : ref.token;
+   return candidate !== ref.token ? {token:candidate} : ref;
   });
   for(const key of Object.keys(tokenRefs) as (keyof RecipeTokenReferences)[])tokenRefs[key]=unique(tokenRefs[key]);
   const owner=recipe.id as MaterialOwner;

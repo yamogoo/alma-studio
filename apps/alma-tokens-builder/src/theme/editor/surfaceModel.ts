@@ -1,4 +1,5 @@
 import {canonicalSemanticPath,semanticAxes,resolveSemanticIdentity,SURFACE_MODEL_ROOT,SURFACE_INTENTS,COLOR_TREATMENTS} from '../semanticPath';
+import {isMetaColor,offsetStep} from './metaColors';
 import {isExplicitValue} from './interactiveInheritance';
 import type {ColorToken,ColorTreatment,FoundationToken,ResolvedAlias,SemanticAlias,StateColorStrategy,ThemeBuilderConfig,InteractionState} from './domain';
 
@@ -30,8 +31,18 @@ export const DEFAULT_SURFACE_STATE_TONES: Readonly<SurfaceStateToneOffsets> = Ob
  hover: 1, pressed: 2, focused: 1, selected: 1, disabled: -1,
 });
 
-export function defaultSurfaceTreatmentPattern(treatment: ColorTreatment): SurfaceTreatmentStatePattern {
+export function usesAlmaSurfacePattern({platform, foundations, systemPresetId}: ThemeBuilderConfig) {
+ return platform.adapter === 'alma' && foundations.profile !== 'desktop-modern-ide' &&
+  (systemPresetId === 'alma-default' || systemPresetId === 'custom');
+}
+
+export function defaultSurfaceTreatmentPattern(treatment: ColorTreatment, config?: ThemeBuilderConfig): SurfaceTreatmentStatePattern {
  const pattern: SurfaceTreatmentStatePattern = {strategy:'auto',toneOffsets:{...DEFAULT_SURFACE_STATE_TONES}};
+ if (treatment === 'solid' && (!config || usesAlmaSurfacePattern(config))) {
+  // Hover has its own border offset from Default Background. Other borders follow the state.
+  pattern.channelToneOffsets = { foreground: { hover: 3 }, border: { hover: -3 } };
+  pattern.borderToneOffset = -1;
+ }
  if (treatment === 'subtle') {
   pattern.borderToneOffset = 5;
   pattern.channelToneOffsets = {
@@ -251,7 +262,8 @@ export function shiftSurfaceTone(palette:readonly Pick<ColorToken,'name'|'step'|
 }
 
 /** Low owns the base. Medium/High use its resolved state and the inherited tone model. */
-export function deriveSurfaceProminences(theme:ResolvedAlias[],aliases:SemanticAlias[],colors:ColorToken[],overrides:NonNullable<ThemeBuilderConfig['themes']['stateOverrides']>,opacity:ThemeBuilderConfig['opacity'],foundations:FoundationToken[],bases?:ThemeBuilderConfig['themes']['surfaceBases'],settings:SurfaceModelConfig=defaultSurfaceModel(),opacityOverrides:Record<string,Partial<Record<'light'|'dark',string>>>={}):ResolvedAlias[]{
+export function deriveSurfaceProminences(theme:ResolvedAlias[],aliases:SemanticAlias[],colors:ColorToken[],overrides:NonNullable<ThemeBuilderConfig['themes']['stateOverrides']>,opacity:ThemeBuilderConfig['opacity'],foundations:FoundationToken[],bases?:ThemeBuilderConfig['themes']['surfaceBases'],settings:SurfaceModelConfig=defaultSurfaceModel(),opacityOverrides:Record<string,Partial<Record<'light'|'dark',string>>>={},
+ statePattern?: ThemeBuilderConfig['themes']['statePattern'], transparency?: ThemeBuilderConfig['themes']['transparency']):ResolvedAlias[]{
  if(settings.version===2)return deriveLegacyProminences(theme,aliases,colors,overrides,opacity,foundations,bases,settings);
  assertSurfaceModel(settings);
  const output:ResolvedAlias[]=theme.map(t=>({...t,lightColorValue:t.lightColorValue?{...t.lightColorValue}:undefined,darkColorValue:t.darkColorValue?{...t.darkColorValue}:undefined}));
@@ -293,8 +305,26 @@ export function deriveSurfaceProminences(theme:ResolvedAlias[],aliases:SemanticA
    const id=source.id.replace('/prominence/low/',`/prominence/${prominence}/`),target:ResolvedAlias={...source,id,exportId:id,canonicalIdentity:id,semanticAxes:semanticAxes(id),semantic:resolveSemanticIdentity(id),prominenceDerivation:{version:3,source:source.id,channel,modes:{}}};
    const inherit=(mode:'light'|'dark')=>assign(target,source,mode,source.id,'inherited');
    for(const mode of ['light','dark']as const){
-    const value=explicit(id,mode),base=Object.entries(bases?.branches??{}).filter(([path,v])=>(id===path||id.startsWith(path+'/'))&&semanticAxes(path).prominence===prominence&&v[mode]).sort((a,b)=>b[0].length-a[0].length)[0]?.[1][mode];
-    if(value||base){assign(target,source,mode,value?.[mode]??base!,'user',value?.[`${mode}OpacityRef`]);target.prominenceDerivation!.modes[mode]={status:'authored'};continue;}
+    const value=explicit(id,mode),branch=Object.entries(bases?.branches??{}).filter(([path,v])=>(id===path||id.startsWith(path+'/'))&&semanticAxes(path).prominence===prominence&&v[mode]).sort((a,b)=>b[0].length-a[0].length)[0];
+    const base=branch?.[1][mode];
+    // A variant's shared base drives its background pattern. Its text and
+    // border still come from their own channels and contrast relationships.
+    if (!value && base && isMetaColor(base) && channel === 'background') {
+     const {state,treatment} = semanticAxes(id) as {state:InteractionState; treatment:ColorTreatment};
+     const offset = statePattern && state !== 'default' && !usesOpacityStateGeneration(statePattern,transparency,treatment)
+       ? effectiveSurfaceStateTones(statePattern,transparency,'background',treatment)[state] : 0;
+     const palette = resolve(base,mode)?.palette;
+     const steps = palette ? palettes.get(palette.name.slice(0,palette.name.lastIndexOf('/'))) ?? [] : [];
+     const amount = bases?.offsets?.[branch[0]]?.[mode]?.[state];
+     const shifted = amount !== undefined && palette
+       ? offsetStep(base,palette.name,[...new Set(steps.map(c=>c.step))].sort((a,b)=>a-b),amount,id)
+       : offset && palette ? shiftSurfaceTone(steps,palette.name,offset,mode).reference : undefined;
+     const reference = shifted && shifted !== palette?.name ? shifted : base;
+     assign(target,source,mode,reference,'user',source[`${mode}ColorValue`]?.opacityRef ?? source[`${mode}OpacityRef`]);
+     target.prominenceDerivation!.modes[mode]={status:'authored'};
+     continue;
+    }
+    if(value||(base&&!isMetaColor(base))){assign(target,source,mode,value?.[mode]??base!,'user',value?.[`${mode}OpacityRef`]);target.prominenceDerivation!.modes[mode]={status:'authored'};continue;}
     const protectedReason=settings.protectedSources?.[source.id]?.[mode];if(protectedReason){inherit(mode);target.prominenceDerivation!.modes[mode]={status:'unresolved',reason:protectedReason};continue;}
     if(channel==='foreground'){
      // Automatic text is paired independently against each derived background.

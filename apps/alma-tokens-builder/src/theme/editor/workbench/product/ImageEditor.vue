@@ -28,8 +28,8 @@ async function upload(event: Event) {
   try {
     const asset = await readImageAsset(file, 'images');
     if (mounted) replace(asset.src);
-  } catch {
-    error.value = 'Cannot open this file. Choose a valid PNG, JPEG, WebP, AVIF, GIF or SVG.';
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Cannot open this image.';
   } finally {
     loading.value = false;
   }

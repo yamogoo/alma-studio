@@ -14,6 +14,7 @@ import './theme/editor/tokenEditor.scss';
 import './theme/editor/specializedEditors.scss';
 import './theme/editor/workbench.scss';
 import './theme/editor/applicationPreview.scss';
+import './theme/editor/shellControls.scss';
 
 useTheme({ defaultThemeMode: 'system', systemModeSource: 'os' }).initTheme();
 

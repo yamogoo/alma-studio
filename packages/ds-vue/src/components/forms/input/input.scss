@@ -2,40 +2,21 @@
 @use "../../../styles/backgroundEffects" as effects;
 @use "../../../styles/controlRadius" as radius;
 
-@mixin input-surface($intent, $treatment, $state) {
-  --input-background: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-low-#{$state}-bg);
-  --input-foreground: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-low-#{$state}-fg);
-  --input-border: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-low-#{$state}-border);
-  @if $intent == neutral and $treatment == solid {
-    --input-background: var(--#{$prefix}-color-control-input-bg);
-    --input-foreground: var(--#{$prefix}-color-text-primary-fg);
-    --input-border: var(--#{$prefix}-color-control-input-border);
-    @if $state == focused { --input-border: var(--#{$prefix}-color-focus-border); }
-  }
+@mixin input-surface($intent, $treatment, $prominence, $state, $border-treatment) {
+  --input-background: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-#{$prominence}-#{$state}-bg);
+  --input-foreground: var(--#{$prefix}-color-surface-#{$intent}-#{$treatment}-#{$prominence}-#{$state}-fg);
+  --input-border: var(--#{$prefix}-color-surface-#{$intent}-#{$border-treatment}-#{$prominence}-#{$state}-border);
 }
 
-@mixin input-surface-states($intent, $treatment) {
-  @include effects.backdrop(surface-treatment-#{$treatment}, input-treatment-#{$treatment});
-  @include input-surface($intent, $treatment, default);
-  &:hover { @include input-surface($intent, $treatment, hover); }
-  &:focus-within { @include input-surface($intent, $treatment, focused); }
-  &:active { @include input-surface($intent, $treatment, pressed); }
-  &:is(:disabled, :has(> input:disabled)) { @include input-surface($intent, $treatment, disabled); }
+@mixin input-surface-states($intent, $treatment, $prominence, $border-treatment: $treatment) {
+  @include input-surface($intent, $treatment, $prominence, default, $border-treatment);
+  &:hover { @include input-surface($intent, $treatment, $prominence, hover, $border-treatment); }
+  &:focus-within { @include input-surface($intent, $treatment, $prominence, focused, $border-treatment); }
+  &:active { @include input-surface($intent, $treatment, $prominence, pressed, $border-treatment); }
+  &:is(:disabled, :has(> input:disabled)) { @include input-surface($intent, $treatment, $prominence, disabled, $border-treatment); }
 }
 
-@mixin input-validation-surface($intent, $treatment, $state) {
-  @include input-surface($intent, $treatment, $state);
-  --input-border: var(--#{$prefix}-color-surface-#{$intent}-solid-low-#{$state}-border);
-}
-
-@mixin input-validation-states($intent, $treatment) {
-  @include effects.backdrop(surface-treatment-#{$treatment}, input-treatment-#{$treatment});
-  @include input-validation-surface($intent, $treatment, default);
-  &:hover { @include input-validation-surface($intent, $treatment, hover); }
-  &:focus-within { @include input-validation-surface($intent, $treatment, focused); }
-  &:active { @include input-validation-surface($intent, $treatment, pressed); }
-}
-
+@layer alma-standalone {
 .#{$prefix}-input {
   font-size: var(--#{$prefix}-typography-body-md-fontsize);
   line-height: var(--#{$prefix}-typography-body-md-lineheight);
@@ -44,7 +25,6 @@
   --input-radius: var(--#{$prefix}-sizing-input-md-radius);
   --input-left: var(--#{$prefix}-sizing-input-md-paddingleft);
   --input-right: var(--#{$prefix}-sizing-input-md-paddingright);
-  @include input-surface-states(neutral, solid);
 
   display: flex;
   align-items: center;
@@ -66,16 +46,23 @@
 .#{$prefix}-input > input::placeholder { color: var(--#{$prefix}-color-text-secondary-fg); }
 .#{$prefix}-input:has(> input:disabled) { opacity: var(--#{$prefix}-opacity-disabled); }
 
-.#{$prefix}-input[data-treatment='solid'] {
-  border-color: var(--input-background);
-}
-
-.#{$prefix}-input[data-treatment='subtle'] {
-  @include input-surface-states(neutral, subtle);
-}
-
-.#{$prefix}-input[data-intent='plain']:where([data-treatment='opaque']) {
-  @include input-surface-states(neutral, transparent);
+@each $treatment in 'solid', 'subtle', 'transparent' {
+  .#{$prefix}-input[data-treatment='#{$treatment}'] {
+    @include effects.backdrop(surface-treatment-#{$treatment}, input-treatment-#{$treatment});
+    @each $prominence in 'low', 'medium', 'high' {
+      &:where([data-prominence='#{$prominence}']) {
+        @include input-surface-states(neutral, $treatment, $prominence);
+        &[data-intent='accent'] {
+          @include input-surface-states(accent, $treatment, $prominence);
+        }
+        @each $validation, $intent in (invalid: danger, success: success, warning: warning) {
+          &[data-validation='#{$validation}']:not([data-disabled]) {
+            @include input-surface-states($intent, $treatment, $prominence, solid);
+          }
+        }
+      }
+    }
+  }
 }
 
 .#{$prefix}-input[data-size='sm'] {
@@ -156,7 +143,7 @@
   }
 }
 
-.#{$prefix}-search-input[data-intent='plain'][data-treatment='opaque'] {
+.#{$prefix}-search-input[data-intent='plain'][data-treatment='transparent'] {
   --input-border: var(--#{$prefix}-color-surface-neutral-solid-high-default-border);
   &:hover { --input-border: var(--#{$prefix}-color-surface-neutral-solid-high-hover-border); }
   &:focus-within { --input-border: var(--#{$prefix}-color-surface-neutral-solid-high-focused-border); }
@@ -193,39 +180,7 @@
   margin: 0;
 }
 
-.#{$prefix}-input__number-stepper {
-  display: grid;
-  flex: none;
-}
-
-.#{$prefix}-input__number-stepper > .#{$prefix}-icon-button {
-  outline-offset: calc(-1 * var(--#{$prefix}-sizing-spacing-2));
-}
-
-.#{$prefix}-input[data-size='sm'] .#{$prefix}-input__number-stepper > .#{$prefix}-icon-button {
-  --#{$prefix}-button-surface-height: min(
-    var(--#{$prefix}-sizing-size-4),
-    calc(var(--input-height) / 2 - var(--#{$prefix}-sizing-spacing-1))
-  );
-}
-
-.#{$prefix}-input[data-invalid='true']:not(:has(> input:disabled)) {
-  @include input-validation-states(danger, transparent);
-}
-
-.#{$prefix}-input[data-success='true']:not([data-invalid='true'], :has(> input:disabled)) {
-  @include input-validation-states(success, transparent);
-}
-
-.#{$prefix}-input[data-treatment='solid'][data-invalid='true']:not(:has(> input:disabled)) {
-  @include input-validation-states(danger, solid);
-}
-
-.#{$prefix}-input[data-treatment='solid'][data-success='true']:not([data-invalid='true'], :has(> input:disabled)) {
-  @include input-validation-states(success, solid);
-}
-
-.#{$prefix}-input:focus-within {
+:where(.#{$prefix}-input):focus-within {
   outline: var(--#{$prefix}-sizing-archetype-accessibility-focusring-borderwidth) solid
     var(--#{$prefix}-color-accessibility-focusring-border);
   outline-offset: var(--#{$prefix}-sizing-archetype-accessibility-focusring-offset);
@@ -278,7 +233,7 @@
   --input-height: var(--#{$prefix}-sizing-input-colorheight);
   --input-radius: var(--#{$prefix}-sizing-input-colorradius);
 
-  @include input-surface-states(accent, solid);
+  @include input-surface-states(accent, solid, low);
 }
 
 .#{$prefix}-input__swatch {
@@ -296,4 +251,22 @@
   height: 100%;
   opacity: 0;
   cursor: pointer;
+}
+}
+
+// Product recipes reserve the intrinsic size, then accommodate scaled text.
+[data-alma-product] .#{$prefix}-input[data-size='md'] {
+  box-sizing: border-box;
+  height: auto;
+  min-height: var(--#{$prefix}-product-input-height, var(--input-height));
+  padding-block: var(--#{$prefix}-product-root-paddingblock, var(--#{$prefix}-sizing-spacing-4));
+  padding-inline: var(--#{$prefix}-product-root-paddinginlinestart, var(--#{$prefix}-sizing-spacing-5))
+    var(--#{$prefix}-product-root-paddinginlineend, var(--#{$prefix}-sizing-spacing-5));
+  > input {
+    font-size: var(--#{$prefix}-typography-label-md-fontsize);
+    line-height: var(--#{$prefix}-typography-label-md-lineheight);
+    height: var(--#{$prefix}-typography-label-md-lineheight);
+    padding-inline: var(--#{$prefix}-product-input-paddinginlinestart, var(--#{$prefix}-sizing-spacing-6))
+      var(--#{$prefix}-product-input-paddinginlineend, var(--#{$prefix}-sizing-spacing-4));
+  }
 }

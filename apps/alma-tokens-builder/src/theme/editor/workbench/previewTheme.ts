@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { dsPrefix } from '@alma-tokens/ds-vue';
 import { requestService } from '../services';
+import { useRuntimeColors } from './useRuntimeColors';
 import { useThemeBuilderStore } from '../store';
 import type { CanvasSettings } from './catalog/canvasContract';
 import type { TokenEdit } from './tokenCode';
@@ -8,11 +9,13 @@ import type { TokenEdit } from './tokenCode';
 // The workspace and the embedded UI kit load independently. A constructed sheet
 // belongs to its iframe document and cascades after all linked/injected styles,
 // including the runtime profile loaded by a late import or a dev hot update.
-const installed = new WeakMap<Document, { css: string; sheet: CSSStyleSheet }>();
+type Installed = { css: string; sheet: CSSStyleSheet };
+const installed = new WeakMap<Document, Map<string,Installed>>();
 
 export function usePreviewTheme(active: Ref<boolean>, previewEdit?: Ref<TokenEdit | undefined>) {
   const store = useThemeBuilderStore();
-  const result = shallowRef<{ css: string; compositions: CanvasSettings['compositions'] }>();
+  const colors = useRuntimeColors();
+  const result = shallowRef<{ css: string; sheets: {id:string; css:string}[]; compositions: CanvasSettings['compositions'] }>();
   const pending = ref(false);
   const error = ref('');
   const retry = ref(0);
@@ -46,13 +49,20 @@ export function usePreviewTheme(active: Ref<boolean>, previewEdit?: Ref<TokenEdi
     const css = result.value?.css;
     const win = document.defaultView;
     if (!css || !win) return false;
-    const current = installed.get(document);
-    if (current?.css !== css) {
+    const previous = installed.get(document) ?? new Map<string,Installed>();
+    const next = new Map<string,Installed>();
+    for (const entry of [{id:'',css}, ...result.value!.sheets]) {
+      const current = previous.get(entry.id);
       const sheet = current?.sheet ?? new win.CSSStyleSheet();
-      sheet.replaceSync(css);
-      if (!current) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-      installed.set(document, { css, sheet });
+      if (current?.css !== entry.css) sheet.replaceSync(entry.css);
+      next.set(entry.id,{css:entry.css,sheet});
     }
+    const oldSheets = [...previous.values()].map(entry=>entry.sheet);
+    const sheets = [...next.values()].map(entry=>entry.sheet);
+    if (sheets.length !== oldSheets.length || sheets.some((sheet,i)=>sheet!==oldSheets[i])) {
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets.filter(sheet=>!oldSheets.includes(sheet)), ...sheets];
+    }
+    installed.set(document,next);
     const root = document.documentElement;
     root.dataset.theme = store.previewAppearance;
     root.dataset.almaPreviewCanvas = '';
@@ -60,8 +70,9 @@ export function usePreviewTheme(active: Ref<boolean>, previewEdit?: Ref<TokenEdi
     root.dataset.platform = platform;
     root.style.colorScheme = store.previewMode;
     root.style.zoom = zoom;
+    colors.attach(root);
     return true;
   }
 
-  return { apply, result, pending, error, retry, compositions: computed(() => result.value?.compositions ?? []) };
+  return { colors, apply, result, pending, error, retry, compositions: computed(() => result.value?.compositions ?? []) };
 }

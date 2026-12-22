@@ -54,7 +54,7 @@ const beamIntent = ref<BeamIntent | ''>('');
     <Text as="p" variant="body-sm" color="secondary">Review collection colors and typography.</Text>
     <Button intent="action" treatment="subtle" size="md">View collection</Button>
   </kit.Card>
-  <kit.InteractiveCard v-else-if="name === 'InteractiveCard'" v-bind="variant" :selected="selected" :aria-pressed="selected || variant?.state === 'selected'" @click="selected = !selected">
+  <kit.InteractiveCard v-else-if="name === 'InteractiveCard'" :selected="selected" v-bind="variant" :aria-pressed="(variant?.selected ?? selected) || variant?.state === 'selected'" @click="selected = !selected">
     <Text variant="title-sm">Workspace palette</Text>
     <Text as="span" variant="body-sm" color="secondary">Select this collection</Text>
   </kit.InteractiveCard>

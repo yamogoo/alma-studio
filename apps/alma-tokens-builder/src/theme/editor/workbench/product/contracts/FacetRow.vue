@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { spacing } from '@alma-tokens/tokens/layout';
 import { resolveMaterial, type MaterialOwner, type MaterialField } from '@alma-tokens/tokens/materials';
 import { computed, ref } from 'vue';
 import { compatible, copy, exposed, get, validId, type Assignment, type Axis, type Binding, type Context, type Definition,
@@ -16,6 +17,8 @@ const sizingKey = computed(() => {
   return isSizingAxis(key) ? key : undefined;
 });
 const trace = computed(() => props.tree.traces[props.target]);
+const choices = computed(() => axisLabel.value === 'preset' && props.product.layoutPresets
+  ? { ...props.axis, choices: [...new Set([...props.axis.choices, ...Object.keys(props.product.layoutPresets)])] } : props.axis);
 const local = computed(() => get(props.product.overrides[props.def.id], props.target));
 const binding = computed(() => props.def.bindings[props.target]);
 const locked = computed(() => props.axis.recipeLocked ? 'Recipe' : props.def.locks[props.target]);
@@ -33,8 +36,25 @@ const inheritedField = computed(() => {
   return { value: typeof value === 'number' ? value : value.value, from: lens.origins?.[field as MaterialField] };
 });
 const pub = computed(() => exposed(props.def, props.target));
+const configured = computed(() => {
+  const [owner, key] = props.target.split('.');
+  return props.def.parts.find(part => part.id === owner)?.settings?.[key];
+});
+const spacingToken = computed(() => {
+  const value = trace.value?.value;
+  if (typeof value !== 'string' || !/\.(inset|gap|rowGap|columnGap)/.test(props.target)) return;
+  return Object.hasOwn(spacing, value) ? spacing[value as keyof typeof spacing] : undefined;
+});
+function resetSetting() {
+  const [owner, key] = props.target.split('.');
+  commit(p => {
+    const d = p.definitions[props.def.id] ??= copy(props.def);
+    const node = d.parts.find(part => part.id === owner)!;
+    if (node.settings) delete node.settings[key];
+  });
+}
 const shown = computed(() => props.axis.recipeLocked ? inheritedField.value?.value ?? props.axis.initial :
-  local.value ?? trace.value?.inherited ?? trace.value?.value ?? inheritedField.value?.value);
+  local.value ?? configured.value ?? trace.value?.inherited ?? trace.value?.value ?? inheritedField.value?.value);
 const mode = ref('');
 const error = ref('');
 const draft = ref<Facet>();
@@ -48,6 +68,18 @@ function commit(edit: (p: Product) => void) {
 }
 function command(action: Parameters<typeof changeSource>[3]) {
   commit(p => changeSource(p, props.def.id, props.target, action));
+}
+function configure(value: Assignment | undefined) {
+  if (value === undefined) return;
+  if (local.value !== undefined || typeof value === 'object' || !props.def.parts.some(p => p.settings || ['container', 'stack', 'inline'].includes(p.component))) {
+    return command({ op: 'set', value });
+  }
+  commit(p => {
+    const [owner,key] = props.target.split('.');
+    const d = p.definitions[props.def.id] ??= copy(props.def);
+    const part = d.parts.find(part => part.id === owner)!;
+    (part.settings ??= {})[key] = value;
+  });
 }
 function setNumber(input: HTMLInputElement) {
   if (!input.reportValidity() || input.value === '') return;
@@ -88,6 +120,7 @@ function map(from: Value, to?: Value) {
     <div class="line">
       <strong>{{ axisLabel }}</strong>
       <button class="source" @click="open('why')">{{ trace?.source ?? inheritedField?.from ?? 'Inherited' }} · {{ trace?.value ?? shown ?? '—' }}</button>
+      <small v-if="spacingToken">{{ spacingToken }}</small>
       <span v-if="locked" :title="locked">🔒 {{ locked }}</span>
     </div>
     <div class="line wrap">
@@ -97,11 +130,14 @@ function map(from: Value, to?: Value) {
         <button v-if="!locked && trace" @click="command({ op: 'unbind', value: trace.value })">Unbind and override</button>
       </template>
       <template v-else>
-        <input v-if="axis.range" type="number" step="any" :min="axis.range.min" :max="axis.range.max" :disabled="!!locked"
+        <input v-if="axis.scalar" :type="axis.scalar === 'number' ? 'number' : 'text'" :disabled="!!locked"
+          :aria-label="'Override ' + target" :value="shown" @change="configure(axis.scalar === 'number' ? ($event.target as HTMLInputElement).valueAsNumber : ($event.target as HTMLInputElement).value)" />
+        <input v-else-if="axis.range" type="number" step="any" :min="axis.range.min" :max="axis.range.max" :disabled="!!locked"
           :aria-label="'Override ' + target" :value="shown" :placeholder="'Inherited · ' + axis.range.unit"
           @change="setNumber($event.target as HTMLInputElement)" />
-        <ValueSelect v-else :label="'Override ' + target" :sizing-key="sizingKey" :axis="axis" :tokens="context.dimensions" :model-value="shown"
-          :disabled="!!locked" @change="command({ op: 'set', value: $event as Assignment })" />
+        <ValueSelect v-else :label="'Override ' + target" :sizing-key="sizingKey" :axis="choices" :tokens="context.dimensions" :model-value="shown"
+          :disabled="!!locked" @change="configure($event as Assignment)" />
+        <button v-if="configured !== undefined && local === undefined && !locked" @click="resetSetting">Inherit</button>
         <button v-if="local === undefined && !locked" :disabled="shown === undefined" @click="command({ op: 'set', value: shown! })">Set override</button>
         <button v-if="local !== undefined" :disabled="!!locked" :title="'Reset to inherited · ' + JSON.stringify(trace?.inherited) + ' ← ' + trace?.inheritedFrom?.join(' ← ')"
           @click="command({ op: 'reset' })">Reset → {{ trace?.inherited ?? inheritedField?.from ?? 'UIKit' }}</button>
@@ -109,7 +145,7 @@ function map(from: Value, to?: Value) {
       <button v-if="!axis.recipeLocked" @click="open('actions')" :aria-label="'Actions ' + target" :aria-expanded="mode === 'actions'">•••</button>
     </div>
     <div v-if="mode === 'actions'" class="line wrap">
-      <button v-if="!pub && !binding && !locked" @click="open('expose')">Expose</button>
+      <button v-if="!pub && !binding && !locked && !axis.scalar" @click="open('expose')">Expose</button>
       <button v-if="pub" @click="emit('jump', pub)">Expose · {{ def.facets[pub].name }}</button>
       <button v-if="!binding && !locked" @click="pub ? open('conflict') : open('bind')">Bind</button>
       <button v-if="locked" @click="command({ op: 'unlock' })">Unlock</button>

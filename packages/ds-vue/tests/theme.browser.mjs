@@ -33,7 +33,14 @@ try {
   await check('#legacy', { buttonContract: undefined, buttonIntent: 'action', buttonTreatment: 'transparent', height: '32px', backgroundColor: clear })
   await check('#modern', { buttonContract: 'surface', buttonRadius: 'system', height: '32px', backgroundColor: solid, color: 'oklch(0.985 0 0)' })
   await check('#icon', { iconButtonSize: 'md', buttonIntent: 'action', buttonTreatment: 'transparent', height: '32px', backgroundColor: clear })
-  await check('#base .' + dsPrefix + '-input', { tag: 'DIV', size: 'md', intent: 'primary', treatment: 'opaque', height: '32px', backgroundColor: 'oklch(1 0 0 / 0)' })
+  await check('#base .' + dsPrefix + '-input', { tag: 'DIV', size: 'md', intent: 'primary', treatment: 'solid', height: '32px', backgroundColor: await page.evaluate(() => {
+    const probe = document.createElement('div')
+    probe.style.backgroundColor = 'var(--alma-color-surface-neutral-solid-low-default-bg)'
+    document.body.append(probe)
+    const color = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return color
+  }) })
   await check('#badge', { tag: 'SPAN', classes: `${dsPrefix}-badge ${dsPrefix}-badge--accent`, color: 'oklch(0.985 0 0)', backgroundColor: solid })
   const rgba = selector => page.locator(selector).evaluate(el => {
     const ctx = document.createElement('canvas').getContext('2d')

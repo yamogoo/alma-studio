@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useSlotHosts } from './slotHosts';
-import { computed, ref, useId } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import {
-  Button, Calendar, ColorInput, ColorPicker, ColorPickerSlider, DatePicker, Input, InputGroup, InputOTP, Label,
+  Button, Calendar, ColorInput, ColorPicker, ColorPickerSlider, DatePicker, Inline, Input, InputGroup, InputOTP, InputStepper, Label,
   LabeledCheckbox, LocaleSelector, NativeSelect, NumberInput, OpacityInput, PasswordInput, Questionnaire, RadioGroup,
   SearchField, SearchInput, SegmentedControl, Select, Slider, Switch, Text, TextInput, Textarea, ThemePicker,
   type QuestionnaireQuestion,
 } from '@alma-tokens/ds-vue';
-import type { CatalogExampleProps } from './entries';
+import { defaultSegments, type CatalogExampleProps } from './entries';
 
 const props = defineProps<CatalogExampleProps>();
 const kit = useSlotHosts(props, {
@@ -28,9 +28,17 @@ const color = ref('#6854c5');
 const format = ref('css');
 const locale = ref('en');
 const theme = ref<'light' | 'dark' | 'system'>('system');
+watch(() => props.variant?.isSystemMode, enabled => {
+  if (enabled === false && theme.value === 'system') theme.value = 'light';
+}, { immediate: true });
 const date = ref(['2026-06-12']);
 const completed = ref(false);
-const options = [{ value: 'css', label: 'CSS' }, { value: 'json', label: 'JSON' }, { value: 'scss', label: 'SCSS' }];
+const options = defaultSegments();
+watch(() => props.segments, items => {
+  if (items && !items.some(item => item.value === format.value && !item.disabled)) {
+    format.value = items.find(item => !item.disabled)?.value ?? '';
+  }
+}, { immediate: true });
 const locales = [{ value: 'en', label: 'English' }, { value: 'ru', label: 'Русский' }];
 const questions: QuestionnaireQuestion[] = [
   { id: 'format', type: 'single', label: 'Export format', required: true, options },
@@ -64,11 +72,15 @@ const questions: QuestionnaireQuestion[] = [
     <template #leading-slot><Text color="secondary">https://</Text></template>
   </kit.InputGroup>
   <InputOTP v-else-if="name === 'InputOTP'" label="Verification code" :length="4" v-bind="variant" />
+  <Inline v-else-if="name === 'InputStepper'" align-items="center">
+    <output aria-live="polite">{{ number }}</output>
+    <InputStepper v-bind="variant" @step="number = Number(number) + $event" />
+  </Inline>
   <template v-else-if="name === 'Label'">
     <kit.Label :for="fieldId" required v-bind="variant">Collection name</kit.Label>
     <kit.TextInput :id="fieldId" v-model="text" :required="variant?.required !== false" :disabled="variant?.disabled === true" placeholder="Workspace" />
   </template>
-  <LabeledCheckbox v-else-if="name === 'LabeledCheckbox'" v-bind="variant" v-model="checked" label="Include references" />
+  <LabeledCheckbox v-else-if="name === 'LabeledCheckbox'" v-model="checked" v-bind="variant" label="Include references" />
   <kit.LocaleSelector v-else-if="name === 'LocaleSelector'" v-model="locale" :options="locales" label="Language" v-bind="variant" />
   <NativeSelect v-else-if="name === 'NativeSelect'" v-model="format" aria-label="Export format" v-bind="variant">
     <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
@@ -82,13 +94,13 @@ const questions: QuestionnaireQuestion[] = [
   <kit.RadioGroup v-else-if="name === 'RadioGroup'" label="Export format" :model-value="format" :options="options" @update:model-value="format = $event ?? ''" v-bind="variant" />
   <kit.SearchField v-else-if="name === 'SearchField'" v-model="text" aria-label="Search collections" placeholder="Search collections" v-bind="variant" />
   <kit.SearchInput v-else-if="name === 'SearchInput'" v-model="text" aria-label="Search collections" placeholder="Search collections" v-bind="variant" />
-  <SegmentedControl v-else-if="name === 'SegmentedControl'" v-model="format" label="Export format" :items="options" v-bind="variant" />
+  <SegmentedControl v-else-if="name === 'SegmentedControl'" v-model="format" label="Export format" :items="segments ?? options" v-bind="variant" />
   <kit.Select v-else-if="name === 'Select'" v-model="format" label="Export format" :items="options" searchable search-placeholder="Search formats" v-bind="variant" />
   <template v-else-if="name === 'Slider'">
     <Slider v-bind="variant" v-model="percent" label="Saturation" />
     <output>{{ percent }}%</output>
   </template>
-  <Switch v-else-if="name === 'Switch'" v-bind="variant" v-model="checked" label="Enable notifications" />
+  <Switch v-else-if="name === 'Switch'" v-model="checked" v-bind="variant" label="Enable notifications" />
   <Textarea v-else-if="name === 'Textarea'" v-model="text" aria-label="Export notes" placeholder="Add export notes" :rows="4" v-bind="variant" />
   <ThemePicker v-else-if="name === 'ThemePicker'" v-model="theme" v-bind="variant" />
 </template>

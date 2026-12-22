@@ -1,4 +1,5 @@
 /** Editing aids and commands over the existing schema. No token generation algorithms. */
+import {gradientLayers} from '@alma-tokens/tokens/backgrounds';
 import {colorPrimitiveName,generateColors,generateColorRoles,resolveColorSteps,type ColorToken,type FoundationToken,type SourceColor,type ThemeBuilderConfig}from './domain';
 import {hexToRgb,rgbToOklch} from './engines.ts';
 import type{InspectedToken}from './tokenAuthoring';
@@ -124,7 +125,13 @@ export function changeColorScale(config: ThemeBuilderConfig, steps: readonly num
   }
  };
  const {themes} = config;
- for (const alias of [...themes.aliases,...(themes.componentOverrides ?? [])]) modes(alias);
+ for (const gradient of Object.values(themes.gradients ?? {}))
+  for (const layer of gradientLayers(gradient)) for (const stop of layer.stops) stop.color = reference(stop.color);
+ for (const alias of [...themes.aliases,...(themes.default?.bindings??[]),...(themes.componentOverrides ?? [])]) modes(alias);
+ for (const color of Object.values(themes.default?.meta?.color ?? {})) modes(color);
+ for (const theme of themes.default?.scopes?.definitions ?? []) {
+  for(const [key,ref] of Object.entries(theme.values)) theme.values[key]=reference(ref);
+ }
  for (const value of Object.values(themes.stateOverrides ?? {})) modes(value);
  for (const value of Object.values(themes.surfaceBases?.branches ?? {})) modes(value);
  for (const role of themes.extended.roles) for (const value of Object.values(role.values)) modes(value);

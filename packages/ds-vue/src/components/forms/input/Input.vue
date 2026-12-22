@@ -4,32 +4,15 @@ import { Field as ArkField } from '@ark-ui/vue/field'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import { computed, onMounted, onUpdated, ref, useAttrs, type CSSProperties, type ComponentPublicInstance } from 'vue'
-import type { RadiusStrategy } from '../../../contracts/control'
-import IconButton from '../../actions/icon-button/IconButton.vue'
+import type { InputProps } from '../../../contracts/input'
+import InputStepper from '../input-stepper/InputStepper.vue'
 
 import { useAlmaTheme } from '../../../composables/useAlmaTheme'
-import type { InputSize, InputTreatment, Visual } from '../../../contracts/visual'
 export type { InputSize, InputTreatment } from '../../../contracts/visual'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
-  defineProps<{
-    modelValue?: string | number
-    defaultValue?: string | number
-    type?: string
-    /** Render the same control surface as a native button for activation. */
-    as?: 'input' | 'button'
-    size?: InputSize
-    radiusStrategy?: RadiusStrategy
-    intent?: Visual['Input']['intent']
-    treatment?: InputTreatment
-    disabled?: boolean
-    readonly?: boolean
-    invalid?: boolean
-    success?: boolean
-    incrementLabel?: string
-    decrementLabel?: string
-  }>(),
+  defineProps<InputProps>(),
   {
     modelValue: undefined,
     defaultValue: undefined,
@@ -44,6 +27,8 @@ const props = withDefaults(
 const { components } = useAlmaTheme()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 defineSlots<{
+  /** Replace the native field with a managed input, e.g. a PIN cell. */
+  control?(): unknown
   /** Content before the native input, such as a prefix or icon. */
   'leading-slot'?(): unknown
   /** Content after the native input, such as a suffix or action. */
@@ -112,8 +97,12 @@ function stepNumber(direction: 1 | -1) {
   field.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
+function nativeInput(): HTMLInputElement | undefined {
+  return input.value ?? (surface.value?.$el as HTMLElement | undefined)?.querySelector<HTMLInputElement>(':scope > input') ?? undefined
+}
+
 function controlElement(): HTMLElement | undefined {
-  return input.value ?? (surface.value?.$el as HTMLElement | undefined)
+  return nativeInput() ?? (surface.value?.$el as HTMLElement | undefined)
 }
 
 function controlAttrs() {
@@ -123,10 +112,10 @@ function controlAttrs() {
 }
 
 defineExpose({
-  input,
+  get input() { return nativeInput() },
   focus: () => controlElement()?.focus(),
   blur: () => controlElement()?.blur(),
-  select: () => input.value?.select(),
+  select: () => nativeInput()?.select(),
 })
 </script>
 <template>
@@ -137,19 +126,24 @@ defineExpose({
     :type="as === 'button' ? 'button' : undefined"
     :disabled="as === 'button' ? disabled : undefined"
     :class="[`${dsPrefix}-input`, $attrs.class]"
-
     :style="$attrs.style as CSSProperties"
+    :data-state="$attrs['data-state']"
     :data-size="size ?? components.Input.size"
     :data-radius-strategy="radiusStrategy"
     :data-type="type"
+    :data-as="as"
+    :data-disabled="disabled || undefined"
+    :data-validation="invalid ? 'invalid' : success ? 'success' : warning ? 'warning' : 'none'"
     :data-intent="intent ?? components.Input.intent"
     :data-treatment="treatment ?? components.Input.treatment"
+    :data-prominence="prominence ?? components.Input.prominence"
     :data-filled="String(value).length > 0"
     :data-invalid="!!invalid"
     :data-success="!!success"
   >
     <span v-if="$slots['leading-slot']" :class="`${dsPrefix}-input__leading-slot`"><slot name="leading-slot" /></span>
     <span v-if="as === 'button'" :class="`${dsPrefix}-input__trigger-label`">{{ String(value).length ? value : $attrs.placeholder }}</span>
+    <slot v-else-if="$slots.control" name="control" />
     <ArkField.Input v-else as-child :model-value="value">
       <input
       ref="input"
@@ -163,26 +157,25 @@ defineExpose({
       @blur="updateStepButtons"
       />
     </ArkField.Input>
-    <span v-if="as !== 'button' && type === 'number'" :class="`${dsPrefix}-input__number-stepper`">
-      <IconButton
-        name="arrow-up"
-        :label="incrementLabel"
-        size="xs"
-        intent="action"
-        radius-strategy="full"
-        :disabled="disabled || readonly || incrementBlocked"
-        @click="stepNumber(1)"
-      />
-      <IconButton
-        name="arrow-down-bold"
-        :label="decrementLabel"
-        size="xs"
-        intent="action"
-        radius-strategy="full"
-        :disabled="disabled || readonly || decrementBlocked"
-        @click="stepNumber(-1)"
-      />
-    </span>
+    <InputStepper
+      v-if="as !== 'button' && type === 'number'"
+      :class="`${dsPrefix}-input__number-stepper`"
+      v-bind="stepper"
+      :parent="{
+        size: size ?? components.Input.size,
+        intent: invalid ? 'danger' : success ? 'success' : warning ? 'warning'
+          : (intent ?? components.Input.intent) === 'accent' ? 'accent' : 'neutral',
+        treatment: treatment ?? components.Input.treatment,
+        prominence: prominence ?? components.Input.prominence,
+        radiusStrategy: radiusStrategy ?? 'system',
+      }"
+      :increment-label="incrementLabel"
+      :decrement-label="decrementLabel"
+      :disabled="disabled || readonly"
+      :increment-disabled="incrementBlocked"
+      :decrement-disabled="decrementBlocked"
+      @step="stepNumber"
+    />
     <span v-if="$slots['trailing-slot']" :class="`${dsPrefix}-input__trailing-slot`"><slot name="trailing-slot" /></span>
   </component>
 </template>

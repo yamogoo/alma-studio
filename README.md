@@ -27,6 +27,12 @@ pnpm typecheck
 
 Run `pnpm dev` and open the address printed by Vite. The editor computes themes, validates tokens and prepares exports in a browser worker. Project data stays in the browser. For a static build run `pnpm build:web` and serve `apps/alma-tokens-builder/dist/` over HTTPS or localhost. Use `pnpm preview` to check the build locally.
 
+The build writes HTTP response rules to `dist/_headers`. On hosts without support for this file, configure the same headers on the server. Local preview sends them automatically. The Content Security Policy runs in report-only mode. Check browser diagnostics for violations when using the canvas, workers, assets and font catalog. No remote reporting endpoint is configured. For enforcement after validation, serve the policy as `Content-Security-Policy`.
+
+Pull requests run GitHub Dependency Review against the base revision. Enable the GitHub dependency graph for this check. New high and critical dependency advisories fail the check. Workflow actions use full commit hashes.
+
+Token and Product JSON imports accept up to 64 MiB, 128 levels of nesting and 2,000,000 nodes per document. Figma sync applies the byte limit across the selected files.
+
 The editor opens the existing draft by default. Select **Projects** to create or reopen named projects. **Open draft** returns to the original draft. The device saving preference applies to the draft. Named projects save automatically in IndexedDB. A stale tab cannot overwrite a newer revision.
 
 [ProjectDocument](apps/alma-tokens-builder/src/draftStorage.ts) stores the full editable config and export settings in the versioned `alma.project` format. Generated tokens are rebuilt on open. Storage is specific to the browser profile, host and port. Use the same address each time and export a token graph before clearing site data or moving to another device.
@@ -37,6 +43,8 @@ Open **Editor → UI Kit** to edit a component. The first visit opens **Button**
 
 Choose **All components** to browse the live catalog and recipe compositions. Select **Open** on a card for **Setup** and **API**. **+ Product DS** inserts a new example on the current product sheet. Choose **Make component** on that sheet to turn the example into a reusable product component.
 
+In **UI Kit → Properties**, choose **focused** on Button or **selected** on Input to edit the **Focus ring**. Color follows the current variant across sizes. Width and offset follow the current size across densities. To restore shared settings, reset each override. The inner edge follows the component radius plus the offset, and the outer edge adds the stroke width. Rounded ends stay rounded. The shared color lives in **Themes → Accessibility** and the shared dimensions in **Geometry → Accessibility**.
+
 The Editor toolbar sets the theme, density and platform for UI Kit, Product DS, state matrices, materials and brand docs. Platform starts with the project setting. Changing it here selects the platform tokens for this session and leaves the project defaults intact. Hover over the platform selector to see the minimum target size.
 
 In a component, use **Properties**, **States** and **Content** where available to try variants. **Parameters** opens the side panel with **Theme**, **Geometry** and **Code**. The Surface matrix edits shared theme settings for the linked variant. Select a geometry row to open its source. For examples without a live token inspector, the panel lists matching references from the component styles.
@@ -44,6 +52,14 @@ In a component, use **Properties**, **States** and **Content** where available t
 Choose **Editor → Token code** to open a resizable editor below the canvas. In **State matrices**, change `token solid/background/hover : tone = 1` to `token solid/background/hover : tone = 3` and compare the Hover column. A valid draft updates the preview. **Apply** or **⌘/Ctrl+Enter** saves all changed values as one undoable project edit. **Revert** discards the draft. Closing the panel restores the project preview and keeps unapplied text until you reopen the panel or reload the page. Component detail uses the applied project theme. Returning to the overview restores the open draft.
 
 Use **Jump to…** or **⌘/Ctrl+F** to find a treatment, opacity reference, prominence, palette seed, Foundation step or typography setting. **Alt+↑/↓** adjusts a value on the current line. **Ctrl+Space** suggests strategies and opacity references. Set a foreground or border tone to `inherit` to clear its override. Edit the values of existing declarations. The editor flags missing or duplicate paths, unknown names, incorrect types and invalid values before applying any changes.
+
+### Editing a form composition
+
+Insert **Login Form** or **Registration Form** in **Product DS**. Selecting a part in **Layers** creates an editable definition for that specimen. Use the inspector to wrap a branch in **Stack**, **Inline** or **Container**, move it, or drag another component onto the parent. **Convert to component** extracts a self-contained selection. **Save as pattern** makes the definition available for insertion by reference. Undo and redo apply to these edits.
+
+**Container** presets supply defaults. A logical edge takes precedence over its axis, then the general inset, then the preset. **Default** continues resolution and **zero** clears an inset. **Stack** and **Inline** use the same spacing references. Choose **Shared preset** to save an inset with a base preset. Saving the same custom ID updates all linked instances.
+
+Public settings appear as **Configured**. Use **Set override** for a local exception and **Reset** to restore its configured value. **Strict** validation blocks export of local overrides. **Extended** lists exceptions in the validation report. The JSON definition retains part IDs, bindings, slots and event names. Applications handle authentication through the form submit event. Preview events carry no field values.
 
 ### Product DS canvas and brand guidelines
 
@@ -64,7 +80,7 @@ Projects from the single-board editor open with the starter sheets alongside the
 - Use the floating controls to change typography and color, choose a size or intent, reorder siblings, or add children to a Card. Drag a blue corner to preview supported sizes. Text stays within its current type style, such as body-sm through body-lg. Release to save one edit, or press **Esc** to cancel.
 - Canvas changes apply to the selected example. Editing one of several variants separates it into its own set when necessary. A nested size change uses a per-variant override. Use the inspector to change shared properties across a set.
 - To change a nested **Size** for just one example, click that example and edit the slot’s properties. For example, a leading Split Button can use md inside Button xl and sm inside Button md and lg. **Select set** shows **Mixed** when the sizes differ. Choosing a size or **Inherit** there replaces the local choices across the set.
-- Use **Ctrl+C** to copy or **Ctrl+X** to cut. On macOS use **⌘**. Select a destination on any sheet, then press **Ctrl+V** or **⌘V**. **Layers** also offers **Copy**, **Cut** and **Paste**. The component clipboard lasts for the current editor session. Text fields keep their usual shortcuts.
+- Use **Ctrl+C** to copy or **Ctrl+X** to cut. On macOS use **⌘**. Select a destination on any sheet, then press **Ctrl+V** or **⌘V**. The component clipboard lasts for the current editor session. Text fields keep their usual shortcuts.
 - A canvas click targets one variant. Cutting or pasting its nested content splits that variant into a separate set if needed to preserve its siblings. In **Layers**, select a top-level item to copy the full set with its slots and annotation. The selected layer also shows its nested content. Select a group heading to paste into that group, or click empty space to paste as a new section.
 - To paste into another component, select the destination and press **Ctrl+V**. Choose a slot if several are compatible. Pasting into a slot that supports multiple components adds the new component at the end. A Card accepts content in the clicked part or in CardContent by default. You can also use **Paste** beside a compatible slot in the inspector. Pasting a full set into a single slot uses the first variant.
 - Editing a shared composition updates its instances. Select a saved part to copy or cut standalone content. Keep parts with locks, bindings or host behavior in their composition. You can select the full composition in **Layers** to copy its reference.
@@ -79,7 +95,9 @@ Projects from the single-board editor open with the starter sheets alongside the
 - Click a child on the canvas or expand its row to edit its text, properties and slots. Use the arrows to reorder siblings and **Move to** to transfer a child to another part. Removing a part also removes its children. Undo restores them together.
 - Click a component on the canvas to see **Slots** at the top of the right inspector. Choose a slot, search the UI kit and click a result. You can also use the arrow keys and Enter. Escape cancels the choice.
 - In **Forms → Field**, the **Default** slot starts with an **Input**. Pick **Button** or another component to replace it. Expand **Default properties** to edit that component and its own slots. The field label stays on the group. Use **×** to restore the input. In Vue, pass the control directly as a child, for example `<Field label="Attachment"><Button>Choose file</Button></Field>`.
-- Try the same slot picker in **Editor → UI Kit → Field**. **Reset specimen** clears the temporary assignments. Use **Product DS** to save a composition with the project.
+- In **Editor → UI Kit**, switch **Library** to **Layers** to inspect the current preview. Diamonds mark components and angle brackets mark elements. Hover to highlight a layer, select it to keep the highlight, and use the arrow keys to navigate or collapse branches. In **Edit canvas**, selecting an editable layer opens its tools.
+- In **Editor → UI Kit**, choose **Edit canvas** on a component with editable slots. Choose a position such as **+ Leading** and search for a component, or drag a catalog item onto the position. **+ Add slot** creates a named container where the component accepts inline content. Select the container to insert children. Double-click a label to edit it. Use the floating toolbar to move or remove a child and **Content** to edit its properties.
+- Choose **Done** to try the result. UI Kit stores the composition with the project and shares it across sizes of that component. Existing Product DS examples and the Vue component API stay unchanged. **Reset specimen** clears the composition and preview settings. **Undo** restores the composition.
 - Open the assigned component’s properties to customize it. Click its name to replace it or **×** to restore the original content. Changes apply to all sizes in the selected set. Icons inherit the button’s foreground color as you interact with it.
 - To fill a slot with several components at once, choose **Select multiple** in the picker. Pick components in display order, including repeats. Click a numbered chip to remove it from the selection, then choose **Insert**. Undo removes the batch in one step.
 - Use **+** beside a filled slot to append more components. Each child has its own properties. Use the arrows to reorder children or **×** to remove just one. Select a child directly on the canvas or in **Layers** to copy or cut it.
@@ -92,9 +110,29 @@ Select a component and use **Annotation** in the right inspector to explain when
 
 ### Reusable ProductDS components
 
-Select a sample in **Editor → Product DS → Edit** and choose **Make component**. Name the component, choose a pattern and review its connections before choosing **Create component**. The new instance appears beside the source in the same section. A dashed violet outline marks component instances in Edit. **Cancel** leaves the sheet unchanged. Reopen **Facet map** from any instance to edit the shared definition. Applying the map makes one undoable edit.
+The **UI Kit** and **Product DS** menus show each component’s origin. **Source** identifies a standalone definition, **Alias** a forwarding reference and **Derived** a reference with local overrides. **Composite** is an independent tag, shown as stacked layers in narrow rows. Hover or focus a row to see its source, inheritance chain and override count. Right-click or press **Shift+F10** on a linked row and choose **Go to source** to inspect its immediate parent. The filter beside search works with the current query.
 
-**Patterns** lists the routes available for the selected part. The editor creates a facet only when you pick a pattern. On a Button, **State** starts with a one-to-one map from its own interaction states to `Button.state`. Try connecting `hover` to `selected`. In **Interact**, hover, press and keyboard focus supply temporary inputs. Choose selected or disabled explicitly under **Preview**. **Status** is a separate choice that maps `error` to `intent = danger`. On Input and TextInput, **Validation** drives the invalid and success flags. The error row activates the danger styling and `aria-invalid` together.
+Select a sample in **Editor → Product DS → Edit** and choose **Make component**. Name the component, review its API and optionally select facets before choosing **Create component**. The new instance appears beside the source in the same section. A dashed violet outline marks component instances in Edit. **Cancel** leaves the sheet unchanged. Reopen **Facet map** from any instance to edit the shared definition. Applying the map makes one undoable edit.
+
+On the **Product DS** canvas, a reusable component appears alongside groups of variants. Each sample changes one public input or state using the component’s own bindings. Click a sample to try its value on the instance. Click it again to release the selection. **More properties** shows additional choices. In **Interact**, these changes last until you leave the mode.
+
+**Facet map → Component API** connects the live preview to its facets, states and props. Expand a group and try a value to see the result. A checkmark publishes the input directly. Clear it to keep the input private across all instances. **Apply changes** saves visibility and mappings. Test values stay in the dialog. Click a facet name to edit its connections.
+
+For **Input**, open **UI Kit → API → Facet map** to customize the published appearance, value, validation and native field properties. Use **Interact** to test the contract and **Export Vue TS** to generate `Input.api.ts`.
+
+For **Button** and **IconButton**, open **UI Kit → API → Facet map**. Expand the root state, choose disabled and select **Expose as boolean**. The graph reuses the existing native input ID. Keep the whole state private for normal interaction. Use **Setup** for visual simulation and **Interact** to try the public inputs on the live control. A visual projection without a behavior adapter requires confirmation. Check the behavior before using it for selection, validation or other semantic states.
+
+The saved Product definition contains the authored API. **Export API JSON** writes this source, its overrides and a derived view of the current API. Import validates the source and rebuilds the view. Existing definitions without projections keep their original behavior. **Export Vue TS** generates a local adapter such as `Button.api.ts` for the installed Vue kit. Regenerate the file after changing the contract. The package keeps its existing props, documented under **Compatibility**.
+
+A projection contributes its value only while its boolean is true. Catalog capabilities expand a semantic value into the native behavior required by the target. A lock rejects changes. Competing values need distinct explicit integer priorities, with the highest winning and behavioral constraints taking precedence over visual choices. Releasing the input restores the applicable sparse override, binding, exposed caller value, local override or inherited default in that order. Host state and independent selection remain available. The first matching branch of a computed facet supplies its value.
+
+**Make component** takes a snapshot of the saved UI Kit API when one is available. Local changes apply to the new definition. **Reset to inherited** refreshes its root API and overrides from the parent. **Detach** keeps the local snapshot and removes the parent reference.
+
+The editor discovers props from the base component and its catalog axes. A promoted component keeps its original root. A composition with several independent roots uses explicitly exposed inputs. A binding, lock or explicit exposure takes precedence over automatic publication. **Managed props** shows the source or type of properties controlled by the component or its adapter. In **Preview**, private inputs are listed separately and computed values are read-only.
+
+The **Facets** sidebar shows available patterns for the selected part alongside custom facets. Check a row or its checkbox to publish a facet. Select several in place, then use ↗ to edit a mapping. **Patterns** shows the same choices with all their values and destinations. Clearing a new, untouched selection restores its original properties. Clearing a saved or edited facet makes it private and keeps its connections. Competing patterns show which facet owns the property.
+
+On a Button, **State** starts with a one-to-one map from its own interaction states to `Button.state`. Try connecting `hover` to `selected`. In **Interact**, hover, press and keyboard focus supply temporary inputs. Choose selected or disabled explicitly under **Preview**. **Status** is a separate choice that maps `error` to `intent = danger`. On Input and TextInput, **Validation** drives the invalid and success flags. The error row activates the danger styling and `aria-invalid` together.
 
 In **Nodes**, drag between values or select a source value and then its destination. Select an incoming state to change its **intent**, **treatment**, **prominence** and output **state** together. For example, route hover to `danger.subtle.high.pressed` while keeping other states linked to the status facet. A diamond marks a row with property overrides. Choose **↳** to inherit an individual property again or **Reset row** to restore the native state and all three inherited properties. Each override is keyed by the incoming value, so mapping hover to pressed leaves the actual pressed row independent.
 
@@ -120,6 +158,69 @@ Try typing in SearchBar and press Tab then Enter to clear. With the field filled
 
 The JSON also contains `theme` for supported `defineTheme` defaults and `agent.context` plus `agent.components` for replay, decision tables and example traces. **Export Markdown** includes the readable instructions. In the builder's `workbench/product/contracts` modules use `unpack(document.product)` with `resolvePublic(product, document.agent.context, componentId, call)` for API names. Use `resolve` with stable IDs for stored relationships and the exported example call. The import path rebuilds derived data from the destination catalog and token context. Existing token and semantic mapping exports remain independent.
 
+### Adaptive ProductDS controls
+
+Open **Editor → Product DS → Forms → Layers** and inspect **Short list**. Expand **Runtime · Select.md**, then choose **Connect adaptive list**. The starter keeps the standard Select until connected. **Compare from here** pins temporary inputs. With desktop and touch, compare **Container px** at 320 and 800. Try the same widths after clearing touch. Change **Template presentation** for the shared rule or **Local presentation** for just one branch. **Reset branch** restores inheritance. Undo and redo use the sheet history. **Brand docs → Product JSON** downloads the editable project and the resolved preview. Viewport, container, text scale and trial capabilities are runtime facts. Saving a rule leaves those preview choices outside the authored theme.
+
+Use [the three-control example](apps/alma-tokens-builder/tests/fixtures/adaptive.json) or the downloaded JSON. The optional `product.responsive.version = 1` extension keeps `alma.product` version 3 readable alongside earlier documents. On import the editor validates authored data and regenerates derived values. `delivery.rules` version 1 carries the selected recipe bindings and the profile inputs needed to recompute them. `delivery.result` contains effective facets, active slots and state, required host actions, dimensions in CSS px, current dependencies, presentation and instructions. `delivery.theme.paint` closes the state-specific color references over the downloaded appearance using the DTCG registry. Other appearances require their corresponding theme export. The general Surface catalog stays in the recipe export.
+
+```ts
+import { resolveProduct } from '@alma-tokens/core-tokens/product'
+import { webProduct } from '@alma-tokens/tokens/product'
+import { Button, Input, Select } from '@alma-tokens/ds-vue'
+import '@alma-tokens/ds-vue/runtime.css'
+
+const { rules } = documentJson.delivery
+const facts = {
+  viewport: 1024, container: 320, touch: true, pointer: true, keyboard: true,
+  supported: ['Sheet', 'Popover'] as ('Sheet' | 'Popover')[],
+}
+const trace = resolveProduct(rules, facts, true)
+const resolved = webProduct(rules, facts)
+```
+
+Bind `resolved.scope` to the surrounding element and pass `resolved.button`, `resolved.input` and `resolved.select` to the public components with Vue `v-bind`. Keep the same Select instance, `v-model`, `items` and accessible label across updates. Measure the container with ResizeObserver and recompute when facts change. The host supplies input capabilities independently, including on hybrid devices. See [the standalone consumer](apps/alma-tokens-builder/tests/productConsumer.ts). The last argument of either resolver enables detailed alias traces.
+
+| Input | Resolution |
+| --- | --- |
+| Execution | `platform.target` and `platform.adapter` describe the project. The Vue web adapter supplies Popover and Sheet. Core assumes Popover alone when support is unknown. Native renderers are outside this adapter. |
+| Profile | The temporary profile wins for preview. The project uses `foundations.profile` with ios mapped to mobile. A missing legacy choice falls back to `axes.selection.platform`. Preset ID, profile version and origin travel with the result. `composition.profile` tracks view calibration. The platform axis independently selects the target minimum. |
+| Calibration | Explicit desktop, mobile, web and hmi scopes supply Foundation scales and typography. Profile defaults use 16, 17, 16 and 21 px bases respectively. Saved scale references and custom typography calibration survive. Density selects the control aliases within the profile. Appearance selects the theme and typography settings. Unscoped Vue retains its historical calibration. |
+| Space and input | Container width takes precedence over viewport. Narrow means strictly below the active profile's breakpoint. Unknown capabilities are false. Pointer and keyboard can coexist with touch. Width changes leave the chosen platform and profile intact. |
+| Accessibility | Text scale multiplies type and line heights. Device pixel ratio controls border snapping. Safe area, keyboard height and reduced motion are passed through and reported as unsupported by this resolver. The host owns their application. |
+
+The overlay contract has one outlet. A Sheet uses side bottom and a Popover uses placement bottom-start. The template chain supplies unique branch IDs. The highest matching priority wins. Ties are errors. The winning branch reads its local cell first, then its template value. An absent cell inherits, an explicit equal value stays pinned, and `self` reads the original Popover. Reset deletes the cell. A lock names the owner and rejects local changes. The slot policy and adapter support apply last. An unavailable result uses the declared fallback or yields a diagnostic. Switching an open list preserves the value and focus with one overlay. Escape closes and returns to the trigger.
+
+Button reserves the larger of its surface and the platform minimum, also considering `sizing.control.minTouch` (the web alias for `sizing/8`) when touch is available. The adapter reserves margins equal to the clickable extension on each side. Use a wrapping flex row with enough space for a single target. Give icon-only buttons an accessible name. Input takes the maximum of intrinsic height, minimum height and the line box with both paddings and borders. Use Field for the label and associate the wrapping `data-field-message` alert with the input through `aria-describedby`.
+
+Run `pnpm verify:product` at the workspace root with Playwright Chromium installed. This builds the production app and checks the md recipes, editor, independent consumer, CSS parity and contrast. Inspect `reports/product/parity.json`, `runtime-contrast.json` and `button-contrast.json`. Set `ALMA_OLD_THEME` and `ALMA_OLD_RUNTIME` to absolute CSS snapshot paths for a before column. `ALMA_BASELINE_CSS` adds a contrast baseline. The audit records unlinked IDs separately from verified comparisons.
+
+## Runtime colors
+
+Open **Editor → Colors** in the preview toolbar. Pick a role to see its Foundation seed and both scales. Enter a six-digit hex color, use the swatch or bind another registered seed. **Inherit** takes the role's Foundation algorithm. The WCAG readout checks affected pairs in the active appearance without correcting the color. Changes survive switching previews and themes in this editor session. **Reset all** discards the trial. **Apply to project** commits one undoable Foundation edit and separates shared seeds as needed.
+
+Under **Export → CSS → Web package (ZIP)** choose **Static** for materialized token colors, **Referenced** for CSS role aliases, or **Runtime** for aliases with a versioned manifest, standalone ES module and declarations. Only Runtime includes JavaScript. Load `alma.css` for a full export, or load `tokens.css`, then `themes.css` and the component styles you selected. Serve the extracted files from the same directory.
+
+```ts
+import { createColorRuntime, type ColorManifest } from './runtime.js'
+
+const manifest: ColorManifest = await fetch('./colors.manifest.json').then(r => r.json())
+const colors = createColorRuntime({ manifest, target: document.documentElement })
+const unsubscribe = colors.subscribe(ids => console.log(ids, colors.getChanges()))
+colors.set('accent', '#8B5CF6', { algorithm: 'oklch' })
+colors.update({ accent: '#EC4899', neutral: '#64748B' })
+console.log(colors.get('accent'), colors.getScale('accent'))
+colors.setRoleSeed('accent', manifest.roles.accent.seedId)
+colors.reset('accent')
+colors.resetAll()
+unsubscribe()
+colors.destroy()
+```
+
+The same API is available from `@alma-tokens/colors/runtime`. Omit the target for pure scale generation. Use separate instances on different elements for independent scopes. A reset reveals the inherited palette. The runtime restores prior inline styles on detach or destroy. The manifest stores the exact project stops, source references, original swatches, alpha bytes and CSS names. Engine version 1.0.0 identifies the existing generation curves and sRGB gamut handling. Alpha uses the seed RGB and the Foundation opacity curve. Theme opacity tokens remain independent.
+
+Nested scopes use CSS `@scope` and relative color syntax. Keep roles linked in the source graph. Gradient stops follow the referenced color roles. Runtime preserves selected tone references and reports contrast in the editor. Rebuilding a project can rerun configured contrast policies. The synchronous offline runtime includes all five algorithms, including Material Color Utilities for HCT.
+
 ## Font selection
 
 Search **Typography → Setup → Fonts**, an individual style, or **Platform → Visual baseline** for a family. The builder fetches the Google Fonts catalog from [Fontsource](https://fontsource.org/docs/api/fonts) and loads selected families through the [Google Fonts CSS API](https://developers.google.com/fonts/docs/css2). Geist and Geist Mono are bundled. The exported tokens contain the family names. Load the fonts separately in the consuming app.
@@ -128,7 +229,7 @@ In supported browsers, choose **Add local fonts** and allow access to list insta
 
 ## Surface materials
 
-In **Themes → Materials**, select `floatingChrome` or enter an ID and extend a preset. Change its label freely. References use the ID. Edit the base or switch to the current Light/Dark override. Switching to Frosted Glass preserves the inactive refraction and dispersion values. Follow a usage link to edit a component recipe. A preset with dependents cannot be deleted.
+In **Themes**, open **default** under Alma or AlmaFrost and choose **Materials** from the top toolbar. Select `floatingChrome` or enter an ID and extend a preset. Change its label freely. References use the ID. Edit the base or switch to the current Light/Dark override. Switching to Frosted Glass preserves the inactive refraction and dispersion values. Follow a usage link to edit a component recipe. A preset with dependents cannot be deleted.
 
 In **Editor → UI Kit**, choose a material on Surface, Popover, Sidebar or Button. **Inherit** follows the theme default, **None** restores the standard surface. Fields show their sources. Set dispersion to `0` for an explicit override, then **Reset** it to follow the preset again. Recipe locks prevent local edits. In **Editor → Product DS**, choose **Add FloatingToolbar**. Its exposed material targets `chrome.material`. Both action buttons are locked to `none`. In the composition inspector you can also override a single Popover part’s dispersion. **Editor → Materials** compares the renderers over scrolling rows. Open Settings to inspect the popup and enable **Diagnostics** to see the actual renderer and any fallback reason.
 
@@ -215,9 +316,15 @@ The browser fixture reports Chromium, GPU, DPR, compressed engine size, a pixel 
 
 ## Gradients and assets
 
-Open **Themes → Alma → gradients** or **Themes → AlmaFrost → gradients** to edit the project's shared gradient library. Add a layer for each linear, radial or conic gradient. The first layer paints on top. Adjust the angle, center, stop positions and stop opacity. A transparent stop lets the layers below show through.
+Open **Themes → default → Meta → Gradients** to manage brand gradients. New Alma projects include **Meadow**. Enter a name and choose **Add gradient** to create another. **Preview** shows all saved gradients and **Code** lists their CSS variables. Choose **Edit states** to open the same gradient in **Archetypes → Gradient Surface**. Both views use the same library and preserve existing background bindings. Each stop references a color role such as `accent/400`. Opening an older project maps each literal stop to its nearest available role in OKLab, so some colors may shift.
+
+The first layer paints on top. Add, duplicate, reorder, hide or remove layers. Choose linear, radial or conic geometry. Click the ramp to insert a stop, then drag it or use the arrow keys. Choose a role for the selected stop and adjust its opacity. Layer opacity multiplies each stop's opacity.
+
+**Hover**, **Pressed**, **Focused**, **Selected** and **Disabled** inherit the **Default** stack and position. Change the position, transition duration and easing independently. **Customize layers** copies the default stack into that state. **Reset state** restores inheritance. Position controls move an enlarged gradient within the button while any underlying image stays centered. A new stack replaces the previous one immediately and the position animates. **Idle loop** alternates continuously between the default position and a destination, with a configurable duration per direction. Reduced motion keeps the state paints and skips movement.
 
 Use **Assets → Images**, **Patterns** or **BrandShapes** to import PNG, JPEG, WebP, AVIF, GIF and SVG files. Images cover the frame, patterns tile at their intrinsic size and brand shapes fit inside the frame. Files are embedded in the project. Replacing a file or editing a gradient updates its uses. The library lists direct uses and protects linked entries from deletion.
+
+Choose up to 32 files per upload. Each file can contain up to 16 MiB and 16,777,216 pixels. The entire selection can contain up to 32 MiB and 33,554,432 pixels. The editor checks each image in sequence and adds the selection only if all files pass. For embedded images in imported JSON, the editor checks the data URL format and the 16 MiB limit per image. Pixel limits apply to direct image uploads.
 
 In **Themes → default → Archetypes**, select a surface and choose **Gradient background** and **Image background**. Each appearance has independent bindings. Surface shares a binding across all intents, prominence levels and states of the selected treatment. The gradient paints above the image and the existing background color. In **Component appearance**, Button and Input can inherit either layer from Surface, replace it or turn it off with **None**. The editor marks contrast on painted backgrounds as unchecked. Generated high-contrast appearances use the verified colors alone.
 
@@ -243,11 +350,14 @@ const theme = defineTheme({
   gradients: {
     glaze: {
       name: 'Glaze',
+      motion: { x: 15, y: 50, duration: 250, easing: 'ease-in-out' },
+      idle: { x: 60, y: 50, duration: 4000, easing: 'ease-in-out' },
+      states: { hover: { motion: { x: 90, y: 50, duration: 400, easing: 'ease-out' } } },
       layers: [{
         type: 'radial', x: 25, y: 0, angle: 0,
         stops: [
-          { color: '#ffffff', opacity: 35, position: 0 },
-          { color: '#ffffff', opacity: 0, position: 100 },
+          { color: 'neutral/0', opacity: 35, position: 0 },
+          { color: 'neutral/0', opacity: 0, position: 100 },
         ],
       }],
     },
@@ -317,6 +427,8 @@ This applies to `Icon`, `IconButton` and controls that use named icons internall
 ## Vue composition and MCP
 
 The public [component manifest](packages/ds-vue/contracts/components.json) is available from `@alma-tokens/ds-vue/contracts/components`. It records the package entry point, runtime props, model bindings, events, slots, dependencies and CSS token references. Paths are relative to `packages/ds-vue`. Read the per-component `composition` constraints before generating a tree. Dependencies describe implementation imports. Only the composition rules describe child placement. Treat default expressions as source text.
+
+Use `<Tooltip size="sm">` for compact shell text and spacing. On `InfoButton`, `tooltip-size="sm"` selects the same bubble independently of the button size. The default tooltip size is `md`.
 
 Run `pnpm --dir packages/ds-vue components:generate` after editing a component. Run `components:check` to detect drift, `test:coverage` for compiled component CSS and `test:composition` for browser interactions. Handwritten constraints and Vue examples live in `scripts/composition.mjs` in the package.
 
@@ -463,9 +575,11 @@ ColorPicker supports HEX and RGB input, HLS and RGB surfaces, opacity, and horiz
 
 `Code` uses PrismJS with shared code typography, a filename or language header, a copy action and an optional highlighted line. Use `title`, `lineNumbers`, `startLine`, `activeLine` and `copyCode` for file and paginated output previews. `CodeBlock` delegates to the same component. `inline` displays compact references without figure chrome. In the editor, **Themes → Alma → extends → Code Colors** exposes the Code Colors palette for Light and Dark, including a live language preview. The runtime and exports use the `--alma-color-extension-code-syntax-*` token family.
 
-The Custom roles tab in `extends` supports adding independent background, foreground and border channels, each with a color and an optional opacity reference for Light and Dark. Nested roles copy the parent role's channel configuration. Interactive roles inherit Alma state generation, and their authored opacity references are carried into the generated states.
+In **Themes → Alma → extends**, choose a parent in the right sidebar under **UI themes** or **Syntax themes**. Select **Create child theme**, name it and override only the colors that should differ. **Save theme** adds it below its parent. Select the child to create another level. **Source** shows which theme supplies each color. To restore inheritance, choose **Edit**, open the color picker and select **Reset to inherited**. Use **Open theme scopes** to assign the theme to a root or container.
 
-**Themes → Alma → default** opens the archetype editor. The page toolbar also selects composition mappings, semantic opacity roles, component appearance and relationships. Surface state generation is configured in its Global Settings tab.
+**Custom roles** in `extends` supports adding independent background, foreground and border channels, each with a color and an optional opacity reference for Light and Dark. Nested roles copy the parent role's channel configuration. Interactive roles inherit Alma state generation, and their authored opacity references are carried into the generated states.
+
+**Themes → Alma → default** opens the archetype editor. The page toolbar also selects composition mappings, semantic opacity roles, component appearance and relationships. In Surface, **Global Settings** follows **Setup**. The Alma Solid Hover offsets are +1 for Background, +3 for Foreground and −3 for Border.
 
 Input and its aliases support `size="sm"`, `size="md"` (default), and `size="lg"`. The small variant uses a compact 30px height and 4px radius at standard density.
 
@@ -499,6 +613,8 @@ Generated audit reports can be stored locally in `reports/` and are ignored by G
 
 
 ### Vue theme presets
+
+In the builder, open **Settings → defineTheme** just above **Export**. Copy `alma.theme.ts` and pass its named export `almaTheme` to `AlmaThemeProvider`. The preset follows the active theme group and includes Vue palette and role colors, supported Product DS defaults, materials, gradients, assets and background bindings. Use **Export** for the complete token system.
 
 Copy [alma.theme.ts](packages/ds-vue/src/storybook/theme/alma.theme.ts) next to your Vue component. The **Foundations / Theme presets** story uses this same file. In a Vue 3.5 project with Vite, the Vue plugin and Sass, the main DS import loads the runtime profile and component styles once. Omit separate imports of `styles.css`, `styles.scss` and the tokens CSS.
 
@@ -561,6 +677,8 @@ import { brandTheme, editorTheme } from './alma.theme'
 
 `defineTheme({ name })` inherits Alma. Each preset extends one immutable object. A provider selects its complete `theme` or the nearest injected theme, then applies `overrides`. Extract local patches with `satisfies AlmaThemeOverrides`. Omitted and undefined fields inherit, references replace a whole leaf, and null is invalid. Names are labels and may repeat.
 
+The UI Kit picker, component overrides, project import and export, and `defineTheme` check the token family of each reference. For example, a corner radius accepts `radius/3` or a control radius alias. A `sizing/3` or `spacing/3` reference fails even if it resolves to the same pixel value. In theme code, use `token('sizing.archetype.control.sm.radius')` to reference another control radius.
+
 | Priority | Source |
 | --- | --- |
 | 1 | Explicit prop, including the legacy Button variant when the corresponding modern prop is absent |
@@ -575,13 +693,22 @@ An explicit parent Button size wins over a child control size. Setting a prop de
 | Button | intent, treatment, prominence, radiusStrategy, size (sm through xl), insetInlineStart, insetInlineEnd | accent, solid, high, system, md, insetVertical, insetVertical |
 | IconButton | intent, treatment, prominence, radiusStrategy, size (xs through xl) | action, transparent, high, system, md |
 | Icon | size (sm, md, lg) | md |
-| Input | intent (primary, plain, accent), treatment (solid, subtle, opaque), size (sm, md, lg) | primary, opaque, md |
+| Input | intent (primary, plain, accent), treatment (solid, subtle, transparent), prominence (low, medium, high), size (sm, md, lg) | primary, solid, low, md |
 | Badge | intent (accent, success) | accent |
 | Group | orientation, gap, widthStrategy | vertical, md, fill |
 
+`Input`, `InputGroup` and `InputOTP` share `InputSurfaceProps` and inherit the Input theme defaults. The Vue package exports `InputProps`, `InputIntent`, `InputTreatment`, `InputProminence`, `InputSize` and `InputHandle`. Use the `control` slot to supply a managed native field. The default slot of `InputGroup` provides `inputProps` for adjacent fields. Without that slot it renders a single Input with optional leading and trailing content.
+
+```vue
+<InputOTP v-model="digits" label="Verification code" :length="4"
+  intent="accent" treatment="subtle" prominence="medium" @complete="verify" />
+```
+
+The OTP model is an array of strings. The `complete` event sends one string, preserving leading zeros.
+
 The common size set is sm, md, lg. Debug requires high prominence. Only visual defaults are configurable. Legacy Button calls keep their original render path. Use an explicit intent or treatment to select the surface contract.
 
-**Tokens.** The [generated Vue keys](packages/tokens/themeProfile.ts) cover `color.palette.*`, `color.role.*`, `color.surface.*` (bg, fg, border) and `sizing.archetype.control.{sm,md,lg}.{height,minheight,gap,radius,paddinginline,paddingblock}`. Use HEX, numeric OKLCH with optional alpha, `transparent`, non-negative pixel strings or `token(path)` of the same kind. Other ThemeBuilder families are outside this API. All base patches merge before light or dark patches. A parent dark override survives a child's base change. References use the final graph. A changed surface leaf selects that semantic binding for the corresponding Button facet. Other states retain their Figma bindings unless they share a changed dependency. Check contrast for each state when choosing new colors.
+**Tokens.** The [generated Vue keys](packages/tokens/themeProfile.ts) cover `color.palette.*`, `color.role.*`, `color.surface.*` (bg, fg, border) and `sizing.archetype.control.{sm,md,lg}.{height,minheight,gap,radius,paddinginline,paddingblock}`. Control also exposes `sizing.archetype.control.{sm,md,lg,xl}.minwidth`. In **Geometry → Control**, the **Min Width** row defaults to `sizing/wide` (136px) for all densities. Each cell can reference a different sizing token. Use HEX, numeric OKLCH with optional alpha, `transparent`, non-negative pixel strings or `token(path)` of the same kind. Other ThemeBuilder families are outside this API. All base patches merge before light or dark patches. A parent dark override survives a child's base change. References use the final graph. A changed surface leaf selects that semantic binding for the corresponding Button facet. Other states retain their Figma bindings unless they share a changed dependency. Check contrast for each state when choosing new colors.
 
 **Inspection and rendering.** The pure TypeScript `@alma-tokens/ds-vue/theme` entry works in build scripts and SSR. `useAlmaTheme()` from the main entry returns readonly computed refs for `theme`, effective `components`, and the requested provider `mode` and `density` (undefined when inherited from HTML). Inspect `theme.value.overrides` for explicit fields or call `editorTheme.value('color.role.accent.650', 'dark')` for a CSS expression.
 
@@ -740,7 +867,7 @@ The **Colors → Generation method** selector applies one algorithm to every see
 
 In **Colors → Name**, choose an existing seed name or type it to link roles to the same palette. A chain icon identifies each linked role. Editing the seed color updates every linked role. Enter a new name to give one role an independent copy of the current seed.
 
-The Colors editor uses one shared `colors.steps` array for every seed palette and its generated color roles. Select a scale in **Colors → Scale steps**. The Alma default uses the extended inventory (including 25 and 975). Every scale includes pure white at 0 and pure black at 1000. Older per-seed scales migrate to a common superset. Imported sampled intermediate tones retain their authored values.
+The Colors editor uses one shared `colors.steps` array for every seed palette and its generated color roles. Select a scale in **Colors → Setup → Scale steps**. The two Step 50 options cover 0 through 1000 in increments of 50 (21 tones) or include 25 and 975 as well (23 tones). Surface state offsets count positions on the selected scale, so one step darker from 600 lands on 650 with either option. The Alma default uses the extended inventory (including 25 and 975). Every scale includes pure white at 0 and pure black at 1000. Older per-seed scales migrate to a common superset. Imported sampled intermediate tones retain their authored values.
 
 Alma's active CSS and SCSS runtime uses OKLCH palette values and relative OKLCH expressions for opacity aliases. The public CSS, SCSS, TypeScript and DTCG exporters serialize generated colors in OKLCH. Editable seeds and the token graph retain their sRGB HEX representation for reproducible generation and contrast calculations. Use `hexToOklchColor` or `hexToOklchCss` from `@alma-tokens/colors` for the same conversion in other consumers.
 
@@ -748,24 +875,44 @@ For consumer exports (DTCG, Figma W3C tokens, CSS, SCSS, TypeScript and componen
 
 DTCG packages include `recipes/components.json` when the component layer is selected. It contains consumer recipe definitions, materialization settings, canonical token identities, and their public names. Recipes are included even when their optional concrete aliases are disabled. The resolved DTCG document stores the same metadata in `org.alma.component-recipes`. Token graph exports also include the recipes, and **Export → Component recipes** downloads the canonical recipe document separately.
 
-### Use recipes in CSS and SCSS
+### Export web styles
 
-CSS and SCSS list the selected recipes at the top of the file and emit their custom properties under `/* Component recipes */` at the end. This works even with component aliases disabled. Clear **Recipe** in **Export facets** for a tokens-only stylesheet. The **Component** and **Layer** filters also apply.
+**Export → CSS** and **SCSS** download the global stylesheet with context selectors. For separate files choose **CSS → Web package (ZIP)**. Choose **Tokens only**, **Tokens + Themes**, **Recipes only**, **Selected components** or **Full Design System**. The default system is also built by `pnpm build:web` in `apps/alma-tokens-builder/dist/system`.
 
 ```css
-.save {
-  display: var(--alma-recipe-button-base-root-display);
-  height: var(--alma-recipe-button-size-md-root-height);
-  background: var(--alma-recipe-button-compound-intent-accent-treatment-solid-prominence-high-state-default-root-background);
-}
-.save:hover {
-  background: var(--alma-recipe-button-compound-intent-accent-treatment-solid-prominence-high-state-hover-root-background);
-}
+@import "./tokens.css";
+@import "./themes.css";
+@import "./components/button.css";
 ```
 
-Names start with `--<prefix>-recipe-<id>` and use lowercase segments. Each style ends in the slot and property, such as `root-fontsize`. Between them, use `base`, `size-<size>`, `variant-<axis>-<choice>`, `state-<state>` or `compound` followed by the rule's axis and choice pairs in order. The stylesheet includes defaults, choices, state priority and a `partial` flag for filtered recipes. Your styles choose the active rules.
+```html
+<section data-theme="dark" data-density="compact">
+  <button class="alma-button" data-size="md" data-intent="accent"
+          data-treatment="solid" data-prominence="high">Save</button>
+</section>
+```
 
-For per-instance inputs, set `data-alma-recipe="Slider"` and `--alma-recipe-slider-input-progress: 37%` on the same element. Its active track can use `width: var(--alma-recipe-slider-base-activetrack-width)`. Use the configured prefix in both the data attribute and the property names.
+Use `alma.css` for a single combined file. Individual component files require the corresponding tokens. Include any `overrides/<id>.css` after its component. For an independent UI library, load just the global files. The Vue standalone profile remains available from `@alma-tokens/tokens/css`.
+
+Replace reads of legacy recipe variables with semantic references or the compiled classes. Put a measurement such as `--_alma-slider-progress: 37%` on its own `.alma-slider` instance. Read defaults and choices from `recipes/<id>.json`. See [architecture, compatibility and measurements](docs/architecture/recipe-css-compilation.md).
+
+### Explore token dependencies
+
+Run `node apps/alma-tokens-builder/scripts/tokenMap.mjs` at the repository root and open `reports/token-map/index.html` in a modern browser. The Russian-language map runs offline. It embeds the web build configuration, a copy with every registered component enabled under its declared policy, each system preset and the standalone Vue CSS profile. Each has a separate JSON file in the same directory. Regenerate the report after changing the sources.
+
+Arrows point from a consumer to a source. For example, a Web Button with size md and system radius uses two different Control sizes.
+
+```mermaid
+flowchart LR
+  H["Button · root.height"] --> BH["Button md height"] --> CH["Control md height"] --> S["Sizing by density"]
+  R["Button · root.borderRadius"] --> BR["Button lg radius"] --> CR["Control lg radius"] --> F["Radius by density"]
+  B["Button · root.background"] --> A["Button appearance"] --> M["Surface channel"]
+  M --> C["Color role"] --> P["Palette"]
+  M --> O["Surface opacity"] --> V["Foundation opacity"]
+  T["Button · root.fontWeight"] --> L["label-md / font-weight"]
+```
+
+Choose an appearance, density, platform and viewport before following links. In JSON, `nodes[id].cases` overrides `base` by axis. Vue uses `cssCases` keyed by theme, density and viewport. Each entry includes its expression and direct `refs`. The generator checks missing references and cycles per context. Pair counts across contexts deduplicate identical endpoints. Recipes and gradient references are separate from token pairs. The recipe inspector applies the [cascade below](#apply-a-component-recipe). A recipe's full `tokenRefs` inventory can include more tokens than its selected slot declarations use.
 
 ### Apply a component recipe
 
@@ -773,7 +920,7 @@ Recipe schema 2 adds `styles` to each component, including definitions with mate
 
 1. Start with `styles.defaults` and override the selected axes. Apply `base`, then `size[selection.size]`, then each matching `variants[axis][choice]`. Even a single-size recipe has a size entry.
 2. Apply active `states` in `statePriority` order, lowest first. The last active state selects the color combination. A focused button can keep its outline while pressed.
-3. Apply every matching `compoundVariants` entry in array order. All `when` fields must match. Merge `set` by slot and property, with later declarations winning. See [selectRecipeStyles](apps/alma-tokens-builder/src/theme/editor/recipeStyles.ts) for the reference implementation.
+3. Apply every matching `compoundVariants` entry in array order. All `when` fields must match. Merge `set` by slot and property, with later declarations winning. See [selectRecipeStyles](packages/tokens/recipeStyles.ts) for the reference implementation.
 4. Resolve each `{token}` in the chosen appearance and density. In a canonical recipe `{token: "typography/label-md", field: "fontSize"}` reads one row field. Public packages reference an individual property token such as `label-md/font-size`. Use `publicNames` to locate that token. `tokenRefs` now includes `foundations` and `effects`. If a filter or disabled role removes a choice or declaration, `styles.partial` is true.
 
 Values can also be literals, `{input}` measurements or `{op,args}` expressions. Arithmetic uses ordered operands in the current dimension unit. `linearGradient` takes a direction followed by color and position pairs. `strokePlacement: "inside"` paints inside the edge without changing layout. Apply `backdropBlur` to the background behind the surface. Motion durations use milliseconds. Set `motion` to `reduced` for reduced motion.
@@ -803,6 +950,24 @@ Unknown paths and unsupported edits are reported and skipped. Missing tokens rem
 Select themes for export using the checkboxes beside the theme names in **Themes** or in **Export**. Alma and AlmaFrost each include both Light and Dark. Custom appearances can be selected individually. All themes start selected and at least one must remain checked. The browser remembers this choice independently of the editor preview. CSS, SCSS, TypeScript, DTCG, Figma and generated contrast variants follow this selection. Token graph exports limit the generated variants and keep the full editable configuration for re-import.
 
 By default, appearance exports include Alma Light/Dark, AlmaFrost Light/Dark and authored custom appearances. In the Alma Default preset, **Background opacity limit** starts at 80% for Alma and 40% for AlmaFrost in both Light and Dark. These limits apply to Surface treatments and background planes except Canvas, Track, Thumb, Indicator, Highlight and Scrollbar. More transparent states keep their original opacity. Set the three backdrop radii in **Foundations → Blur**. The defaults are `blur/1` (12 px), `blur/2` (16 px) and `blur/3` (24 px). Choose **None** in Backdrop blur to disable the filter. Changing the sizing scale leaves these radii unchanged. Older projects retain custom sizing references when no blur step has the same value. Configure each plane in Themes and the Surface treatment in Setup or Global Settings. Exports include background effect dimensions alongside colors. CSS also includes the corresponding filter expressions. Load the authored CSS after the bundled Vue profile and configure `appearances: { 'alma-frost-light': 'light', 'alma-frost-dark': 'dark' }` to select AlmaFrost with the runtime theme controller. Vue components apply backdrop filters inside `@supports` scopes. The selected WCAG strict policy applies to the existing appearances. Contrast reports record passing, failing, unchecked and exempt relationships.
+
+In the **Themes** header, select the theme name to switch between Alma, AlmaFrost and custom themes. Select **Default** or **Extends** to switch sections, even when the sidebar is collapsed. The back and forward arrows restore both the theme and the section.
+
+In **Themes → Alma → default**, choose **Key Colors** from the editor menu or open **Archetypes → META → Colors**. Each Surface intent starts with its Solid / Low template tone in Light and Dark. A key such as `theme.default.meta.color.action` has a color and an opacity for each mode. In Alma, **Accessibility → Focus Ring → Border** and **Indicator → Background** follow the Accent key’s color and opacity in both modes by default. Reset a local override to reconnect it. Open the info button beside a key to see where it is used and jump to a linked template. The preview shows one card per key in the selected appearance. To restore a template tone, open its color picker and choose **Reset to inherited**. The public CSS name for Accent is `--alma-color-meta-accent`.
+
+Use `theme.color.accent` in authoring references. The editor saves the stable path `theme/default/meta/color/accent` even when you rename the display label. Use **Open key color** in the picker to jump to the definition. In a standalone export, `app.theme.color.accent` reads the root and `app.themeAt('article/playground').color.accent` reads a node’s effective UI theme. Each reports the role, step, reference and defining theme. The syntax domain has its own roles. Use **Export → Token graph** and **Import → Replace editable system** to preserve all editable color settings.
+
+In the theme **Preview** panel, choose **Background** to see samples over Checker, Default, Page, View, Canvas, Card, Panel or Sidebar. Default uses the editor background. The selection is saved in this browser independently of the component editor and does not change exported tokens.
+
+**Surface → Setup** shows both channels of the selected key. For Action they are `meta/action/color` and `meta/action/opacity`. The arrows beneath the selectors show the palette tone and opacity for the selected mode. Changing Low base opacity edits the shared key in the current mode. State opacity and the background opacity limit still apply. A manual color takes priority. Choose **Key Colors** in the reference picker to link an existing key, or **Create key color** beside a direct role to make and link a new one. For a Button that follows Accent exactly, select Accent / Solid / High, set **Base color scope** to **This prominence** and select Accent. Open **⋯** in the Background cell for each state. Set **Shift** to 1 for Hover and 2 for Pressed to follow the next two steps on the scale. Clear Shift to restore automatic generation.
+
+In **Themes → Alma → default**, switch the **Archetypes** menu to **Theme scopes**. Select **Syntax → Create theme**, name it Midnight, choose **Night** under **Extends**, and save. Search the semantic roles to override individual colors. Select a composition, choose Root or a Container under **Apply to**, then click **Apply theme**. Compare **Root / Selected Container** to see the effective palettes. Code uses the Prism adapter for syntax roles. The viewport uses the syntax background while the toolbar and Copy use UI colors.
+
+In Product DS, select a Container in Layers and edit **Theme scopes** in Properties. In **Facet map**, pick the Container as the **Pattern target**, open **Theme sources**, preview the change and apply it. **Inherit** follows the enclosing Container, **Local** uses a named theme, and **Root** follows the current application root even inside Local. Each domain resolves independently. Layers marks explicit assignments. Reset returns the domain to Inherit. Components using scoped teleport keep the owner’s themes at the closest scope boundary. Other portals inherit their destination’s variables unless the host forwards them.
+
+Use **Export html** after a web build for an offline preview. The exported app element exposes `setRoot`, `setScope`, `colors` and `mount(otherElement)` for an independent copy. Use **Import pattern** to create a new Product DS instance with the host roots and the local theme dependencies. **Import assignments** restores bindings onto matching Container IDs. A composition restores root choices, while a pattern retains the destination roots. The destination supplies compatible Product DS base definitions, palette and built-ins. Resolve definition ID conflicts before importing. To transfer the complete editable system including shared colors and generator settings, use the Alma token graph.
+
+Open **Themes → Alma → default → Archetypes** and choose **Text** or **Icon**. Builder generates Contrast, Primary, Secondary, Tertiary, Disabled and Inverse from the neutral scale for Light and Dark. It checks Inverse against Tooltip and inverse Popover, exempts Disabled and keeps the other levels distinct when enough tones pass. The existing Icon foreground remains available as Default. Choosing a reference overrides one role in the selected mode. Reset it in the reference picker to resume generation.
 
 In **Themes** or **Validation**, set **WCAG strict** to AA or AAA and choose what to **Adjust**. Off checks AA and keeps the adjustment choice for later.
 

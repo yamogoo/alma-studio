@@ -160,6 +160,23 @@ watch([() => props.code, () => props.startLine], () => { hoveredLine.value = und
   --#{$prefix}-button-surface-radius: var(--#{$prefix}-sizing-radius-2);
   flex: none;
 }
+// Keep the translucent toolbar composited over a UI surface.
+.#{$prefix}-code[data-alma-syntax] {
+  background: var(--#{$prefix}-color-canvas-bg);
+  color: var(--#{$prefix}-color-text-primary-fg);
+}
+.#{$prefix}-code[data-alma-syntax] .#{$prefix}-code__header {
+  background: var(--#{$prefix}-color-panel-bg);
+  color: var(--#{$prefix}-color-text-primary-fg);
+  border-block-end-color: var(--#{$prefix}-color-panel-border);
+}
+.#{$prefix}-code[data-alma-syntax] .#{$prefix}-code__viewport {
+  background: var(--#{$prefix}-color-extension-code-surface-background);
+  color: var(--#{$prefix}-color-extension-code-surface-foreground);
+}
+:where(.#{$prefix}-code[data-alma-syntax]) :deep(.token) {
+  color: var(--#{$prefix}-color-extension-code-surface-foreground);
+}
 .#{$prefix}-code__viewport {
   flex: 1;
   min-inline-size: 0;

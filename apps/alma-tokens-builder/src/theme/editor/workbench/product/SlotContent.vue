@@ -16,7 +16,12 @@ const pressed = ref(false);
 </script>
 
 <template>
-  <ProductCard v-if="slot.component === 'card'" :item="slot" v-bind="sizing" />
+  <span v-if="slot.outlet" class="kit-outlet" :data-outlet="slot.name">
+    <SlotContent v-for="child in slotList(slot.slots?.default)" :key="child.id ?? ''" :slot="child"
+      :owner="owner" data-product-slot="default" :data-slot-item="child.id" />
+    <span v-if="!slot.slots?.default" class="empty-outlet">{{ slot.name }}</span>
+  </span>
+  <ProductCard v-else-if="slot.component === 'card'" :item="slot" v-bind="sizing" />
   <AlmaBrand v-else-if="slot.component === 'almaBrand'" v-bind="bindings" :decorative="owner === 'button' && $attrs['data-product-slot'] !== 'default'" />
   <Image v-else-if="slot.component === 'image'" v-bind="bindings" :src="slot.image?.src" :alt="slot.image?.alt" />
   <Button v-else-if="slot.component === 'button'" v-bind="bindings" :as="buttonNeedsContainer(slot.slots) ? 'div' : 'button'">
@@ -60,6 +65,8 @@ const pressed = ref(false);
 </template>
 
 <style scoped>
+.kit-outlet { display: inline-flex; align-items: center; gap: inherit; }
+.empty-outlet { padding: 2px 6px; font-size: 12px; line-height: 1.2; border: 1px dashed currentColor; border-radius: 4px; }
 .slot-text { white-space: pre-wrap; }
 .slot-icon { color: inherit; }
 .slot-example { width: max-content; max-width: 100%; min-width: 0; }

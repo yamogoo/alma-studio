@@ -1,21 +1,30 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watchEffect } from 'vue';
 import { Button, Dialog } from '@alma-tokens/ds-vue';
 import type { CanvasSettings } from '../../catalog/canvasContract';
+import { booleanDomain, capabilityFor, projectValue, removeProjection } from './projection';
+import { inheritApi } from './publication';
+import FacetOverview from './FacetOverview.vue';
+import { previewCall, setDirect } from './componentApi';
 import FacetConnections from './FacetConnections.vue';
 import ValueSelect from './ValueSelect.vue';
 import { mapValue } from './binding';
 import { changeSource } from './commands';
-import { decisionInputs, decisions } from './document';
-import { addInput, applyPattern, combine, invalidRow, link, overrideValue, patternsFor, protectedTarget, setPair, type Pattern } from './facetMap';
-import { copy, get, mergeLayer, sources, type Call, type Context, type Product, type Value } from './model';
+import { decisionInputs, decisions, validate } from './document';
+import { addInput, selectPattern, combine, invalidRow, link, overrideValue, patternsFor, protectedTarget, setPair, type Pattern } from './facetMap';
+import { componentApi, copy, get, mergeLayer, sources, type Call, type Context, type Product, type Value } from './model';
+import ThemeScopeRows from '../../../components/token-editor/ThemeScopeRows.vue';
+import {assignTheme,emptyScopes,type Binding,type Domain,type ThemeScopes} from '../../../themeScopes';
+import type {ScopeData} from '../../../scopeColors';
+import {scopeInput} from './scopeContext';
 import { resolve } from './resolve';
 
 const props = defineProps<{
-  product: Product; context: Context; id: string; creating: boolean; call: Call;
+  product: Product; context: Context; id: string; creating: boolean; call: Call; pinned?: boolean;
+  itemId?:string; scopeData?:ScopeData;
   src: string; styleSample: (document: Document) => boolean;
 }>();
-const emit = defineEmits<{ apply: [product: Product]; close: [] }>();
+const emit = defineEmits<{ apply: [product: Product, scopes?:ThemeScopes]; close: [] }>();
 const draft = ref(copy(props.product));
 const layer = computed(() => mergeLayer(draft.value));
 const def = computed(() => draft.value.definitions[props.id]);
@@ -23,6 +32,90 @@ const domains = computed(() => sources(def.value, layer.value, props.context));
 const previewInputs = ref(copy(props.call));
 const part = ref(def.value.parts[0]?.id ?? '');
 const panel = ref(false);
+const overview = ref(false);
+const inspecting = ref('');
+const inspected = computed(() => get(api.value.facets, inspecting.value));
+const selectedRoutes = computed(() => Object.entries(def.value.projections ?? {}).filter(([, r]) => r.source === inspecting.value));
+const enums = computed(() => Object.entries(domains.value).filter(([key, axis]) =>
+  key.startsWith(part.value + '.') && axis.choices.length && !axis.range && !axis.dimension && !axis.scalar));
+const capabilities = computed(() => enums.value.filter(([, axis]) => axis.capability &&
+  (!booleanDomain(axis) || !enums.value.some(([, other]) => !booleanDomain(other) && other.capability?.id === axis.capability?.id))));
+const booleanInputs = computed(() => Object.entries(api.value.facets).filter(([, f]) => !f.state && !f.compute && booleanDomain(f)));
+const proposed = ref('');
+const proposal = ref<{ key: string; value: Value }>();
+const reuse = ref('');
+const confirmed = ref(false);
+function inspect(key: string) {
+  inspecting.value = key;
+  overview.value = panel.value = adding.value = false;
+  proposal.value = undefined;
+  error.value = '';
+}
+function propose(key: string, value: Value) {
+  const found = Object.values(def.value.projections ?? {}).find(r => r.target === key && r.value === value);
+  if (found) return inspect(found.source);
+  inspect('');
+  confirmed.value = false;
+  proposal.value = { key, value };
+  proposed.value = capabilityFor(domains.value[key], value)?.id ?? String(value).replace(/[^a-z0-9_-]/gi, '_');
+  reuse.value = booleanInputs.value.find(([, f]) => f.name === proposed.value)?.[0] ?? '';
+}
+function project() {
+  edit(() => {
+    const { key, value } = proposal.value!;
+    const edge = projectValue(draft.value, props.context, props.id, key, value,
+      reuse.value ? api.value.facets[reuse.value].name : proposed.value.trim(), reuse.value);
+    const id = def.value.projections![edge].source;
+    visibility(id, true);
+    inspect(id);
+  });
+}
+function removeEdge(edge: string) {
+  removeProjection(def.value, edge);
+  if (!def.value.facets[inspecting.value]) overview.value = true;
+}
+function configure() {
+  const f = inspected.value!;
+  if (!f.automatic || !f.target) return;
+  const axis = domains.value[f.target];
+  if (!axis || !axis.choices.length) return;
+  def.value.facets[inspecting.value] = { name: f.name, target: f.target, choices: [...axis.choices],
+    description: f.description, private: f.private, required: f.required };
+}
+function updateChoice(value: Value) {
+  configure();
+  const f = def.value.facets[inspecting.value];
+  f.choices = f.choices.includes(value) ? f.choices.filter(x => x !== value) : [...f.choices, value];
+}
+function resetApi() {
+  const d = def.value;
+  if (d.inheritedApi) {
+    const parent = get(layer.value.definitions, d.inheritedApi);
+    if (!parent) { error.value = 'Restore the parent API first.'; return; }
+    inheritApi(draft.value, d, parent);
+  }
+  else if (props.product.extends?.definitions[d.id]) {
+    draft.value.definitions[d.id] = copy(props.product.extends.definitions[d.id]);
+    delete draft.value.overrides[d.id];
+  }
+  overview.value = true;
+  previewInputs.value = {};
+}
+
+const api = computed(() => componentApi(def.value, props.context));
+function visibility(key: string, enabled: boolean) {
+  error.value = '';
+  const facet = api.value.facets[key];
+  if (facet.automatic) setDirect(def.value, facet.target!, enabled);
+  else if (enabled) delete def.value.facets[key].private;
+  else def.value.facets[key].private = true;
+  if (!enabled) delete previewInputs.value[facet.state ? 'state' : 'props']?.[key];
+}
+function tryValue(key: string, value?: Value) {
+  const bag = api.value.facets[key].state ? 'state' : 'props';
+  if (value === undefined) delete previewInputs.value[bag]?.[key];
+  else (previewInputs.value[bag] ??= {})[key] = value;
+}
 const source = ref('');
 const target = ref('');
 const selected = ref<Value>('');
@@ -79,7 +172,8 @@ const outputs = computed(() => [...new Set([...domains.value[target.value]?.choi
   ...(binding.value?.fallback === undefined ? [] : [binding.value.fallback])])]);
 const decision = computed(() => facet.value?.compute ? decisions(draft.value, props.context, def.value, source.value) : undefined);
 function callFor(value: Value) {
-  const call = copy(previewInputs.value);
+  const call = previewCall(api.value, copy(previewInputs.value));
+  if (overview.value || inspecting.value || proposal.value || panel.value) return call;
   const f = facet.value;
   if (f?.compute) {
     const row = decision.value?.rows.find(r => r.value === value);
@@ -87,14 +181,27 @@ function callFor(value: Value) {
       call.props = { ...call.props, ...row.props };
       call.state = { ...call.state, ...row.state };
     }
-  } else if (f) {
+  } else if (f && !f.private) {
     const bag = f.state ? 'state' : 'props';
     call[bag] = { ...call[bag], [source.value]: value };
   }
   return call;
 }
 const trial = computed(() => callFor(selected.value));
-const preview = computed(() => resolve(draft.value, props.context, props.id, trial.value));
+const staged = ref<ThemeScopes>();
+const pendingThemes = computed(()=>staged.value??props.scopeData?.scopes??emptyScopes());
+const targetEntry = computed(()=>props.context.catalog[def.value.parts.find(p=>p.id===part.value)?.component??'']);
+function bindTheme(domain:Domain,binding:Binding) {
+  if(!props.itemId||!targetEntry.value?.passesThemes)return;
+  const next=copy(pendingThemes.value);
+  assignTheme(next,props.itemId,props.id+'/'+part.value,domain,binding);
+  staged.value=next;
+}
+const preview = computed(() => {
+  const input=props.itemId && props.scopeData
+    ? scopeInput({...props.scopeData,scopes:pendingThemes.value},props.itemId) : undefined;
+  return resolve(draft.value, props.context, props.id, trial.value,input);
+});
 const path = computed(() => [...surface.value.map(f => f.key), target.value]
   .map(key => preview.value.values[key] ?? '—').join('.'));
 // Show the live base even when a row overrides it. In particular, status
@@ -136,16 +243,16 @@ function resetState() {
 }
 const modified = computed(() => inputs.value.filter(value => surface.value.some(f => override(f.key, value) !== undefined)));
 const frame = ref<HTMLIFrameElement>();
-const ready = ref(false);
+const ready = shallowRef<Window>();
 function receive(event: MessageEvent) {
   if (event.origin === location.origin && event.source === frame.value?.contentWindow && event.data?.type === 'alma:canvas-ready')
-    ready.value = true;
+    ready.value = event.source as Window;
 }
 onMounted(() => window.addEventListener('message', receive));
 onBeforeUnmount(() => window.removeEventListener('message', receive));
 watchEffect(() => {
   const el = frame.value;
-  if (!ready.value || !el?.contentDocument || !props.styleSample(el.contentDocument)) return;
+  if (!el?.contentDocument || ready.value !== el.contentWindow || !props.styleSample(el.contentDocument)) return;
   const settings: CanvasSettings = { group: '', query: '', compositions: [],
     colorMode: props.context.colorMode, surfaceMaterials: props.context.surfaceMaterials,
     facetPreview: { tree: preview.value, definitions: layer.value.definitions } };
@@ -161,7 +268,10 @@ function protect(key: string) {
   return domains.value[key] ? protectedTarget(draft.value, def.value, key, domains.value[key]) : 'Missing property';
 }
 function choose(key: string, preferred?: Value, destination?: string) {
+  inspecting.value = '';
+  proposal.value = undefined;
   if (source.value) previewInputs.value = trial.value;
+  overview.value = false;
   source.value = key;
   target.value = destination ?? stateKey.value ?? bound(key)[0] ?? '';
   selected.value = preferred ?? resolve(draft.value, props.context, props.id, previewInputs.value).values[key] ?? inputs.value[0];
@@ -171,12 +281,49 @@ function choose(key: string, preferred?: Value, destination?: string) {
 choose(Object.entries(def.value.bindings).find(([key]) => key.endsWith('.state'))?.[1].source ||
   Object.values(def.value.bindings)[0]?.source || sourceKeys.value[0] || '');
 panel.value = !source.value;
-function usePattern(pattern: Pattern) {
-  edit(() => {
-    const key = applyPattern(draft.value, props.context, props.id, part.value, pattern.name, defaults.value.values);
-    choose(key, pattern.name === 'validation' || pattern.name === 'status' ? 'error' : undefined);
-    table.value = false;
+overview.value = true;
+const pending = new Map<string, () => boolean>();
+const rows = computed(() => {
+  const list = patterns.value.map(pattern => {
+    const key = pattern.source;
+    return { id: 'pattern-' + pattern.name, key, pattern, label: key ? display(key) : pattern.label,
+      reason: key ? '' : pattern.unavailable };
   });
+  const mapped = new Set(list.map(row => row.key));
+  const other = sourceKeys.value.filter(key => !mapped.has(key)).map(key => ({
+    id: 'source-' + key, key, label: display(key), pattern: undefined, reason: '',
+  }));
+  return [...list, ...other];
+});
+function caption(key?: string, pattern?: Pattern) {
+  if (!key) return pattern?.unavailable || pattern?.routes.map(r => display(r.key)).join(' + ');
+  const field = def.value.facets[key];
+  if (field.private) return 'Private';
+  const kind = field.interactionPart ? 'Self state' : field.state ? 'Host state' : 'Public input';
+  const value = preview.value.values[key];
+  return value === undefined ? kind : kind + ' · ' + value;
+}
+function toggle(key: string | undefined, pattern?: Pattern) {
+  edit(() => {
+    if (!key && pattern) {
+      const choice = selectPattern(draft.value, props.context, props.id, part.value, pattern, defaults.value.values);
+      pending.set(choice.source, choice.undo);
+    } else if (key) {
+      const field = def.value.facets[key];
+      if (!field.private && pending.get(key)?.()) {
+        pending.delete(key);
+        delete previewInputs.value[field.state ? 'state' : 'props']?.[key];
+        if (source.value === key) {
+          source.value = target.value = '';
+          if (!panel.value) overview.value = true;
+        }
+      } else visibility(key, !!field.private);
+    }
+  });
+}
+function editMapping(key: string, pattern?: Pattern) {
+  const useError = pending.has(key) && (pattern?.name === 'status' || pattern?.name === 'validation');
+  choose(key, useError ? 'error' : undefined);
 }
 function edit(fn: () => void) {
   error.value = '';
@@ -184,6 +331,7 @@ function edit(fn: () => void) {
   catch (e) { error.value = e instanceof Error ? e.message : String(e); }
 }
 function startFacet() {
+  overview.value = false;
   adding.value = !adding.value;
   if (adding.value && source.value) panel.value = false;
   error.value = '';
@@ -253,14 +401,22 @@ function raw(event: Event) {
   return key;
 }
 function apply() {
-  if (issue.value || adding.value && name.value) return;
+  if (props.pinned || issue.value || adding.value && name.value) return;
   const invalid = invalidRow(draft.value, props.context, def.value);
   if (invalid) {
     choose(invalid.key, invalid.value);
     error.value = invalid.reason;
     return;
   }
-  emit('apply', copy(draft.value));
+  // Changing visibility must not silently break a saved caller.
+  const original = validate(props.product, props.context);
+  const caller = validate(draft.value, props.context).find(i => !i.warning && !original.some(old =>
+    old.address === i.address && old.code === i.code && old.reason === i.reason));
+  if (caller) {
+    error.value = caller.address + ' · ' + caller.reason;
+    return;
+  }
+  emit('apply', copy(draft.value), staged.value && copy(staged.value));
 }
 </script>
 
@@ -272,12 +428,15 @@ function apply() {
           <input aria-label="Component name" v-model="def.name" />
         </label>
         <strong v-else>{{ def.name }}</strong>
-        <div class="sample">
+        <div v-if="!overview" class="sample">
           <iframe ref="frame" :src="src" title="Component preview" tabindex="-1"
-            v-show="!source || preview.values[source] === selected" />
-          <small v-if="source && preview.values[source] !== selected">Preview unavailable for this value</small>
+            v-show="inspecting || proposal || !source || preview.values[source] === selected" />
+          <small v-if="!inspecting && !proposal && source && preview.values[source] !== selected">Preview unavailable for this value</small>
         </div>
-        <button class="tool patterns-button" type="button" :aria-pressed="panel" @click="panel = !source || !panel; adding = false; error = ''">
+        <button class="tool patterns-button" type="button" :aria-pressed="overview"
+          @click="overview = true; adding = false; error = ''">Component API</button>
+        <button class="tool patterns-button" type="button" :aria-pressed="!overview && panel"
+          @click="overview = false; panel = true; adding = false; error = ''">
           <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
             <rect x="2" y="2" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1"/>
             <rect x="2" y="10.5" width="5.5" height="5.5" rx="1"/><path d="M10 13.25h6.5M13.25 10v6.5"/>
@@ -288,14 +447,46 @@ function apply() {
           <strong>Facets</strong>
           <button class="tool" type="button" aria-label="New facet" :aria-expanded="adding" @click="startFacet">＋ Custom</button>
         </div>
-        <div v-if="sourceKeys.length" class="list">
-          <button v-for="key in sourceKeys" class="tool source" type="button" :key="key" :aria-pressed="!panel && key === source"
-            @click="choose(key)">
-            <span>{{ display(key) }}<small>{{ def.facets[key]?.compute ? 'Computed' : def.facets[key]?.interactionPart ? 'Self state' : def.facets[key]?.state ? 'Host state' :
-              def.facets[key] ? 'Public input' : 'Property' }}</small></span>
-            <small>{{ preview.values[key] ?? '—' }}</small>
-          </button>
+        <select aria-label="Pattern target" v-model="part" v-if="def.parts.length > 1">
+          <option v-for="(p, i) in def.parts" :key="p.id" :value="p.id">{{ i + 1 }} · {{ p.name }}</option>
+        </select>
+        <details v-if="itemId && !pinned" class="enum">
+          <summary>Theme sources</summary>
+          <small v-if="!targetEntry?.passesThemes">{{targetEntry?.themeDomains?.includes('syntax')?'UI and Syntax':'UI'}} inherited. Select a Container to assign themes for this instance.</small>
+          <small v-else-if="!scopeData">Resolving themes…</small>
+          <ThemeScopeRows v-else :key="part" :tree="preview" :item-id="itemId" :path="id+'/'+part" :draft="pendingThemes" @change="bindTheme"/>
+        </details>
+        <button v-if="def.inheritedApi" class="tool" type="button" @click="delete def.inheritedApi">Detach from {{ layer.definitions[def.inheritedApi]?.name }}</button>
+        <button v-if="def.inheritedApi || product.extends?.definitions[id]" class="tool" type="button" @click="resetApi">Reset to inherited</button>
+        <div class="list">
+          <details v-for="[key, field] in enums" :key="key" class="enum">
+            <summary>{{ display(key) }}</summary>
+            <label v-for="[prop, f] in Object.entries(api.facets).filter(([,f]) => f.target === key)" :key="prop" class="row">
+              <input type="checkbox" :checked="!f.private" @change="visibility(prop, !!f.private)" />Expose entire facet
+            </label>
+            <button v-for="value in field.choices" :key="String(value)" type="button" class="tool"
+              :aria-label="'Inspect ' + display(key) + '.' + value" @click="propose(key, value)">
+              {{ value }} <small>{{ Object.values(def.projections ?? {}).some(r => r.target === key && r.value === value) ? 'Projected' : 'Project…' }}</small>
+            </button>
+          </details>
+          <div v-for="{ id, key, pattern, label, reason } in rows" :key="id" class="source"
+            :class="{ editing: key && !overview && !panel && key === source }">
+            <button v-if="key && (!def.facets[key] || def.facets[key].compute)" class="tool derived" type="button"
+              :aria-label="'Edit mapping ' + label" @click="choose(key)">
+              <span>{{ label }}<small>{{ def.facets[key] ? 'Computed' : 'Property' }}</small></span> ↗
+            </button>
+            <template v-else>
+              <label class="choice" :class="{ mapped: key }" :title="reason">
+                <span>{{ label }}<small>{{ caption(key, pattern) }}</small></span>
+                <input type="checkbox" :aria-label="'Expose ' + (pattern?.label ?? label)"
+                  :checked="!!key && !def.facets[key].private" :disabled="!!reason" @change="toggle(key, pattern)" />
+              </label>
+              <button v-if="key" type="button" class="tool edit-map" :aria-label="'Edit mapping ' + label"
+                title="Edit mapping" @click="editMapping(key, pattern)">↗</button>
+            </template>
+          </div>
         </div>
+        <small v-if="overview">Check facets to publish them. Use ↗ to edit connections. Direct props appear in Component API.</small>
         <form v-if="adding" @submit.prevent="create">
           <input ref="nameField" aria-label="Facet name" placeholder="Facet name" v-model="name" required />
           <select v-model="state" aria-label="Input kind">
@@ -312,21 +503,30 @@ function apply() {
           <Button size="sm" type="submit" intent="action" treatment="subtle">Create facet</Button>
         </form>
       </aside>
-      <div v-if="panel" class="pattern-picker">
+      <FacetOverview v-if="overview" class="dotted" :def="def" :api="api" :context="context" :values="preview.values" :call="trial"
+        @choose="choose" @inspect="inspect" @visibility="visibility" @trial="tryValue" @reset="previewInputs = {}">
+        <iframe ref="frame" :src="src" title="Component preview" tabindex="-1" />
+      </FacetOverview>
+      <div v-else-if="panel" class="pattern-picker">
         <div class="row">
-          <strong>Choose a pattern</strong>
-          <select aria-label="Pattern target" v-model="part" v-if="def.parts.length > 1">
-            <option v-for="(p, i) in def.parts" :key="p.id" :value="p.id">{{ i + 1 }} · {{ p.name }}</option>
-          </select>
-          <small v-else>{{ def.parts[0]?.name }}</small>
+          <strong>Choose facets</strong>
+          <small>{{ def.parts.find(p => p.id === part)?.name }}</small>
         </div>
-        <small>Each pattern creates a facet and connects the properties shown. Edit any link in the graph.</small>
+        <small>Select any number of patterns. Each one publishes a facet and connects the properties shown.</small>
         <div class="patterns">
-          <button v-for="pattern in patterns" :key="pattern.name" type="button" class="tool pattern"
-            :aria-label="pattern.label + ' pattern'" :disabled="!!pattern.unavailable" @click="usePattern(pattern)">
-            <strong>{{ pattern.label }}<small v-if="pattern.interactionPart">Self states</small></strong>
+          <label v-for="pattern in patterns" :key="pattern.name" class="pattern choice">
+            <strong>{{ pattern.label }}<small v-if="pattern.interactionPart">Self states</small>
+              <input type="checkbox" :aria-label="pattern.label + ' pattern'"
+                :checked="!!pattern.source && !def.facets[pattern.source].private"
+                :disabled="!pattern.source && !!pattern.unavailable" @change="toggle(pattern.source, pattern)" />
+            </strong>
             <span>{{ pattern.choices.join(' · ') }}</span>
-            <small>{{ pattern.unavailable || '→ ' + pattern.routes.map(r => display(r.key)).join(' + ') }}</small>
+            <small>{{ !pattern.source && pattern.unavailable || '→ ' + pattern.routes.map(r => display(r.key)).join(' + ') }}</small>
+          </label>
+          <button v-for="[key, axis] in capabilities" :key="key" type="button" class="tool pattern"
+            @click="propose(key, axis.capability!.value)">
+            <strong>{{ axis.capability!.id }} · Boolean</strong>
+            <span>Project {{ display(key) }} · {{ axis.capability!.value }}</span>
           </button>
           <button type="button" class="tool pattern" aria-label="Custom pattern" @click="startFacet">
             <strong>Custom</strong>
@@ -334,6 +534,70 @@ function apply() {
             <small>＋ New facet</small>
           </button>
         </div>
+      </div>
+      <div v-else-if="proposal" class="pattern-picker">
+        <strong>{{ display(proposal.key) }} · {{ proposal.value }}</strong>
+        <label>Boolean source<select v-model="reuse">
+          <option value="">New property</option>
+          <option v-for="[key, f] in booleanInputs" :key="key" :value="key">{{ f.name }}</option>
+        </select></label>
+        <label v-if="!reuse">Property name<input v-model="proposed" /></label>
+        <small>True applies {{ proposal.value }}. False releases this connection.</small>
+        <small>Behavior · {{ capabilityFor(domains[proposal.key], proposal.value)?.id ?? 'Visual only' }}</small>
+        <label v-if="!capabilityFor(domains[proposal.key], proposal.value)">
+          <input v-model="confirmed" type="checkbox" /> I checked that no additional behavior is required
+        </label>
+        <Button size="sm" intent="accent" :disabled="!confirmed && !capabilityFor(domains[proposal.key], proposal.value)" @click="project">Expose as boolean</Button>
+      </div>
+      <div v-else-if="inspected" class="pattern-picker">
+        <div class="row">
+          <strong>{{ inspected.name }} · {{ selectedRoutes.length ? 'Projected' : inspected.target || 'Input' }}</strong>
+          <button v-if="!inspected.automatic" type="button" class="tool" @click="choose(inspecting)">Edit bindings</button>
+          <button v-if="inspected.automatic && inspected.target && domains[inspected.target]?.initial !== undefined"
+            type="button" class="tool" @click="configure">Customize</button>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" :checked="!inspected.private" @change="visibility(inspecting, !!inspected.private)" />Public</label>
+          <template v-if="!inspected.automatic">
+            <label>Property name<input v-model="inspected.name" /></label>
+            <label>Display label<input v-model="inspected.label" /></label>
+            <label>Group<input v-model="inspected.group" /></label>
+            <label>Order<input type="number" v-model.number="inspected.order" /></label>
+            <label><input type="checkbox" v-model="inspected.required" />Required</label>
+          </template>
+        </div>
+        <label v-if="!inspected.automatic">Description<input v-model="inspected.description" /></label>
+        <template v-if="inspected.target && domains[inspected.target] && !inspected.range && !inspected.dimension">
+          <div class="row" v-if="!inspected.automatic">
+            <small>Allowed values</small>
+            <button v-for="v in domains[inspected.target].choices" :key="String(v)" type="button" class="tool"
+              :aria-pressed="inspected.choices.includes(v)" @click="updateChoice(v)">{{ v }}</button>
+          </div>
+          <div class="row">
+            <label>Default value<ValueSelect :axis="inspected" label="Default value" :model-value="defaults.values[inspected.target]"
+              @change="v => edit(() => changeSource(draft, id, inspected!.target!, { op: 'set', value: v as Value }))" /></label>
+            <button v-if="inspected.automatic && defaults.values[inspected.target] !== undefined" type="button" class="tool"
+              @click="edit(() => { changeSource(draft, id, inspected!.target!, { op: 'lock', inherited: defaults.values[inspected!.target!] }); overview = true })">Lock value</button>
+          </div>
+        </template>
+        <label v-else-if="!inspected.automatic && !inspected.compute">Default value
+          <ValueSelect :axis="inspected" label="Default value" :model-value="inspected.initial" @change="v => inspected!.initial = v as Value" />
+        </label>
+        <section v-for="[edge, route] in selectedRoutes" :key="edge">
+          <div class="row">
+            <strong>Project · {{ display(route.target) }} · {{ route.behavior || 'Visual only' }}</strong>
+            <label>Priority<input type="number" :value="route.priority" @change="e => route.priority = raw(e) ? Number(raw(e)) : undefined" /></label>
+            <button class="tool" type="button" @click="removeEdge(edge)">Remove projection</button>
+          </div>
+          <FacetConnections :source="inspected.name" :target="display(route.target)" :inputs="[false,true]"
+            :outputs="domains[route.target]?.choices ?? []" :selected="!!preview.values[inspecting]"
+            :modified="[]" :binding="{source: inspecting, map:[{ from: true, to: route.value }]}" :locked="false"
+            @select="v => tryValue(inspecting, v)" @connect="(from, v) => {
+              if (from === true) { route.value = v; route.behavior = capabilityFor(domains[route.target], v)?.id }
+              else error = 'False always releases. Select true to edit the active value.'
+            }" />
+          <small>False · Release · Resolved {{ preview.values[route.target] ?? 'Automatic' }}</small>
+        </section>
       </div>
       <div v-else-if="source && axis" class="workspace">
         <div class="row toolbar">
@@ -437,11 +701,12 @@ function apply() {
     </div>
     <template #footer>
       <footer>
-        <small v-if="error || issue" role="alert">{{ error || issue?.reason }}</small>
+        <small v-if="error || issue" role="alert">{{ error || [issue?.address, issue?.reason, issue?.fix].join(' · ') }}</small>
         <small v-else-if="adding && name">Create the facet first or close its form.</small>
+        <small v-else-if="pinned">Inherited from {{ product.base.id }} · Preview changes only</small>
         <small v-else>{{ creating ? 'Adds a component beside the original in this section.' : 'Changes apply to all instances of this component.' }}</small>
-        <Button size="sm" intent="action" treatment="subtle" @click="emit('close')">Cancel</Button>
-        <Button size="sm" intent="accent" :disabled="!!issue || adding && !!name" @click="apply">
+        <Button size="sm" intent="action" treatment="subtle" @click="emit('close')">{{ pinned ? 'Close' : 'Cancel' }}</Button>
+        <Button v-if="!pinned" size="sm" intent="accent" :disabled="!!issue || adding && !!name" @click="apply">
           {{ creating ? 'Create component' : 'Apply changes' }}
         </Button>
       </footer>
@@ -471,7 +736,12 @@ function apply() {
 }
 aside, form, label, .list { display: grid; align-content: start; min-width: 0; gap: 8px; }
 aside { padding: 16px; gap: 14px; border-right: 1px solid var(--line); overflow-wrap: anywhere; }
-.list { gap: 4px; max-height: 220px; overflow: auto; }
+.enum { padding: 4px 8px; }
+.enum summary { cursor: pointer; }
+.enum .tool { width: 100%; justify-content: space-between; }
+.pattern-picker { max-height: 65dvh; overflow: auto; }
+.pattern-picker input[type=number] { width: 76px; }
+.list { gap: 4px; max-height: 340px; overflow: auto; }
 form { padding-top: 12px; border-top: 1px solid var(--line); }
 label, small { font-size: 12px; color: var(--muted); }
 strong { font-weight: 600; overflow-wrap: anywhere; }
@@ -483,11 +753,19 @@ strong { font-weight: 600; overflow-wrap: anywhere; }
 .pattern-picker { display: grid; align-content: start; gap: 12px; padding: 20px; }
 .pattern-picker > .row strong { font-size: 16px; }
 .patterns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr)); gap: 10px; }
+.choice {
+  cursor: pointer; font: inherit; color: inherit; border: 1px solid transparent; border-radius: 7px;
+  &:has(:checked) { background: var(--tint); }
+  &:has(:disabled) { color: var(--muted); background: var(--wash); cursor: default; }
+  &:hover:has(:enabled), &:has(:focus-visible) { border-color: var(--focus); }
+  input { width: 16px; height: 16px; margin: 0; cursor: inherit; accent-color: var(--focus); }
+}
 .tool.patterns-button { border-color: var(--line); font-weight: 600; }
 .patterns .pattern {
   display: grid; gap: 8px; grid-template-rows: auto 1fr auto; min-width: 0; align-items: start;
   justify-content: stretch; padding: 14px; text-align: start; border: 1px solid var(--line); border-radius: 9px;
-  strong { display: flex; justify-content: space-between; font-size: 14px; }
+  strong { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  input { margin-left: auto; }
   span, small { overflow-wrap: anywhere; }
   strong small { font-weight: 400; }
   &:enabled:hover { border-color: var(--focus); background: var(--tint); }
@@ -496,7 +774,7 @@ strong { font-weight: 600; overflow-wrap: anywhere; }
 .row, footer, .switch, .tool { display: flex; align-items: center; gap: 8px; }
 .row, footer { flex-wrap: wrap; }
 .row > strong, footer small { flex: 1; }
-.tool, input, select, td :deep(select), .recipe :deep(select) {
+.tool, input:not([type=checkbox]), select, td :deep(select), .recipe :deep(select) {
   min-width: 0; max-width: 100%; padding: 6px 9px; border: 1px solid var(--line);
   font: inherit; color: var(--#{$prefix}-color-text-primary-fg); background: var(--paper); border-radius: 6px;
 }
@@ -506,9 +784,23 @@ input { font-size: 13px; }
 .tool:hover, .switch { background: var(--wash); }
 .tool[aria-pressed=true] { background: var(--tint); font-weight: 600; }
 .tool:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.source { justify-content: space-between; text-align: start; padding: 8px 10px; }
-.source small { display: block; white-space: nowrap; font-weight: 400; }
-.source > small { max-width: 50%; text-overflow: ellipsis; overflow: hidden; }
+.source {
+  position: relative;
+  .choice, .derived {
+    display: flex; width: 100%; align-items: center; justify-content: space-between; text-align: start; padding: 6px 10px;
+  }
+  span { min-width: 0; }
+  .mapped span { padding-right: 30px; }
+  .mapped small { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  small { display: block; font-weight: 400; }
+  input { flex-shrink: 0; }
+  .edit-map {
+    position: absolute; top: 50%; right: 32px; transform: translateY(-50%);
+    width: 28px; height: 28px; padding: 0; background: transparent; font-size: 16px;
+    &:hover { background: var(--wash); }
+  }
+  &.editing > :first-child { border-color: var(--focus); }
+}
 .switch { padding: 3px; gap: 2px; border-radius: 8px; }
 .switch .tool { background: transparent; padding-block: 4px; }
 .switch .tool[aria-pressed=true] { background: var(--paper); box-shadow: 0 1px 3px rgb(0 0 0 / 10%); }
@@ -556,8 +848,7 @@ footer [role=alert] { color: var(--app-color-text-danger); }
   .status > strong { flex-basis: 100%; }
   .status > small { margin-left: auto; }
   .actions > small { flex-basis: 100%; }
-  .list { display: flex; max-height: 100px; }
-  .source { flex-shrink: 0; }
+  .list { grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); max-height: 180px; }
   footer { justify-content: flex-end; }
   footer small { flex-basis: 100%; }
 }

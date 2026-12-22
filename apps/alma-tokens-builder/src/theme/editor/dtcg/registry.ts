@@ -1,3 +1,4 @@
+import {isMetaColor,metaColorRoot,validMetaName} from '../metaColors';
 import {backgroundCollection} from '../backgroundLayers';
 import {hexToOklchColor, type OklchColorValue} from '@alma-tokens/colors';
 import {getAlmaFoundationProfile} from '@alma-tokens/foundations';
@@ -26,6 +27,10 @@ export function extensionMetadata(id:string):TokenMetadata{
 
 /** Source-family adapters are the only legacy grammar boundary. Naming consumes their metadata. */
 export function contractMetadata(id:string,category:'color'|'sizing',config:Pick<ThemeBuilderConfig,'products'>):TokenMetadata {
+ if (category === 'color' && isMetaColor(id) && validMetaName(id.slice(metaColorRoot.length))) {
+  return {id, sourcePath:id, owner:'meta', family:'metaColor', category, layer:'semantic',
+   property:id.slice(metaColorRoot.length), provenance:'themes.default.meta.color'};
+ }
  const sourcePath=id,parts=canonicalSemanticPath(id).split('/');
  if(parts[0]==='theme'&&parts[2]==='color')parts.splice(2,1);
  if(parts[0]==='theme'&&parts[2]==='geometry')parts.splice(2,1);
@@ -66,15 +71,16 @@ export function contractMetadata(id:string,category:'color'|'sizing',config:Pick
 }
 function srgbColor(color:FiniteRGBA){return {colorSpace:'srgb',components:[color.r,color.g,color.b],alpha:color.a};}
 
-/** Theme-independent color primitives and role aliases shared by export and the Colors preview. */
-export function colorScaleTokens(colors:readonly ColorToken[],roles:readonly ColorRoleToken[],colorSpace:'oklch'|'srgb'|'srgb-linked'='oklch'):SourceToken[] {
- const metadata=(token:ColorToken,family:'palette'|'role'):TokenMetadata=>{
+export function colorScaleMetadata(token:ColorToken,family:'palette'|'role'):TokenMetadata {
   const id=`colors/${family==='palette'?'primitive':'roles'}/${token.name}`;
   return {id,sourcePath:id,owner:'alma',family,category:'color',property:String(token.step),layer:family==='palette'?'primitive':'semantic',semanticRole:token.name.split('/').slice(0,-1),provenance:'generateTokenDocument'};
- };
+}
+
+/** Theme-independent color primitives and role aliases shared by export and the Colors preview. */
+export function colorScaleTokens(colors:readonly ColorToken[],roles:readonly ColorRoleToken[],colorSpace:'oklch'|'srgb'|'srgb-linked'='oklch'):SourceToken[] {
  return [
-  ...colors.map((token):SourceToken=>({metadata:metadata(token,'palette'),type:'color',value:colorSpace==='oklch'?hexColor(token.hex):srgbColor(finiteHexColor(token.hex))})),
-  ...roles.map((token):SourceToken=>({metadata:metadata(token,'role'),type:'color',value:alias(`colors/primitive/${token.sourceRef}`)})),
+  ...colors.map((token):SourceToken=>({metadata:colorScaleMetadata(token,'palette'),type:'color',value:colorSpace==='oklch'?hexColor(token.hex):srgbColor(finiteHexColor(token.hex))})),
+  ...roles.map((token):SourceToken=>({metadata:colorScaleMetadata(token,'role'),type:'color',value:alias(`colors/primitive/${token.sourceRef}`)})),
  ];
 }
 
@@ -108,6 +114,12 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
    return srgbColor(material.resolve(id,documents.get(appearance)!.appearanceContext.colorMode));
   }
   const sourceAlpha=materials.get(appearance)!.resolve(v.colorRef,documents.get(appearance)!.appearanceContext.colorMode).a;
+  if(sourceAlpha!==1 && isMetaColor(v.colorRef)){
+   const factor=materials.get(appearance)!.resolveOpacityRatio(v.opacityRef);
+   if(factor===1)return alias(target);
+   // DTCG carries the effective numeric alpha. The source extension retains both inputs.
+   return {colorSpace:'oklch',components:[0,1,2].map(i=>alias(target,['components',String(i)])),alpha:sourceAlpha*factor};
+  }
   if(sourceAlpha!==1)fail('unrepresentable-alpha-product',id,'Source multiplies an already translucent color by another opacity reference. DTCG has no multiplication expression.','Use the legacy editable graph to retain this expression; a standard alias-preserving package cannot represent it losslessly.');
   const literal=v.colorRef.startsWith('#')?colorLiteral(v.colorRef):undefined;
   return {colorSpace:colorSpace==='oklch'?'oklch':'srgb',components:literal?.components??[0,1,2].map(i=>alias(target,['components',String(i)])),alpha:alias(v.opacityRef,[])};
@@ -124,7 +136,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
    const row=rows.get(appearance)!.get(id);if(!row)fail('context-membership',id,`Missing in ${appearance}.`,'Keep source context membership consistent.');
    const value=row[d.appearanceContext.colorMode];
    variants[appearance]=colorValue(value,appearance,id);
-   if(colorSpace==='srgb'&&value.opacityRef)compositions[appearance]={colorRef:colorIds.get(value.colorRef)??value.colorRef,opacityRef:value.opacityRef};
+   if((colorSpace==='srgb'||isMetaColor(value.colorRef))&&value.opacityRef)compositions[appearance]={colorRef:colorIds.get(value.colorRef)??value.colorRef,opacityRef:value.opacityRef};
   }
   add(m,'color',variants[selected.appearance],{appearance:variants},Object.keys(compositions).length?{'org.alma.colorCompositions':compositions}:undefined);
  }
@@ -171,7 +183,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  if(config.documentVariables?.variables.some(v=>!v.managed))diagnostics.push({severity:'info',code:'opaque-document',id:'documentVariables',message:'Figma snapshot variables are not the generated semantic registry.',correction:'Use Document variables export for opaque raw snapshots; no ownership is inferred.'});
  diagnostics.push({severity:'info',code:'viewport-equivalence',id:'typography',message:'Desktop and Mobile use identical source metrics; no viewport calibration exists in this model.',correction:'Consumer chooses viewport explicitly; Foundation breakpoints remain metadata.'});
  const backgrounds=backgroundCollection(config,Object.fromEntries([...documents.keys()].map(id=>[id,axes.appearance[id]?.backgroundLayers])));
- return {tokens,surfaceMaterials:config.themes.surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},platform:{default:selected.platform,contexts:Object.keys(axes.platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
+ return {tokens,recipeOverrides:config.components.recipeOverrides,surfaceMaterials:config.themes.surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},platform:{default:selected.platform,contexts:Object.keys(axes.platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
 }
 export function hexColor(value:string):OklchColorValue{
  if(!/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(value))return fail('color-literal',value,'Unsupported color source.','Provide canonical DTCG color data or a supported sRGB hex literal.');

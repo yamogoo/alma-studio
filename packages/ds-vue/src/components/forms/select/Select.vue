@@ -2,7 +2,9 @@
 import type { RadiusStrategy } from '../../../contracts/control'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
-import { computed, inject, nextTick, ref, useAttrs, type ComponentPublicInstance } from 'vue'
+import Sheet from '../../overlays/sheet/Sheet.vue'
+import Popover from '../../overlays/popover/Popover.vue'
+import { computed, watch, useId, inject, nextTick, ref, useAttrs, type ComponentPublicInstance } from 'vue'
 import { Select, createListCollection } from '@ark-ui/vue/select'
 import { Combobox } from '@ark-ui/vue/combobox'
 import Icon from '../../data-display/icon/Icon.vue'
@@ -20,6 +22,7 @@ export type SelectRadiusStrategy = RadiusStrategy | 'large'
 const model = defineModel<string>({ required: true })
 const { navigationInput, navigationListeners } = useOverlayNavigation()
 const props = withDefaults(defineProps<{
+  presentation?: 'Sheet' | 'Popover'
   items: readonly SelectOption[]
   label?: string
   disabled?: boolean
@@ -59,11 +62,97 @@ function opened(value: boolean) {
     emit('close')
   }
 }
+const expanded = ref(false)
+const trigger = ref<HTMLButtonElement>()
+const options = ref<HTMLElement>()
+const highlighted = ref('')
+const listId = useId()
+const choices = computed(() => filtered.value.items.filter(i => !i.disabled))
+function setOpen(next: boolean) {
+  if (next === expanded.value || (next && props.disabled)) return
+  expanded.value = next
+  if (next) highlighted.value = choices.value.find(i => i.value === model.value)?.value ?? choices.value[0]?.value ?? ''
+  opened(next)
+}
+function commit(option: SelectOption) {
+  if (!expanded.value || option.disabled || props.disabled) return
+  if (model.value !== option.value) model.value = option.value
+  setOpen(false)
+}
+function navigate(event: KeyboardEvent) {
+  const rows = choices.value
+  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); return }
+  if (!rows.length) return
+  const i = rows.findIndex(item => item.value === highlighted.value)
+  if (event.key === 'Enter' || (!props.searchable && event.key === ' ')) {
+    event.preventDefault()
+    if (rows[i]) commit(rows[i])
+    return
+  }
+  if (!['ArrowDown','ArrowUp','Home','End'].includes(event.key)) return
+  event.preventDefault()
+  const index = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 :
+    (i + (event.key === 'ArrowUp' ? -1 : 1) + rows.length) % rows.length
+  highlighted.value = rows[index].value
+  nextTick(() => options.value?.querySelector('[data-active=true]')?.scrollIntoView({ block: 'nearest' }))
+}
+watch(choices, rows => {
+  if (!rows.some(item => item.value === highlighted.value)) highlighted.value = rows[0]?.value ?? ''
+})
+watch(() => props.disabled, disabled => { if (disabled) setOpen(false) })
+watch([expanded, () => props.presentation], ([open], [wasOpen], cleanup) => {
+  if (!open && !wasOpen) return
+  // Ark mounts the dialog lazily and restores its old trigger on teardown.
+  // Refocus the current surface after that handoff, without reopening it.
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => {
+      if (!open) trigger.value?.focus()
+      else (options.value?.parentElement?.querySelector('input') ?? options.value)?.focus()
+    })
+  })
+  cleanup(() => cancelAnimationFrame(frame))
+}, { flush: 'post' })
+const activeId = computed(() => {
+  const index = filtered.value.items.findIndex(item => item.value === highlighted.value)
+  return index < 0 ? undefined : listId + '-' + index
+})
 </script>
 <template>
-  <Combobox.Root v-if="searchable" :collection="filtered" :lazy-mount="virtualized" :unmount-on-exit="virtualized"
+  <div v-if="presentation" :class="`${dsPrefix}-select`" :data-radius-strategy="radiusStrategy" :data-presentation="presentation">
+    <component :is="presentation === 'Sheet' ? Sheet : Popover" :title="label" :open="expanded"
+      v-bind="presentation === 'Sheet' ? { side: 'bottom' } : { placement: 'bottom-start' }"
+      @update:open="setOpen">
+      <template #trigger>
+        <button ref="trigger" type="button" :class="`${dsPrefix}-select__trigger`" :disabled="disabled"
+          :aria-label="label" :aria-expanded="expanded" :aria-controls="expanded ? listId : undefined"
+          :data-radius-strategy="radiusStrategy" @keydown.down.prevent="setOpen(true)">
+          <slot name="trigger-leading" :option="selected" />{{ selected?.label }}<Icon name="arrow-down"/>
+        </button>
+      </template>
+      <div :class="contentClass" @keydown="navigate">
+        <slot name="menu-top" />
+        <input v-if="searchable" v-model="query" :placeholder="searchPlaceholder" :aria-label="label"
+          role="combobox" aria-expanded="true" :aria-controls="listId" :aria-activedescendant="activeId" />
+        <div :id="listId" ref="options" role="listbox" :aria-label="label" :tabindex="searchable ? -1 : 0"
+          :aria-activedescendant="activeId" style="max-height:50dvh; overflow:auto">
+          <template v-for="(item,index) in filtered.items" :key="item.value">
+            <Separator v-if="item.dividerBefore" aria-hidden="true" />
+            <div :id="listId+'-'+index" role="option" :aria-selected="item.value === model"
+              :aria-disabled="!!item.disabled" :data-active="item.value === highlighted"
+              :class="`${dsPrefix}-select__item`" @click="commit(item)">
+              <slot name="option-leading" :option="item" />{{ item.label }}
+              <slot name="option-trailing" :option="item" />
+              <Icon v-if="model === item.value" name="check" />
+            </div>
+          </template>
+        </div>
+        <p v-if="!filtered.items.length">No matches</p>
+      </div>
+    </component>
+  </div>
+  <Combobox.Root v-else-if="searchable" :collection="filtered" :lazy-mount="virtualized" :unmount-on-exit="virtualized"
     :positioning="virtualized ? { sameWidth: false } : undefined" :scroll-to-index-fn="virtualized ? scrollToIndex : undefined"
-    :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" @update:model-value="model=$event[0]??model"
+    :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" :data-radius-strategy="radiusStrategy" @update:model-value="model=$event[0]??model"
     @input-value-change="query = virtualized && $event.reason !== 'input-change' ? '' : $event.inputValue"
     @open-change="opened($event.open)">
     <Combobox.Label :class="`${dsPrefix}-select__label`">{{label}}</Combobox.Label>
@@ -97,7 +186,7 @@ function opened(value: boolean) {
       </Combobox.Positioner>
     </Teleport>
   </Combobox.Root>
-  <Select.Root v-else :collection="collection" :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" @update:model-value="model=$event[0]??model" @open-change="opened($event.open)">
+  <Select.Root v-else :collection="collection" :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" :data-radius-strategy="radiusStrategy" @update:model-value="model=$event[0]??model" @open-change="opened($event.open)">
     <Select.Label :class="`${dsPrefix}-select__label`">{{ label }}</Select.Label>
     <Select.Control><Select.Trigger v-bind="navigationListeners" :class="`${dsPrefix}-select__trigger`" :data-empty="!selected || undefined" :data-radius-strategy="radiusStrategy" :aria-label="label"><span v-if="$slots['trigger-leading']" :class="`${dsPrefix}-select__leading`"><slot name="trigger-leading" :option="selected"/></span><Select.ValueText/><Select.Indicator :class="`${dsPrefix}-select__indicator`"><Icon name="arrow-down"/></Select.Indicator></Select.Trigger></Select.Control>
     <Teleport :to="teleportTarget">
@@ -203,5 +292,15 @@ function opened(value: boolean) {
   --#{$prefix}-popover-padding-block: var(--#{$prefix}-sizing-spacing-2);
   --#{$prefix}-popover-padding-inline: var(--#{$prefix}-sizing-spacing-2);
   --#{$prefix}-popover-min-radius: var(--#{$prefix}-sizing-archetype-popover-sm-radius);
+}
+
+.#{$prefix}-select__item[role='option'] {
+  min-height: var(--#{$prefix}-product-item-height, var(--#{$prefix}-sizing-archetype-control-md-height));
+  display: flex;
+  align-items: center;
+  padding-inline: var(--#{$prefix}-sizing-spacing-6);
+  cursor: pointer;
+  &[aria-disabled=true] { cursor: default; color: var(--#{$prefix}-color-text-disabled-fg); }
+  &[data-active=true], &:hover { outline: var(--#{$prefix}-sizing-strokewidth-4) solid var(--#{$prefix}-color-focus-border); outline-offset: calc(-1 * var(--#{$prefix}-sizing-strokewidth-4)); }
 }
 </style>

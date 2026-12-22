@@ -24,6 +24,11 @@ export interface ReferenceDocumentation {
 }
 
 export interface ComponentApiMetadata {
+  structure: {
+    parent?: import('../workbench/catalog/entries').CatalogId;
+    overrides: number;
+    composite: boolean;
+  };
   styleTokens?: string[];
   props: ApiRow[];
   events: ApiRow[];

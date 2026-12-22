@@ -18,6 +18,9 @@ export function fieldSlots(slots: Composition['slots'], variant: Record<string, 
     ...(iconSize !== undefined ? { iconSize } : {}),
     ...child.props,
   };
+  if (child.component === 'input' && props.treatment === 'opaque') {
+    props.treatment = props.intent === 'plain' ? 'transparent' : 'solid';
+  }
   return { default: { ...child, props } };
 }
 
@@ -28,7 +31,8 @@ export function isInitialControl(node: Composition, key: string) {
 }
 
 function managedByExample(owner: CatalogId, key: string) {
-  return key === 'default' && (owner === 'nativeSelect' || owner === 'table');
+  return (owner === 'input' && key === 'control') ||
+    (key === 'default' && (owner === 'nativeSelect' || owner === 'table'));
 }
 
 // A trigger forwards its events to one root and a Field controls one input.
@@ -67,9 +71,10 @@ export const slotsByComponent = new Map(catalogEntries.map(({ id, name }) => {
 const triggers = new Set(['button', 'iconButton', 'link', 'toggle']);
 const inline = new Set(['icon', 'badge', 'avatar', 'almaBrand', 'image', 'spinner', 'text', 'kbd', 'marker', 'logoThumbnail', 'metaInfo']);
 export function acceptsSlot(owner: CatalogId, key: string, child: CatalogId): boolean {
+  if (managedByExample(owner, key)) return false;
   if (key === 'trigger' || (key === 'default' && ['contextMenu', 'tooltip'].includes(owner))) return triggers.has(child);
   if (key === 'default') {
-    if (managedByExample(owner, key)) return false;
+    if (owner === 'inputGroup') return child === 'input';
     if (owner === 'accordion') return child === 'accordionItem';
     if (owner === 'radioGroup') return child === 'radioButton';
     if (owner === 'buttonGroup') return child === 'button' || child === 'iconButton';

@@ -38,34 +38,17 @@ try {
   assert.equal(button.styles.compoundVariants.filter(rule => rule.when.intent).length, 432);
   const scss = await exportFile('SCSS');
   const css = await exportFile('CSS');
-  for (const { id } of document.recipes) {
-    const name = '--alma-recipe-' + id.toLowerCase() + '-base-root-';
-    assert.ok(scss.includes(name), id + ' missing from SCSS');
-    assert.ok(css.includes(name), id + ' missing from CSS');
-  }
-  const consumer = await browser.newPage();
-  await consumer.setContent(`
-    <section data-theme="dark" data-density="compact">
-      <div data-alma-recipe="Slider" style="--alma-recipe-slider-input-progress: 37%"></div>
-    </section>
-  `);
-  await consumer.addStyleTag({ content: compileString(scss).css });
-  for (const selector of [':root', 'section']) {
-    const values = await consumer.locator(selector).evaluate(element => {
-      const style = getComputedStyle(element);
-      return [
-        '--alma-recipe-button-size-md-root-height', '--alma-sizing-archetype-control-md-height',
-        '--alma-recipe-button-compound-intent-accent-treatment-solid-prominence-high-state-hover-root-background',
-        '--alma-color-surface-accent-solid-high-hover-bg',
-      ].map(name => style.getPropertyValue(name).trim());
-    });
-    assert.ok(values[0] && values[2]);
-    assert.equal(values[0], values[1]);
-    assert.equal(values[2], values[3]);
-  }
-  const progress = await consumer.locator('div').evaluate(element =>
-    getComputedStyle(element).getPropertyValue('--alma-recipe-slider-base-activetrack-width').trim());
-  assert.equal(progress, '37%');
+  for (const output of [css,compileString(scss).css]) assert.doesNotMatch(output,/--alma-recipe-/);
+  await page.getByText('Web package (ZIP)',{exact:true}).click();
+  const [archive]=await Promise.all([
+    page.waitForEvent('download',{timeout:60000}),
+    page.getByRole('button',{name:'Export Web package'}).click(),
+  ]);
+  const bytes=await readFile(await archive.path());
+  assert.equal(bytes.readUInt32LE(),0x04034b50);
+  assert.ok(bytes.includes('components/button.css'));
+  assert.ok(bytes.includes('recipes/index.json'));
+  assert.ok(!bytes.includes('--alma-recipe-'));
   assert.deepEqual(errors, []);
   console.log('Verified downloaded recipes in JSON, SCSS and CSS');
 } finally {

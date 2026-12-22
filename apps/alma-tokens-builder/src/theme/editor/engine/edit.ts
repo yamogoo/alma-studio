@@ -15,6 +15,7 @@ import {
   generateColorRoles,
   colorPrimitiveName,
   colorScaleSteps,
+  type ColorScaleProfile,
   type ThemeBuilderConfig,
   type SourceColor,
 } from '../domain';
@@ -29,7 +30,7 @@ type Edit =
     }
   | ({ kind: 'preset' } & Omit<Parameters<typeof preset>[0], 'config'>)
   | ({ kind: 'carrier' } & Omit<Parameters<typeof carrier>[0], 'config'>)
-  | { kind: 'scale'; scale: 'standard' | 'extended' }
+  | { kind: 'scale'; scale: ColorScaleProfile }
   | { kind: 'add'; source: SourceColor }
   | { kind: 'role'; id: string; role: string };
 

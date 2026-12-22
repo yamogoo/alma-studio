@@ -1,14 +1,16 @@
 <template><Teleport to="body"><WorkspaceDialog title="Choose reference" @close="$emit('close')"><div class="token-picker">
  <SearchInput ref="searchField" v-model="query" aria-label="Search references" placeholder="Search name or full path" aria-autocomplete="list" :aria-controls="listId" :aria-activedescendant="activeId" aria-expanded="true" @keydown="keys"/>
  <section v-if="isColor" class="token-picker__comparison" aria-label="Color comparison">
-  <div class="token-picker__color-value"><Swatch v-if="currentSwatch" :hex="currentSwatch.hex" :alpha="currentSwatch.alpha" size="lg" aria-label="Current color"/><div><b>Current color<template v-if="mode"> · {{mode}}</template></b><code>{{colorCaption(currentValue)}}</code><small :title="modelValue" :aria-label="modelValue?'Current reference: '+modelValue:undefined">{{currentPalette?.path??modelValue}}</small></div></div>
+  <div class="token-picker__color-value"><Swatch v-if="currentSwatch" :hex="currentSwatch.hex" :alpha="currentSwatch.alpha" size="lg" aria-label="Current color"/><div><b>Current color<template v-if="mode"> · {{mode}}</template></b><code>{{colorCaption(currentValue)}}</code><small :title="modelValue" :aria-label="modelValue?'Current reference: '+modelValue:undefined">{{sharedSelection?modelValue:currentPalette?.path??modelValue}}</small></div></div>
   <div class="token-picker__color-value" aria-live="polite"><Swatch v-if="previewSwatch" :hex="previewSwatch.hex" :alpha="previewSwatch.alpha" size="lg" aria-label="Preview color"/><div><b>Preview</b><code>{{preview?colorCaption(preview.resolved):'Hover or focus a tone'}}</code><small v-if="preview" :title="preview.path">{{preview.path}}</small></div></div>
  </section>
  <section v-else-if="isDimension" class="token-picker__comparison token-picker__dimension-comparison" aria-label="Dimension comparison">
   <div><b>Current value<template v-if="mode"> · {{mode}}</template></b><strong>{{dimensionCaption(currentValue)}}</strong><code :title="modelValue">{{modelValue||'No reference selected'}}</code></div>
   <div aria-live="polite"><b>Preview</b><strong>{{preview?dimensionCaption(preview.resolved):'—'}}</strong><code :title="preview?.path">{{preview?.path??'Hover or focus a value to compare'}}</code></div>
  </section>
- <div class="token-picker__toolbar"><Select v-if="isColor&&families.length" :model-value="!query.trim()&&families.includes(prefix)?prefix:''" :items="[{value:'',label:'All palettes'},...families.map(value=>({value,label:value}))]" aria-label="Color palette" @update:model-value="openPalette(String($event))"/><Select v-if="isDimension&&dimensionFamilies.length>1" :model-value="!query.trim()?prefix:''" :items="[{value:'',label:'All dimension families'},...dimensionFamilies.map(value=>({value,label:value}))]" aria-label="Dimension family" @update:model-value="openPalette(String($event))"/><Select v-if="!valueType&&typeOptions.length>2" v-model="type" :items="typeOptions" aria-label="Reference type"/><Button v-if="prefix&&(!isColor||!families.includes(prefix))" intent="action" treatment="transparent" size="sm" @click="openPalette('')">{{isDimension?'All dimensions':'All paths'}}</Button><Button v-if="!isDimension&&prefix&&!families.includes(prefix)" intent="action" treatment="transparent" size="sm" @click="prefix=prefix.split('/').slice(0,-1).join('/')">Up</Button></div>
+ <div class="token-picker__toolbar">
+  <Button v-if="hasMeta" size="sm" intent="action" :treatment="prefix===metaFolder?'subtle':'transparent'" :aria-pressed="prefix===metaFolder" @click="openPalette(prefix===metaFolder?'':metaFolder)">Key Colors</Button>
+  <Select v-if="isColor&&families.length" :model-value="!query.trim()&&families.includes(prefix)?prefix:''" :items="[{value:'',label:'All palettes'},...families.map(value=>({value,label:value}))]" aria-label="Color palette" @update:model-value="openPalette(String($event))"/><Select v-if="isDimension&&dimensionFamilies.length>1" :model-value="!query.trim()?prefix:''" :items="[{value:'',label:'All dimension families'},...dimensionFamilies.map(value=>({value,label:value}))]" aria-label="Dimension family" @update:model-value="openPalette(String($event))"/><Select v-if="!valueType&&typeOptions.length>2" v-model="type" :items="typeOptions" aria-label="Reference type"/><Button v-if="prefix&&prefix!==metaFolder&&(!isColor||!families.includes(prefix))" intent="action" treatment="transparent" size="sm" @click="openPalette('')">{{isDimension?'All dimensions':'All paths'}}</Button><Button v-if="!isDimension&&prefix&&prefix!==metaFolder&&!families.includes(prefix)" intent="action" treatment="transparent" size="sm" @click="prefix=prefix.split('/').slice(0,-1).join('/')">Up</Button></div>
  <code v-if="modelValue&&!isColor&&!isDimension" class="token-full-path token-picker__current-path" :title="modelValue">Current: {{modelValue}}</code>
  <div :id="listId" class="token-picker__results" role="listbox" aria-label="Reference candidates">
   <section v-for="group in dimensionGroups" :key="group.family" class="token-picker__dimension-family" :aria-label="group.family+' dimensions'">
@@ -34,20 +36,32 @@
  <p v-if="!keyboardEntries.length">No compatible targets in this location.</p>
  <Button v-if="allEntries.length>limit||dimensionTotal>limit" intent="action" treatment="subtle" @click="limit+=60">Show more references</Button>
  <p v-if="error" role="alert">{{error}}</p>
- <footer><Button v-if="clearable" intent="action" treatment="subtle" @click="$emit('clear');$emit('close')">Clear selection</Button><Button v-if="resettable" intent="action" treatment="subtle" @click="$emit('reset');$emit('close')">Reset to inherited</Button><Button intent="action" treatment="transparent" @click="$emit('close')">Cancel</Button></footer>
+ <footer><Button v-if="sharedSelection&&revealKey" intent="action" treatment="subtle" @click="openDefinition">Open key color</Button><Button v-if="clearable" intent="action" treatment="subtle" @click="$emit('clear');$emit('close')">Clear selection</Button><Button v-if="resettable" intent="action" treatment="subtle" @click="$emit('reset');$emit('close')">Reset to inherited</Button><Button intent="action" treatment="transparent" @click="$emit('close')">Cancel</Button></footer>
  </div></WorkspaceDialog></Teleport></template>
 <script setup lang="ts">
-import {computed,ref,watch,useId,onMounted} from 'vue';
+import {computed,ref,watch,useId,onMounted,inject,nextTick} from 'vue';
 import {ListItem,Button,Select,SearchInput,Swatch} from '@alma-tokens/ds-vue';
 import WorkspaceDialog from '../workspace/WorkspaceDialog.vue';
+import {isMetaColor,metaColorRoot} from '../../metaColors';
 import {browseReferences,colorSwatchValue,formatTokenValue,type ReferenceCandidate,type EditorTokenType} from '../../tokenAuthoring';
 const props=defineProps<{candidates:readonly ReferenceCandidate[];modelValue?:string;resolved?:unknown;valueType?:EditorTokenType;mode?:string;paletteReference?:string;clearable?:boolean;resettable?:boolean;validate?:(path:string)=>string|undefined}>();
+const revealKey=inject<(path:string)=>void>('revealKeyColor');
+async function openDefinition(){
+ const path=props.modelValue;
+ if(!path || !revealKey)return;
+ emit('close');
+ await nextTick();
+ revealKey(path);
+}
+const metaFolder=metaColorRoot.slice(0,-1);
+const hasMeta=computed(()=>props.candidates.some(candidate=>isMetaColor(candidate.path)));
+const sharedSelection=computed(()=>isMetaColor(props.modelValue??'')&&hasMeta.value);
 const currentCandidate=computed(()=>props.candidates.find(c=>c.path===props.modelValue)),currentPalette=computed(()=>props.candidates.find(c=>c.palette&&c.path===(props.paletteReference??props.modelValue)));
 const dimensionFamily=(candidate:ReferenceCandidate)=>candidate.path.slice(0,candidate.path.lastIndexOf('/'));
 const isDimension=computed(()=>props.valueType==='dimension'||currentCandidate.value?.type==='dimension');
 const dimensionFamilies=computed(()=>[...new Set(props.candidates.filter(c=>c.type==='dimension').map(dimensionFamily))]);
 const initialDimensionFamily=()=>currentCandidate.value?.type==='dimension'?dimensionFamily(currentCandidate.value):dimensionFamilies.value.length===1?dimensionFamilies.value[0]:'';
-const emit=defineEmits<{select:[path:string];close:[];clear:[];reset:[]}>(),query=ref(''),prefix=ref(currentPalette.value?.palette?.family??(isDimension.value?initialDimensionFamily():'')),type=ref(props.valueType??'all'),limit=ref(60),active=ref(0),error=ref(''),listId=useId(),searchField=ref<{$el?:HTMLElement}>();
+const emit=defineEmits<{select:[path:string];close:[];clear:[];reset:[]}>(),query=ref(''),prefix=ref(sharedSelection.value?metaFolder:currentPalette.value?.palette?.family??(isDimension.value?initialDimensionFamily():'')),type=ref(props.valueType??'all'),limit=ref(60),active=ref(0),error=ref(''),listId=useId(),searchField=ref<{$el?:HTMLElement}>();
 type Entry=ReferenceCandidate&{key:string;label:string;folder:boolean;disabled:boolean};
 const preview=ref<Entry>(),swatch=colorSwatchValue,currentValue=computed(()=>props.resolved??currentCandidate.value?.resolved),currentSwatch=computed(()=>swatch(currentValue.value)),previewSwatch=computed(()=>swatch(preview.value?.resolved));
 const isColor=computed(()=>props.valueType==='color'||!!currentSwatch.value||currentCandidate.value?.type==='color');

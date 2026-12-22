@@ -29,7 +29,10 @@ const meta = {
     ],
   },
   argTypes: {
-    size: { control: 'select', options: ['md', 'lg'] },
+    size: { control: 'select', options: ['sm', 'md', 'lg'] },
+    orientation: { control: 'inline-radio', options: ['horizontal', 'vertical'] },
+    widthStrategy: { control: 'inline-radio', options: ['auto', 'fill'] },
+    disabled: { control: 'boolean' },
     radiusStrategy: {
       control: 'inline-radio',
       options: ['system', 'capsule', 'full', 'harmonic'],
@@ -66,4 +69,25 @@ export const MediumSize: StoryObj<typeof meta> = { ...Difficulty, args: { size: 
 export const SystemRadius: StoryObj<typeof meta> = {
   ...Difficulty,
   args: { radiusStrategy: 'system' },
+}
+
+export const Compact: StoryObj<typeof meta> = {
+  ...Difficulty,
+  args: {
+    size: 'sm', intent: 'accent', radiusStrategy: 'system', modelValue: 'light', label: 'Theme',
+    items: [{ value: 'light', label: 'Light', icon: 'sun' }, { value: 'dark', label: 'Dark', icon: 'moon' }],
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('radio', { name: 'Dark' }))
+    await expect(canvas.getByRole('radio', { name: 'Dark' })).toBeChecked()
+  },
+}
+export const Vertical: StoryObj<typeof meta> = {
+  ...Difficulty,
+  args: { orientation: 'vertical', widthStrategy: 'fill' },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('radio', { name: 'Hard' }))
+    await userEvent.keyboard('{ArrowDown}')
+    await expect(canvas.getByRole('radio', { name: 'Main Track' })).toBeChecked()
+  },
 }

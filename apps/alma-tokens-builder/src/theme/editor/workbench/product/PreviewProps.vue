@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch, watchPostEffect } from 'vue';
 import { CrossIcon } from '@alma-tokens/ds-vue';
+import { previewGroups } from './contracts/componentApi';
+import PreviewValue from './contracts/PreviewValue.vue';
 import type { Definition, Value, Values } from './contracts/model';
 
 const props = defineProps<{
@@ -14,14 +16,9 @@ const id = useId();
 const trigger = ref<HTMLButtonElement>();
 const panel = ref<HTMLElement>();
 const open = ref(false);
-const inputs = computed(() => Object.entries(props.definition.facets).filter(([, f]) => !f.compute));
-const results = computed(() => Object.entries(props.definition.facets).filter(([, f]) => f.compute));
+const groups = computed(() => previewGroups(props.definition));
 const count = computed(() => Object.keys(props.pins ?? {}).length);
 
-function choose(key: string, event: Event) {
-  const index = Number((event.target as HTMLSelectElement).value);
-  emit('change', key, props.definition.facets[key].choices[index]);
-}
 function close(focus = false) {
   if (!open.value) return;
   open.value = false;
@@ -33,7 +30,7 @@ function toggle() {
   panel.value?.showPopover();
   open.value = true;
   place();
-  panel.value?.querySelector('select')?.focus({ preventScroll: true });
+  panel.value?.querySelector<HTMLElement>('select, input')?.focus({ preventScroll: true });
 }
 
 // The popover lives in the top layer so zoom and fixed-height sections never
@@ -88,7 +85,7 @@ watchPostEffect(cleanup => {
 </script>
 
 <template>
-  <div v-if="inputs.length" class="preview-props">
+  <div v-if="groups.length" class="preview-props">
     <button ref="trigger" class="trigger" type="button" aria-label="Props" :title="definition.name + ' props'"
       :aria-controls="id" :aria-expanded="open" @click="toggle">
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -106,17 +103,15 @@ watchPostEffect(cleanup => {
         <button type="button" :disabled="!count" @click="emit('change')">Reset</button>
         <button type="button" aria-label="Close props" @click="close(true)"><CrossIcon /></button>
       </header>
-      <label v-for="[key, facet] in inputs" :key="key">
-        <span>{{ facet.label || facet.name }}</span>
-        <select :aria-label="facet.name" :class="{ pinned: pins?.[key] !== undefined }"
-          :value="facet.choices.findIndex(v => v === pins?.[key])" @change="choose(key, $event)">
-          <option value="-1">{{ facet.state ? 'Auto' : 'Preview' }}{{ pins?.[key] === undefined ? ' · ' + (values[key] ?? '—') : '' }}</option>
-          <option v-for="(value, i) in facet.choices" :key="i" :value="i">{{ String(value) || '""' }}</option>
-        </select>
-      </label>
-      <div v-for="[key, facet] in results" :key="key" class="computed">
-        <span>{{ facet.label || facet.name }}</span><output>{{ values[key] ?? '—' }}</output>
-      </div>
+      <section v-for="group in groups" :key="group.label">
+        <strong>{{ group.label }}</strong>
+        <div v-for="[key, facet] in group.rows" :key="key" class="prop" :class="{ computed: facet.compute }">
+          <span :title="facet.description">{{ facet.label || facet.name }}</span>
+          <output v-if="facet.compute">{{ values[key] ?? '—' }}</output>
+          <PreviewValue v-else interactive :facet="facet" :label="facet.name" :class="{ pinned: pins?.[key] !== undefined }"
+            :value="pins?.[key]" :current="values[key]" @change="emit('change', key, $event)" />
+        </div>
+      </section>
     </div>
   </div>
 </template>
@@ -128,13 +123,13 @@ watchPostEffect(cleanup => {
   --tint: color-mix(in srgb, var(--component) 11%, var(--sheet));
   --edge: color-mix(in srgb, var(--component) 60%, var(--line));
 }
-button, select {
+button, :deep(select), :deep(input), :deep(.entry button) {
   display: inline-flex; align-items: center; gap: 6px; justify-content: center;
   border-radius: 6px; cursor: pointer; font: inherit; color: var(--ink);
   padding: 4px 7px; height: 28px; border: 1px solid transparent; background: transparent;
 }
-button:hover:enabled, select:hover { background: var(--tint); }
-button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button:hover:enabled, :deep(select:hover) { background: var(--tint); }
+button:focus-visible, :deep(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 button:disabled { opacity: .45; cursor: default; }
 .trigger {
   font-size: 12px; font-weight: 540; padding-inline: 10px; color: var(--sub);
@@ -155,9 +150,11 @@ header { display: flex; align-items: center; gap: 2px; padding-bottom: 6px; bord
 strong { flex: 1; min-width: 0; font-weight: 600; }
 header button { font-size: 12px; }
 header :deep(svg) { width: 14px; height: 14px; }
-label, .computed { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 8px; margin-top: 9px; }
-select { width: 100%; display: block; height: 32px; border-color: var(--line); background: var(--sheet); }
-option { color: var(--ink); background: var(--sheet); }
+section { margin-top: 12px; overflow-wrap: anywhere; }
+section > strong { font-size: 12px; }
+.prop { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 8px; margin-top: 9px; }
+:deep(select), :deep(input) { box-sizing: border-box; width: 100%; display: block; height: 32px; border-color: var(--line); background: var(--sheet); }
+:deep(option) { color: var(--ink); background: var(--sheet); }
 .computed { font-size: 12px; color: var(--sub); }
 output { padding-inline: 8px; }
 </style>

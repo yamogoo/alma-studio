@@ -131,6 +131,7 @@ const textStyle = computed<CSSProperties>(() => {
           <option :value="-1">{{ axis.label }} · Inherit</option>
           <option v-for="(choice, index) in axis.choices" :key="index" :value="index">{{ sizeLabel(choice) }}</option>
         </select>
+        <slot name="tools" />
         <template v-if="editor.siblings">
           <span class="divider" />
           <button type="button" aria-label="Move earlier" title="Move earlier" :disabled="editor.siblings.index === 0"
@@ -158,7 +159,7 @@ const textStyle = computed<CSSProperties>(() => {
 .component-tools {
   display: flex; align-items: center; gap: 2px; padding: 4px; box-sizing: border-box;
   width: max-content; max-width: calc(100% - 16px); overflow-x: auto; white-space: nowrap;
-  transform: translateX(clamp(calc(8px - var(--center)), -50%, calc(100vw - var(--center) - 100% - 8px)));
+  transform: translateX(clamp(calc(8px - var(--center)), -50%, calc(var(--canvas-width, 100vw) - var(--center) - 100% - 8px)));
   border-radius: 9px; border: 1px solid var(--line); box-shadow: 0 3px 12px rgb(0 0 0 / .16);
   cursor: default; font-size: 12px; line-height: 16px;
 }

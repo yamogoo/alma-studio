@@ -12,7 +12,7 @@
     background-size: var(#{$source}-size, auto);
     background-repeat: var(#{$source}-repeat, no-repeat);
   }
-  background-position: center;
+  background-position: var(#{$source}-position, center);
 }
 
 @mixin backdrop($owner, $control: null) {

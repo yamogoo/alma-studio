@@ -10,6 +10,7 @@
     "dev": "turbo run dev --filter=alma-tokens-builder",
     "build": "turbo run build",
     "test": "turbo run test",
+    "verify:product": "pnpm build:web && pnpm --filter alma-tokens-builder test:product && pnpm --filter @alma-tokens/ds-vue test:product-contrast",
     "typecheck": "turbo run typecheck",
     "build:web": "turbo run build --filter=alma-tokens-builder...",
     "start": "pnpm --filter alma-tokens-builder start",

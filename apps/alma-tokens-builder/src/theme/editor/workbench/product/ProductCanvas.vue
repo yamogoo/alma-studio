@@ -7,7 +7,9 @@ import { clipboardCommand, editingTextOrDialog } from './clipboard';
 import type { ProductScene, CanvasAction } from '../catalog/canvasContract';
 import type { CatalogId } from '../catalog/entries';
 import { liveItem, entries, groupTitle, sectionItems, sectionTitle, sizeLabel, type BrandSection, type CardPart } from './brand';
-import { sectionWidth as frameWidth, minSectionSize, sectionGrid } from './grid';
+import { automaticWidth, frameWidth, hasComponents, minSectionSize, sectionGrid, sectionWidth } from './grid';
+import { descriptions } from '../../documentation/componentDocumentation';
+import ComponentVariants from './ComponentVariants.vue';
 import CompositionPreview from './CompositionPreview.vue';
 import PreviewProps from './PreviewProps.vue';
 import CanvasEditor from './CanvasEditor.vue';
@@ -21,6 +23,12 @@ const elements = new Map<string, HTMLElement>();
 type Frame = BrandSection & { x: number; y: number };
 const heights = reactive(new Map<string, number>());
 const draft = ref<Pick<BrandSection, 'id' | 'width' | 'height'>>();
+function description(section: BrandSection) {
+  const item = section.groups[0]?.items[0];
+  if (section.description !== 'ProductDS' || !item?.definitionId) return section.description;
+  const entry = entries.get(item.component);
+  return entry ? descriptions[entry.name] : section.description;
+}
 const sections = computed(() => {
   const rows = props.scene.sheets[0].sections;
   const next = draft.value;
@@ -100,7 +108,7 @@ function drop(event: DragEvent) {
     emit('action', { kind: 'dropInCard', id, component, ...cardLocation(target) });
     return;
   }
-  const cell = grid.value.snap((event.clientX - camera.x) / camera.scale - frameWidth / 2,
+  const cell = grid.value.snap((event.clientX - camera.x) / camera.scale - sectionWidth / 2,
     (event.clientY - camera.y) / camera.scale - 48);
   emit('action', { kind: 'drop', component, ...dropTarget(event), cell });
 }
@@ -110,7 +118,7 @@ function center(item?: Frame) {
   if (!view.value || !items.length || !view.value.clientWidth) return;
   const left = Math.min(...items.map(row => row.x));
   const top = Math.min(...items.map(row => row.y));
-  const width = Math.max(...items.map(row => row.x + (row.width ?? frameWidth))) - left;
+  const width = Math.max(...items.map(row => row.x + frameWidth(row))) - left;
   const height = Math.max(...items.map(row => row.y + (elements.get(row.id)?.offsetHeight ?? 172))) - top;
   const w = view.value.clientWidth, h = view.value.clientHeight - 52;
   camera.scale = clamp(Math.min(1, (w - 48) / width, (h - 48) / height));
@@ -120,10 +128,13 @@ function center(item?: Frame) {
     const anchor = item ?? items[0];
     const selected = item && elements.get(anchor.id)?.querySelector<HTMLElement>('article[data-selected=true]');
     const neighbor = !item && w >= 760 && items.find(other => other.column === anchor.column + 1);
-    const span = neighbor ? neighbor.x - anchor.x + (neighbor.width ?? frameWidth) : anchor.width ?? frameWidth;
+    const span = neighbor ? neighbor.x - anchor.x + frameWidth(neighbor) : frameWidth(anchor);
     camera.scale = clamp(Math.min(1, (w - 48) / span));
     camera.x = (w - span * camera.scale) / 2 - anchor.x * camera.scale;
-    const bottom = selected ? selected.offsetTop + selected.offsetHeight : 0;
+    // On reveal, keep the first group of variants above the zoom toolbar.
+    const comparison = selected?.closest<HTMLElement>('.comparison');
+    const firstGroup = comparison?.querySelector<HTMLElement>('.variants > :first-child');
+    const bottom = selected ? selected.offsetTop + Math.max(selected.offsetHeight, firstGroup?.offsetHeight ?? 0) : 0;
     const scroll = Math.max(0, Math.min(selected?.offsetTop ?? 0, bottom - (h - 64) / camera.scale));
     camera.y = 32 - (anchor.y + scroll) * camera.scale;
     fitted = !item;
@@ -207,7 +218,7 @@ function updateResize(event: PointerEvent) {
   // screen coordinate when resizing from the top or left.
   if (handle.includes('w')) camera.x = origin.x + (width - w) * camera.scale;
   if (handle.includes('n')) camera.y = origin.y + (height - h) * camera.scale;
-  draft.value = { id: section.id, width: w === frameWidth ? undefined : w, height: h === height ? section.height : h };
+  draft.value = { id: section.id, width: w === automaticWidth(section) ? undefined : w, height: h === height ? section.height : h };
 }
 
 function cancelResize() {
@@ -284,7 +295,7 @@ function position(item: Frame) {
   const offset = drag.value?.id === item.id ? drag.value.offset : undefined;
   const { x, y } = offset ? grid.value.position(grid.value.snap(item.x + offset.x, item.y + offset.y)) : item;
   return { left: x + 'px', top: y + 'px', zIndex: offset ? 1 : 0,
-    width: (item.width ?? frameWidth) + 'px', height: item.height ? item.height + 'px' : undefined };
+    width: frameWidth(item) + 'px', height: item.height ? item.height + 'px' : undefined };
 }
 // A click on a non-focusable sample can leave focus on the iframe body.
 function clipboardKeys(event: KeyboardEvent) {
@@ -403,7 +414,7 @@ onUnmounted(() => {
         :data-section-selected="!scene.interactive && section.id === scene.selected"
         :data-fixed-height="section.height !== undefined || undefined"
         :ref="el => register(section.id, el as HTMLElement | null)" class="board-section"
-        :class="{ live: scene.interactive, highlight: hovering === section.id }" :style="position(section)"
+        :class="{ showcase: hasComponents(section), live: scene.interactive, highlight: hovering === section.id }" :style="position(section)"
         @dblclick="!scene.interactive && center(section)" @pointerdown.stop="!scene.interactive && start($event, section)">
         <header>
           <h2 v-if="scene.interactive">{{ sectionTitle(section) }}</h2>
@@ -414,9 +425,10 @@ onUnmounted(() => {
               @click="$emit('action', { kind: 'addGroup', id: section.id })"><PlusIcon />Group</button>
           </template>
         </header>
-        <Text v-if="section.description.trim()" as="p" variant="body-sm">{{ section.description }}</Text>
+        <p v-if="hasComponents(section) && description(section).trim()">{{ description(section) }}</p>
+        <Text v-else-if="section.description.trim()" as="p" variant="body-sm">{{ section.description }}</Text>
         <div v-for="group in section.groups" :key="group.id" :data-group-id="group.id" class="board-group"
-          :class="{ highlight: hovering === group.id }">
+          :class="{ highlight: hovering === group.id, 'preview-group': group.title === 'Preview' && !group.description && group.items.length === 1 && group.items[0].definitionId }">
           <header>
             <h3 v-if="scene.interactive">{{ groupTitle(group) }}</h3>
             <template v-else>
@@ -427,23 +439,28 @@ onUnmounted(() => {
             </template>
           </header>
           <Text v-if="group.description.trim()" as="p" variant="body-sm">{{ group.description }}</Text>
-          <article v-for="item in group.items" :key="item.id" :data-component-id="item.component" :data-set-id="item.id"
-            :class="{ component: !!item.definitionId }"
-            :data-selected="!scene.interactive && item.id === scene.selected"
-            @dblclick.stop>
-            <div class="paper">
-              <template v-if="item.definitionId && scene.instances?.[item.id]">
-                <CompositionPreview :tree="scene.instances[item.id]" :item-id="item.id" :definitions="scene.definitions!" :interactive="scene.interactive" />
-                <PreviewProps v-if="scene.interactive && scene.definitions?.[item.definitionId]"
-                  :definition="scene.definitions[item.definitionId]" :values="scene.instances[item.id].values"
-                  :pins="scene.propPins?.[item.id]" :camera="camera"
-                  @change="(key, value) => emit('action', { kind: 'previewProp', id: item.id, key, value })" />
-              </template>
-              <VariantSamples v-else :preview="item.id === scene.selected ? preview : undefined"
-                @page="!scene.interactive && $emit('action', { kind: 'select', id: item.id })" :defaults="scene.defaults?.[item.component]" :item="liveItem(item)" :colors="scene.colors" />
-              <Text v-if="item.annotation.trim()" as="p" variant="body-md" class="annotation">{{ item.annotation }}</Text>
-            </div>
-          </article>
+          <div v-for="item in group.items" :key="item.id" :class="{ comparison: item.definitionId && scene.variantSource, 'full-comparison': item.definitionId && scene.instances?.[item.id]?.roots.some(node => node.props.native || node.props.inlineSize === 'fill') }">
+            <article :data-component-id="item.component" :data-set-id="item.id"
+              :class="{ component: !!item.definitionId }"
+              :data-selected="!scene.interactive && item.id === scene.selected"
+              @dblclick.stop>
+              <div class="paper">
+                <template v-if="item.definitionId && scene.instances?.[item.id]">
+                  <CompositionPreview :tree="scene.instances[item.id]" :item-id="item.id" :definitions="scene.definitions!" :interactive="scene.interactive" />
+                  <PreviewProps v-if="scene.interactive && scene.definitions?.[item.definitionId]"
+                    :definition="scene.definitions[item.definitionId]" :values="scene.instances[item.id].values"
+                    :pins="scene.propPins?.[item.id]" :camera="camera"
+                    @change="(key, value) => emit('action', { kind: 'previewProp', id: item.id, key, value })" />
+                </template>
+                <VariantSamples v-else :preview="item.id === scene.selected ? preview : undefined"
+                  @page="!scene.interactive && $emit('action', { kind: 'select', id: item.id })" :defaults="scene.defaults?.[item.component]" :item="liveItem(item)" :colors="scene.colors" />
+                <Text v-if="item.annotation.trim()" as="p" variant="body-md" class="annotation">{{ item.annotation }}</Text>
+              </div>
+            </article>
+            <ComponentVariants v-if="item.definitionId && scene.variantSource && scene.definitions?.[item.definitionId]"
+              :id="item.id" :definition="scene.definitions[item.definitionId]" :definitions="scene.definitions" :source="scene.variantSource"
+              @choose="(key, value) => emit('action', { kind: 'previewProp', id: item.id, key, value })" />
+          </div>
         </div>
       </section>
     </div>
@@ -451,7 +468,7 @@ onUnmounted(() => {
       <template v-if="selectedSection">
         <span v-for="handle in handles" :key="handle" class="handle" :data-resize="handle"
           :style="{ cursor: handle + '-resize' }" @pointerdown.stop.prevent="startResize($event, handle)" />
-        <span class="size-label">{{ selectedSection.width ?? frameWidth }} × {{ selectedSection.height ?? heights.get(selectedSection.id) }}</span>
+        <span class="size-label">{{ frameWidth(selectedSection) }} × {{ selectedSection.height ?? heights.get(selectedSection.id) }}</span>
       </template>
       <template v-else-if="scene.editor?.resize">
         <span v-for="corner in corners" :key="corner" class="handle component-handle" :data-resize="corner"
@@ -506,6 +523,40 @@ onUnmounted(() => {
   &[data-fixed-height] { overflow: auto; overscroll-behavior: contain; }
   &.live { cursor: auto; user-select: text; }
 }
+.board-section.showcase {
+  background: rgb(from var(--paper) r g b / 1);
+  padding: 32px;
+  border-radius: 16px;
+  container-type: inline-size;
+  > header { padding-top: 32px; }
+  h2 { font-size: 22px; line-height: 28.6px; font-weight: 600; letter-spacing: -.44px; }
+  > p { margin: 10px 0 0; font-size: 16px; line-height: 28px; color: var(--ink); }
+  .preview-group { margin-top: 10px; }
+  .preview-group > header { height: 0; opacity: 0; z-index: 1; }
+  .preview-group > header:is(:hover, :focus-within) { opacity: 1; }
+  .preview-group > header button { background: var(--paper); font-size: 12px; }
+  .preview-group > header h3 { transform: translateY(5px); }
+}
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 174px) minmax(0, 200px);
+  gap: clamp(16px, 17.2cqi, 96px);
+  align-items: start;
+  padding: 16px 0;
+  > article { margin: 0; min-width: 0; }
+  :deep([data-composition]) {
+    border-radius: 12px;
+    padding: 15px min(32px, 5.75cqi);
+    min-height: 66px;
+    box-sizing: border-box;
+  }
+  :deep([data-composition] > button) { width: 100%; }
+  :deep(.preview-props) { margin-top: 10px; }
+}
+.comparison.full-comparison { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@container (max-width: 390px) {
+  .comparison { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
 header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 h2, h3 { margin: 0; min-width: 0; }
 h2 { font-size: 23px; line-height: 30px; font-weight: 620; letter-spacing: -.025em; }
@@ -549,8 +600,8 @@ article { cursor: auto; user-select: text; display: grid; grid-template-columns:
 }
 .board-section:not(.live) article:not(.component)[data-selected=false]:hover { outline: 1px solid var(--accent); }
 .board-section:not(.live) article.component :deep(.composition-preview) {
-  outline: 1.5px dashed var(--component);
-  border-radius: 5px;
+  outline: 1px dashed var(--component);
+  border-radius: 12px;
 }
 .product-canvas:has(article.component[data-selected=true]) .selection-box { color: var(--component); }
 .board-section:not(.live) article :deep(:is([data-card-child], [data-product-slot]):hover:not(:has([data-card-child]:hover, [data-product-slot]:hover))) {

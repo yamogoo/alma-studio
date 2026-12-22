@@ -128,7 +128,7 @@ defineExpose({
     <div class="token-editor-layout typography-layout has-archetype-navigation">
       <div class="token-editor-toolbar typography-toolbar">
         <div class="token-editor-search">
-          <SearchInput v-model="query" shortcut="⌘K" aria-label="Search typography styles" />
+          <SearchInput size="sm" v-model="query" shortcut="⌘K" aria-label="Search typography styles" />
         </div>
         <div class="typography-appearance">
           <SegmentedControl :model-value="store.previewAppearance" :items="lightDark" size="md" label="Typography appearance" @update:model-value="selectAppearance" />

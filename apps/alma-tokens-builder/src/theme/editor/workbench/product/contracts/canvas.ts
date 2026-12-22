@@ -1,6 +1,8 @@
+import { compositions } from '@alma-tokens/tokens/compositions';
 import type { CatalogId } from '../../catalog/entries';
 import { cardParts, slotIcons, slotList, type CardPart, entries, fieldInput, liveItem, partsOf, variantAt, type BrandItem, type SlotComponent } from '../brand';
 import { allowsMultiple, fieldControls, fieldSlots, slotsByComponent } from '../slots';
+import { kitId, inheritApi } from './publication';
 import { part } from './examples';
 import { copy, definition, mergeLayer, type Context, type Definition, type Part, type Product, type Slot } from './model';
 import { recursive, resolve } from './resolve';
@@ -30,8 +32,19 @@ export function appendPart(d: Definition, node: Part) {
 // The source set remains editable and its other variants stay intact.
 export function promote(p: Product, source: BrandItem) {
   const id = crypto.randomUUID();
+  if (Object.hasOwn(compositions, source.component) && !Object.keys(source.slots ?? {}).length) {
+    const d: Definition = copy(compositions[source.component as keyof typeof compositions]);
+    d.id = id;
+    const { props } = variantAt(source.axes, 0);
+    for (const [key, facet] of Object.entries(d.facets)) if (typeof props[key] === 'boolean') facet.initial = props[key];
+    p.definitions[id] = d;
+    return d;
+  }
   const d = definition(id, source.name + ' composition');
   appendSpecimen(p, d, 'root', source, 0);
+  const parent = mergeLayer(p).definitions[kitId(source.component)];
+  if (parent?.kitOwner === source.component) inheritApi(p, d, parent);
+  else d.privateProps = ['root.state'];
   p.definitions[id] = d;
   return d;
 }
@@ -87,7 +100,7 @@ export function compositionClip(product: Product, ctx: Context, owner: string, i
     const owns = (k: string) => k.startsWith(key + '.');
     if (!entries.has(component) || part.when || part.search || d.host?.input === key ||
       Object.values(d.events).some(e => e.part === key) ||
-      Object.keys(d.bindings).some(owns) || Object.keys(d.variantOverrides ?? {}).some(owns) || Object.keys(d.locks).some(owns) ||
+      Object.values(d.projections ?? {}).some(r => owns(r.target)) || Object.keys(d.bindings).some(owns) || Object.keys(d.variantOverrides ?? {}).some(owns) || Object.keys(d.locks).some(owns) ||
       Object.values(d.facets).some(f => f.target && owns(f.target))) {
       throw Error('This part depends on its composition. Select the whole composition in Layers.');
     }

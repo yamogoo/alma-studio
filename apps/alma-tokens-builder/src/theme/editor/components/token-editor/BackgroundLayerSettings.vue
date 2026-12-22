@@ -47,7 +47,7 @@ function write(channel: keyof BackgroundLayers, reference: string) {
     <div v-if="preview && preview.backgroundImage !== 'none'" class="background-sample" :style="preview" role="img" aria-label="Combined background"/>
     <small>
       {{ owner?.startsWith('surface/') ? 'All intents and prominence levels of this treatment. ' : '' }}
-      <template v-if="gradients.length === defaults.length">Create gradients in Themes → gradients. </template>
+      <template v-if="gradients.length === defaults.length">Create gradients in Meta → Gradients. </template>
       <template v-if="images.length === defaults.length">Add images in Assets. </template>
       <template v-if="preview && preview.backgroundImage !== 'none'">Check text contrast across the full background.</template>
     </small>
@@ -56,9 +56,17 @@ function write(channel: keyof BackgroundLayers, reference: string) {
 
 <style scoped lang="scss">
 @use '../../../../../../../packages/tokens/scss/foundation/metrics/spacing' as *;
-.background-layers { padding-block:$spacing-5; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr)); gap:$spacing-4 $spacing-7; align-items:end; }
-.background-layers > * { min-width:0; }
-small { grid-column:1/-1; color:var(--workspace-muted); }
+@use '../../../../../../../packages/tokens/scss/prefix' as *;
+.background-layers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: $spacing-4 var(--#{$prefix}-sizing-spacing-7);
+  padding-block: $spacing-5;
+}
+.background-layers > * { min-width:0; flex:1 1 156px; }
+.background-layers > small, .background-layers > .background-sample { flex-basis:100%; }
+small { color:var(--workspace-muted); }
 small:empty { display:none; }
 .background-sample { min-height:48px; border-radius:8px; border:1px solid var(--workspace-border); }
 </style>

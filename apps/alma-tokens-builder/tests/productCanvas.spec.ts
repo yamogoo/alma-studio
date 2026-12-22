@@ -158,6 +158,16 @@ describe('Product DS grid', () => {
     expect(orderedSections(sections).map(section => section.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
+  it('makes room for component variants without overriding an explicit width', () => {
+    const first = section('component', 0, 0);
+    first.groups = [{ id: 'g', title: 'Preview', description: '', items: [{ ...createItem('button', {}), definitionId: 'save' }] }];
+    const neighbor = section('adjacent', 1, 0);
+    const position = () => sectionGrid([first, neighbor], new Map()).position(neighbor).x;
+    expect(position()).toBe(624 + 40);
+    first.width = 448;
+    expect(position()).toBe(448 + 40);
+  });
+
   it('fits each column to its widest frame and honors a fixed height over an older measurement', () => {
     const frames = [
       { ...section('a', 0, 0), width: 640, height: 300 },

@@ -1,3 +1,4 @@
+import { assertBinding } from '@alma-tokens/tokens/recipe-token-kinds';
 import {geometryModelPath} from '../semanticPath';
 import type {ThemeBuilderConfig,GeometryReference} from './domain';
 import type {ComponentToken} from './tokenArchitecture';
@@ -20,6 +21,7 @@ export function geometryCalibration(config:ThemeBuilderConfig,identity:string,de
   // Only project initialization creates or migrates a profile's calibration.
   if(!current || (current.profile && current.profile!==profile))return;
   return {reference:current.view[view.kind][view.size],set:(reference:string)=>{
+   assertBinding(identity,reference);
    current.view[view.kind][view.size]=reference;
   }};
  }
@@ -28,10 +30,15 @@ export function geometryCalibration(config:ThemeBuilderConfig,identity:string,de
  const path=keys[0]==='card'?keys.slice(1):keys;
  for(const key of path.slice(0,-1)){if(!value||typeof value!=='object')return;value=(value as Record<string,unknown>)[key]}
  const key=path.at(-1)!;if(!value||typeof value!=='object'||!(key in value))return;
- const parent=value as Record<string,unknown>;return {reference:parent[key] as GeometryReference,set:(reference:string)=>{parent[key]=reference}};
+ const parent=value as Record<string,unknown>;
+ return {reference:parent[key] as GeometryReference,set:(reference:string)=>{
+  assertBinding(identity,reference);
+  parent[key]=reference;
+ }};
 }
 
 export function writeGeometryReference(config:ThemeBuilderConfig,token:ComponentToken,density:GeometryDensity,reference:string){
+ assertBinding(token.id,reference);
  const override=config.components.overrides.find(record=>record.id===token.id);
  if(override){if(viewGeometryField(token.id)&&!override.density){override.reference=reference;delete override.value;}else{override.density??={};override.density[density]=reference;}override.origin='user';return}
  const calibration=geometryCalibration(config,token.id,density);if(!calibration)throw new Error('No editable calibration for '+token.id);calibration.set(reference);

@@ -7,6 +7,9 @@ import {
   ColorPicker,
   ColorPickerSlider,
   DatePicker,
+  AlmaThemeProvider,
+  Input,
+  InputGroup,
   InputOTP,
   Label,
   LabeledCheckbox,
@@ -200,6 +203,17 @@ it('SegmentedControl forwards selection, ignores disabled items and updates indi
   expect(radios[2]!.element.disabled).toBe(true)
   wrapper.getComponent(ArkRadioGroup.Root).vm.$emit('update:modelValue', 'b')
   expect(wrapper.emitted('update:modelValue')).toEqual([['b']])
+  await wrapper.setProps({
+    size: 'sm', intent: 'accent', orientation: 'vertical', widthStrategy: 'fill', name: 'mode',
+    items: [{ value: 'a', label: 'Light', icon: 'sun' }, { value: 'b', label: 'Dark', icon: 'moon' }],
+    disabled: true,
+  })
+  expect(wrapper.attributes()).toMatchObject({
+    'data-size': 'sm', 'data-intent': 'accent', 'aria-orientation': 'vertical', 'data-width-strategy': 'fill',
+  })
+  expect(wrapper.findAll('.' + dsPrefix + '-icon')).toHaveLength(2)
+  expect(wrapper.findAll<HTMLInputElement>('input[type=radio]').every(input =>
+    input.element.name === 'mode' && input.element.disabled)).toBe(true)
   await wrapper.setProps({ modelValue: 'missing' })
   expect(
     wrapper.get<HTMLElement>(`.${dsPrefix}-segmented-control__indicator`).element.style.visibility,
@@ -212,10 +226,30 @@ it('ThemePicker conditionally exposes system mode and forwards the selected them
     attachTo: document.body,
   })
   expect(wrapper.findAll('input[type=radio]')).toHaveLength(2)
+  const control = wrapper.getComponent(SegmentedControl)
+  expect(control.props()).toMatchObject({ label: 'Interface theme', size: 'md', intent: 'neutral' })
+  const items = control.props('items')
+  await wrapper.setProps({ modelValue: 'dark' })
+  expect(control.props('items')).toBe(items)
+  expect(control.props('modelValue')).toBe('dark')
+  control.vm.$emit('update:modelValue', 'system')
+  expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   await wrapper.setProps({ isSystemMode: true, systemLabel: 'Device theme' })
   expect(wrapper.text()).toContain('Device theme')
-  wrapper.getComponent(SegmentedControl).vm.$emit('update:modelValue', 'system')
+  control.vm.$emit('update:modelValue', 'system')
   expect(wrapper.emitted('update:modelValue')).toEqual([['system']])
+})
+
+it('ThemePicker delegates presentation and form behavior to SegmentedControl', () => {
+  const options = {
+    label: 'Appearance', name: 'theme', size: 'sm', intent: 'accent', orientation: 'vertical',
+    widthStrategy: 'fill', radiusStrategy: 'harmonic', disabled: true,
+  } as const
+  const wrapper = mount(ThemePicker, { props: { modelValue: 'system', ...options } })
+  expect(wrapper.getComponent(SegmentedControl).props()).toMatchObject(options)
+  const inputs = wrapper.findAll<HTMLInputElement>('input[type=radio]')
+  expect(inputs).toHaveLength(3)
+  expect(inputs.every(({ element }) => element.disabled && element.name === 'theme')).toBe(true)
 })
 
 it('Select filters hidden options, preserves disabled options and emits the original value selected from its popup', async () => {
@@ -279,6 +313,44 @@ it('Searchable Select exposes a creatable option for a new query and keeps match
   )
   await wrapper.get('[role=option]').trigger('click')
   expect(wrapper.emitted('update:modelValue')).toEqual([['custom']])
+})
+
+it('InputOTP shares Input theme defaults through InputGroup and exposes native focus', async () => {
+  const defaults = { intent: 'accent', treatment: 'subtle', prominence: 'medium', size: 'sm' } as const
+  const wrapper = mount(AlmaThemeProvider, {
+    props: { overrides: { components: { Input: { defaults } } } },
+    slots: { default: () => h(InputOTP, { label: 'Code', length: 3, modelValue: ['0', '2'] }) },
+    attachTo: document.body,
+  })
+  const group = wrapper.getComponent(InputGroup)
+  const cells = group.findAllComponents(Input)
+  expect(cells).toHaveLength(3)
+  expect(group.findAll('input')).toHaveLength(3)
+  for (const cell of cells) {
+    expect(cell.attributes()).toMatchObject({
+      'data-intent': 'accent', 'data-treatment': 'subtle', 'data-prominence': 'medium', 'data-size': 'sm',
+    })
+  }
+  expect(cells.map(cell => cell.attributes('data-filled'))).toEqual(['true', 'true', 'false'])
+  cells[1].vm.focus()
+  expect(document.activeElement).toBe(cells[1].get('input').element)
+})
+
+it('updates every managed PIN field without replacing the native inputs', async () => {
+  const wrapper = mount(InputOTP, { props: { label: 'Code', length: 2 } })
+  const original = wrapper.findAllComponents(Input).map(cell => cell.get('input').element)
+  await wrapper.setProps({
+    intent: 'accent', treatment: 'transparent', prominence: 'high', size: 'lg',
+    radiusStrategy: 'full', readonly: true, invalid: true,
+  })
+  wrapper.findAllComponents(Input).forEach((cell, index) => {
+    expect(cell.attributes()).toMatchObject({
+      'data-intent': 'accent', 'data-treatment': 'transparent', 'data-prominence': 'high',
+      'data-size': 'lg', 'data-radius-strategy': 'full', 'data-validation': 'invalid',
+    })
+    expect(cell.get('input').element).toBe(original[index])
+    expect(original[index].readOnly).toBe(true)
+  })
 })
 
 it('InputOTP clamps its length, forwards the value model and the complete code event', async () => {

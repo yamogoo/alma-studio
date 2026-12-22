@@ -93,7 +93,7 @@ function choose(ids: CatalogId[]) {
           <button class="choose" type="button" :aria-label="itemLabel(row, index) + ' slot'" aria-haspopup="dialog"
             :aria-current="child === selectedChild || undefined" :aria-description="entries.get(child.component)?.label" :title="'Replace ' + child.name"
             :aria-expanded="picker?.key === row.key && picker.index === index" @click="open(row.key, $event, index)">
-            <ComponentIcon /><span>{{ entries.get(child.component)?.label }}</span>
+            <ComponentIcon /><span>{{ child.outlet ? child.name : entries.get(child.component)?.label }}</span>
           </button>
           <template v-if="row.children.length > 1">
             <button type="button" :disabled="!index" :aria-label="'Move ' + itemLabel(row, index) + ' up'"
@@ -106,7 +106,7 @@ function choose(ids: CatalogId[]) {
             :title="isControl(row.key) ? 'Restore Input' : 'Remove ' + child.name" @click="remove(row, index, $event)"><CrossIcon /></button>
         </div>
         <details :key="child.component" :data-slot-editor="row.key" :data-slot-item="child.id"
-          :open="['icon', 'almaBrand'].includes(child.component)">
+          :open="child.outlet || ['icon', 'almaBrand'].includes(child.component)">
           <summary>{{ itemLabel(row, index) }} properties</summary>
           <SlotProperties :slot="child" :label="itemLabel(row, index)" @edit="(value, field) => update(row, index, value, field)" />
         </details>
@@ -125,16 +125,16 @@ function choose(ids: CatalogId[]) {
 .slots.nested { padding: 8px 0 0; border: 0; gap: 8px; }
 .slot-row, .assigned { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .assigned + .assigned { margin-top: 4px; }
-.heading, small { color: var(--workspace-muted); font-size: 12px; }
+.heading, small { color: var(--workspace-muted); font-size: var(--shell-font-size); }
 .heading, .controls { display: flex; align-items: center; min-width: 0; gap: 3px; }
 .heading > span { flex: 1; overflow-wrap: anywhere; }
 button {
   display: flex; align-items: center; justify-content: center; gap: 6px;
-  border-radius: 6px; border: 1px solid var(--workspace-border); background: var(--workspace-bg);
-  color: var(--workspace-text); font: inherit; padding: 5px; min-width: 0; min-height: 30px;
+  border-radius: var(--shell-radius); border: 1px solid var(--workspace-border); background: var(--workspace-bg);
+  color: var(--workspace-text); font: inherit; padding: 3px; min-width: 0; min-height: var(--shell-height);
 }
-.heading button { border: 0; min-height: 24px; padding: 3px 5px; }
-.choose { justify-content: flex-start; flex: 1; padding: 6px 8px; min-height: 32px; }
+.heading button { border: 0; padding: 3px 5px; }
+.choose { justify-content: flex-start; flex: 1; padding-inline: 8px; }
 .choose[aria-current=true] {
   border-color: var(--#{$prefix}-color-focus-border);
   background: color-mix(in srgb, var(--#{$prefix}-color-focus-border) 12%, var(--workspace-bg));
@@ -144,5 +144,5 @@ button :deep(svg) { flex: none; width: 15px; height: 15px; color: var(--workspac
 button:disabled { opacity: .45; }
 button:hover:not(:disabled) { background: var(--workspace-hover); cursor: pointer; }
 details { padding-left: 8px; border-left: 1px solid var(--workspace-border); }
-summary { cursor: pointer; color: var(--workspace-muted); font-size: 12px; }
+summary { cursor: pointer; color: var(--workspace-muted); font-size: var(--shell-font-size); }
 </style>

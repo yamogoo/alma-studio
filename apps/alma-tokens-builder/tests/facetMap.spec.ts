@@ -3,10 +3,11 @@ import ts from 'typescript';
 import { axesByComponent, newComponent, productCatalog } from '../src/theme/editor/workbench/product/axes';
 import { promote } from '../src/theme/editor/workbench/product/contracts/canvas';
 import { mapValue } from '../src/theme/editor/workbench/product/contracts/binding';
-import { addInput, applyPattern, combine, link, overrideValue, patternsFor, setPair } from '../src/theme/editor/workbench/product/contracts/facetMap';
+import { addInput, applyPattern, combine, link, overrideValue, patternsFor, selectPattern, setPair } from '../src/theme/editor/workbench/product/contracts/facetMap';
 import { mappingTypescript } from '../src/theme/editor/workbench/product/contracts/mappingExport';
 import { decisions, pack, unpack, validate } from '../src/theme/editor/workbench/product/contracts/document';
-import { emptyProduct, type Context } from '../src/theme/editor/workbench/product/contracts/model';
+import { previewCall, setDirect } from '../src/theme/editor/workbench/product/contracts/componentApi';
+import { axesFor, componentApi, definition, emptyProduct, type Context } from '../src/theme/editor/workbench/product/contracts/model';
 import { resolve, resolvePublic } from '../src/theme/editor/workbench/product/contracts/resolve';
 
 const context: Context = { catalog: productCatalog, dimensions: {}, variants: {} };
@@ -19,6 +20,70 @@ function start(component: 'button' | 'input' | 'textInput' | 'badge') {
   return { p, d, source, original };
 }
 describe('component facet maps', () => {
+  it('derives direct inputs while keeping authored names, bindings and private defaults authoritative', () => {
+    const { p, d, source } = start('input');
+    const inputs = () => componentApi(d, context).facets;
+    const names = Object.values(inputs()).map(f => f.name);
+    expect(names).toEqual(expect.arrayContaining(['validation', 'size', 'disabled', 'readonly', 'modelValue']));
+    expect(names).not.toContain('invalid');
+    expect(names).not.toContain('success');
+    const call = resolvePublic(p, context, d.id, { props: { size: 'lg', validation: 'error', readonly: true, modelValue: 'Test' } });
+    expect(call.issues).toEqual([]);
+    expect(call.roots[0].props).toMatchObject({ size: 'lg', readonly: true, invalid: true, modelValue: 'Test' });
+    expect(Object.keys(d.facets)).toEqual([source]);
+    const key = Object.keys(inputs()).find(id => inputs()[id].name === 'readonly')!;
+    setDirect(d, 'root.readonly', false);
+    d.facets[source].private = true;
+    const saved = unpack(pack(p));
+    const denied = resolvePublic(saved, context, d.id, { props: { readonly: true, validation: 'error' } });
+    expect(denied.issues.map(i => i.code)).toEqual(['private', 'private']);
+    expect(denied.roots[0].props.readonly).toBeUndefined();
+    expect(denied.roots[0].props.invalid).toBe(false);
+    expect(previewCall(componentApi(d, context), { props: { [source]: 'error', [key]: true } }).props).toEqual({});
+    expect(axesFor(saved, context, d.id)[key]).toBeUndefined();
+    setDirect(d, 'root.readonly', true);
+    p.definitions.host = definition('host', 'Host', [{ id: 'child', name: 'Child', component: d.id }]);
+    p.overrides.host = { ['child.' + key]: true };
+    const nested = resolve(p, context, 'host');
+    expect(nested.issues).toEqual([]);
+    expect(nested.children.child.roots[0].props.readonly).toBe(true);
+    d.locks['root.readonly'] = 'value';
+    p.overrides[d.id] = { 'root.readonly': false };
+    expect(inputs()[key]).toBeUndefined();
+    expect(resolve(p, context, 'host').issues.some(i => i.code === 'private')).toBe(true);
+  });
+  it('reverses independent choices, preserves overrides and distinguishes competing routes', () => {
+    const p = emptyProduct();
+    const d = promote(p, newComponent('button'));
+    p.overrides[d.id] = { 'root.intent': 'warning' };
+    const values = resolve(p, context, d.id).values;
+    const pattern = (name: string) => patternsFor(p, context, d.id, 'root', values).find(r => r.name === name)!;
+    const choose = (name: string) => selectPattern(p, context, d.id, 'root', pattern(name), values);
+    const status = choose('status');
+    const size = choose('size');
+    expect(pattern('status').source).toBe(status.source);
+    expect(pattern('intent').source).toBeUndefined();
+    expect(pattern('intent').unavailable).toBe('Mapped by status');
+    expect(status.undo()).toBe(true);
+    expect(p.overrides[d.id]['root.intent']).toBe('warning');
+    expect(pattern('intent').unavailable).toBeFalsy();
+    expect(pattern('size').source).toBe(size.source);
+    setPair(d.bindings['root.size'], d.facets[size.source], 'sm', 'lg');
+    expect(size.undo()).toBe(false);
+    expect(pattern('size').source).toBe(size.source);
+  });
+
+  it('keeps private state mappings available internally without publishing state overrides', () => {
+    const { p, d, original } = start('button');
+    const key = applyPattern(p, context, d.id, 'root', 'state', original.values);
+    d.facets[key].private = true;
+    expect(validate(p, context).filter(i => !i.warning)).toEqual([]);
+    expect(resolvePublic(p, context, d.id, { state: { state: 'hover' } }).issues.map(i => i.code)).toContain('private');
+    const call = { state: { [key]: 'hover' } };
+    expect(previewCall(d, call).state).toEqual({});
+    expect(resolve(p, context, d.id, call).roots[0].props.state).toBe('hover');
+  });
+
   it('offers patterns without guessing, and keeps native inputs separate from mapped state outputs', () => {
     const p = emptyProduct();
     const d = promote(p, newComponent('button'));
@@ -137,8 +202,11 @@ describe('component facet maps', () => {
     overrideValue(button, self, 'root.intent', productCatalog.button.axes.intent, 'hover', 'action');
     overrideValue(button, self, 'root.treatment', productCatalog.button.axes.treatment, 'hover', 'subtle');
     setPair(button.bindings['root.state'], button.facets[self], 'hover', 'focused');
+    setDirect(d, 'root.readonly', false);
     const code = mappingTypescript(p, context);
     const source = code + '\nconst sample = mappingSchemes[' + JSON.stringify(d.id) + '];\n' +
+      'mapInputs(sample, { modelValue: "test", size: "lg" });\n' +
+      '// @ts-expect-error private base prop\nmapInputs(sample, { readonly: true });\n' +
       'mapFacet(sample, "validation", "error");\n' +
       'const action = mappingSchemes[' + JSON.stringify(button.id) + '];\n' +
       'mapInputs(action, { status: "error", busy: true });\n' +
@@ -156,6 +224,9 @@ describe('component facet maps', () => {
     const out = {};
     Function('exports', js.outputText)(out);
     const { mapFacet, mapInputs, mappingSchemes } = out as any;
+    const direct = mapInputs(mappingSchemes[d.id], { size: 'lg', modelValue: 'test', readonly: true });
+    expect(direct).toMatchObject({ 'root.size': 'lg', 'root.modelValue': 'test' });
+    expect(direct['root.readonly']).toBeUndefined();
     expect(mappingSchemes[d.id].name).toBe(d.name);
     expect(mapFacet(mappingSchemes[d.id], 'validation', 'error')).toEqual({ 'root.invalid': true, 'root.success': false });
     for (const busy of [true, false]) for (const state of ['default', 'hover', 'focused']) {

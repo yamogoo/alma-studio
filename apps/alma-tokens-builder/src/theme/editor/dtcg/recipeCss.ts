@@ -1,89 +1,215 @@
-import { backgroundCssName, parentSurface, type BackgroundTarget } from '@alma-tokens/tokens/backgrounds';
+import { semanticAxes } from '../../semanticPath';
+import { gradientStates, type GradientState, backgroundCssName, backgroundDeclarations, parentSurface, type BackgroundTarget } from '@alma-tokens/tokens/backgrounds';
+import { compileRecipe, recipeClass, type WebOptions } from '@alma-tokens/tokens/recipe-css';
+import { assertCssTokenName, declarationBlock } from '@alma-tokens/core-tokens/css-scopes';
+import { validateRecipeBindings } from '../recipeStyles';
 import { backgroundTarget } from '../backgroundLayers';
-import { assertCssFragment, assertCssTokenName } from '@alma-tokens/core-tokens/css-scopes';
 import type { ComponentRecipeRecord } from '../componentRecipes';
-import type { SlotStyles, StyleValue } from '../recipeStyles';
-import { segment } from './naming';
-import { fail } from './types';
+import { alphaDeclarations, colorManifest } from '../runtimeColors';
+import { cssName, cssValue, renderTokens, type ColorOutput } from './css';
+import { publicName, segment } from './naming';
+import { canonicalComponentRecipes, projectedRecipes } from './recipes';
+import { selectTokens } from './package';
+import { splitButtonTones } from './splitButtonTones';
+import { isAlias, type ExportOptions, type Registry } from './types';
 
-const operators = { add: '+', subtract: '-', multiply: '*', divide: '/' };
+export interface WebSelection {
+  foundations: boolean;
+  semantic: boolean;
+  themes: boolean;
+  recipes: boolean;
+  components: boolean;
+  overrides: boolean;
+  selected?: string[];
+  colorMode?: Exclude<ColorOutput,'preview'>;
+}
+export const fullSystem: WebSelection = {
+  foundations: true, semantic: true, themes: true, recipes: true, components: true, overrides: true,
+};
 
-/** Publish the projected slot values in recipe order. Consumers still own selection and markup. */
-export function recipeCss(recipes: ComponentRecipeRecord[], names: Map<string, string>, prefix: string, targets: ReadonlySet<BackgroundTarget> = new Set()): string {
-  const scope = segment(prefix, 'recipes');
-  const namespace = '--' + scope + '-recipe';
-  const inputs = new Set<string>();
-  const declarations = new Set<string>();
-  const blocks = recipes.map(({ id, styles, contract }) => {
-    const root = namespace + '-' + segment(id, id);
-    const lines: string[] = [];
-    function put(path: string[], value: string) {
-      const name = assertCssTokenName([root, ...path.map(key => segment(key, id))].join('-'));
-      if (declarations.has(name)) fail('css-name-collision', id, `Duplicate recipe property ${name}.`, 'Use distinct recipe paths.');
-      declarations.add(name);
-      lines.push(`  ${name}: ${assertCssFragment(value)};`);
-    }
-    function css(value: StyleValue): string {
-      if (typeof value !== 'object') {
-        // A bare CSS-wide keyword would apply to the custom property itself.
-        if (value === 'inherit') {
-          inputs.add(namespace + '-keyword');
-          return `var(${namespace}-keyword, inherit)`;
+function scope(axis: string, value: string, fallback: boolean, css: string) {
+  const attr = 'data-' + (axis === 'appearance' ? 'theme' : axis);
+  const selector = '[' + attr + '=' + JSON.stringify(value) + ']' + (fallback ? ',:root:not([' + attr + '])' : '');
+  return '@scope (' + selector + ') to ([' + attr + ']) {\n' + css + '}\n';
+}
+
+// The renderer knows the DOM aliases for native controls. Recipes only name parts.
+function webParts(prefix: string): Record<string, WebOptions['parts']> {
+  return {
+    Button: { leading: [' > [data-slot=leading]'], trailing: [' > [data-slot=trailing]'] },
+    Input: {
+      icon: [' > .' + prefix + '-input__leading-slot > .' + prefix + '-icon', ' > .' + prefix + '-input__trailing-slot > .' + prefix + '-icon'],
+      input: [' > input', ' .' + prefix + '-input__trigger-label'], placeholder: [' > input::placeholder'],
+      stepper: [' .' + prefix + '-input__number-stepper'], stepButton: [' .' + prefix + '-input__number-stepper > button'],
+    },
+    Slider: { track: ['::-webkit-slider-runnable-track', '::-moz-range-track'],
+      thumb: ['::-webkit-slider-thumb', '::-moz-range-thumb'], activeTrack: ['::-moz-range-progress'] },
+    Progressbar: { track: ['::-webkit-progress-bar'], fill: ['::-webkit-progress-value', '::-moz-progress-bar'] },
+  };
+}
+
+export type ComponentCache = Map<string, { key: string; css: string; overrides:string }>;
+export function componentSheets(registry: Registry, options: ExportOptions, cache?: ComponentCache) {
+  if (registry.recipeOverrides && registry.recipeOverrides.version !== 1) throw Error('Unsupported component override version');
+  validateRecipeBindings(registry.recipeOverrides);
+  const tokens = selectTokens(registry, options);
+  const recipes = projectedRecipes(registry, options, tokens, false);
+  const prefix = segment(options.prefix, 'components');
+  const names = new Map(tokens.map(({metadata}) => [metadata.id, cssName(publicName(metadata, options))]));
+  const byId = new Map(tokens.map(t => [t.metadata.id, t]));
+  const library = registry.backgrounds;
+  const targets = new Set(Object.values(library?.appearances ?? {}).flatMap(b => Object.keys(b) as BackgroundTarget[]));
+  const parts = webParts(prefix);
+
+  function sheet(recipe: ComponentRecipeRecord) {
+    const name = recipeClass(recipe.id, prefix);
+    const selector = '.' + name;
+    const local = new Map<string, string>();
+    const contextual: string[] = [];
+    const visited = new Set<string>();
+    // Collapse only concrete indirections. Never resolve semantic aliases to literals.
+    function resolve(id: string): string | undefined {
+      const token = byId.get(id);
+      if (!token) return;
+      const property = names.get(id)!;
+      if (token.metadata.layer !== 'component' || local.has(property)) return 'var(' + property + ')';
+      if (visited.has(id)) throw Error('Circular recipe alias ' + id);
+      visited.add(id);
+      const expression = (value: unknown) => {
+        if (!isAlias(value)) return cssValue(token, value, names);
+        const result = resolve(value.alias);
+        if (!result) throw Error('Missing component target ' + value.alias);
+        return result;
+      };
+      const value = expression(token.value);
+      for (const [axis, variants] of Object.entries(token.variants ?? {})) {
+        for (const [context, alternative] of Object.entries(variants)) {
+          const computed = expression(alternative);
+          if (computed === value) continue;
+          local.set(property, value);
+          contextual.push(scope(axis, context, registry.axes[axis].default === context,
+            declarationBlock(selector, new Map([[property, computed]]), prefix)));
         }
-        return String(value);
       }
-      if ('token' in value) {
-        const name = names.get(value.token);
-        if (!name) fail('missing-target', id, `Missing recipe dependency ${value.token}.`, 'Include the referenced token.');
-        return `var(${name})`;
-      }
-      if ('input' in value) {
-        const name = root + '-input-' + segment(value.input, id);
-        inputs.add(name);
-        return `var(${name})`;
-      }
-      const args = value.args.map(css);
-      if (value.op === 'linearGradient') {
-        const stops = [args[0]];
-        for (let i = 1; i < args.length; i += 2) stops.push(args[i] + ' ' + args[i + 1]);
-        return `linear-gradient(${stops.join(', ')})`;
-      }
-      if (value.op === 'min' || value.op === 'max') {
-        // Radius bounds compare lengths, including the unitless zero in portable recipes.
-        return `${value.op}(${args.map(arg => arg === '0' ? '0px' : arg).join(', ')})`;
-      }
-      return `calc(${args.join(' ' + operators[value.op] + ' ')})`;
+      visited.delete(id);
+      return local.has(property) ? 'var(' + property + ')' : value;
     }
-    function slots(path: string[], source: SlotStyles) {
-      for (const [slot, properties] of Object.entries(source))
-        for (const [property, value] of Object.entries(properties)) {
-          put([...path, slot, property], css(value));
-          if (!targets.size || property !== 'background' || typeof value !== 'object' || !('token' in value)) continue;
-          const target = backgroundTarget(value.token, contract?.id);
-          const owner = target && (targets.has(target) ? target : parentSurface(target));
-          if (!owner || !targets.has(owner)) continue;
-          const effect = backgroundCssName(owner, scope);
-          for (const part of ['image', 'size', 'repeat']) put([...path, slot, 'background' + part], `var(${effect}-${part})`);
-          put([...path, slot, 'backgroundposition'], 'center');
-        }
+    const own = [...targets].filter(target => parentSurface(target) && target.startsWith(recipe.contract?.id + '/'));
+    if (library && own.length) {
+      for (const [context, bindings] of Object.entries(library.appearances)) {
+        const layers = backgroundDeclarations(library, bindings, own, prefix);
+        contextual.push(scope('appearance', context, registry.axes.appearance.default === context,
+          declarationBlock(selector, layers, prefix)));
+      }
     }
-    if (styles.partial) put(['partial'], 'true');
-    for (const [axis, value] of Object.entries(styles.defaults)) put(['default', axis], value);
-    put(['choices', 'size'], Object.keys(styles.size).join(' '));
-    put(['state', 'priority'], styles.statePriority.join(' '));
-    slots(['base'], styles.base);
-    for (const [size, values] of Object.entries(styles.size)) slots(['size', size], values);
-    for (const [axis, choices] of Object.entries(styles.variants)) {
-      put(['choices', axis], Object.keys(choices).join(' '));
-      for (const [choice, values] of Object.entries(choices)) slots(['variant', axis, choice], values);
+    let buttonPaint = false;
+    const adapter: WebOptions = {
+      prefix, resolve, parts: parts[recipe.id],
+      overrides: recipe.id === 'Button' ? { 'root.background': 'bg' } : undefined,
+      background(id) {
+        const target = backgroundTarget(id, recipe.contract?.id);
+        const owner = target && (targets.has(target) ? target : parentSurface(target));
+        if (!owner || !targets.has(owner)) return;
+        const root = backgroundCssName(owner, prefix);
+        const state = semanticAxes(id).state as GradientState;
+        const animated = recipe.id === 'Button';
+        const active = animated && state !== 'default' && gradientStates.includes(state);
+        const key = active ? root + '-' + state : root;
+        if (animated) buttonPaint = true;
+        return {backgroundImage:'var('+key+'-image)',backgroundSize:'var('+key+'-size)',
+          backgroundRepeat:'var('+key+'-repeat)',backgroundPosition:'var('+key+'-position)',
+          ...(animated ? {['--' + prefix + '-gradient-idle-target']:'var('+root+'-idle-position)', transition:'var('+key+'-transition)', animation:active ? 'none' : 'var('+root+'-animation)'} : {})};
+      },
+    };
+    const patches = Object.entries(registry.recipeOverrides?.appearances ?? {})
+      .filter(([appearance, entries]) => registry.axes.appearance.contexts.includes(appearance) && entries[recipe.id]?.length)
+      .map(([appearance, entries]) => [appearance, entries[recipe.id]] as const);
+    const key = cache && JSON.stringify([prefix,recipe.contract?.id,recipe.styles,recipe.responsive,patches,[...targets],own.length && library,
+      registry.axes.appearance.default,registry.axes.density.default,patches.length && [...byId.values()].filter(t=>t.metadata.component).map(t=>t.variants),
+      Object.values(recipe.tokenRefs).flat().map(id => [names.get(id),byId.get(id)?.metadata.component && byId.get(id)?.variants])]);
+    const hit = cache?.get(recipe.id);
+    const file = assertCssTokenName(recipe.id.toLowerCase());
+    if (hit && hit.key === key) return {id:recipe.id,file,css:hit.css,overrides:hit.overrides};
+    const base = compileRecipe(recipe, adapter);
+    const overrides = patches.map(([appearance, compoundVariants]) => {
+      for (const {set} of compoundVariants) for (const slot of Object.keys(set))
+        if (!recipe.slots.includes(slot)) throw Error('Unknown override slot ' + slot);
+      const styles = { ...recipe.styles, base:{}, states:{}, compoundVariants };
+      const blank = (values: Record<string, unknown>) => Object.fromEntries(Object.keys(values).map(key => [key, {}]));
+      styles.size = blank(styles.size);
+      styles.variants = Object.fromEntries(Object.entries(styles.variants).map(([axis,values]) => [axis,blank(values)]));
+      const patch = compileRecipe({...recipe, styles}, adapter);
+      return scope('appearance', appearance, registry.axes.appearance.default === appearance, patch);
+    }).join('');
+    if (buttonPaint) {
+      contextual.push('@keyframes ' + prefix + '-gradient-idle{to{background-position:var(--' + prefix + '-gradient-idle-target)}}\n');
+      contextual.push('@media (prefers-reduced-motion:reduce){' + selector + '{animation:none!important;transition:none!important}}\n');
     }
-    for (const state of styles.statePriority) slots(['state', state], styles.states[state]);
-    for (const { when, set } of styles.compoundVariants) slots(['compound', ...Object.entries(when).flat()], set);
-
-    // Recompute references on scope boundaries and where consumers supply local measurements.
-    const selector = `:root, [data-theme], [data-density], [data-platform], [data-viewport], [data-${scope}-recipe="${id}"]`;
-    return `${assertCssFragment(selector)} {\n${lines.join('\n')}\n}`;
+    const css = (local.size ? declarationBlock(selector,local,prefix)+'\n' : '') + contextual.join('') + base;
+    if (cache && key) cache.set(recipe.id, {key,css,overrides});
+    return {id:recipe.id,file,css,overrides};
+  }
+  return recipes.map(recipe => {
+    const compiled = sheet(recipe);
+    if (recipe.id !== 'Button') return compiled;
+    // A palette edit can change the divider even when the cached recipe is unchanged.
+    const tones = registry.axes.appearance.contexts.map(appearance => {
+      const css = splitButtonTones(recipe.styles, byId, names, prefix, appearance);
+      return css ? scope('appearance', appearance, appearance === registry.axes.appearance.default, css) : '';
+    }).join('');
+    return { ...compiled, css: compiled.css + tones };
   });
-  if (inputs.size) blocks.unshift(`:root {\n${[...inputs].map(name => `  ${name}: initial;`).join('\n')}\n}`);
-  return '/* Component recipes */\n' + blocks.join('\n\n') + '\n';
+}
+
+export function webFiles(registry: Registry, options: ExportOptions, selection: WebSelection = fullSystem, colors?: import('../domain').ThemeBuilderConfig['colors']) {
+  const files: Record<string,string> = {};
+  let combined = '';
+  const filtered = selection.selected ? {...registry, componentRecipes:registry.componentRecipes?.filter(r=>selection.selected!.includes(r.id))} : registry;
+  if (selection.foundations || selection.semantic || selection.themes) {
+    const global = renderTokens(registry, selection.semantic || selection.themes ? options : {...options,layers:['primitive']},selection.colorMode);
+    combined = selection.themes ? global.css : global.base;
+    if (selection.colorMode === 'runtime' && (!colors || !selection.semantic && !selection.themes))
+      throw Error('Runtime colors require semantic tokens.');
+    if (colors && selection.colorMode) {
+      const manifest = colorManifest(colors,options.prefix,global.names);
+      const block = alphaDeclarations(manifest);
+      global.base += block;
+      combined += block;
+      if (selection.colorMode === 'runtime') {
+        if (!block) throw Error('Select at least one color role.');
+        files['colors.manifest.json'] = JSON.stringify(manifest,null,2);
+        if (!selection.themes) {
+          global.base += global.boundary;
+          combined += global.boundary;
+        }
+      }
+    }
+    files['tokens.css'] = global.base;
+    if (global.base.includes('#{')) throw Error('Unsafe Sass interpolation');
+    files['tokens.scss'] = global.base;
+    if (selection.themes) files['themes.css'] = global.themes;
+  }
+  if (selection.recipes) {
+    const {recipes,...manifest} = canonicalComponentRecipes(filtered,options,selectTokens(filtered,options));
+    const index: Record<string,string> = {};
+    for (const recipe of recipes) {
+      const file = assertCssTokenName(recipe.id.toLowerCase()) + '.json';
+      index[recipe.id] = file;
+      files['recipes/'+file] = JSON.stringify(recipe);
+    }
+    files['recipes/index.json'] = JSON.stringify({...manifest,recipes:index});
+  }
+  if (selection.components || selection.overrides) {
+    const sheets = componentSheets(filtered,options);
+    if (!sheets.length) throw Error('Select at least one component.');
+    for (const sheet of sheets) {
+      files['components/'+sheet.file+'.css'] = sheet.css;
+      if (selection.overrides && sheet.overrides) files['overrides/'+sheet.file+'.css'] = sheet.overrides;
+    }
+    files['components.css'] = sheets.map(sheet=>sheet.css+(selection.overrides ? sheet.overrides : '')).join('');
+    if (files['tokens.css']) files['alma.css'] = combined+files['components.css'];
+  }
+  if (selection.colorMode === 'runtime' && !files['colors.manifest.json']) throw Error('Runtime colors require semantic tokens.');
+  if (!Object.keys(files).length) throw Error('Select at least one layer.');
+  return files;
 }

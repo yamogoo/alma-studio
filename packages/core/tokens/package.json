@@ -8,6 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./public-naming": "./src/publicNaming.ts",
+    "./binding": "./src/binding.ts",
+    "./product": "./src/product.ts",
     "./css-scopes": "./src/cssScopes.ts"
   },
   "scripts": {

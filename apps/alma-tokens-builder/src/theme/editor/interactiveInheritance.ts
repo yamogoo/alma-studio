@@ -1,10 +1,15 @@
+import {keyColorReference} from './keyColorReference';
 import {canonicalSemanticPath,semanticAxes} from '../semanticPath';
 import type {ThemeBuilderConfig,ThemeMode,SemanticAlias,ResolvedAlias} from './domain';
 import {buildAxisTree,branchPaths} from './axisTree';
 export const INTERACTIVE_BASE_MODEL_VERSION=1 as const;
 
 /** Configuration relationships, scoped independently of Semantic/Core token identities. */
-export interface InteractiveBaseColors {version:typeof INTERACTIVE_BASE_MODEL_VERSION;branches:Record<string,Partial<Record<ThemeMode,string>>>}
+export interface InteractiveBaseColors {
+ /** Default bindings sit below authored branches, including the all-Surface scope. */
+ defaults?:Record<string,string>;
+ offsets?: Record<string,Partial<Record<ThemeMode,Record<string,number>>>>;
+ version:typeof INTERACTIVE_BASE_MODEL_VERSION;branches:Record<string,Partial<Record<ThemeMode,string>>>}
 
 /** The existing Core treatment foreground seed rule, shared with its schema. */
 export function interactiveBackgroundSeed(intent:string,mode:ThemeMode):string {
@@ -16,9 +21,12 @@ export function interactiveForegroundSeed(family:string,treatment:string,mode:Th
  return treatment==="subtle"||treatment==="transparent"?`${family}/${mode==="light"?800:200}`:`${family}/${inverse?(mode==='light'?50:950):family==="warning"?950:50}`;
 }
 
-export function resolveBaseColor(model:InteractiveBaseColors|undefined,path:string,mode:ThemeMode):{reference:string;source:string}|undefined {
+export function resolveBaseColor(model:InteractiveBaseColors|undefined,path:string,mode:ThemeMode):{reference:string;source:string;inherited?:boolean}|undefined {
  const parts=path.split('/');
  while(parts.length){const source=parts.join('/'),reference=model?.branches[source]?.[mode];if(reference)return {reference,source};parts.pop()}
+ const source=path.split('/').slice(0,6).join('/');
+ const reference=model?.defaults?.[source];
+ if(reference)return {source,reference,inherited:true};
 }
 
 export function isExplicitValue(value:Partial<SemanticAlias>|undefined,mode:ThemeMode):boolean {
@@ -46,10 +54,11 @@ export function profileBaseColor(aliases:SemanticAlias[],path:string,mode:ThemeM
 
 export function setInteractiveBase(config:ThemeBuilderConfig,path:string,mode:ThemeMode,reference:string):void {
  config.themes.surfaceBases??={version:INTERACTIVE_BASE_MODEL_VERSION,branches:{}};
- config.themes.surfaceBases.branches[path]??={};config.themes.surfaceBases.branches[path][mode]=reference;
+ config.themes.surfaceBases.branches[path]??={};config.themes.surfaceBases.branches[path][mode]=keyColorReference(reference);
 }
 
 export function resetInteractiveBase(config:ThemeBuilderConfig,path:string,mode:ThemeMode):void {
+ const offsets=config.themes.surfaceBases?.offsets?.[path];if(offsets)delete offsets[mode];
  const branches=config.themes.surfaceBases?.branches;if(!branches?.[path])return;delete branches[path][mode];if(!Object.keys(branches[path]).length)delete branches[path];
 }
 
@@ -61,17 +70,19 @@ export function configuredForegroundOverride(config:ThemeBuilderConfig,path:stri
 
 export function appearanceMapping(config:ThemeBuilderConfig,path:string,mode?:ThemeMode):SemanticAlias|undefined {
  // The generator applies mappings in order. An automatic mode passes through to the prior mapping.
- return config.themes.componentOverrides?.findLast(alias=>canonicalSemanticPath(alias.id)===path&&(!mode||alias[`${mode}Origin`]!=='auto'));
+ return [...config.themes.default?.bindings??[],...config.themes.componentOverrides??[]].findLast(alias=>canonicalSemanticPath(alias.id)===path&&(!mode||alias[`${mode}Origin`]!=='auto'));
 }
 
 export function resetAppearanceMapping(config:ThemeBuilderConfig,path:string,mode:ThemeMode):void {
  if(!appearanceMapping(config,path))return;
  const otherMode=mode==='light'?'dark':'light';
- config.themes.componentOverrides=config.themes.componentOverrides?.filter(alias=>{
+ const keep=(alias:SemanticAlias)=>{
   if(canonicalSemanticPath(alias.id)!==path)return true;
   alias[`${mode}Origin`]='auto';delete alias[`${mode}OpacityRef`];
   return alias[`${otherMode}Origin`]!=='auto';
- });
+ };
+ if(config.themes.default?.bindings)config.themes.default.bindings=config.themes.default.bindings.filter(keep);
+ if(config.themes.componentOverrides)config.themes.componentOverrides=config.themes.componentOverrides.filter(keep);
 }
 
 export function setInteractiveValue(config:ThemeBuilderConfig,path:string,mode:ThemeMode,reference:string,current:SemanticAlias):void {

@@ -1,3 +1,4 @@
+import {metaColorAliases} from '../metaColors';
 import { planContrastResets } from '../validationOverrides';
 import { defaultCardGeometry } from '../cardGeometry';
 import {
@@ -9,7 +10,7 @@ import {
 import { checkPaintContrast } from '../backgroundLayers';
 import { applyBackgroundAppearance } from '../backgroundEffects';
 import {
-  resolveSemanticForegrounds,
+  resolveAppearanceContrast,
   evaluateContrast,
   contrastIssues,
   getStrictContrastMode,
@@ -34,6 +35,7 @@ import {
   generateThemeContract,
   generateTypography,
   resolveBrandThemes,
+  resolveColorSteps,
   resolveTheme,
   validate,
   validateColorIntegrity,
@@ -59,7 +61,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     const derived = structuredClone(semanticConfig) as ThemeBuilderConfig;
     derived.themes.aliases = canonicalThemeAliases(derived.themes.aliases);
     applyAlmaBorderRelationships(derived);
-    return [...derived.themes.aliases, ...extendedThemeAliases(structuredClone(config.themes.extended))];
+    return [...derived.themes.aliases, ...metaColorAliases(derived), ...extendedThemeAliases(derived.themes.extended, resolveColorSteps(derived.colors))];
   })();
   function resolveAxes(appearance: string) {
     const axes = config.axes!;
@@ -112,7 +114,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     appearance: AppearanceMode,
     strict: typeof strictPolicy = strictPolicy,
   ) {
-    return resolveSemanticForegrounds(
+    return resolveAppearanceContrast(
       {
         theme: applyBackgroundAppearance(
           generateConcreteTheme(config, source, resolvedColors),
@@ -125,7 +127,8 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
         foundations,
         opacity: config.opacity,
       },
-      { strict, strictContrastTarget, contrast: contrastConfig, automatic: false },
+      { strict, strictContrastTarget, contrast: contrastConfig },
+      config,
     );
   }
   const canonicalTheme = resolveAppearance(theme, config.axes!.appearance[previewAppearance]!);

@@ -1,15 +1,10 @@
 <script setup lang="ts">
-import { dsPrefix } from '@alma-tokens/tokens/prefix'
-
+import { compositions } from '@alma-tokens/tokens/compositions'
 import { nextTick, ref } from 'vue'
-import Link from '../../data-display/link/Link.vue'
-import Text from '../../data-display/text/Text.vue'
-import Separator from '../../layout/separator/Separator.vue'
-import AuthField from './AuthField.vue'
 import AuthForm from './AuthForm.vue'
 import type { AuthFormProps, RegistrationCredentials } from './authForm'
 
-withDefaults(defineProps<AuthFormProps & {
+const props = withDefaults(defineProps<AuthFormProps & {
   nameLabel?: string
   confirmPasswordLabel?: string
   passwordHint?: string
@@ -21,6 +16,8 @@ withDefaults(defineProps<AuthFormProps & {
   /** Confirmation supplied by the application after successful registration. */
   success?: string
 }>(), {
+  showProviders: undefined,
+  showRegistration: undefined,
   title: 'Create your account',
   nameLabel: 'Name',
   emailLabel: 'Email',
@@ -32,7 +29,7 @@ withDefaults(defineProps<AuthFormProps & {
   submitLabel: 'Create account',
   loginLabel: 'Log in',
 })
-const emit = defineEmits<{ submit: [credentials: RegistrationCredentials] }>()
+const emit = defineEmits<{ providerClick: []; submit: [credentials: RegistrationCredentials] }>()
 const passwordMismatch = ref(false)
 
 async function submit(form: HTMLFormElement) {
@@ -54,69 +51,15 @@ async function submit(form: HTMLFormElement) {
 </script>
 
 <template>
-  <AuthForm
-    :title="title"
-    :description="description"
-    :submit-label="submitLabel"
-    :pending-label="pendingLabel"
-    :pending="pending"
-    :error="error"
-    :success="success"
-    @submit="submit"
-  >
-    <template v-if="$slots.provider">
-      <div :class="`${dsPrefix}-auth-form__provider`"><slot name="provider" /></div>
-      <div :class="`${dsPrefix}-registration-form__divider`">
-        <Separator aria-hidden="true" />
-        <Text variant="caption-md" color="tertiary">{{ emailDividerLabel }}</Text>
-        <Separator aria-hidden="true" />
-      </div>
-    </template>
-    <AuthField :label="nameLabel" name="name" autocomplete="name" required maxlength="100" pattern=".*\S.*" />
-    <AuthField :label="emailLabel" name="email" type="email" autocomplete="email" required />
-    <AuthField
-      :label="passwordLabel"
-      name="password"
-      type="password"
-      autocomplete="new-password"
-      :show-password-label="showPasswordLabel"
-      :hide-password-label="hidePasswordLabel"
-      :hint="passwordHint"
-      :show-hint="showPasswordHint"
-      required
-      minlength="12"
-      maxlength="128"
-      @input="passwordMismatch = false"
-    />
-    <AuthField
-      :label="confirmPasswordLabel"
-      name="confirm-password"
-      type="password"
-      autocomplete="new-password"
-      :show-password-label="showPasswordLabel"
-      :hide-password-label="hidePasswordLabel"
-      :error="passwordMismatch ? passwordMismatchMessage : undefined"
-      required
-      minlength="12"
-      maxlength="128"
-      @input="passwordMismatch = false"
-    />
-    <template v-if="loginHref || $slots.navigation" #navigation>
-      <slot name="navigation"><Link :href="loginHref">{{ loginLabel }}</Link></slot>
-    </template>
+  <AuthForm :recipe="compositions.registrationForm" :options="props"
+    :copy="{ heading: title, description, emailLabel, passwordLabel, submitButton: submitLabel,
+      divider: emailDividerLabel, nameLabel, 'confirm-passwordLabel': confirmPasswordLabel, hint: passwordHint, navigate: loginLabel }"
+    :links="{ navigate: loginHref }" :success="success" :mismatch="passwordMismatch ? passwordMismatchMessage : undefined"
+    :hint="passwordHint" :hide-hint="showPasswordHint === false" @edit="passwordMismatch = false"
+    @submit="submit" @provider-click="emit('providerClick')">
+
+    <template v-if="$slots.provider" #provider><slot name="provider" /></template>
+    <template v-if="$slots.navigation" #navigation><slot name="navigation" /></template>
     <template v-if="$slots.footer" #footer><slot name="footer" /></template>
   </AuthForm>
 </template>
-
-<style scoped lang="scss">
-@use "../../../../../tokens/scss/prefix" as *;
-
-.#{$prefix}-registration-form__divider {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--#{$prefix}-sizing-archetype-control-sm-paddingblock);
-  color: var(--#{$prefix}-color-text-tertiary-fg);
-  text-align: center;
-}
-</style>

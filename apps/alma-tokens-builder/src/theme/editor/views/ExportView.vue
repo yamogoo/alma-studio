@@ -1,6 +1,21 @@
 <template><Section as="div" layout="content" class="tb-view export-workspace"><div v-if="!workspace" class="matrix-tools"><EnumTokenCell v-model="tab" :options="[{value:'export',label:'Export'},{value:'import',label:'Import'}]" label="Data workflow"/></div>
  <template v-if="tab==='export'">
   <Field label="Export format"><EnumTokenCell v-model="format" :options="formatOptions" label="Export format"/></Field>
+  <LabeledCheckbox v-if="format==='css'" v-model="bundle" label="Web package (ZIP)"/>
+  <template v-if="web">
+   <Field v-if="layers.semantic || layers.themes" label="Color output"><EnumTokenCell v-model="colorMode" :options="colorModes" label="Color output"/></Field>
+   <Field label="Preset"><EnumTokenCell v-model="preset" :options="presets" label="Web package preset"/></Field>
+   <div class="export-workspace__themes" role="group" aria-label="Export layers">
+    <LabeledCheckbox v-for="(label,key) in layerLabels" :key="key" v-model="layers[key]" :disabled="locked(key)" :label="label"/>
+   </div>
+   <template v-if="layers.components || layers.recipes">
+    <LabeledCheckbox v-model="allComponents" label="All components"/>
+    <div v-if="!allComponents" class="export-workspace__themes" role="group" aria-label="Selected components">
+     <LabeledCheckbox v-for="id in recipeIds" :key="id" :label="id" :model-value="picked.includes(id)" @update:model-value="toggleRecipe(id,$event)"/>
+    </div>
+   </template>
+   <Text as="p" variant="body-sm">Semantic tokens include required foundations. Component CSS needs matching tokens on the page.</Text>
+  </template>
   <div v-if="supportsContrast" class="export-workspace__themes" role="group" aria-label="Themes to export">
    <Text variant="label-md">Themes</Text>
    <LabeledCheckbox v-for="theme in themeExport.groups" :key="theme.id" :label="theme.label" :model-value="themeExport.checked(theme.id)" :disabled="themeExport.locked(theme.id)" @update:model-value="themeExport.toggle(theme.id,$event)"/>
@@ -19,6 +34,10 @@
     <Field v-if="styles" label="Default appearance"><EnumTokenCell v-model="mode" :options="themeExport.appearances" label="Stylesheet appearance"/></Field>
     <Field v-if="styles" label="Default geometry density"><EnumTokenCell v-model="density" :options="Object.keys(store.config.axes!.density).map(value=>({value,label:value}))" label="Stylesheet density"/></Field>
    </div>
+   <div v-if="web" class="matrix-tools">
+    <Button size="sm" intent="accent" treatment="solid" :disabled="packing || !registry" @click="downloadPackage">{{ packing ? 'Preparing package…' : 'Export Web package' }}</Button>
+   </div>
+   <template v-else>
    <p class="matrix-context">{{selected.detail}}</p>
    <ul class="export-includes"><li v-for="item in selected.includes" :key="item">{{item}}</li></ul>
    <div class="matrix-tools"><Button size="sm" intent="accent" treatment="solid" :disabled="!preview?.output" @click="download">Export {{selected.label}}</Button></div>
@@ -29,6 +48,7 @@
     </AccordionSection>
    </section>
    <Text v-if="preview?.error" as="div" variant="body-sm" color="error" role="alert">{{preview.error}}</Text>
+   </template>
   </template>
  </template>
  <template v-else-if="tab==='import'">
@@ -95,10 +115,47 @@ watch([selection,registryKind,active],([input,kind,enabled],_,onCleanup)=>{
  onCleanup(()=>{clearTimeout(timer);controller.abort();});
 },{deep:true,immediate:true});
 
+const colorModes=['Static','Referenced','Runtime'].map(label=>({value:label.toLowerCase(),label}));
+const colorMode=ref<'static'|'referenced'|'runtime'>('referenced');
+const bundle=ref(false), web=computed(()=>bundle.value && format.value==='css'), packing=ref(false);
+const presets=['Tokens only','Tokens + Themes','Recipes only','Selected components','Full Design System'].map(label=>({value:label,label}));
+const preset=ref('Full Design System');
+const layerLabels={foundations:'Foundations',semantic:'Semantic tokens',themes:'Themes',recipes:'Recipes JSON',components:'Component CSS',overrides:'Component overrides'};
+const layers=ref({foundations:true,semantic:true,themes:true,recipes:true,components:true,overrides:true});
+const allComponents=ref(true),picked=ref(['Button']);
+const recipeIds=computed(()=>registry.value?.groups.find(group=>group.id==='recipe')?.values ?? []);
+function toggleRecipe(id:string,checked:boolean){picked.value=checked?[...picked.value,id]:picked.value.filter(name=>name!==id)}
+function locked(key:keyof typeof layerLabels){
+ return (key==='foundations' && (layers.value.semantic || layers.value.themes)) ||
+   (key==='semantic' && layers.value.themes) || (key==='components' && layers.value.overrides);
+}
+watch(layers,value=>{
+ if(value.themes)value.semantic=true;
+ if(value.semantic)value.foundations=true;
+ if(value.overrides)value.components=true;
+},{deep:true});
+watch(preset,value=>{
+ const full=value==='Full Design System', selected=value==='Selected components';
+ const tokens=value!=='Recipes only';
+ layers.value={foundations:tokens,semantic:tokens,themes:tokens&&value!=='Tokens only',recipes:full||!tokens,components:full||selected,overrides:full||selected};
+ allComponents.value=!selected;
+});
+watch(web,value=>{filename.value=value?'alma.zip':selected.value.filename;});
+async function downloadPackage(){
+ error.value='';packing.value=true;
+ try {
+  if(!filename.value.trim()||/[\/]/.test(filename.value))throw Error('Enter a filename without directory separators.');
+  const blob=await requestService('web',{...selection.value,prefix:prefix.value,appearance:mode.value,density:density.value,
+    selection:{...layers.value,colorMode:layers.value.semantic || layers.value.themes ? colorMode.value : undefined,selected:allComponents.value?undefined:picked.value}});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);link.download=filename.value;link.click();
+  window.setTimeout(()=>URL.revokeObjectURL(link.href),0);
+ }catch(cause){error.value=serviceMessage(cause)}finally{packing.value=false}
+}
 const preview=shallowRef<{output?:string;error?:string}>();
-watch([selection,format,mode,density,prefix,active],([input,choice,appearance,density,prefix,enabled],_,onCleanup)=>{
+watch([selection,format,mode,density,prefix,active,web],([input,choice,appearance,density,prefix,enabled],_,onCleanup)=>{
  preview.value=undefined;
- if(!enabled||choice==='dtcg-public'||choice==='figma')return;
+ if(!enabled||web.value||choice==='dtcg-public'||choice==='figma')return;
  const controller=new AbortController();
  const timer=setTimeout(async ()=>{
   try{

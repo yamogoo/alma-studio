@@ -1,23 +1,20 @@
 @use "../../../../../tokens/scss/prefix" as *;
 @use "./buttonTokens";
-@use "sass:string";
+
 @use "../../../styles/backgroundEffects" as effects;
 @use "../../../styles/controlRadius" as radius;
 
 // The standalone profile centers labels by height and has zero block padding.
 // Keep a small inset there while respecting the project's authored block value.
 @mixin button-padding($size, $step) {
-  --#{$prefix}-button-default-inline: var(--#{$prefix}-sizing-button-#{$size}-paddinginline,
-    var(--#{$prefix}-sizing-archetype-control-#{$size}-paddinginline));
-  --#{$prefix}-button-surface-padding-block: var(
-    --#{$prefix}-sizing-button-#{$size}-paddingblock,
-    max(
-      var(--#{$prefix}-sizing-archetype-control-#{$size}-paddingblock),
-      var(--#{$prefix}-button-min-padding, var(--#{$prefix}-sizing-spacing-#{$step}))
-    )
+  --#{$prefix}-button-default-inline: var(--#{$prefix}-sizing-archetype-control-#{$size}-paddinginline);
+  --#{$prefix}-button-surface-padding-block: max(
+    var(--#{$prefix}-sizing-archetype-control-#{$size}-paddingblock),
+    var(--#{$prefix}-button-min-padding, var(--#{$prefix}-sizing-spacing-#{$step}))
   );
 }
 
+@layer alma-standalone {
 :where([data-alma-preview-canvas]) {
   --#{$prefix}-button-min-padding: var(--#{$prefix}-sizing-spacing-0);
 }
@@ -84,7 +81,7 @@
   }
 
   &--md[data-button-contract='surface'] {
-    --#{$prefix}-button-surface-height: var(--#{$prefix}-sizing-archetype-control-md-height);
+    --#{$prefix}-button-surface-height: var(--#{$prefix}-product-button-height, var(--#{$prefix}-sizing-archetype-control-md-height));
     --#{$prefix}-button-surface-gap: var(--#{$prefix}-sizing-archetype-control-md-gap);
 
     /* Figma's md variant deliberately binds lg radius. */
@@ -92,12 +89,10 @@
   }
 
   &--xl[data-button-contract='surface'] {
-    --#{$prefix}-button-default-inline: var(--#{$prefix}-sizing-button-xl-paddinginline,
-      var(--#{$prefix}-sizing-archetype-control-xl-paddinginline, var(--#{$prefix}-sizing-archetype-control-lg-paddinginline)));
+    --#{$prefix}-button-default-inline: var(--#{$prefix}-sizing-archetype-control-lg-paddinginline);
     --#{$prefix}-button-surface-height: var(--#{$prefix}-button-xl-height);
     --#{$prefix}-button-surface-gap: var(--#{$prefix}-button-xl-gap);
-    --#{$prefix}-button-surface-padding-block: var(--#{$prefix}-sizing-button-xl-paddingblock,
-      var(--#{$prefix}-sizing-archetype-control-xl-paddingblock, var(--#{$prefix}-button-xl-padding-block)));
+    --#{$prefix}-button-surface-padding-block: var(--#{$prefix}-button-xl-padding-block);
     --#{$prefix}-button-surface-radius: var(--#{$prefix}-button-xl-radius);
 
     font-size: var(--#{$prefix}-typography-label-lg-fontsize);
@@ -169,13 +164,6 @@
       width: var(--#{$prefix}-button-icon-size);
       height: var(--#{$prefix}-button-icon-size);
     }
-  }
-
-  &__label > .#{$prefix}-icon:not(svg),
-  &__slot > .#{$prefix}-icon:not(svg) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
 }
 
@@ -259,24 +247,62 @@ $own-interaction: ':where(:not(:has(:is(button, [role="button"], [data-button-in
   }
 }
 
-// Exported AlmaFrost appearances consume the authored Surface color graph.
-@scope ([data-theme='alma-frost-light'], [data-theme='alma-frost-dark'], [data-alma-preview-canvas]) to ([data-theme]) {
-  @each $intent in accent, danger, success, warning, info, action, neutral, neutralInverse {
-    @each $treatment in "solid", "subtle", "transparent" {
-      @each $prominence in low, medium, high {
-        .#{$prefix}-button[data-button-contract='surface'][data-button-intent='#{$intent}'][data-button-treatment='#{$treatment}'][data-button-prominence='#{$prominence}'] {
-          @each $state in default, hover, pressed, focused, selected, disabled {
-            --#{$prefix}-button-surface-#{$state}-background: var(--#{$prefix}-color-surface-#{string.to-lower-case($intent)}-#{$treatment}-#{$prominence}-#{$state}-bg);
-            --#{$prefix}-button-surface-#{$state}-foreground: var(--#{$prefix}-color-surface-#{string.to-lower-case($intent)}-#{$treatment}-#{$prominence}-#{$state}-fg);
-            --#{$prefix}-button-surface-#{$state}-border: var(--#{$prefix}-color-surface-#{string.to-lower-case($intent)}-#{$treatment}-#{$prominence}-#{$state}-border);
-          }
-        }
-      }
+
+@keyframes #{$prefix}-gradient-idle {
+  to { background-position: var(--#{$prefix}-gradient-idle-target); }
+}
+
+@mixin gradient-state($treatment, $state: '') {
+  $source: --#{$prefix}-effect-background-surface-treatment-#{$treatment};
+  $control: --#{$prefix}-effect-background-button-treatment-#{$treatment};
+  @each $key, $fallback in (image: none, size: auto, repeat: no-repeat, position: center) {
+    background-#{$key}: var(#{$control}#{$state}-#{$key}, var(#{$source}#{$state}-#{$key}, #{$fallback}));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: var(#{$control}#{$state}-transition, var(#{$source}#{$state}-transition, none));
+    @if $state == '' {
+      --#{$prefix}-gradient-idle-target: var(#{$control}-idle-position, var(#{$source}-idle-position, center));
+      animation: var(#{$control}-animation, var(#{$source}-animation, none));
+    } @else {
+      animation: none;
     }
   }
 }
+
 @each $treatment in "solid", "subtle", "transparent" {
   .#{$prefix}-button[data-button-contract='surface'][data-button-treatment='#{$treatment}'] {
     @include effects.backdrop(surface-treatment-#{$treatment}, button-treatment-#{$treatment});
+    @include gradient-state($treatment);
+    &:not([data-button-state]):is([aria-pressed=true],[aria-checked=true]), &[data-button-state=selected] {
+      @include gradient-state($treatment, '-selected');
+    }
+    &:not([data-button-state]):hover, &[data-button-state=hover] { @include gradient-state($treatment, '-hover'); }
+    &:not([data-button-state]):focus-visible, &[data-button-state=focused] { @include gradient-state($treatment, '-focused'); }
+    &:not([data-button-state]):active, &[data-button-state=pressed] { @include gradient-state($treatment, '-pressed'); }
+    &:disabled, &[data-button-state=disabled] { @include gradient-state($treatment, '-disabled'); }
+  }
+}
+}
+
+// Keep this outside the layer so the base Icon display cannot restore text baseline alignment.
+.#{$prefix}-button__label > .#{$prefix}-icon:not(svg),
+.#{$prefix}-button__slot > .#{$prefix}-icon:not(svg) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// The margin reserves exactly the space covered by the clickable pseudo-element.
+// Keep the painted control and the keyboard focus ring at their intrinsic size.
+.#{$prefix}-button[data-button-contract='surface'][data-reserve-target] {
+  --target-inset: max(0px, (var(--#{$prefix}-product-target, var(--#{$prefix}-sizing-control-mintouch)) - var(--#{$prefix}-button-surface-height)) / 2);
+  position: relative;
+  flex-shrink: 0;
+  min-width: var(--#{$prefix}-button-surface-height);
+  margin: var(--target-inset);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--target-inset));
   }
 }

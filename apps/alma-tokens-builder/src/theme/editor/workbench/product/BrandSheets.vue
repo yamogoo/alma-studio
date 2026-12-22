@@ -67,15 +67,16 @@ watch([() => props.active.id, editing], () => {
 
 <style scoped>
 nav, .strip, .confirm { display: flex; align-items: center; min-width: 0; gap: 4px; }
-nav, .confirm { padding: 3px 8px; border-bottom: 1px solid var(--workspace-border); font-size: 12px; }
+nav, .confirm { padding: 3px 8px; border-bottom: 1px solid var(--workspace-border); font: var(--shell-font); }
 .strip { overflow-x: auto; scrollbar-width: thin; flex: 1; }
 button, input {
   background: transparent;
   border: 0;
   color: var(--workspace-muted);
-  font-size: 13px;
-  padding: 6px 10px;
-  border-radius: 5px;
+  font: inherit;
+  height: var(--shell-height);
+  padding: 0 8px;
+  border-radius: var(--shell-radius);
   white-space: nowrap;
   flex: none;
   max-width: 180px;
@@ -84,7 +85,7 @@ button, input {
 }
 input { width: 130px; outline-offset: -2px; color: inherit; }
 button:hover { background: var(--workspace-hover); }
-button[aria-current=true] { font-weight: 600; background: var(--workspace-control); color: var(--workspace-text); }
-.rename { display: flex; padding: 8px; color: var(--workspace-text); }
+button[aria-current=true] { font-weight: 600; background: var(--shell-fill); color: var(--workspace-text); }
+.rename { display: flex; padding: 4px; color: var(--workspace-text); }
 .confirm { flex-wrap: wrap; overflow-wrap: anywhere; }
 </style>

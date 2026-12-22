@@ -3,7 +3,7 @@
  <TextInput v-if="tab!=='geometry'&&tab!=='platform'" v-model="search" aria-label="Search components or recipes" placeholder="Search components or recipes"/>
  <section v-if="tab==='geometry'" class="geometry-editor token-editor-layout has-archetype-navigation" :class="{'is-tree-layout':layout==='tree'}">
    <div class="token-editor-toolbar">
-    <div class="token-editor-search"><SearchInput v-model="search" shortcut="⌘K" aria-label="Search geometry tokens"/></div>
+    <div class="token-editor-search"><SearchInput size="sm" v-model="search" shortcut="⌘K" aria-label="Search geometry tokens"/></div>
     <div class="token-editor-switches">
      <SegmentedControl :model-value="layout" :items="layoutOptions" label="Geometry editor layout" size="md" @update:model-value="setLayout"/>
      <SegmentedControl v-model="densitySelection" :items="densityOptions" label="Geometry density (plus compares densities)" size="md"/>
@@ -37,6 +37,7 @@
  <template v-else-if="tab==='recipes'">
   <DocumentationTabs v-model="editorSection" :documentation="recipe ? recipeDocumentation(recipe) : undefined" label="Recipe editor sections">
    <EnumTokenCell v-model="selectedRecipe" :options="recipeOptions" label="Consumer recipe"/>
+   <RecipeOverrides v-if="recipe" :recipe="recipe"/>
    <MaterialEditor v-if="recipe && isMaterialOwner(recipe.id)" :owner="recipe.id"/>
    <p v-if="!recipe"  class="matrix-empty">No registered recipe matches.</p>
   </DocumentationTabs>
@@ -49,6 +50,7 @@ import {Text,Section,Button,Tabs,SegmentedControl,Field,TextInput,SearchInput} f
 
 
 import {computed,ref,watch,nextTick} from 'vue';
+import RecipeOverrides from '../components/token-editor/RecipeOverrides.vue';
 import MaterialEditor from '../components/token-editor/MaterialEditor.vue';
 import {materialOwners, type MaterialOwner} from '@alma-tokens/tokens/materials';
 import {materialRecipe} from '../componentRecipes';

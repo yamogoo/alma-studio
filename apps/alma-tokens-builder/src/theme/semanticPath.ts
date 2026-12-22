@@ -1,10 +1,8 @@
+import {CONTROL_SIZES,ICON_SIZES,PROMINENCES,SURFACE_INTENTS,COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets';
+export {CONTROL_SIZES,ICON_SIZES,PROMINENCES,SURFACE_INTENTS,COLOR_TREATMENTS};
 /** Semantic/Core 44: stable owner-specific axes; Surface tone generation starts at Low. */
 export type SemanticAxis = "size" | "mode" | "intent" | "density" | "treatment" | "prominence" | "state" | "polarity";
 export const SURFACE_MODEL_ROOT='theme/default/models/surface';
-export const CONTROL_SIZES=['sm','md','lg','xl'] as const;
-export const ICON_SIZES=['sm','md','lg'] as const;
-export const PROMINENCES=['low','medium','high'] as const;
-export const SURFACE_INTENTS=['neutral','neutralInverse','accent','action','danger','success','warning','info'] as const;
 export interface SemanticPath { owner: string; relationship?:string; axes: Array<{axis: SemanticAxis; value: string}>; channel: string }
 export const SEMANTIC_AXES: readonly SemanticAxis[] = ["size","mode","intent","density","treatment","prominence","state","polarity"];
 export const SIZE_OWNERS = ["control","item","card","panel","modal","popover","stack","inline","icon","indicator","thumb","thumbnail","field","track"];
@@ -18,7 +16,6 @@ const sizes = ["sm","md","lg"];
 const states = ["default","hover","pressed","focused","selected","disabled"];
 const intents:readonly string[] = SURFACE_INTENTS;
 
-export const COLOR_TREATMENTS = ["solid","subtle","transparent"] as const;
 const treatments:readonly string[] = COLOR_TREATMENTS;
 
 export function serializeSemanticPath(path: SemanticPath, includeAxis = true, delimiter = "/"): string {

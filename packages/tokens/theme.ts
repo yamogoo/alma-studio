@@ -1,3 +1,4 @@
+import { propertyKind, type CompatibleDimensions } from './recipeTokenKinds.ts'
 import { scopeDeclarations, validateCssGraph } from '@alma-tokens/core-tokens/css-scopes'
 import { publicCssName } from '@alma-tokens/core-tokens/public-naming'
 import { dsPrefix } from './prefix.ts'
@@ -10,7 +11,7 @@ type Reference<P extends TokenPath> = { readonly path: P }
 export type TokenOverrides = {
   readonly [P in TokenPath]?: P extends Color
     ? `#${string}` | `oklch(${string})` | 'transparent' | Reference<Color>
-    : `${number}px` | Reference<Dimension>
+    : `${number}px` | Reference<CompatibleDimensions<P, Dimension>>
 }
 export type Appearance = 'light' | 'dark'
 export type Density = 'default' | 'compact' | 'comfortable'
@@ -21,6 +22,10 @@ export function token<P extends TokenPath>(path: P): Reference<P> {
 
 const names = new Map<string, string>(paths.map(path => [path, publicCssName(dsPrefix + '.' + path)]))
 const reverse = new Map([...names].map(([path, name]) => [name, path]))
+
+export function isTokenPath(path: string): path is TokenPath {
+  return names.has(path)
+}
 
 function validColor(value: string) {
   if (value === 'transparent' || /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value)) return true
@@ -45,6 +50,11 @@ export function tokenPatch(values: TokenOverrides = {}, context: string): TokenO
     if (!value || typeof value !== 'object' || Object.keys(value).length !== 1 ||
         typeof value.path !== 'string' || !names.has(value.path)) throw error('unknown reference ' + value?.path)
     if (color !== value.path.startsWith('color.')) throw error('incompatible reference ' + value.path)
+    if (!color) {
+      const target = propertyKind(path.split('.').at(-1)!)
+      const source = propertyKind(value.path.split('.').at(-1)!)
+      if (target && source !== target) throw error('expected a ' + target + ' token, received ' + value.path)
+    }
     return [[path, token(value.path)]]
   })))
 }

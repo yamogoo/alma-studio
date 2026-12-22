@@ -8,7 +8,7 @@
 .#{$prefix}-field__control {min-width:0;position:relative}
 .#{$prefix}-section {min-width:0;display:grid;gap:var(--#{$prefix}-sizing-spacing-8)}
 .#{$prefix}-section[data-layout='content'] {padding:0}
-.#{$prefix}-inline {display:flex;align-items:center;gap:var(--#{$prefix}-sizing-spacing-6);min-width:0}
+:is(.#{$prefix}-inline, .#{$prefix}-stack)[data-distribution='equal'] > * { flex: 1 1 0; }
 .#{$prefix}-list {display:grid;gap:var(--#{$prefix}-sizing-spacing-7);min-width:0}
 .#{$prefix}-list-item {display:flex;border:var(--#{$prefix}-sizing-strokewidth-2) solid transparent;flex-direction:column;gap:var(--#{$prefix}-sizing-spacing-control);padding:var(--#{$prefix}-sizing-spacing-control) var(--#{$prefix}-sizing-spacing-7);border-radius:var(--#{$prefix}-sizing-radius-control);min-width:0}
 .#{$prefix}-list-item[data-orientation='horizontal'] {flex-direction:row;align-items:center}
@@ -73,7 +73,7 @@ button.#{$prefix}-swatch:disabled {cursor:not-allowed}
 .#{$prefix}-select__search-input {width:100%;min-width:0;border:0;background:transparent;color:inherit;outline:0;font:inherit}
 .#{$prefix}-select__trigger>button {border:0;background:transparent;color:inherit;cursor:pointer}
 
-.#{$prefix}-stack {display:flex;gap:var(--#{$prefix}-sizing-spacing-7);flex-direction:column;min-width:0}
+
 .#{$prefix}-surface[data-disabled='true'] {color:var(--#{$prefix}-color-text-disabled-fg)}
 .#{$prefix}-link {color:var(--#{$prefix}-color-text-accent-fg);text-underline-offset:var(--#{$prefix}-sizing-spacing-3)}
 .#{$prefix}-link[aria-disabled='true'] {color:var(--#{$prefix}-color-text-disabled-fg);cursor:not-allowed}
@@ -101,3 +101,15 @@ button.#{$prefix}-swatch:disabled {cursor:not-allowed}
 }
 .#{$prefix}-switch__control[data-focus-visible] {outline:var(--#{$prefix}-sizing-strokewidth-4) solid var(--#{$prefix}-color-focus-border);outline-offset:var(--#{$prefix}-sizing-spacing-3)}
 .#{$prefix}-switch[data-disabled] {cursor:not-allowed;color:var(--#{$prefix}-color-text-disabled-fg)}
+
+[data-alma-product] {
+  .#{$prefix}-field__label {
+    line-height: var(--#{$prefix}-typography-label-md-lineheight);
+    overflow-wrap: anywhere;
+  }
+  [role='alert'][data-field-message] {
+    font-size: var(--#{$prefix}-typography-body-sm-fontsize);
+    line-height: var(--#{$prefix}-typography-body-sm-lineheight);
+    overflow-wrap: anywhere;
+  }
+}

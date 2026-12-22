@@ -16,7 +16,12 @@ const line = path => editor.locator('.cm-line').filter({ hasText: path });
 const press = key => page.keyboard.press(key);
 const color = async () => {
   await page.locator('.pending').waitFor({ state: 'hidden' });
-  return hover.evaluate(element => getComputedStyle(element).backgroundColor);
+  return hover.evaluate(async element => {
+    // Read the final authored color after the recipe's real transition.
+    await Promise.allSettled(element.getAnimations().filter(animation=>animation instanceof CSSTransition)
+      .map(animation=>animation.finished));
+    return getComputedStyle(element).backgroundColor;
+  });
 };
 const capture = async name => {
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/alma-code-' + name + '.png', animations: 'disabled' });
@@ -30,6 +35,7 @@ try {
   await button('Token code').click();
   const row = line('solid/background/hover');
   await row.waitFor();
+  assert.match(await row.innerText(), /= 1$/);
   await button('State matrices').click();
   await hover.waitFor();
   const initial = await color();

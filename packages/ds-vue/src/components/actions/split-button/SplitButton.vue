@@ -5,8 +5,10 @@ import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { computed } from 'vue'
 import Button from '../button/Button.vue'
 import IconButton from '../icon-button/IconButton.vue'
+import Separator from '../../layout/separator/Separator.vue'
 import Menu from '../../overlays/menu/Menu.vue'
 import type { MenuItem, MenuValue } from '../../overlays/menu/menu'
+import { useAlmaTheme } from '../../../composables/useAlmaTheme'
 import type { ButtonContract } from '../../../contracts/button'
 
 const selectedValue = defineModel<MenuValue | null>('selectedValue', { default: null })
@@ -18,10 +20,16 @@ const props = withDefaults(defineProps<{
   size?: ButtonContract['size']
   intent?: ButtonContract['intent']
   treatment?: ButtonContract['treatment']
+  /** Shared by both actions. Defaults to the theme's Button prominence. */
+  prominence?: ButtonContract['prominence']
+  /** One palette step from the resting button background. */
+  separatorTone?: 'darker' | 'lighter'
   radiusStrategy?: ButtonContract['radiusStrategy']
   disabled?: boolean
-}>(), { size: 'md', intent: 'action', treatment: 'solid', radiusStrategy: 'system' })
+}>(), { size: 'md', intent: 'action', treatment: 'solid', separatorTone: 'darker', radiusStrategy: 'system' })
 const emit = defineEmits<{ click: [event: MouseEvent]; select: [item: MenuItem] }>()
+const { components } = useAlmaTheme()
+const actionProminence = computed(() => props.prominence ?? components.value.Button.prominence)
 const selected = computed(() => props.items.find(item => !item.hidden && item.value === selectedValue.value))
 const menuDisabled = computed(() => props.disabled || !props.items.some(item => !item.hidden && !item.disabled))
 
@@ -38,6 +46,7 @@ function select(item: MenuItem) {
       :size="size"
       :intent="intent"
       :treatment="treatment"
+      :prominence="actionProminence"
       :radius-strategy="radiusStrategy"
       :disabled="disabled || selected?.disabled"
       @click="emit('click', $event)"
@@ -45,6 +54,7 @@ function select(item: MenuItem) {
       <template v-if="$slots.icon" #leading-slot><slot name="icon" /></template>
       <slot>{{ selected?.label ?? label }}</slot>
     </Button>
+    <Separator :class="`${dsPrefix}-split-button__separator`" orientation="vertical" :intent="intent" :data-tone="separatorTone" aria-hidden="true" />
     <Menu
       :items="items"
       :selected-value="selectedValue"
@@ -62,6 +72,7 @@ function select(item: MenuItem) {
           :size="size"
           :intent="intent"
           :treatment="treatment"
+          :prominence="actionProminence"
           :radius-strategy="radiusStrategy"
           :disabled="menuDisabled"
         />
@@ -75,8 +86,16 @@ function select(item: MenuItem) {
 
 <style scoped lang="scss">
 @use "../../../../../tokens/scss/prefix" as *;
+@use "./separatorTones";
 
-.#{$prefix}-split-button { display: inline-flex; min-inline-size: 0; gap: var(--#{$prefix}-sizing-spacing-1); }
+.#{$prefix}-split-button { display: inline-flex; min-inline-size: 0; isolation: isolate; }
+.#{$prefix}-split-button__separator {
+  // Cover both inset strokes with a single divider without blocking either target.
+  flex: none;
+  margin-inline: calc(-1 * var(--#{$prefix}-sizing-archetype-separator-default-borderwidth));
+  z-index: var(--#{$prefix}-zindex-raised);
+  pointer-events: none;
+}
 .#{$prefix}-split-button > .#{$prefix}-split-button__main[data-button-radius] {
   border-start-end-radius: 0;
   border-end-end-radius: 0;

@@ -21,7 +21,7 @@ function choice(axis: Axis) {
   if (axis.key === 'size') return sizes.value.length > 1 ? -2 : axis.choices.indexOf(sizes.value[0] ?? '');
   return axis.choices.indexOf(props.slot.props[axis.key]);
 }
-const axes = computed(() => axesByComponent.get(props.slot.component)!
+const axes = computed(() => props.slot.outlet ? [] : axesByComponent.get(props.slot.component)!
   .filter(axis => !['icon', 'almaBrand'].includes(props.slot.component) || axis.key === 'size'));
 const hasChildren = computed(() => props.slot.component === 'card'
   || (props.slot.component !== 'icon' && slotsByComponent.get(props.slot.component)?.some(slot => !slot.managed)));
@@ -51,7 +51,7 @@ function setAxis(axis: Axis, index: number) {
         <option v-for="name in slotIcons" :key="name" :value="name">{{ name }}</option>
       </select>
     </label>
-    <label v-else-if="slot.component !== 'card'">{{ slot.component === 'text' ? 'Text' : slot.component === 'input' ? 'Placeholder' : 'Label' }}
+    <label v-else-if="slot.component !== 'card'">{{ slot.outlet ? 'Slot name' : slot.component === 'text' ? 'Text' : slot.component === 'input' ? 'Placeholder' : 'Label' }}
       <textarea v-if="slot.component === 'text'" rows="2" :aria-label="label + ' label'" :value="slot.name"
         @input="emit('edit', { ...slot, name: ($event.target as HTMLTextAreaElement).value }, 'name')" />
       <input v-else :aria-label="label + (slot.component === 'input' ? ' placeholder' : ' label')" :value="slot.name"
@@ -74,9 +74,9 @@ function setAxis(axis: Axis, index: number) {
 <style scoped>
 .properties, label { display: grid; min-width: 0; gap: 6px; }
 .properties { margin-top: 6px; grid-template-columns: minmax(0, 1fr); }
-label { gap: 4px; color: var(--workspace-muted); font-size: 12px; }
+label { gap: 4px; color: var(--workspace-muted); font-size: var(--shell-font-size); }
 input, textarea, select {
-  box-sizing: border-box; min-width: 0; width: 100%; padding: 5px 8px; font: inherit; font-size: 13px;
+  box-sizing: border-box; min-width: 0; width: 100%; padding: 3px 8px; font: var(--shell-font); min-height: var(--shell-height);
   border-radius: 6px; background: var(--workspace-bg); border: 1px solid var(--workspace-border); color: var(--workspace-text);
 }
 textarea { resize: vertical; }

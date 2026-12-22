@@ -1,10 +1,21 @@
 import type {ColorConfig} from "../../types.js";
 
-export type ColorScaleProfile="standard"|"extended";
 export const STANDARD_COLOR_STEPS=[0,50,100,200,300,400,500,600,700,800,900,950,1000] as const;
 export const EXTENDED_COLOR_STEPS=[0,25,50,100,200,300,400,500,600,700,800,900,950,975,1000] as const;
 
-export function colorScaleSteps(profile:ColorScaleProfile):readonly number[]{return profile==="extended"?EXTENDED_COLOR_STEPS:STANDARD_COLOR_STEPS}
+const step50 = Array.from({ length: 21 }, (_, index) => index * 50);
+const profiles = {
+  standard: STANDARD_COLOR_STEPS,
+  extended: EXTENDED_COLOR_STEPS,
+  standard50: step50,
+  extended50: [0, 25, ...step50.slice(1, -1), 975, 1000],
+};
+export type ColorScaleProfile = keyof typeof profiles;
+
+export function colorScaleSteps(profile: ColorScaleProfile): readonly number[] {
+  return profiles[profile];
+}
+
 /** An authored scale is authoritative. Legacy mixed scales migrate to their common superset. */
 export function resolveColorSteps(config: Pick<ColorConfig, "steps" | "sources">): number[] {
   if (config.steps !== undefined) {

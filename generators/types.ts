@@ -17,6 +17,7 @@ export type TypographyModelId = "advanced-ds" | "material3" | "apple-hig";
 export type TypographyPresetId = "alma" | "modern-ide";
 
 export interface SourceColor {
+  algorithm?: ScaleProfile;
   id: string;
   name: string;
   hex: string;

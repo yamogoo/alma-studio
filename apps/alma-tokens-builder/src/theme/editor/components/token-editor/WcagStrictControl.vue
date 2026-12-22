@@ -40,11 +40,9 @@ function selectTarget(value: string) {
 <style scoped lang="scss">
 @use "../../../../../../../packages/tokens/scss/prefix" as *;
 .wcag-strict-control {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--workspace-muted); font-size: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--workspace-muted);
   .wcag-strict-group { display: flex; align-items: center; gap: 6px; }
   .wcag-target { width: 166px; }
-  :deep(.#{$prefix}-segmented-control) { flex-wrap: nowrap; height: 32px; padding: 2px; background: var(--workspace-control); }
-  :deep(.#{$prefix}-segmented-control__item) { min-height: 28px; height: 28px; padding-inline: 9px; font-size: 13px; }
-  :deep(.#{$prefix}-segmented-control__indicator) { background: var(--workspace-bg); }
+  :deep(.#{$prefix}-segmented-control) { flex-wrap: nowrap; }
 }
 </style>

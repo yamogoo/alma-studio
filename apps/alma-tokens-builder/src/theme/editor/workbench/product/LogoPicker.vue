@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, onMounted, ref, shallowRef, useTemplateRef } from 'vue';
 import { AlmaBrand, Dialog, SearchIcon, brandLogoIds, brandTitle, type BrandLogo } from '@alma-tokens/ds-vue';
 
 const props = defineProps<{ logo?: string | number | boolean }>();
 const emit = defineEmits<{ choose: [logo: BrandLogo] }>();
 const open = ref(false);
 const query = ref('');
+// Warm the grid when the logo field appears, without loading the catalogue on app startup.
+const thumbnails = shallowRef<Record<string, string>>();
+onMounted(async () => {
+  try {
+    thumbnails.value = (await import('virtual:alma-logo-thumbnails')).default;
+  } catch {
+    // Fall back to individual DS components if the thumbnail bundle is unavailable.
+    thumbnails.value = {};
+  }
+});
 const search = useTemplateRef<HTMLInputElement>('search');
 const logos = brandLogoIds.map(id => {
   const [company, variant, appearance] = id.split('_');
@@ -35,7 +45,7 @@ function choose(list: typeof logos, variant = current.value.variant) {
   <div class="logo-picker">
     <button type="button" class="trigger" aria-haspopup="dialog" aria-label="Choose logo"
       :aria-description="current.title" @click="query = ''; open = true">
-      <AlmaBrand :logo="companyLogos.find(row => row.variant === 'mark')?.id ?? current.id" :size="20" decorative />
+      <AlmaBrand :logo="companyLogos.find(row => row.variant === 'mark')?.id ?? current.id" :size="16" decorative />
       <span>{{ current.title }}</span>
       <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">
         <path d="m4 6 4 4 4-4" />
@@ -65,7 +75,12 @@ function choose(list: typeof logos, variant = current.value.variant) {
     <div class="logo-results" :key="query">
       <button v-for="company in matches" :key="company.company" type="button" :aria-pressed="company.company === current.company"
         @click="choose(company.available)">
-        <span class="logo-swatch"><AlmaBrand :logo="company.id" :size="company.variant === 'mark' ? 28 : 22" decorative /></span>
+        <span class="logo-swatch" aria-hidden="true">
+          <span v-if="!thumbnails">{{ company.title[0] }}</span>
+          <img v-else-if="thumbnails[company.company]" :src="thumbnails[company.company]" alt=""
+            :class="{ wordmark: company.variant === 'standard' }" />
+          <AlmaBrand v-else :logo="company.id" :size="company.variant === 'mark' ? 28 : 22" decorative />
+        </span>
         <span>{{ company.title }}</span>
       </button>
       <p v-if="!matches.length">No brands found.</p>
@@ -75,13 +90,13 @@ function choose(list: typeof logos, variant = current.value.variant) {
 
 <style scoped lang="scss">
 @use '../../../../../../../packages/tokens/scss/prefix' as *;
-.logo-picker, label { display: grid; min-width: 0; gap: 5px; }
-.logo-picker { gap: 10px; grid-template-columns: minmax(0, 1fr); }
-label { color: var(--workspace-muted); font-size: 12px; font-weight: 500; line-height: 16px; }
+.logo-picker, label { display: grid; min-width: 0; gap: 4px; }
+.logo-picker { gap: 6px; grid-template-columns: minmax(0, 1fr); }
+label { color: var(--workspace-muted); font: var(--shell-font); }
 .trigger, select {
-  width: 100%; min-width: 0; padding: 6px 8px; border-radius: 6px; box-sizing: border-box;
+  width: 100%; min-width: 0; min-height: var(--shell-height); padding: 3px 8px; border-radius: 6px; box-sizing: border-box;
   border: 1px solid var(--workspace-border); color: var(--workspace-text); background: var(--workspace-bg);
-  font: inherit; font-size: 13px; cursor: pointer;
+  font: var(--shell-font); cursor: pointer;
 }
 select:disabled { cursor: default; color: var(--workspace-muted); }
 .trigger, .logo-search { display: flex; align-items: center; gap: 8px; }
@@ -109,8 +124,12 @@ input { flex: 1; min-width: 0; background: none; font: inherit; color: inherit; 
 }
 .logo-swatch {
   display: grid; place-items: center; box-sizing: border-box; height: 36px; min-width: 36px;
-  padding-inline: 4px; border-radius: 6px; color: var(--#{$prefix}-color-text-primary-fg);
-  background: var(--#{$prefix}-color-panel-bg);
+  padding-inline: 4px; border-radius: 6px; overflow: hidden;
+  color: var(--#{$prefix}-color-role-neutral-1000);
+  background: var(--#{$prefix}-color-role-neutral-0);
+  img { width: 28px; height: 28px; }
+  // Standard logos have whitespace above and below the wordmark on a square artboard.
+  img.wordmark { width: 76px; height: 36px; object-fit: cover; }
 }
 .logo-results button:is(:hover, :focus-visible, [aria-pressed=true]) { background: var(--#{$prefix}-color-control-secondary-bg); }
 .logo-results button:is(:focus-visible, [aria-pressed=true]) { outline: none; border-color: var(--#{$prefix}-color-focus-border); }

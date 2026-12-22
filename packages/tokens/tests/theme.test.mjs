@@ -13,7 +13,7 @@ test('theme paths match the current profile, including opaque segments and every
   const source = await readFile(new URL('../css/alma.css', import.meta.url), 'utf8')
   assert.equal(themeProfile(source), await readFile(new URL('../themeProfile.ts', import.meta.url), 'utf8'))
   assert.equal(paths.filter(path => path.startsWith('color.surface.')).length, 1296)
-  assert.equal(paths.filter(path => path.startsWith('sizing.archetype.control.')).length, 18)
+  assert.equal(paths.filter(path => path.startsWith('sizing.archetype.control.')).length, 22)
   const blocks = readProfile(source)
   for (const mode of ['light', 'dark']) {
     for (const density of ['default', 'compact', 'comfortable']) {
@@ -37,7 +37,7 @@ test('isolated fixture rebases the complete palette → role → surface chain',
   const dir = await mkdtemp(new URL('../.theme-fixture-', import.meta.url))
   t.after(() => rm(dir, { recursive: true, force: true }))
   const root = pathToFileURL(dir + '/')
-  for (const file of ['theme.ts', 'themeProfile.ts']) {
+  for (const file of ['theme.ts', 'themeProfile.ts', 'recipeTokenKinds.ts']) {
     await copyFile(new URL('../' + file, import.meta.url), new URL(file, root))
   }
   await writeFile(new URL('prefix.ts', root), 'export const dsPrefix = "custom-ds"')

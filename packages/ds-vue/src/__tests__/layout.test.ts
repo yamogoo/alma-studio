@@ -344,3 +344,42 @@ it('PageTransition derives axis offsets, clamps duration and keeps content visib
   expect(style.getPropertyValue('--page-enter-y')).toBe('0%')
   expect(style.getPropertyValue('--page-duration')).toBe('150ms')
 })
+
+it('resolves inherited presets, axis and edge insets without losing zero', async () => {
+  const panel = mount(Container, { props: {
+    preset: 'custom', presets: { custom: { extends: 'panel', insetBlock: 'md' } },
+    insetInline: 'lg', insetInlineEnd: 0, insetBlockStart: 'sm',
+  } })
+  const style = panel.element.style
+  expect(style.paddingInlineStart).toBe('var(--alma-sizing-spacing-9)')
+  expect(style.paddingInlineEnd).toBe('0px')
+  expect(style.paddingBlockStart).toBe('var(--alma-sizing-spacing-4)')
+  expect(style.paddingBlockEnd).toBe('var(--alma-sizing-spacing-7)')
+  await panel.setProps({ inset: 'none', insetBlockStart: 'default' })
+  expect(style.paddingBlockStart).toBe('0px')
+  expect(style.paddingBlockEnd).toBe('0px')
+})
+
+it('shares logical spacing and direction across layout primitives', () => {
+  const row = mount(Inline, { attrs: { dir: 'rtl' }, props: {
+    reverse: true, wrap: true, gap: 'md', rowGap: 'xs', justify: 'end', insetInlineStart: 'spacing/4',
+  } })
+  expect(row.element.style.flexDirection).toBe('row-reverse')
+  expect(row.element.style.justifyContent).toBe('end')
+  expect(row.element.style.flexWrap).toBe('wrap')
+  expect(row.element.style.paddingInlineStart).toBe('var(--alma-sizing-spacing-4)')
+  expect(row.element.style.rowGap).toBe('var(--alma-sizing-spacing-2)')
+})
+
+it('applies shared surface recipes, platform settings with explicit values last', async () => {
+  const panel = mount(Container, { props: {
+    platform: 'mobile', preset: 'sheet', presets: { sheet: { extends: 'panel',
+      platforms: { mobile: { borderRecipe: 'separator' } }, compact: { inset: 'sm' } } },
+  } })
+  expect(panel.attributes('data-surface')).toBe('panel')
+  expect(panel.attributes('data-border')).toBe('separator')
+  await panel.setProps({ surface: 'none', borderRecipe: 'none' })
+  expect(panel.attributes('data-surface')).toBe('none')
+  expect(panel.attributes('data-border')).toBe('none')
+  expect(mount(Stack, { props: { wrap: true } }).element.style.flexWrap).toBe('wrap')
+})

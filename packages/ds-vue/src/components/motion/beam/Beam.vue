@@ -51,6 +51,11 @@ const style = computed<CSSProperties>(() => {
     aria-hidden="true"
   >
     <span :class="`${dsPrefix}-beam__edge`" />
+    <span :class="`${dsPrefix}-beam__glow`">
+      <span :class="`${dsPrefix}-beam__blur`">
+        <span :class="`${dsPrefix}-beam__edge`" />
+      </span>
+    </span>
   </ark.span>
 </template>
 

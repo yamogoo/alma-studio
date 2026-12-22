@@ -10,6 +10,15 @@ const surface = 'color.surface.accent.solid.high.default.bg'
 const height = 'sizing.archetype.control.md.height'
 const fromJS = (input: unknown) => defineTheme(input as AlmaThemeInput)
 
+it('rejects aliases across geometry families in theme patches', () => {
+  const radius = 'sizing.archetype.control.md.radius'
+  expect(() => fromJS({ name: 'invalid', tokens: { [radius]: token(height) } })).toThrow(/radius/)
+  expect(() => defineTheme({ name: 'valid', tokens: {
+    [radius]: token('sizing.archetype.control.sm.radius'),
+    [height]: token('sizing.archetype.control.md.minheight'),
+  } })).not.toThrow()
+})
+
 it('keeps the lightweight axes aligned with Figma and separates fallback from inheritance', () => {
   expect(button.axes).toMatchObject(axes.Button)
   expect(defineTheme({ name: 'implicit' }).components).toEqual(defaultTheme.components)
@@ -75,7 +84,7 @@ it('checks both final graphs including standard aliases and diagnoses full depen
 it('inherits gradient definitions and binds backgrounds independently of colors', async () => {
   const { themeStyles } = await import('../composables/themeStyles')
   const sky = { name: 'Sky', layers: [{ type: 'linear' as const, angle: 110, x: 50, y: 50, stops: [
-    { color: '#224466', position: 0, opacity: 100 }, { color: '#556677', position: 100, opacity: 20 },
+    { color: 'info/500', position: 0, opacity: 100 }, { color: 'accent/500', position: 100, opacity: 20 },
   ] }] }
   const parent = defineTheme({ name: 'sky', gradients: { sky }, modes: {
     light: { backgrounds: { 'surface/solid': { gradient: 'sky' } } },

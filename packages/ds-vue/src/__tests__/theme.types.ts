@@ -22,7 +22,7 @@ defineTheme({ name: literal, components: { Button: { defaults: {
 } } } })
 defineTheme({ name: literal, components: { Input: { defaults: {
   // @ts-expect-error unsupported Input treatment
-  treatment: 'transparent',
+  treatment: 'opaque',
 } } } })
 defineTheme({ name: literal, components: { Badge: { defaults: {
   // @ts-expect-error unsupported Badge intent

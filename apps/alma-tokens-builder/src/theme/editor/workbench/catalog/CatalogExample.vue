@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, h, provide } from 'vue';
-import { catalogEntries } from './entries';
+import { catalogEntries, type CatalogExampleProps } from './entries';
 import ActionsExample from './ActionsExample.vue';
 import CompositionExample from './CompositionExample.vue';
 import DataDisplayExample from './DataDisplayExample.vue';
@@ -17,7 +17,7 @@ import SlotContent from '../product/SlotContent.vue';
 import { fieldSlots } from '../product/slots';
 import { buttonNeedsContainer, slotList, type AxisValue, type BrandItem } from '../product/brand';
 
-const { id, variant, label, assignments, fieldLabel } = defineProps<{ id: string; assignments?: BrandItem['slots']; variant?: Record<string, AxisValue>; label?: string; fieldLabel?: string }>();
+const { id, variant, label, assignments, fieldLabel, segments } = defineProps<{ id: string; segments?: CatalogExampleProps['segments']; assignments?: BrandItem['slots']; variant?: Record<string, AxisValue>; label?: string; fieldLabel?: string }>();
 const sizing = useSizingAttrs(() => id, () => variant);
 const entry = computed(() => catalogEntries.find(entry => entry.id === id));
 provide(slotOverrides, computed(() => {
@@ -53,7 +53,7 @@ const examples = {
 
 <template>
   <div v-if="entry" class="example-content" :data-component="entry.id" v-bind="sizing">
-    <component :is="examples[entry.group]" :key="id" :name="entry.name" :variant="visual" :label="label" :field-label="fieldLabel" />
+    <component :is="examples[entry.group]" :key="id" :name="entry.name" :variant="visual" :segments="segments" :label="label" :field-label="fieldLabel" />
   </div>
 </template>
 
@@ -67,9 +67,14 @@ const examples = {
   inline-size: min(100%, 420px);
   min-inline-size: 0;
 }
+.example-content[data-component="separator"]:has(> [aria-orientation="vertical"]) {
+  flex-direction: row;
+  justify-content: center;
+}
 .example-content > :is(.#{$prefix}-avatar, .#{$prefix}-alma-brand, .#{$prefix}-image, .#{$prefix}-badge, .#{$prefix}-bubble, .#{$prefix}-icon-button, .#{$prefix}-info-button, .#{$prefix}-spinner, .#{$prefix}-tag) {
   align-self: center;
 }
+.example-content[data-component="segmentedControl"] { align-items: center; }
 .example-content :is(h2, p) { margin-block: 0; }
 .example-panel {
   padding: var(--#{$prefix}-sizing-spacing-5);

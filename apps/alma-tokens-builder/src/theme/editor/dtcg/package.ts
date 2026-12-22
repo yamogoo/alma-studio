@@ -15,30 +15,10 @@ export const EXPORT_SCHEMA_VERSION='2.1.0';
 /** Contexts are case-sensitive inputs, not public name segments. Encode UTF-8
  * outside lowercase filename characters without collapsing distinct contexts. */
 function fileSegment(value:string):string{return Array.from(new TextEncoder().encode(value),byte=>byte>=97&&byte<=122||byte>=48&&byte<=57||byte===45||byte===95?String.fromCharCode(byte):'%'+byte.toString(16).padStart(2,'0')).join('');}
-function references(value:unknown):string[]{if(isAlias(value))return[value.alias];if(Array.isArray(value))return value.flatMap(references);return isObject(value)?Object.values(value).flatMap(references):[];}
-/** Native Figma color compositions retain the source color and opacity in metadata. */
-function tokenDependencies(token:SourceToken):string[]{
- const targets=references([token.value,token.variants]);
- const compositions=token.extensions?.['org.alma.colorCompositions'];
- if(isObject(compositions))for(const value of Object.values(compositions)){
-  if(!isObject(value))continue;
-  for(const ref of [value.colorRef,value.opacityRef])if(typeof ref==='string'&&!ref.startsWith('#'))targets.push(ref);
- }
- return targets;
-}
+import {tokenClosure} from './tokenClosure';
 export function selectTokens(registry:Registry,options:ExportOptions):SourceToken[]{
  const available=registry.tokens.filter(token=>!token.metadata.product||!options.product||options.product==='all'||token.metadata.product===options.product);
- const byId=new Map(available.map(token=>[token.metadata.id,token]));
- const selected=new Set(available.filter(token=>requestedToken(token,options)).map(token=>token.metadata.id));
- for(const id of recipeDependencyIds(registry,options,available))selected.add(id);
- if(!selected.size)fail('empty-selection','selection','No tokens match the selected facets.','Select at least one nonempty token facet.');
- // Set iteration also visits newly included IDs, so dependencies are closed transitively.
- for(const id of selected){
-  const token=byId.get(id);
-  if(!token)fail('missing-target',id,'A dependency is absent from the selected source registry.','Select the required product/profile or repair the source alias.');
-  for(const target of tokenDependencies(token))selected.add(target);
- }
- return [...selected].sort().map(id=>byId.get(id)!);
+ return tokenClosure(registry,options,recipeDependencyIds(registry,options,available));
 }
 function valueAt(t:SourceToken,context:Record<string,string>,axes:Registry['axes']):unknown {
  let value=t.value;for(const axis of ['density','platform','viewport','appearance']){const selected=context[axis]??axes[axis]?.default;const variants=t.variants?.[axis];if(variants&&selected!==undefined){if(!Object.hasOwn(variants,selected))fail('token-context',t.metadata.id,`Missing ${axis}:${selected} value.`,'Provide every declared source context.');value=variants[selected];}}return value;
@@ -55,6 +35,8 @@ export function preparePackage(config:ThemeBuilderConfig,options:ExportOptions):
 /** Explicit metadata entry point for external/profile registries; no path-based ownership inference. */
 export function prepareRegistry(registry:Registry,options:ExportOptions):PreparedPackage {
  assertValid(registry.diagnostics);
+ // A geometry-only registry has no paint library or color dependencies to publish.
+ if(registry.backgrounds && !registry.tokens.some(token=>token.type==='color')) registry={...registry,backgrounds:undefined};
  const tokens=selectTokens(registry,options),names=resolveNames(tokens,options),files:Record<string,Document>={},baseFiles=new Set<string>();
  const counts={total:tokens.length,layers:{} as Record<string,number>,categories:{} as Record<string,number>};
  for(const t of tokens){const m=t.metadata;counts.layers[m.layer]=(counts.layers[m.layer]??0)+1;counts.categories[m.category]=(counts.categories[m.category]??0)+1;

@@ -3,6 +3,7 @@ import Moon from 'alma-icons/vue/icons/MoonOutline300'
 import Sun from 'alma-icons/vue/icons/SunOutline300'
 import ArrowRight from 'alma-icons/vue/icons/ArrowRightOutline300'
 import Help from 'alma-icons/vue/icons/HelpCircleOutline300'
+import QuestionmarkFill300 from 'alma-icons/vue/icons/HelpCircleFill300'
 import Menu from 'alma-icons/vue/icons/SidebarLeftOutline300'
 import Shuffle from 'alma-icons/vue/icons/MediaShuffleFill400'
 import Play from 'alma-icons/vue/icons/MdeiaPlayOutline400'
@@ -14,7 +15,7 @@ import Delete from 'alma-icons/vue/icons/DeleteOutline400'
 import ReloadFilled from 'alma-icons/vue/icons/ReloadFill400'
 import ArrowDown from 'alma-icons/vue/icons/ArrowDownOutline300'
 import ArrowDownBold from 'alma-icons/vue/icons/ArrowDownOutline500'
-import Check from 'alma-icons/vue/icons/CheckRoundedOutline400'
+import Check from 'alma-icons/vue/icons/CheckOutline400'
 import Console from 'alma-icons/vue/icons/ConsoleOutline300'
 import ArrowUp from 'alma-icons/vue/icons/ArrowUpOutline500'
 import DragHandle from 'alma-icons/vue/icons/DragHandleLinesHorizontalOutline200'
@@ -39,6 +40,7 @@ export const icons = {
   sun: Sun,
   'arrow-right': ArrowRight,
   help: Help,
+  questionmark_fill_300: QuestionmarkFill300,
   menu: Menu,
   play: Play,
   shuffle: Shuffle,

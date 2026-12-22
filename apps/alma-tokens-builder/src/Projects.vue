@@ -33,7 +33,7 @@ async function create() {
 </script>
 
 <template>
-  <main>
+  <main class="projects">
     <section>
       <header>
         <img :src="logo" alt="" width="26" height="26" />
@@ -43,8 +43,8 @@ async function create() {
       <h1>My projects</h1>
       <p>Projects are saved in this browser. Export a copy to keep a backup.</p>
       <form class="create" @submit.prevent="create">
-        <TextInput size="lg" v-model="name" aria-label="Project name" placeholder="Project name" maxlength="100" required />
-        <Button type="submit" :disabled="busy || !name.trim()">Create project</Button>
+        <TextInput size="sm" v-model="name" aria-label="Project name" placeholder="Project name" maxlength="100" required />
+        <Button size="sm" type="submit" :disabled="busy || !name.trim()">Create project</Button>
       </form>
       <p v-if="error" role="alert">{{ error }} <a href="?projects">Reload</a></p>
       <p v-else-if="busy" role="status">Preparing projects…</p>
@@ -61,10 +61,11 @@ main { height: 100%; overflow: auto; font-family: 'Geist Variable', sans-serif; 
 section { max-width: 42rem; margin: auto; padding: 2rem 1.25rem; }
 header, .project { display: flex; align-items: center; gap: .65rem; }
 header a { margin-left: auto; }
+header, .project { font: var(--shell-font); }
 h1 { margin-top: 12vh; letter-spacing: -.04em; }
 .create { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; margin-bottom: 2rem; }
 a { color: inherit; }
-.project { border-top: 1px solid var(--app-color-border); padding: 1.1rem 0; justify-content: space-between; overflow-wrap: anywhere; text-decoration: none; }
+.project { border-top: 1px solid var(--app-color-border); padding: .5rem; justify-content: space-between; overflow-wrap: anywhere; text-decoration: none; }
 .project:hover { text-decoration: underline; }
 p { color: var(--app-color-text-secondary); font-size: .9rem; }
 </style>

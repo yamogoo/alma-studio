@@ -38,6 +38,14 @@ export function buttonAttributes(props: ButtonContract, hasPressed = props.press
     props.state !== undefined ||
     props.size === 'xl'
   return {
+    'data-size': props.size ?? builtins.Button.size,
+    'data-intent': intent,
+    'data-treatment': props.treatment ?? props.variant ?? builtins.Button.treatment,
+    'data-prominence': intent === 'debug' ? 'high' : (props.prominence ?? builtins.Button.prominence),
+    'data-inset-inline-start': props.insetInlineStart ?? builtins.Button.insetInlineStart,
+    'data-inset-inline-end': props.insetInlineEnd ?? builtins.Button.insetInlineEnd,
+    'data-static-state': props.state !== undefined || undefined,
+    'data-state': props.disabled ? 'disabled' : props.state,
     'data-button-contract': modern ? 'surface' : undefined,
     'data-button-intent': intent,
     'data-button-treatment': props.treatment ?? props.variant ?? builtins.Button.treatment,

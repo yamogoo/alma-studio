@@ -73,6 +73,7 @@ export const guidance: Record<ComponentName, string> = {
   LabeledCheckbox: 'Phrase the label as a choice that makes sense when checked.',
   LocaleSelector: 'Show language names in their own language and preserve the current task.',
   NativeSelect: 'Use for a simple list where the platform picker is appropriate.',
+  InputStepper: 'Inherit the size and intent of the numeric field. Give each direction a clear label.',
   NumberInput: 'Show units and choose a step that matches the precision users need.',
   OpacityInput: 'Use a percentage and show the result against the intended background.',
   PasswordInput: 'Allow paste and provide a clearly named show or hide control.',
