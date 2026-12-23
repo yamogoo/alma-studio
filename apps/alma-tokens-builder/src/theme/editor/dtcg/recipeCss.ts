@@ -5,7 +5,7 @@ import { assertCssTokenName, declarationBlock } from '@alma-tokens/core-tokens/c
 import { validateRecipeBindings } from '../recipeStyles';
 import { backgroundTarget } from '../backgroundLayers';
 import type { ComponentRecipeRecord } from '../componentRecipes';
-import { alphaDeclarations, colorManifest } from '../runtimeColors';
+import { appearanceColors } from '../runtimeColors';
 import { cssName, cssValue, renderTokens, type ColorOutput } from './css';
 import { publicName, segment } from './naming';
 import { canonicalComponentRecipes, projectedRecipes } from './recipes';
@@ -172,10 +172,10 @@ export function webFiles(registry: Registry, options: ExportOptions, selection: 
     if (selection.colorMode === 'runtime' && (!colors || !selection.semantic && !selection.themes))
       throw Error('Runtime colors require semantic tokens.');
     if (colors && selection.colorMode) {
-      const manifest = colorManifest(colors,options.prefix,global.names);
-      const block = alphaDeclarations(manifest);
+      const { manifest, block, themes } = appearanceColors(colors, options.prefix, registry, global.names);
       global.base += block;
-      combined += block;
+      global.themes += themes;
+      combined += block + (selection.themes ? themes : '');
       if (selection.colorMode === 'runtime') {
         if (!block) throw Error('Select at least one color role.');
         files['colors.manifest.json'] = JSON.stringify(manifest,null,2);

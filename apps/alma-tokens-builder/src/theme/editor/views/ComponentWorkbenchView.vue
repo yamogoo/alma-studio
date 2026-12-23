@@ -615,7 +615,11 @@ const useCompiled = computed(()=>!!stageSheet.value && context.value.product==='
 watch([stageSheet,useCompiled,themeResult,tokenSpecimen,interacting],([component,enabled,theme],_,cleanup)=>{
  if(!theme || (!tokenSpecimen.value && !interacting.value) || typeof document==='undefined')return;
  const sheet=new CSSStyleSheet();
- sheet.replaceSync('@scope (.workbench-stage) {\n'+theme.css.replaceAll(':root',':scope')+(enabled && component ? component.css : '')+'\n}');
+ // Bare theme selectors inside @scope only match descendants. Include the
+ // stage itself so its background and the specimen use the same palette.
+ const stageCss = theme.css.replaceAll(':root', ':scope')
+   .replaceAll('[data-theme=', ':where(:scope, :scope *)[data-theme=');
+ sheet.replaceSync('@scope (.workbench-stage) {\n'+stageCss+(enabled && component ? component.css : '')+'\n}');
  document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
  cleanup(()=>{document.adoptedStyleSheets=document.adoptedStyleSheets.filter(item=>item!==sheet)});
 },{immediate:true});

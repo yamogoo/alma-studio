@@ -54,7 +54,13 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
   const strictPolicy = strictMode === 'off' ? false : strictMode;
   const foundations = generateFoundations(config.foundations);
   const colors = generateColors(config.colors);
-  const colorRoles = generateColorRoles(config.colors, colors);
+  const byMode = new Map<string, ReturnType<typeof generateColorRoles>>();
+  function colorsFor(appearance: AppearanceMode) {
+    const key = config.colors[appearance.colorMode]?.roles ? appearance.colorMode : 'default';
+    if (!byMode.has(key)) byMode.set(key, generateColorRoles(config.colors, colors, appearance.colorMode));
+    return byMode.get(key)!;
+  }
+  const colorRoles = colorsFor(config.axes.appearance[previewAppearance]);
   const resolvedColors = [...colors, ...colorRoles];
   const effectiveAliases = (() => {
     const { settings: _settings, documentVariables: _documentVariables, ...semanticConfig } = config;
@@ -75,11 +81,12 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
   const typography = generateTypography(axisResolution.typography);
   function generateTheme(
     aliases: ReturnType<typeof resolveAxes>['aliases'],
+    palette = resolvedColors,
     strict: typeof strictPolicy = strictPolicy,
   ) {
     const defaultTheme = resolveTheme(
       aliases,
-      resolvedColors,
+      palette,
       config.themes.statePattern,
       config.themes.stateOverrides,
       config.themes.states,
@@ -101,7 +108,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
       ...defaultTheme,
       ...resolveBrandThemes(
         config.products,
-        resolvedColors,
+        palette,
         defaultTheme,
         config.foundations.alphaSteps,
         config.opacity,
@@ -114,6 +121,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     appearance: AppearanceMode,
     strict: typeof strictPolicy = strictPolicy,
   ) {
+    const resolvedColors = [...colors, ...colorsFor(appearance)];
     return resolveAppearanceContrast(
       {
         theme: applyBackgroundAppearance(
@@ -147,11 +155,12 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     strictPolicy === false
       ? canonicalTheme
       : resolveAppearance(
-          generateTheme(axisResolution.aliases, false),
+          generateTheme(axisResolution.aliases, resolvedColors, false),
           config.axes.appearance[axisResolution.context.appearance]!,
           false,
         );
   function checkContrast(source: ReturnType<typeof resolveAppearance>, mode: AppearanceMode) {
+    const resolvedColors = [...colors, ...colorsFor(mode)];
     const checks=checkPaintContrast(evaluateContrast(
       { theme: source, colors: resolvedColors, foundations, opacity: config.opacity },
       config.themes.contrast,
@@ -169,16 +178,18 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
   // Each appearance owns just one mode. The opposite mode in its graph does
   // not include the other appearance's overrides or background effects.
   function collectValidationErrors() {
-    const sources = new Map([[JSON.stringify(axisResolution.aliases), theme]]);
+    const keyFor = (aliases: typeof axisResolution.aliases, mode: AppearanceMode) =>
+      JSON.stringify([aliases, config.colors[mode.colorMode]?.roles]);
+    const sources = new Map([[keyFor(axisResolution.aliases, config.axes!.appearance[previewAppearance]), theme]]);
     return Object.values(config.axes!.appearance).flatMap((appearance) => {
       let tokens = canonicalTheme,
         checks = contrast;
       if (appearance.id !== previewAppearance) {
         const { aliases } = resolveAxes(appearance.id),
-          key = JSON.stringify(aliases);
+          key = keyFor(aliases, appearance);
         let source = sources.get(key);
         if (!source) {
-          source = generateTheme(aliases);
+          source = generateTheme(aliases, [...colors, ...colorsFor(appearance)]);
           sources.set(key, source);
         }
         tokens = resolveAppearance(source, appearance);

@@ -9,6 +9,7 @@
     <WorkspaceSidebar :inert="previewFocused||undefined" :items="sidebarItems" :active="store.step" :selection="editor?.selection" :contexts="contextItems" :collapsed="compactNavigation" @search="searchOpen=true" @select="selectStep" @context="selectSidebarContext" @update:collapsed="setNavigationCollapsed"/>
     <EditorPage :inert="previewFocused||undefined" ref="page" :hide-header="store.step==='preview'" :title="activeStep.label" :trail="themeTrail" :context="store.step==='validation'?'Errors':undefined" @home="selectStep('platform')">
       <template #toolbar><EditorToolbar :label="activeStep.label+' workspace controls'">
+        <Button v-if="store.step==='themes'" size="sm" intent="action" treatment="transparent" aria-haspopup="dialog" @click="store.openSettings('Theme Transitions')">Transitions</Button>
         <Select v-if="store.step==='themes'&&themeBranch==='appearance'&&!editor?.selection?.startsWith('ui/')" :model-value="editor?.selection??'appearance'" :items="defaultThemeEditors" label="Default token editor" @update:model-value="selectContext($event)"/>
         <IconButton v-if="compactNavigation&&store.step==='themes'&&themeBranch==='appearance'" size="sm" intent="neutral"
           treatment="transparent" label="Duplicate current theme" @click="selectContext('duplicate/'+activeUiTheme)"><CopyIcon/></IconButton>
@@ -20,9 +21,10 @@
         <IconButton class="workspace-nav-arrow" size="sm" intent="action" treatment="transparent" label="Previous page" :disabled="historyIndex===0" @click="navigateHistory(-1)"><span v-if="store.step==='themes'" class="workspace-navigation-asset theme-back" aria-hidden="true"/><img v-else :src="backIcon" alt="" class="workspace-navigation-asset"/></IconButton>
         <IconButton class="workspace-nav-arrow" size="sm" intent="action" treatment="transparent" label="Next page" :disabled="historyIndex>=navigationHistory.length-1" @click="navigateHistory(1)"><span v-if="store.step==='themes'" class="workspace-navigation-asset theme-forward" aria-hidden="true"/><img v-else :src="forwardIcon" alt="" class="workspace-navigation-asset"/></IconButton>
       </EditorToolbar></template>
-      <template #navigation><nav v-if="store.step!=='themes'&&store.step!=='typography'&&store.step!=='colors'&&store.step!=='icons'&&contextItems.length>1" class="editor-navigation" :aria-label="activeStep.label+' sections'"><Tabs :model-value="editor?.selection??''" :items="contextItems.map(item=>({value:item.id,label:item.label}))" :label="activeStep.label+' sections'" @update:model-value="selectContext(String($event))" list-only/></nav></template>
+      <template #navigation><nav v-if="!['themes','typography','foundations','colors','icons'].includes(store.step)&&contextItems.length>1" class="editor-navigation" :aria-label="activeStep.label+' sections'"><Tabs :model-value="editor?.selection??''" :items="contextItems.map(item=>({value:item.id,label:item.label}))" :label="activeStep.label+' sections'" @update:model-value="selectContext(String($event))" list-only/></nav></template>
       <KeepAlive>
         <component :is="activeView" ref="editor" v-bind="store.step==='validation' ? {onInspect:inspectContrast}
+          : store.step==='foundations' ? {onNavigated:recordNavigation}
           : store.step==='preview' ? {onNavigated:recordNavigation,showParameters:kitDetail&&!panelOpen,onOpenParameters:()=>panelOpen=true}
           : {workspace:true}"/>
       </KeepAlive>
@@ -31,14 +33,15 @@
     <template #overlays>
       <WorkspaceDialog v-if="searchOpen" title="Go to token or editor" @close="searchOpen=false"><WorkspaceCommandPalette v-model="searchQuery" :entries="commandEntries" :total="commandEntries.length" @activate="activateCommand"/></WorkspaceDialog>
       <WorkspaceDialog v-if="diagnosticsOpen" title="Diagnostics" @close="diagnosticsOpen=false"><DiagnosticsCenter :items="diagnostics" :contrast="store.contrast" :can-navigate="item=>!!item.path" @navigate="openDiagnostic"/></WorkspaceDialog>
-      <SettingsMenu v-model:follow-preview="followPreview" :model-value="!!store.settingsSection" @update:model-value="store.settingsSection=undefined" @export="selectStep('export')" v-model:preview-open="previewOpen"/>
+      <SettingsMenu :model-value="!!store.settingsSection" @update:model-value="store.settingsSection=undefined" @export="selectStep('export')" v-model:preview-open="previewOpen"/>
     </template>
   </AppShell>
 </template>
 <script setup lang="ts">
 import {provide as provideScopeNavigation} from 'vue';
 import {computed,nextTick,onMounted,onUnmounted,ref,watch} from 'vue';
-import {useTheme,Button,CopyIcon,IconButton,Tabs,Select,SettingsIcon,UndoIcon,RedoIcon} from '@alma-tokens/ds-vue';
+import {useWorkspaceTheme} from './workspaceTheme';
+import {Button,CopyIcon,IconButton,Tabs,Select,SettingsIcon,UndoIcon,RedoIcon} from '@alma-tokens/ds-vue';
 import {useThemeBuilderStore} from './store';
 import {useThemeExport} from './themeExport';
 import {ALMA_MODULES_ROOT,activeCodeRoles,type StepId} from './domain';
@@ -91,18 +94,7 @@ import WorkspaceCommandPalette from './components/workspace/WorkspaceCommandPale
 import DiagnosticsCenter from './components/workspace/DiagnosticsCenter.vue';
 import SettingsMenu from './SettingsMenu.vue';
 const store=useThemeBuilderStore(),layout=loadWorkspaceLayout(),sidebarCollapsed=ref(layout.collapsed),previewOpen=ref(layout.preview),previewWidth=ref(layout.width),previewFocused=ref(false),viewport=ref(window.innerWidth),editor=ref<WorkspaceEditor>(),page=ref<{content?:HTMLElement}>(),searchOpen=ref(false),diagnosticsOpen=ref(false),searchQuery=ref('');
-// Follow the selected appearance in one direction only. A pinned shell
-// preference must never change the document, its preview or the undo stack.
-const {setThemeMode}=useTheme();
-const followPreview=ref(true);
-const followKey='alma.workspace.followPreview';
-try { followPreview.value=localStorage.getItem(followKey)!=='false'; } catch { /* Session only. */ }
-watch(followPreview,value=>{
-  try { localStorage.setItem(followKey,String(value)); } catch { /* Session only. */ }
-});
-watch([followPreview,()=>store.previewMode],([follow,mode])=>{
-  if(follow)setThemeMode(mode);
-},{immediate:true});
+const workspaceTheme=useWorkspaceTheme();
 const codeCatalog=useTokenAuthoring();
 const codeColors=computed(()=>{
  return activeCodeRoles(store.config.themes.modules.code).flatMap(role=>{
@@ -137,7 +129,7 @@ const themeTrail=computed<BreadcrumbMenu[]|undefined>(()=>store.step==='themes'?
   {
     label:'Theme',value:themeExport.activeGroup.id,
     items:themeExport.groups.map(({id,label})=>({value:id,label})),
-    select(id){themeExport.selectGroup(id);recordNavigation();},
+    async select(id){await workspaceTheme.selectAppearance(themeExport.groupAppearance(id));recordNavigation();},
   },
   {
     label:'Theme section',value:themeBranch.value,
@@ -153,7 +145,7 @@ const themeTrail=computed<BreadcrumbMenu[]|undefined>(()=>store.step==='themes'?
 const kitDetail = computed(() => store.step === 'preview' && !!editor.value?.preview?.entity);
 // Below the docked layout breakpoint, parameters cover the workbench. Open them on demand.
 const compactParameters = ref(false);
-const overlay = computed(() => (kitDetail.value && viewport.value < 1180) || (store.step==='themes' && viewport.value < 980));
+const overlay = computed(() => ((kitDetail.value || store.step==='foundations') && viewport.value < 1180) || (store.step==='themes' && viewport.value < 980));
 const panelOpen = computed({
   get: () => overlay.value ? compactParameters.value : previewOpen.value,
   set: (open: boolean) => {
@@ -180,8 +172,8 @@ async function navigateHistory(direction:number){
   const index=historyIndex.value+direction,entry=navigationHistory.value[index];
   if(!entry)return;
   historyIndex.value=index;await selectStep(entry.section,false);
-  if(entry.appearance&&store.config.axes?.appearance[entry.appearance])store.previewAppearance=entry.appearance;
-  else if(entry.theme)themeExport.selectGroup(entry.theme);
+  if(entry.appearance&&store.config.axes?.appearance[entry.appearance])await workspaceTheme.selectAppearance(entry.appearance);
+  else if(entry.theme)await workspaceTheme.selectAppearance(themeExport.groupAppearance(entry.theme));
   if(entry.context)await selectContext(entry.context,false);
 }
 provideScopeNavigation('openThemeScope',async(id:string)=>{await selectStep('themes',false);await selectContext('scopes/'+id)});
@@ -193,7 +185,7 @@ const externalDiagnostics=ref<WorkspaceDiagnostic[]>([]),diagnostics=computed(()
 async function selectStep(id:string,record=true){if(id==='projectSettings'){store.openSettings();return;}if(!steps.some(step=>step.id===id))return;previewFocused.value=false;store.step=id as StepId;await nextTick();if(page.value?.content)page.value.content.scrollTop=0;if(record)recordNavigation();}
 async function selectContext(id:string,record=true){await editor.value?.navigate?.(id);await nextTick();if(page.value?.content)page.value.content.scrollTop=0;if(record)recordNavigation();}
 async function inspectContrast(appearance:string,path:string){
- store.previewAppearance=appearance;
+ await workspaceTheme.selectAppearance(appearance);
  await selectStep('themes',false);
  if(store.generated.canonicalTheme.some(token=>appearancePath(token)===path)){
   await editor.value?.reveal?.(path,store.previewMode);

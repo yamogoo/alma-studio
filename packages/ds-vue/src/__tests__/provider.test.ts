@@ -89,3 +89,19 @@ it('hydrates system in light before subscribing and releasing the local media li
   client.unmount()
   expect(media.removeEventListener).toHaveBeenCalledWith('change', media.addEventListener.mock.calls[0][1])
 })
+
+it('switches the provider appearance using the same precomputed palette and CSS', async () => {
+  const theme = defineTheme({ name: 'Aliases', colors: { one: '#ABCDEF', two: '#123456' },
+    roles: { accent: 'one' }, dark: { roles: { accent: 'two' } } })
+  const app = mount(Provider, { props: { theme, mode: 'light' } })
+  const style = app.get('style').element
+  const css = style.textContent
+  expect(css?.match(/--alma-color-palette-one-500:/g)).toHaveLength(1)
+  for (const seed of ['one', 'two'])
+    expect(css).toContain('--alma-color-role-accent-500:var(--alma-color-palette-' + seed + '-500)')
+  await app.setProps({ mode: 'dark' })
+  expect(app.attributes('data-theme')).toBe('dark')
+  expect(app.get('style').element).toBe(style)
+  expect(style.textContent).toBe(css)
+  app.unmount()
+})

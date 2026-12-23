@@ -238,7 +238,19 @@ const usages=computed(()=>new Map(store.config.colors.sources.map(source=>{
  const shared=linkedRoles(source);
  const primitives=shared?[]:tokens(source).map(token=>token.name);
  const rolePaths=roles(source).filter(path=>!shared||path.startsWith(colorPrimitiveName(source.role)+'/'));
- return [source.id,paletteUsage(catalog.index.value,primitives,rolePaths)];
+ const consumers = new Set(paletteUsage(catalog.index.value,primitives,rolePaths));
+ if (!shared) {
+  const colors = store.config.colors;
+  for (const bindings of [colors.roles, colors.light?.roles, colors.dark?.roles]) {
+   for (const [role, seed] of Object.entries(bindings ?? {})) {
+    if (seed === colorPrimitiveName(source.name)) {
+     const token = store.generated.colorRoles.find(row => row.name === role + '/' + row.step);
+     if (token) consumers.add(token.name);
+    }
+   }
+  }
+ }
+ return [source.id,[...consumers]];
 })));
 const usage=(source:SourceColor)=>usages.value.get(source.id)??[],sourceById=(id:string)=>store.config.colors.sources.find(source=>source.id===id);
 const currentSwatch=computed(()=>store.generated.colors.find(token=>token.name===selectedSwatch.value?.name));

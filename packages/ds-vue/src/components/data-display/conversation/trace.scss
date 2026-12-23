@@ -22,7 +22,8 @@
   min-width: 0;
   gap: var(--#{$prefix}-sizing-spacing-6);
   color: var(--#{$prefix}-color-text-secondary-fg);
-  transition: color var(--#{$prefix}-motion-duration-control);
+  transition-property: var(--#{$prefix}-state-paint-properties, color);
+  transition-duration: var(--#{$prefix}-motion-duration-control);
 }
 .#{$prefix}-trace-collapsible-trigger {
   gap: var(--#{$prefix}-sizing-spacing-4);

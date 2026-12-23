@@ -1,3 +1,4 @@
+import { resolveAppearanceValues, validateRoleBindings, type RoleBindings } from '@alma-tokens/tokens/appearance'
 import { getAlmaFoundationProfile } from '@alma-tokens/foundations'
 import { defaultBackgrounds } from '@alma-tokens/tokens/backgrounds'
 import { colorAlgorithms, DEFAULT_COLOR_PROFILE, generateColors, type ScaleProfile } from '@alma-tokens/colors'
@@ -22,7 +23,12 @@ export interface ThemeExtensions {
   readonly roles?: Readonly<Record<string, string>>
   readonly tokens?: Readonly<Record<string, string | number | { readonly path: string }>>
 }
+export interface AppearanceOverrides {
+  readonly roles?: RoleBindings
+}
 export interface ThemeSettings {
+  readonly light?: AppearanceOverrides
+  readonly dark?: AppearanceOverrides
   readonly colors?: Readonly<Record<string, Seed>>
   readonly colorProfile?: ScaleProfile
   readonly roles?: Partial<Record<RoleName<TokenPath>, string>>
@@ -71,18 +77,14 @@ export function themeDeclarations(settings: ThemeSettings) {
     if (!hex(value)) throw Error('Invalid color sample ' + color.name)
     result.set(variable('color.palette.' + name + '.' + step), value)
   }
-  for (const [role, palette] of Object.entries({ ...roles, ...settings.extends?.roles })) {
-    const builtin = isTokenPath('color.role.' + role + '.500')
-    if (builtin ? Object.hasOwn(settings.extends?.roles ?? {}, role) : Object.hasOwn(roles, role))
+  const defaults = { ...roles, ...settings.extends?.roles }
+  const hasPalette = (name: string) => Object.hasOwn(colors, name) || isTokenPath('color.palette.' + name + '.500')
+  const builtin = (role: string) => isTokenPath('color.role.' + role + '.500')
+  for (const role of Object.keys(defaults)) {
+    if (builtin(role) ? Object.hasOwn(settings.extends?.roles ?? {}, role) : Object.hasOwn(roles, role))
       throw Error('Use roles for built-in roles and extends.roles for additional roles: ' + role)
-    if (typeof palette !== 'string' || !Object.hasOwn(colors, palette) && !isTokenPath('color.palette.' + palette + '.500'))
-      throw Error('Unknown palette for ' + role + ': ' + palette)
-    for (const step of themeColorSteps) {
-      const key = variable('color.role.' + role + '.' + step)
-      if (result.has(key)) throw Error('Duplicate role ' + role)
-      result.set(key, 'var(' + variable('color.palette.' + palette + '.' + step) + ')')
-    }
   }
+  validateRoleBindings(defaults, 'roles', hasPalette)
   for (const [path, value] of Object.entries(settings.extends?.tokens ?? {})) {
     const key = variable(path)
     if (result.has(key) || profileValue(key, 'light', 'default') !== undefined || key.startsWith(prefix + 'typography-'))
@@ -94,7 +96,20 @@ export function themeDeclarations(settings: ThemeSettings) {
       result.set(key, String(value))
     else throw Error('Invalid value at extends.tokens.' + path)
   }
-  return result
+  // Materialize seeds once. Each appearance only installs aliases over those scales.
+  return (mode: 'light' | 'dark') => {
+    const declarations = new Map(result)
+    const overrides = settings[mode]?.roles
+    validateRoleBindings(overrides, mode + '.roles', hasPalette, role => builtin(role) || Object.hasOwn(defaults, role))
+    for (const [role, palette] of Object.entries(resolveAppearanceValues(undefined, defaults, overrides))) {
+      for (const step of themeColorSteps) {
+        const key = variable('color.role.' + role + '.' + step)
+        if (declarations.has(key)) throw Error('Duplicate role ' + role)
+        declarations.set(key, 'var(' + variable('color.palette.' + palette + '.' + step) + ')')
+      }
+    }
+    return declarations
+  }
 }
 
 const defaults = createTypographyConfig()

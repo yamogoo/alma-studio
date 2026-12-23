@@ -4,7 +4,7 @@
   <div v-if="isSurface&&!linkedSurface" class="surface-axis-controls">
    <Field label="Intent"><EnumTokenCell v-model="intent" :options="intents.map(value=>({value,label:humanize(value)}))" label="State matrix intent"/></Field>
    <Field label="Treatment"><EnumTokenCell v-model="treatment" :options="treatments.map(value=>({value,label:humanize(value)}))" label="State matrix treatment"/></Field>
-   <Field label="Prominence"><SegmentedControl v-model="prominence" :items="prominences.map(value=>({value,label:humanize(value)}))" label="State matrix prominence" size="md"/></Field>
+   <Field label="Prominence"><SegmentedControl v-model="prominence" :items="prominenceItems" label="State matrix prominence" size="md"/></Field>
   </div>
   <TokenAxisSlice v-else-if="!isSurface" v-model="slice" :paths="tokenPaths" :exclude="['state']" :label="ownerTitle"/>
   <BackgroundEffectSettings v-if="effectOwner&&!linkedSurface" :owner="effectOwner"/>
@@ -188,9 +188,19 @@ const isIcon=computed(()=>props.ownerPath.endsWith('/archetypes/icon'));
 function channelLabel(channel:string){if(isElevation.value && channel==='background')return 'Shadow color';return channel==='foreground'&&!isSurface.value?(isIcon.value?'Icon':'Text'):humanize(channel);}
 const ownerTitle=computed(()=>humanize(props.ownerPath.split('/').at(-1)??''));
 const tokens=computed(()=>store.generated.canonicalTheme.filter(token=>appearancePath(token).startsWith(props.ownerPath+'/')));
-const tokenPaths=computed(()=>tokens.value.map(appearancePath));
-const values=(axis:string)=>[...new Set(tokenPaths.value.map(path=>semanticAxes(path)[axis]).filter(Boolean))];
-const intents=computed(()=>values('intent')),treatments=computed(()=>values('treatment')),prominences=computed(()=>PROMINENCES.filter(level=>values('prominence').includes(level)));
+// A palette change keeps the same axes. Preserve item identity so that the
+// segmented indicator doesn't measure unchanged labels during the switch.
+const tokenPaths=computed<string[]>(previous=>{
+ const paths=tokens.value.map(appearancePath);
+ return previous?.length===paths.length&&paths.every((path,i)=>path===previous[i])?previous:paths;
+});
+const axesByPath=computed(()=>tokenPaths.value.map(path=>semanticAxes(path)));
+const values=(axis:string)=>[...new Set(axesByPath.value.map(axes=>axes[axis]).filter(Boolean))];
+const intents=computed(()=>values('intent')),treatments=computed(()=>values('treatment'));
+const prominenceItems=computed(()=>{
+ const levels=values('prominence');
+ return PROMINENCES.filter(value=>levels.includes(value)).map(value=>({value,label:humanize(value)}));
+});
 const namedChannels=[...colorChannels,'icon'];
 const canEditChannels=computed(()=>isSurface.value&&!props.linkedSurface&&setupTab.value==='tokens'&&comparison.value==='none');
 const {preview:previewEffect,effects}=useEffectPreview();
@@ -278,8 +288,8 @@ function status(token:ResolvedAlias):EditorValueStatus {
 const rows=computed(()=>{
  const groups=new Map<string,AppearanceRow>();
  const visible=store.visibleStates(props.ownerPath,ALMA_INTERACTION_STATES,store.showInactive);
- for(const token of tokens.value){
-  const path=appearancePath(token),axes=semanticAxes(path);
+ for(const [index,token] of tokens.value.entries()){
+  const path=tokenPaths.value[index],axes=axesByPath.value[index];
   if(isSurface.value){
    if(axes.state&&!visible.includes(axes.state))continue;
    if(axes.prominence!==prominence.value||comparison.value!=='intents'&&axes.intent!==intent.value||comparison.value!=='treatments'&&axes.treatment!==treatment.value)continue;

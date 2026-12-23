@@ -108,7 +108,7 @@ function mergeFont(base: ThemeFont | undefined, patch: ThemeFont | undefined, pa
 }
 
 function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOverrides, useFrost = parent?.[frost] ?? false): AlmaTheme {
-  check(patch, ['colors', 'roles', 'colorProfile', 'font', 'extends', 'materials', 'materialRecipes', 'icons', 'defaults', 'components', 'tokens', 'modes', 'gradients', 'assets', 'backgrounds'], name)
+  check(patch, ['colors', 'roles', 'light', 'dark', 'colorProfile', 'font', 'extends', 'materials', 'materialRecipes', 'icons', 'defaults', 'components', 'tokens', 'modes', 'gradients', 'assets', 'backgrounds'], name)
   check(patch.defaults, ['control'], name + '.defaults')
   check(patch.components, Object.keys(axes), name + '.components')
   check(patch.modes, ['light', 'dark'], name + '.modes')
@@ -127,6 +127,18 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     roles: mergeFields(base?.extends?.roles, patch.extends.roles, name + '.extends.roles'),
     tokens: mergeFields(base?.extends?.tokens, patch.extends.tokens, name + '.extends.tokens'),
   })
+  const localRoles: Readonly<Record<string, string | undefined>> = { ...patch.roles, ...patch.extends?.roles }
+  function appearancePatch(mode: Appearance) {
+    const path = name + '.' + mode
+    check(patch[mode], ['roles'], path)
+    // Keep only inherited exceptions that were not replaced by a local default.
+    const inherited = Object.entries(base?.[mode]?.roles ?? {}).filter(([role]) =>
+      !Object.hasOwn(localRoles, role) || localRoles[role] === undefined)
+    const roles = mergeFields(Object.fromEntries(inherited), patch[mode]?.roles, path + '.roles')
+    return roles && Object.keys(roles).length ? Object.freeze({ roles }) : undefined
+  }
+  const light = appearancePatch('light')
+  const dark = appearancePatch('dark')
   const materials = mergePresets(base?.materials, patch.materials)
   const materialRecipes = freezeCopy(Object.fromEntries(materialOwners.flatMap(owner => {
     const inherited = base?.materialRecipes?.[owner], local = patch.materialRecipes?.[owner]
@@ -195,18 +207,18 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     })
   }
   const modes = Object.freeze({ light: modePatch('light'), dark: modePatch('dark') })
-  const overrides = Object.freeze({ colors, roles, colorProfile, font, extends: extensions, materials, materialRecipes, icons, defaults: Object.freeze({ control }), components, tokens, modes, gradients, assets, backgrounds })
+  const overrides = Object.freeze({ colors, roles, light, dark, colorProfile, font, extends: extensions, materials, materialRecipes, icons, defaults: Object.freeze({ control }), components, tokens, modes, gradients, assets, backgrounds })
   validateMaterials({ materials, materialRecipes,
     components: Object.fromEntries(materialOwners.map(owner => [owner, { defaults: { material: components[owner]?.defaults?.material } }])),
     modes: {
     light: { materials: modes.light.materials }, dark: { materials: modes.dark.materials },
   } }, name)
-  const reuseScopes = parent && useFrost === parent[frost] && ['tokens', 'modes', 'gradients', 'assets', 'backgrounds', 'colors', 'roles', 'colorProfile', 'font', 'extends']
+  const reuseScopes = parent && useFrost === parent[frost] && ['tokens', 'modes', 'gradients', 'assets', 'backgrounds', 'colors', 'roles', 'light', 'dark', 'colorProfile', 'font', 'extends']
     .every(key => patch[key as keyof AlmaThemeOverrides] === undefined)
   const generated = reuseScopes ? undefined : themeDeclarations(overrides)
-  if (generated && useFrost) frostDeclarations(generated)
   function scope(mode: Appearance) {
-    const declarations = new Map(generated)
+    const declarations = generated!(mode)
+    if (useFrost) frostDeclarations(declarations)
     const type = mergeFont(font, modes[mode].font, name + '.modes.' + mode + '.font')
     if (type) fontDeclarations(type, declarations)
     const values = resolveScope({ ...tokens, ...modes[mode].tokens }, mode, name, declarations)
@@ -250,6 +262,7 @@ type AddedPaths<T> =
   | (T extends { extends: { tokens: infer Tokens } } ? keyof Tokens & string : never)
   | (T extends { extends: { roles: infer Roles } } ? `color.role.${keyof Roles & string}.${number}` : never)
   | (T extends { colors: infer Colors } ? `color.palette.${keyof Colors & string}.${number}` : never)
+  | (T extends { extends: AlmaTheme } ? Parameters<T['extends']['value']>[0] : never)
   | (T extends { base: AlmaTheme } ? Parameters<T['base']['value']>[0] : never)
 type DefinedTheme<T extends AlmaDefineTheme> = AlmaTheme & {
   readonly name: T['name']

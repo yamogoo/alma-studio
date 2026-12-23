@@ -3,6 +3,7 @@ import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { dsPrefix } from '@alma-tokens/ds-vue';
 import { requestService } from '../services';
 import { useRuntimeColors } from './useRuntimeColors';
+import { useWorkspaceTheme } from '../workspaceTheme';
 import { useThemeBuilderStore } from '../store';
 import type { CanvasSettings } from './catalog/canvasContract';
 import type { TokenEdit } from './tokenCode';
@@ -15,6 +16,7 @@ const installed = new WeakMap<Document, Map<string,Installed>>();
 
 export function usePreviewTheme(active: Ref<boolean>, previewEdit?: Ref<TokenEdit | undefined>) {
   const store = useThemeBuilderStore();
+  const workspaceTheme = useWorkspaceTheme();
   const colors = useRuntimeColors();
   const scopes=new WeakMap<Document,{model:RuntimeModel;controller:ReturnType<typeof mountProject>}>();
   const result = shallowRef<{ runtime?:RuntimeModel;css: string; sheets: {id:string; css:string}[]; compositions: CanvasSettings['compositions'] }>();
@@ -72,7 +74,13 @@ export function usePreviewTheme(active: Ref<boolean>, previewEdit?: Ref<TokenEdi
       current?.controller.dispose();
       scopes.delete(document);
     }
-    root.dataset.theme = store.previewAppearance;
+    // The workspace owns this switch, including the iframe in its capture.
+    // Commit the project palette before the runtime observer can start a blend.
+    if (root.dataset.theme !== store.previewAppearance) {
+      workspaceTheme.includePreview(root);
+      if (current && current.model === model) current.controller.switchTheme(store.previewAppearance, true);
+      if (root.dataset.theme !== store.previewAppearance) root.dataset.theme = store.previewAppearance;
+    }
     if(model&&current?.model!==model){
       const controller=mountProject(root,model);
       scopes.set(document,{model,controller});

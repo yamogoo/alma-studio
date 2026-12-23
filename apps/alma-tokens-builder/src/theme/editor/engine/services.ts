@@ -7,7 +7,7 @@ import {
   getStrictContrastMode,
   contrastLevelFor,
 } from '../contrast';
-import { alphaDeclarations, colorManifest } from '../runtimeColors';
+import { appearanceColors } from '../runtimeColors';
 import { generateMaterialTheme, type MaterialOptions } from '@alma-tokens/md3';
 import { initialize } from './project';
 import { editProject } from './edit';
@@ -146,8 +146,11 @@ async function download(input: Download) {
 const previewCache: ComponentCache = new Map();
 // The DS uses a tiny non-zero duration for reduced motion. Avoid asking the
 // browser to compare every inherited property for transitions on every drag.
-const previewMotion = `@media (prefers-reduced-motion: reduce) {
-  :root, :root *, :root *::before, :root *::after { transition-property: none !important; }
+const previewMotion = (prefix: string) => `
+:root[data-workspace-theme-change] { --${prefix}-state-paint-properties: none; }
+:root[data-workspace-theme-change] [data-theme] { --${prefix}-state-paint-properties: initial; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --${prefix}-motion-duration-reduced: 0ms; }
 }`;
 
 import {scopeStyles} from './scopeStyles';
@@ -251,9 +254,10 @@ export const services = {
     const registry=readRegistry(config,'oklch',{
       onMaterial:enabled?(key,m,mode)=>{palettes[key]=paintPalette(m.resolve,mode);}:undefined,
     });
+    const alpha = appearanceColors(config.colors, prefix, registry);
     return {
       runtime:enabled?{...runtimeModel(project,palettes,targetId),initialTheme:registry.axes.appearance.default}:undefined,
-      css:(enabled?projectCss(project,targetId,prefix):'')+ renderTokens(registry, { prefix }, 'preview').css + alphaDeclarations(colorManifest(config.colors,prefix)) + previewMotion,
+      css:(enabled?projectCss(project,targetId,prefix):'')+ renderTokens(registry, { prefix }, 'preview').css + alpha.block + alpha.themes + previewMotion(prefix),
       sheets: componentSheets(registry,{ prefix },previewCache).map(({id,css,overrides})=>({id,css:css+overrides})),
       compositions: canvasCompositions(
         registry,

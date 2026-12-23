@@ -10,7 +10,10 @@ const errors=[];
 page.on('pageerror',error=>errors.push(error.message));
 const button=(name,root=page)=>root.getByRole('button',{name,exact:true});
 const sidebar=page.getByRole('navigation',{name:'Primary navigation'}).locator('.workspace-theme-group').first();
-const nav=name=>button(name,sidebar).click();
+const nav=async name=>{
+ await button(name,sidebar).click();
+ if(name==='Light'||name==='Dark')await sidebar.locator('button[aria-current=page]').filter({hasText:name}).waitFor();
+};
 const input=name=>page.getByRole('textbox',{name,exact:true});
 const extensions=page.getByRole('navigation',{name:'Theme extensions'});
 const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+'.png',animations:'disabled'});};

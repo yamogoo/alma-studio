@@ -29,10 +29,12 @@ export const useThemeExport=defineStore('theme-export',()=>{
   ...(store.config.themes.default?.scopes?.definitions.filter(item=>item.domain==='ui')??[]),
  ]);
  const activeGroup=computed(()=>groups.value.find(theme=>theme.modes.includes(store.previewAppearance))??groups.value[0]);
- function selectGroup(id:string){
+ function groupAppearance(id:string,mode=store.previewMode){
   const group=groups.value.find(item=>item.id===id);
-  if(!group)return;
-  store.previewAppearance=group.modes.find(mode=>store.config.axes!.appearance[mode]?.colorMode===store.previewMode)??group.modes[0];
+  return group?.modes.find(key=>store.config.axes!.appearance[key]?.colorMode===mode)??group?.modes[0]??store.previewAppearance;
+ }
+ function selectGroup(id:string){
+  store.previewAppearance=groupAppearance(id);
  }
  const included=computed(()=>{
   const selected=groups.value.filter(group=>!excluded.value.includes(group.id));
@@ -49,5 +51,5 @@ export const useThemeExport=defineStore('theme-export',()=>{
   if(store.projectName){store.projectSettings.excludedThemes=ids;return;}
   try {localStorage.setItem(storageKey,JSON.stringify(ids));} catch { /* Keep the in-memory choice. */ }
  });
- return {groups,uiThemes,activeGroup,selectGroup,appearances,checked,locked,toggle};
+ return {groups,uiThemes,activeGroup,groupAppearance,selectGroup,appearances,checked,locked,toggle};
 });

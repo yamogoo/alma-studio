@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import {useWorkspaceTheme} from '../../workspaceTheme';
 import { computed } from 'vue';
 import { Select } from '@alma-tokens/ds-vue';
 import { useThemeBuilderStore } from '../../store';
 
 const props = defineProps<{ allowCompare?:boolean }>();
 const view = defineModel<'focus'|'compare'>('view',{default:'focus'});
+const workspaceTheme = useWorkspaceTheme();
 const store = useThemeBuilderStore();
 const options = computed(() => props.allowCompare
   ? [...store.appearanceOptions,{value:'compare',label:'Light / Dark'}]
@@ -12,7 +14,7 @@ const options = computed(() => props.allowCompare
 function select(value:string) {
   if (props.allowCompare && value==='compare') view.value='compare';
   else if (store.appearanceOptions.some(item=>item.value===value)) {
-    store.previewAppearance=value;
+    void workspaceTheme.selectAppearance(value);
     view.value='focus';
   }
 }

@@ -1,3 +1,4 @@
+import { resolveAppearanceValues, validateRoleBindings } from '@alma-tokens/tokens/appearance';
 import { distanceFactor, hmiSize, minimum, activeTargets, type Interaction } from './projectInteraction';
 import type { AppearanceChannel, colorChannels } from './appearanceChannels';
 import type { EffectBindings, MetaEffect } from './metaEffects';
@@ -170,7 +171,8 @@ export interface RecoveredColors {
 // identical engine inputs and never expose the cached tokens for mutation.
 let lastPalette: {key:string; colors:ColorToken[]} | undefined;
 export function generateColors(config:ThemeBuilderConfig['colors']):ColorToken[] {
-  const key = JSON.stringify(config);
+  const { roles, light, dark, ...inputs } = config;
+  const key = JSON.stringify(config.supplementalTones?.length ? config : inputs);
   if (lastPalette?.key !== key) lastPalette = {key, colors:generatePalette(config)};
   return lastPalette.colors.map(token=>({...token}));
 }
@@ -179,12 +181,15 @@ function generatePalette(config:ThemeBuilderConfig['colors']):ColorToken[] {
   const generated: ColorToken[] = engineGenerateColors(config);
   const steps = resolveColorSteps(config);
   for (const reference of config.supplementalTones ?? []) {
-    const [role, rawStep] = reference.split("/");
-    const source = config.sources.find(item => cleanRolePath(item.role) === role);
-    const step = Number(rawStep);
-    if (!source || steps.includes(step)) continue;
-    const extra = engineGenerateColors({...config, sources: [source], steps: [step]}).find(color => color.step === step);
-    if (extra && !generated.some(color => color.name === extra.name)) generated.push({...extra, supplemental: true});
+    const split = reference.lastIndexOf('/');
+    const role = reference.slice(0, split);
+    const step = Number(reference.slice(split + 1));
+    if (steps.includes(step)) continue;
+    const names = [config.roles?.[role], config.light?.roles?.[role], config.dark?.roles?.[role]];
+    const sources = config.sources.filter(item => cleanRolePath(item.role) === role || names.includes(colorPrimitiveName(item.name)));
+    for (const extra of engineGenerateColors({...config, sources, steps: [step]})) {
+      if (extra.step === step && !generated.some(color => color.name === extra.name)) generated.push({...extra, supplemental: true});
+    }
   }
   if (!config.recovery) return generated;
   const samples = new Map(config.recovery.palettes.map(palette => [colorPrimitiveName(palette.name), palette]));
@@ -204,7 +209,44 @@ function generatePalette(config:ThemeBuilderConfig['colors']):ColorToken[] {
   return result;
 }
 
-export function generateColorRoles(config:ThemeBuilderConfig['colors'],colors:ColorToken[]=generateColors(config)):ColorRoleToken[] {
+type ColorSettings = ThemeBuilderConfig['colors'];
+
+/** Keep source and recovered bindings intact when an explicit family assignment is reset. */
+export function generateColorRoles(config: ColorSettings, colors = generateColors(config), mode?: ThemeMode): ColorRoleToken[] {
+  const original = sourceColorRoles(config, colors);
+  if (config.roles === undefined && config.light === undefined && config.dark === undefined) return original;
+  const palettes = new Set(config.sources.map(source => colorPrimitiveName(source.name)));
+  const families = new Set(original.map(role => role.name.slice(0, role.name.lastIndexOf('/'))));
+  const exists = (name: string) => palettes.has(name);
+  validateRoleBindings(config.roles, 'colors.roles', exists, name => families.has(name) || /^[a-z0-9][\w-]*(?:\/[a-z0-9][\w-]*)*$/i.test(name));
+  for (const role of Object.keys(config.roles ?? {})) families.add(role);
+  for (const key of ['light', 'dark'] as const) {
+    const appearance = config[key];
+    if (appearance === undefined) continue;
+    if (!appearance || typeof appearance !== 'object' || Array.isArray(appearance))
+      throw Error('colors.' + key + ': expected object');
+    validateRoleBindings(appearance.roles, 'colors.' + key + '.roles', exists, name => families.has(name));
+  }
+  const bindings = resolveAppearanceValues(undefined, config.roles, mode && config[mode]?.roles);
+  const byName = new Map(colors.map(color => [color.name, color]));
+  const result = new Map(original.map(role => [role.name, role]));
+  const steps = resolveColorSteps(config);
+  for (const [role, palette] of Object.entries(bindings)) {
+    // A recovered family can be sparse. Rebinding must not add identities in just one mode.
+    const existing = original.filter(token => token.name === role + '/' + token.step);
+    const tones = existing.length ? existing.map(token => token.step) : steps;
+    for (const step of tones) {
+      const name = role + '/' + step;
+      const source = byName.get(palette + '/' + step);
+      if (!source) throw Error('Missing palette tone for ' + name + ': ' + palette);
+      const token = result.get(name) ?? { id: name, name, step };
+      result.set(name, { ...token, sourceRef: source.name, hex: source.hex });
+    }
+  }
+  return [...result.values()];
+}
+
+export function sourceColorRoles(config: ColorSettings, colors = generateColors(config)): ColorRoleToken[] {
   const sources = config.sources.filter(source => !isUnassignedColorRole(source.role));
   function withSupplementalTones(roles:ColorRoleToken[]) {
     const extra = colors.filter(color => color.supplemental);
@@ -692,6 +734,10 @@ export interface ThemeBuilderConfig {
     recovery?: RecoveredColors;
     /** @deprecated v30 migration input */ step?: 50 | 100;
     sources: SourceColor[];
+    /** Optional family bindings over the original source roles and recovered aliases. */
+    roles?: Record<string, string>;
+    light?: { roles?: Record<string, string> };
+    dark?: { roles?: Record<string, string> };
   };
   products: ProductNamespace[];
   components: {

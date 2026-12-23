@@ -5,7 +5,7 @@ import { isTokenPath } from '@alma-tokens/tokens/theme';
 import { paintLibrary } from './backgroundLayers';
 import { publicName } from './dtcg/naming';
 import { colorScaleMetadata } from './dtcg/registry';
-import type { ColorRoleToken, ColorToken, ThemeBuilderConfig } from './domain';
+import { generateColorRoles, type ColorRoleToken, type ColorToken, type ThemeBuilderConfig } from './domain';
 import { productCatalog } from './workbench/product/axes';
 import { themePatch } from './workbench/product/contracts/catalog';
 import { emptyProduct, type Product } from './workbench/product/contracts/model';
@@ -40,7 +40,10 @@ function themeColors(config: ThemeBuilderConfig['colors'], generated: Colors) {
     colors.set(name, algorithm || samples.size ? { hex, algorithm, samples: samples.size ? Object.fromEntries(samples) : undefined } : hex);
   }
   const roles = new Map<string, string>(), extra = new Map<string, string>();
-  const bindings = roleBindings(generated.colorRoles);
+  // The live preview may already contain a mode override. Emit defaults independently.
+  const defaults = config.light || config.dark || config.roles
+    ? generateColorRoles(config, generated.colors) : generated.colorRoles;
+  const bindings = roleBindings(defaults);
   for (const [name, palette] of bindings) {
     if (!colors.has(palette)) continue;
     const role = name.replaceAll('/', '.');
@@ -48,7 +51,7 @@ function themeColors(config: ThemeBuilderConfig['colors'], generated: Colors) {
   }
   // A recovered role can point at a different palette or tone for a single stop.
   const tokens = new Map<TokenPath, string | ReturnType<typeof token>>();
-  for (const role of generated.colorRoles) {
+  for (const role of defaults) {
     const palette = paletteName(family(role.sourceRef));
     const step = role.sourceRef.split('/').at(-1);
     if (colors.has(palette) && palette === bindings.get(family(role.name)) && step === String(role.step)) continue;
@@ -91,10 +94,25 @@ export function themeCode(name: string, config: ThemeBuilderConfig, generated: C
     if (appearance.backgroundLayers) modes[mode] = { ...modes[mode], backgrounds: appearance.backgroundLayers };
   }
   const { colors, roles, extra, tokens } = themeColors(config.colors, generated);
+  function appearance(mode: 'light' | 'dark') {
+    const bindings = Object.entries(config.colors[mode]?.roles ?? {});
+    if (!bindings.length) return;
+    return { roles: Object.fromEntries(bindings.map(([role, seed]) => [role.replaceAll('/', '.'), paletteName(seed)])) };
+  }
+  // Recovered per-stop exceptions belong only to modes still using the original family.
+  for (const [path, value] of tokens) {
+    const role = path.slice('color.role.'.length, path.lastIndexOf('.')).replaceAll('.', '/');
+    if (!config.colors.light?.roles?.[role] && !config.colors.dark?.roles?.[role]) continue;
+    tokens.delete(path);
+    for (const mode of ['light', 'dark'] as const) {
+      if (config.colors[mode]?.roles?.[role]) continue;
+      modes[mode] = { ...modes[mode], tokens: { ...modes[mode]?.tokens, [path]: value } };
+    }
+  }
   const overrides: AlmaThemeOverrides = {
     font: themeFont(config.typography),
     colorProfile: config.colors.profile === DEFAULT_COLOR_PROFILE ? undefined : config.colors.profile,
-    colors, roles,
+    colors, roles, light: appearance('light'), dark: appearance('dark'),
     ...patch,
     components: Object.keys(patch.components ?? {}).length ? patch.components : undefined,
     modes: Object.keys(modes).length ? modes : undefined,

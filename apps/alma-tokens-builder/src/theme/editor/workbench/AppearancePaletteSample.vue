@@ -8,7 +8,7 @@
    :style="buttonColors" :disabled="runtimeState==='disabled'"
    :data-preview-variant="variant.key" :data-preview-state="runtimeState"
    :aria-label="`${surfaceLabel} · ${appearanceLabel(runtimeState)}`"
-   @pointerenter="pointer(true)" @pointerleave="pointer(false)" @pointerdown="focused=false;press(true)" @pointerup="press(false)"
+   @pointerenter="pointer(true,$event)" @pointerleave="pointer(false)" @pointerdown="focused=false;press(true)" @pointerup="press(false)"
    @pointercancel="pointer(false)" @focus="focus(true,$event)" @blur="focus(false)"
    @keydown.space="press(true)" @keydown.enter="press(true)" @keyup.space="press(false)" @keyup.enter="press(false)">
    {{surfaceLabel}}
@@ -124,7 +124,13 @@ const paint=computed<CSSProperties>(()=>{
  const inverse=props.variant.key.includes('/polarity/inverse')?catalog.resolved(catalog.index.value.has(productInverse)?productInverse:inversePath,props.context.mode):undefined;
  return {...layers.value,'--preview-backdrop-filter':backdropFilter.value,backgroundColor:background,color:foreground??icon??(typeof inverse==='string'?inverse:undefined),borderColor:border,borderWidth:border?'1px':undefined};
 });
-function pointer(value:boolean){hovered.value=value;if(!value)pressed.value=false;}
+function pointer(value:boolean,event?:PointerEvent){
+ hovered.value=value;
+ // A snapshot capture can briefly retarget the pointer to the document.
+ // Restore the actual held state on re-entry, including a drag back inside.
+ if(!value)pressed.value=false;
+ else if(event?.buttons===1&&event.currentTarget instanceof Element&&event.currentTarget.matches(':active'))pressed.value=true;
+}
 function press(value:boolean){pressed.value=value;}
 function focus(value:boolean,event?:FocusEvent){focused.value=value&&!!(event?.target as HTMLElement|undefined)?.matches(':focus-visible');if(!value)pressed.value=false;}
 function activate(){emit('activate');}

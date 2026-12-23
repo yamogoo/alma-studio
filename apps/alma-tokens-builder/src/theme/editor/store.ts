@@ -7,7 +7,7 @@ import { serializeTokenPath } from '../semanticPath';
 import { getStrictContrastMode, contrastLevelFor } from './contrast';
 import { shallowRef, computed, ref, watch, onScopeDispose, nextTick } from 'vue';
 import { defineStore } from 'pinia';
-import { ALMA_EXTENDED_SURFACE_ROOT, ALMA_SURFACE_MODEL_ROOT, type ThemeMode, type StepId, type SystemPresetId, type ThemeBuilderConfig } from './domain';
+import { colorPrimitiveName, ALMA_EXTENDED_SURFACE_ROOT, ALMA_SURFACE_MODEL_ROOT, type ThemeMode, type StepId, type SystemPresetId, type ThemeBuilderConfig } from './domain';
 
 export { normalizeConfig, normalizeEditorConfig } from './normalizeConfig';
 import {
@@ -92,15 +92,14 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
   const appearanceOptions = computed(() =>
     Object.values(config.value.axes!.appearance).map((mode) => ({ value: mode.id, label: mode.label })),
   );
+  function appearanceForMode(mode: ThemeMode) {
+    if (config.value.axes!.appearance[previewAppearance.value]?.colorMode === mode) return previewAppearance.value;
+    return previewAppearance.value.startsWith('alma-frost-') ? `alma-frost-${mode}` : mode;
+  }
   const previewMode = computed<ThemeMode>({
     get: () =>
       config.value.axes!.appearance[previewAppearance.value]?.colorMode ?? config.value.platform.previewMode,
-    set: (mode) => {
-      if (config.value.axes!.appearance[previewAppearance.value]?.colorMode !== mode)
-        previewAppearance.value = previewAppearance.value.startsWith('alma-frost-')
-          ? `alma-frost-${mode}`
-          : mode;
-    },
+    set: (mode) => { previewAppearance.value = appearanceForMode(mode); },
   });
   const strictMode = computed(() => getStrictContrastMode(config.value.themes)),
     contrastLevel = computed(() => contrastLevelFor(strictMode.value));
@@ -123,39 +122,104 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
     else retry.value++;
   }
 
+  // Keep the current graph and the last destination for reversals. The opposite
+  // mode inside a graph does not include the other appearance's own overrides.
+  const graphs = new Map<string, ThemeResult>();
+  const buildRevision = ref(0);
+  let preparing: AbortController | undefined;
+  let warm: { appearance: string; controller: AbortController; result: Promise<ThemeResult> } | undefined;
+  function cancelWarmup() {
+    warm?.controller.abort();
+    warm = undefined;
+  }
+  function invalidate() {
+    cancelWarmup();
+    preparing?.abort();
+    graphs.clear();
+    buildRevision.value++;
+  }
+  watch([config, activeTarget, retry], invalidate, { deep: true });
+  onScopeDispose(() => {
+    cancelWarmup();
+    preparing?.abort();
+  });
+
+  async function build(appearance: string, signal: AbortSignal) {
+    const cached = graphs.get(appearance);
+    if (cached) return cached;
+    const next = await requestService('build', {
+      config: config.value, appearance, targetId: activeTarget.value?.id,
+    }, signal);
+    signal.throwIfAborted();
+    for (const id of graphs.keys()) if (id !== previewAppearance.value) graphs.delete(id);
+    graphs.set(appearance, next);
+    return next;
+  }
+
+  // Only warm the opposite mode once, when opening the Themes workspace.
+  // Never run a speculative build on each token edit.
+  function warmOppositeMode() {
+    if (step.value !== 'themes' || preparing || validating.value || warm) return;
+    const appearance = appearanceForMode(previewMode.value === 'light' ? 'dark' : 'light');
+    if (!config.value.axes?.appearance[appearance] || graphs.has(appearance)) return;
+    const controller = new AbortController();
+    const result = build(appearance, controller.signal);
+    warm = { appearance, controller, result };
+    const clear = () => { if (warm?.controller === controller) warm = undefined; };
+    // A failed speculative request is retried on explicit selection.
+    void result.then(clear, clear);
+  }
+
+  // Prepare off the render path. The view transition callback publishes both
+  // values in one Vue flush, without a second paint when the worker responds.
+  async function prepareAppearance(appearance: string) {
+    preparing?.abort();
+    if (appearance === previewAppearance.value || !config.value.axes?.appearance[appearance]) return;
+    const controller = preparing = new AbortController();
+    const { signal } = controller;
+    try {
+      if (warm?.appearance !== appearance) cancelWarmup();
+      const next = await (warm?.result ?? build(appearance, signal));
+      if (signal.aborted) return;
+      return () => {
+        if (signal.aborted) return;
+        result.value = next;
+        previewAppearance.value = appearance;
+      };
+    } catch (cause) {
+      if (!signal.aborted) buildError.value = serviceMessage(cause);
+    }
+  }
+
   watch(
-    [config, previewAppearance, activeTarget, retry],
-    (_, __, onCleanup) => {
+    [buildRevision, previewAppearance],
+    ([, appearance], _, onCleanup) => {
       if (!config.value) return;
+      buildError.value = '';
+      const cached = graphs.get(appearance);
+      if (cached) {
+        result.value = cached;
+        validating.value = false;
+        return;
+      }
       const controller = new AbortController();
       validating.value = true;
-      buildError.value = '';
-      const timer = setTimeout(
-        async () => {
-          try {
-            const next = await requestService(
-              'build',
-              {
-                config: config.value,
-                appearance: previewAppearance.value, targetId: activeTarget.value?.id,
-              },
-              controller.signal,
-            );
-            if (!controller.signal.aborted) result.value = next;
-          } catch (cause) {
-            if (!controller.signal.aborted) buildError.value = serviceMessage(cause);
-          } finally {
-            if (!controller.signal.aborted) validating.value = false;
-          }
-        },
-        result.value ? 120 : 0,
-      );
+      const timer = setTimeout(async () => {
+        try {
+          const next = await build(appearance, controller.signal);
+          if (!controller.signal.aborted) result.value = next;
+        } catch (cause) {
+          if (!controller.signal.aborted) buildError.value = serviceMessage(cause);
+        } finally {
+          if (!controller.signal.aborted) validating.value = false;
+        }
+      }, result.value ? 120 : 0);
       onCleanup(() => {
         clearTimeout(timer);
         controller.abort();
       });
     },
-    { deep: true, immediate: true },
+    { immediate: true },
   );
   const validationCounts = computed(() => {
     const failed = validationErrors.value.filter((result) => result.status === 'fail').length;
@@ -277,6 +341,21 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
       if (draft && 'themeExtensions' in draft) projectSettings.value.themeExtensions = draft.themeExtensions;
       if (draft && 'brand' in draft) projectSettings.value.brand = draft.brand;
       const initial = await requestService('initialize', { draft: draft && { version: draft.version, config: draft.config } });
+      // Older projects kept Vue-only roles beside the draft. Promote bindings
+      // backed by project seeds so appearance edits and exports share them.
+      const extensions = projectSettings.value.themeExtensions;
+      if (extensions?.roles) {
+        const colors = initial.config.colors;
+        const remaining = { ...extensions.roles };
+        for (const [key, palette] of Object.entries(extensions.roles)) {
+          const role = key.replaceAll('.', '/');
+          const source = colors.sources.find(item => colorPrimitiveName(item.name) === palette);
+          if (!source || Object.hasOwn(colors.roles ?? {}, role)) continue;
+          (colors.roles ??= {})[role] = colorPrimitiveName(source.name);
+          delete remaining[key];
+        }
+        projectSettings.value.themeExtensions = { ...extensions, roles: remaining };
+      }
       config.value = initial.config;
       if(!projectId){
         saveDraft.value=initial.config.settings?.persistLocalConfig!==false;
@@ -478,6 +557,9 @@ export const useThemeBuilderStore = defineStore('theme-builder', () => {
     config,
     previewMode,
     previewAppearance,
+    appearanceForMode,
+    prepareAppearance,
+    warmOppositeMode,
     appearanceOptions,
     generated,
     issues,

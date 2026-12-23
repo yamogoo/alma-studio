@@ -65,6 +65,22 @@ try {
     await page.locator(`.settings-form [aria-label="${label}"][data-part=trigger]`).click();
     await page.getByRole('option', { name: option, exact: true }).click();
   };
+  const roleMode = name => page.getByRole('radiogroup', { name: 'Role appearance' }).getByText(name, { exact: true }).click();
+  const accent = page.locator('[data-role-binding="accent"]');
+  await roleMode('Light');
+  await accent.getByText('Inheriting · lime').waitFor();
+  await choose('accent palette', 'blue');
+  await code.filter({ hasText: /light: \{\s+roles: \{\s+accent: "blue"/ }).waitFor();
+  await roleMode('Dark');
+  await accent.getByText('Inheriting · lime').waitFor();
+  await choose('accent palette', 'blue');
+  await code.filter({ hasText: /dark: \{\s+roles: \{\s+accent: "blue"/ }).waitFor();
+  await accent.getByRole('button', { name: 'Reset accent to inherited' }).click();
+  await accent.getByText('Inheriting · lime').waitFor();
+  await roleMode('Light');
+  await accent.getByRole('button', { name: 'Reset accent to inherited' }).click();
+  await page.waitForFunction(original => document.querySelector('.theme-settings pre code')?.textContent === original, source);
+  await roleMode('Default');
   await choose('Base theme', 'AlmaFrost');
   await code.filter({ hasText: 'base: almaFrostTheme' }).waitFor();
   await choose('Base theme', 'Alma');
@@ -84,6 +100,9 @@ try {
   await choose('Extension palette', 'lime');
   await page.getByRole('button', { name: 'Add role', exact: true }).click();
   await code.filter({ hasText: 'promo: "lime"' }).waitFor();
+  await roleMode('Dark');
+  await choose('promo palette', 'blue');
+  await code.filter({ hasText: /dark: \{\s+roles: \{\s+promo: "blue"/ }).waitFor();
   await choose('Extension type', 'Token');
   await name.fill('brand.ink');
   await page.getByRole('textbox', { name: 'Token value' }).fill('$color.role.promo.500');
@@ -97,6 +116,23 @@ try {
   await page.waitForTimeout(900);
   await page.reload();
   await code.filter({ hasText: 'path: "color.role.promo.500"' }).waitFor();
+  await roleMode('Dark');
+  await page.locator('[data-role-binding="promo"]').getByText('Inherited · lime').waitFor();
+  await code.filter({ hasText: /dark: \{\s+roles: \{\s+promo: "blue"/ }).waitFor();
+  await page.getByRole('button', { name: 'Editor / UI Kit', exact: true }).click();
+  const matchesSeed = seed => page.waitForFunction(name => {
+    const stage = document.querySelector('.workbench-stage');
+    if (!stage) return false;
+    const css = getComputedStyle(stage);
+    const role = css.getPropertyValue('--alma-color-role-promo-500');
+    return role && role === css.getPropertyValue('--alma-color-palette-' + name + '-500');
+  }, seed);
+  await matchesSeed('lime');
+  for (const [name, seed] of [['Dark', 'blue'], ['Light', 'lime']]) {
+    await page.locator('[data-part=trigger][aria-label="Editor theme"]').first().click();
+    await page.getByRole('option', { name, exact: true }).click();
+    await matchesSeed(seed);
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

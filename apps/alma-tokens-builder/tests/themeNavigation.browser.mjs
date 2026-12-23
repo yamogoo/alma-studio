@@ -25,7 +25,7 @@ const sidebar=page.getByRole('navigation',{name:'Primary navigation'});
 const current=async (group,branch)=>{
   await button(group,trail).waitFor();
   await button(branch,trail).waitFor();
-  assert.equal(await trail.locator('[aria-current=page]').innerText(),branch);
+  assert.equal(await trail.locator('[aria-current=page]').innerText(),branch==='Default'?'Light':branch);
   assert.equal(await sidebar.locator('.workspace-theme-group:has([aria-current=page]) .workspace-theme-group__heading').innerText(),group);
 };
 try{
@@ -44,7 +44,7 @@ try{
     const {width,height}=node.getBoundingClientRect();
     return [width,height,getComputedStyle(node).backgroundImage!=='none'];
   }));
-  assert.deepEqual(icons,[14,14,14,12,16,16].map(size=>[size,size,true]));
+  assert.deepEqual(icons,[14,14,14,14,12,16,16].map(size=>[size,size,true]));
   assert.ok(await previous.isEnabled());
   assert.ok(await next.isDisabled());
   await choose('Default','Extends');
@@ -70,6 +70,7 @@ try{
   await previous.click();
   await page.setViewportSize({width:375,height:760});
   await page.emulateMedia({colorScheme:'dark'});
+  await button('Preview',header).click();
   await button('Close preview',page).click();
   await page.locator('.context-preview').waitFor({state:'hidden'});
   await shot('theme-trail-compact');

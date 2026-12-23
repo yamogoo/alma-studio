@@ -147,3 +147,34 @@ it('validates generated settings, extension references and CSS values', () => {
     { base: defaultTheme, extends: defaultTheme },
   ]) expect(() => fromJS({ name: 'bad', ...patch })).toThrow()
 })
+
+it('resolves each role by appearance, then local default, then the parent appearance', () => {
+  const base = defineTheme({
+    name: 'Alma', base: defaultTheme,
+    colors: { lime: '#D7F75B', violet: '#8B5CF6', gray: '#737576', slate: '#64748B', cyan: '#00CDCD', spare: '#102030' },
+    roles: { accent: 'lime', action: 'violet', neutral: 'gray' },
+    light: { roles: { accent: 'violet' } },
+    dark: { roles: { action: 'cyan', neutral: 'slate', promo: 'slate' } },
+    extends: { roles: { promo: 'lime' } },
+  })
+  const ref = (name: string) => 'var(--' + dsPrefix + '-color-palette-' + name + '-500)'
+  expect(base.value('color.role.accent.500')).toBe(ref('violet'))
+  expect(base.value('color.role.action.500')).toBe(ref('violet'))
+  expect(base.value('color.role.neutral.500')).toBe(ref('gray'))
+  expect(base.value('color.role.accent.500', 'dark')).toBe(ref('lime'))
+  expect(base.value('color.role.action.500', 'dark')).toBe(ref('cyan'))
+  expect(base.value('color.role.promo.500', 'dark')).toBe(ref('slate'))
+  expect(base.value('color.palette.spare.500', 'dark')).toBe('#102030')
+  const child = defineTheme({ name: 'Child', base, roles: { action: 'lime' },
+    light: { roles: { action: 'gray' } }, extends: { roles: { promo: 'cyan' } } })
+  expect(child.value('color.role.action.500')).toBe(ref('gray'))
+  expect(child.value('color.role.action.500', 'dark')).toBe(ref('lime'))
+  expect(child.value('color.role.neutral.500', 'dark')).toBe(ref('slate'))
+  expect(child.value('color.role.promo.500', 'dark')).toBe(ref('cyan'))
+  const legacy = defineTheme({ name: 'Legacy', extends: child, dark: { roles: { promo: 'spare' } } })
+  expect(legacy.value('color.role.promo.500', 'dark')).toBe(ref('spare'))
+  expect(Object.isFrozen(child.overrides.light.roles)).toBe(true)
+  expect(() => defineTheme({ name: 'Bad', dark: { roles: { accent: 'missing' } } })).toThrow(/dark.roles.*missing/)
+  expect(() => defineTheme({ name: 'Bad', base, light: { roles: { typo: 'lime' } } })).toThrow(/unknown role/)
+  expect(() => fromJS({ name: 'Bad', dark: null })).toThrow()
+})

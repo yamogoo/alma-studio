@@ -10,13 +10,24 @@
   </div>
  </div>
  <TokenGroupNavigation class="token-editor-navigation" v-if="editorStyle==='tree'" v-model="treeGroup" :nodes="collectionTree" :collection="componentId?humanize(componentId):'Theme'"/>
- <nav v-else-if="!componentId" class="appearance-archetypes token-editor-archetypes token-editor-navigation" aria-label="Appearance archetypes">
+ <nav v-else-if="!componentId" ref="navigation" class="appearance-archetypes token-editor-archetypes token-editor-navigation" aria-label="Appearance archetypes">
   <template v-if="namespace==='default'">
-   <h2>Meta</h2>
+   <h2><Text variant="subhead-sm" color="primary">Meta</Text></h2>
    <Button v-for="item in metaOptions" :key="item.value" class="appearance-archetype token-editor-archetype" size="sm" intent="action" treatment="transparent" :aria-current="owner===item.value?'page':undefined" @click="selectOwner(item.value)">{{item.label}}</Button>
   </template>
-  <h2>Archetypes</h2>
-  <Button v-for="item in ownerOptions" :key="item.value" class="appearance-archetype token-editor-archetype" size="sm" intent="action" treatment="transparent" :aria-current="owner===item.value?'page':undefined" @click="selectOwner(item.value)">{{item.label}}</Button>
+  <h2><Text variant="subhead-sm" color="primary">Archetypes</Text></h2>
+  <template v-for="group in groups" :key="group.id">
+   <h3 class="archetype-group">
+    <button type="button" :aria-label="group.label" :aria-expanded="expanded(group.id)" @click="toggleGroup(group.id)">
+     <Text variant="subhead-sm" color="tertiary">{{group.label}}</Text>
+     <Icon name="arrow-down" :size="10" aria-hidden="true"/>
+    </button>
+   </h3>
+   <template v-if="expanded(group.id)">
+    <Button v-for="item in group.items" :key="item.value" class="appearance-archetype token-editor-archetype" size="sm" intent="action" treatment="transparent" :aria-current="owner===item.value?'page':undefined" @click="selectOwner(item.value)">{{item.label}}</Button>
+   </template>
+  </template>
+  <Button v-for="item in ungrouped" :key="item.value" class="appearance-archetype token-editor-archetype" size="sm" intent="action" treatment="transparent" :aria-current="owner===item.value?'page':undefined" @click="selectOwner(item.value)">{{item.label}}</Button>
  </nav>
  <div ref="body" class="appearance-editor-content token-editor-content">
  <MetaColorLibrary @created="created" v-if="owner==='meta/color'&&editorStyle==='editor'" :query="query" @reveal="reveal"/>
@@ -66,7 +77,8 @@
  </div>
  </section></template>
 <script setup lang="ts">
-import {Button,Select,SearchInput,SegmentedControl,Tabs} from '@alma-tokens/ds-vue';
+import {Button,Icon,Select,SearchInput,SegmentedControl,Tabs,Text} from '@alma-tokens/ds-vue';
+import {ownerOf, useArchetypeNavigation} from './useArchetypeNavigation';
 import ApiDocumentation from '../../documentation/ApiDocumentation.vue';
 import {ownerDocumentation} from '../../documentation/tokenDocumentation';
 import {recipeDocumentation} from '../../documentation/recipeDocumentation';
@@ -95,12 +107,13 @@ const stateMatrix=ref<InstanceType<typeof SurfaceStateMatrix>>();
 const editorSection=ref('setup');
 const sectionPanelId=`${useId()}-appearance-panel`;
 const sectionTabIds={trigger:(value:string)=>`${sectionPanelId}-${value}`};
+const hasOwnerDocs=computed(()=>!!ownerDocs.value);
 const editorSections=computed(()=>[
  {value:'setup',label:'Setup'},
  ...(appearanceEditor.value&&owner.value==='models/surface'?[{value:'global',label:'Global Settings'}]:[]),
- ...(ownerDocs.value?[{value:'api',label:'API'}]:[]),
+ ...(hasOwnerDocs.value?[{value:'api',label:'API'}]:[]),
 ]);
-function selectOwner(value:string){owner.value=value;query.value='';filter.value='all';slice.value={};selectedPaths.clear();}
+function selectOwner(value:string){owner.value=value;query.value='';filter.value='all';slice.value={};selectedPaths.clear();void revealOwner(value);}
 const layoutOptions=[{value:'editor',label:'Table'},{value:'tree',label:'Tree'}];
 const collectionTree=computed(()=>buildAxisTree(tokens.value,path));
 function setLayout(value:string){
@@ -116,6 +129,7 @@ function setLayout(value:string){
  }
  if(value==='editor'&&!props.componentId)emit('update:view','focus');
  editorStyle.value=value;
+ if(value==='editor'&&!props.componentId)void revealOwner(owner.value);
  body.value?.scrollTo({top:0});
 }
 watch(treeGroup,async value=>{
@@ -124,7 +138,7 @@ watch(treeGroup,async value=>{
  emit('selection',query.value===selected.value&&selected.value.startsWith(value+'/')?selected.value:value||`theme/${props.namespace}`);
  await nextTick();body.value?.scrollTo({top:0});
 });
-const tokenMap=computed(()=>new Map(tokens.value.map(token=>[path(token),token]))),ownerOf=(token:ResolvedAlias)=>path(token).split('/').slice(2,4).join('/');
+const tokenMap=computed(()=>new Map(tokens.value.map(token=>[path(token),token])));
 const metaOptions=[{value:'meta/color',label:'Colors'},{value:'meta/gradient',label:'Gradients'},{value:'meta/effects',label:'Effects'}];
 const gradientId=ref('');
 function showGradientStates(id:string){
@@ -135,6 +149,7 @@ function showGradientStates(id:string){
 }
 function showArchetypes(){
  if(owner.value.startsWith('meta/'))selectOwner('models/surface');
+ else void revealOwner(owner.value);
 }
 const ownerOptions=computed(()=>{
  const known=APPEARANCE_OWNERS;
@@ -142,6 +157,7 @@ const ownerOptions=computed(()=>{
  const owners=props.namespace==='default'?[...new Set([...known,...actual])]:actual;
  return owners.map(value=>({value,label:value==='models/surface'?'Surface':humanize(value.split('/').at(-1)!)}));
 });
+const {navigation,groups,ungrouped,expanded,toggleGroup,revealOwner}=useArchetypeNavigation(ownerOptions,tokenMap,query);
 const filterOptions=computed(()=>[{value:'all',label:'All'},{value:'modified',label:'Modified'},{value:'overridden',label:'Overridden'},...appearanceEditor.value?[]:[{value:'invalid',label:'Invalid'},{value:'referenced',label:'Referenced'}],{value:'contrast',label:'Contrast failures'}]);
 const paletteOptions=computed(()=>[...new Set([...store.generated.colorRoles,...store.generated.colors].map(token=>token.name))].map(value=>({value,label:value})));
 const fieldOptions=computed(()=>[
@@ -201,7 +217,10 @@ async function reveal(path:string,mode:ThemeMode=props.activeMode){
  if(path.startsWith('theme/default/models/surface/')&&!path.includes('/state/')){setLayout('editor');selectOwner('models/surface');await nextTick();editorSection.value='setup';await nextTick();stateMatrix.value?.reveal(path);return}
  const token=tokenMap.value.get(path);
  if(editorStyle.value==='tree')treeGroup.value=path.split('/').slice(0,-1).join('/');
- else if(token&&!props.componentId)owner.value=ownerOf(token);
+ else if(token&&!props.componentId){
+  owner.value=ownerOf(token);
+  void revealOwner(owner.value);
+ }
  query.value=path;
  filter.value='all';
  slice.value={};
@@ -238,6 +257,36 @@ defineExpose({reveal,showGradientStates,showGlobalSettings,showArchetypes,ownerP
 @use "./tokenEditorLayout" as layout;
 
 @include layout.styles;
+
+.appearance-archetypes {
+  --#{$prefix}-typography-subhead-sm-letterspacing: 0.5px;
+}
+.archetype-group {
+  margin: 0;
+  flex: none;
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-4;
+    width: 100%;
+    min-height: var(--shell-height);
+    padding: 0 $spacing-4;
+    border: 0;
+    border-radius: var(--shell-radius);
+    background: transparent;
+    color: var(--#{$prefix}-color-text-tertiary-fg);
+    font: var(--shell-font);
+    text-transform: uppercase;
+    cursor: pointer;
+    &:hover { background: var(--workspace-hover); }
+    &[aria-expanded='false'] > :last-child { transform: rotate(-90deg); }
+  }
+}
+@container editor (min-width: 571px) {
+  .archetype-group ~ .archetype-group { margin-block-start: $spacing-3; }
+  .appearance-archetypes .archetype-group ~ .token-editor-archetype { padding-inline-start: $spacing-6; }
+}
 
 .appearance-section-tabs {
   @include layout.section-tabs;

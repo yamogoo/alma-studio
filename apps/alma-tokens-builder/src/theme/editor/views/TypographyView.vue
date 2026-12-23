@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {useWorkspaceTheme} from '../workspaceTheme';
 import { computed, nextTick, ref, watch } from 'vue';
 import { Button, Field, IconButton, Menu, SearchInput, Section, SegmentedControl, Select, Text } from '@alma-tokens/ds-vue';
 import { useFontCatalog } from '../fontCatalog';
@@ -6,12 +7,12 @@ import { useThemeBuilderStore } from '../store';
 import { typographyRoleLabel, typographyRoleOrder, typographyRowLabel, useTypographyWorkspace } from '../typographyWorkspace';
 import { appearancePath } from '../tokenArchitecture';
 import type { TypographyCalibration, TypographyRow } from '../domain';
-import type { AppearanceModeId } from '../themeAxes';
 import DependencyInspector from '../components/token-editor/DependencyInspector.vue';
 import DocumentationTabs from '../documentation/DocumentationTabs.vue';
 import { typographyDocumentation } from '../documentation/tokenDocumentation';
 
 defineProps<{ workspace?: boolean }>();
+const workspaceTheme = useWorkspaceTheme();
 const store = useThemeBuilderStore();
 const editor = useTypographyWorkspace();
 const fonts = useFontCatalog();
@@ -44,7 +45,7 @@ const lightDark = computed(() => {
 });
 const extraAppearances = computed(() => store.appearanceOptions.filter(option => option.value !== 'light' && option.value !== 'dark'));
 function selectAppearance(value: string) {
-  if (store.appearanceOptions.some(option => option.value === value)) store.previewAppearance = value as AppearanceModeId;
+  if (store.appearanceOptions.some(option => option.value === value)) void workspaceTheme.selectAppearance(value);
 }
 
 function previewStyle(row: TypographyRow) {

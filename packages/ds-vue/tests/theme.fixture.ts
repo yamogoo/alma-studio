@@ -16,7 +16,8 @@ createApp({
 
 const generated = defineTheme({
   name: 'generated', base: defaultTheme, font: { sans: 'Arial', baseSize: 19 },
-  colors: { ocean: '#123456' }, roles: { accent: 'ocean' },
+  colors: { ocean: '#123456', plum: '#8B5CF6' }, roles: { accent: 'ocean' },
+  light: { roles: { accent: 'plum', promo: 'plum' } },
   extends: { roles: { promo: 'ocean' }, tokens: { 'brand.ink': { path: 'color.role.promo.500' } } },
 })
 const palette = defineTheme({ name: 'brand', tokens: { 'color.palette.deepblue.650': '#126456' } })

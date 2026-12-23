@@ -36,11 +36,19 @@ function receive(event: MessageEvent) {
   settings.value = event.data.settings;
 }
 
+function syncSettings(event: Event) {
+  settings.value = (event as CustomEvent<CanvasSettings>).detail;
+}
+
 onMounted(() => {
+  window.addEventListener('alma:canvas-settings', syncSettings);
   window.addEventListener('message', receive);
   window.parent.postMessage({ type: 'alma:canvas-ready' }, window.location.origin);
 });
-onBeforeUnmount(() => window.removeEventListener('message', receive));
+onBeforeUnmount(() => {
+  window.removeEventListener('alma:canvas-settings', syncSettings);
+  window.removeEventListener('message', receive);
+});
 </script>
 
 <template>

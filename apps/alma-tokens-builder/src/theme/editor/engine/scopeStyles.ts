@@ -11,6 +11,7 @@ import {emptyScopes} from '../themeScopes';
 export function scopeStyles(config:ThemeBuilderConfig) {
  const primitives=generateColors(config.colors);
  const colors=[...primitives,...generateColorRoles(config.colors,primitives)];
+ const scopedRoles = new Set([...Object.keys(config.colors.light?.roles ?? {}), ...Object.keys(config.colors.dark?.roles ?? {})]);
  const scopes=config.themes.default?.scopes??emptyScopes();
  const registry=scopeRegistry(config,colors,scopes);
  const styles:ScopeStyles={};
@@ -19,6 +20,8 @@ export function scopeStyles(config:ThemeBuilderConfig) {
  const tone=(ref:string)=>'var('+variable(ref)+', '+palette[ref]+')';
  const seeds:Record<string,string>={};
  for(const {name,hex} of colors)seeds[variable(name)]=hex;
+ const primitive = (ref:string) => '--' + dsPrefix + '-color-palette-' + ref.replaceAll('/', '-');
+ if (scopedRoles.size) for (const token of primitives) seeds[primitive(token.name)] = token.hex;
  for(const def of registry.definitions){
   const vars:Record<string,string>=styles[def.id]={};
   if(def.domain==='syntax'){
@@ -28,8 +31,12 @@ export function scopeStyles(config:ThemeBuilderConfig) {
   }
   const {draft,mode}=uiThemeConfig(config,registry,def);
   const doc=generateTokenDocument(draft,false);
+  for (const role of doc.colorRoles) {
+   if (scopedRoles.has(role.name.slice(0, role.name.lastIndexOf('/'))))
+    vars[variable(role.name)] = 'var(' + primitive(role.sourceRef) + ')';
+  }
   const rows=new Map(doc.theme.map(row=>[row.id,row[mode]]));
-  const material=createColorMaterializer(doc.theme.map(row=>({id:row.id,light:row.light.colorRef,dark:row.dark.colorRef,lightColorValue:row.light,darkColorValue:row.dark})),colors,doc.foundations,doc.opacity);
+  const material=createColorMaterializer(doc.theme.map(row=>({id:row.id,light:row.light.colorRef,dark:row.dark.colorRef,lightColorValue:row.light,darkColorValue:row.dark})),[...doc.colors,...doc.colorRoles],doc.foundations,doc.opacity);
   for(const [path,value] of rows) {
    if(!path.startsWith('theme/default/'))continue;
    const name=contractCssName(path,'color');

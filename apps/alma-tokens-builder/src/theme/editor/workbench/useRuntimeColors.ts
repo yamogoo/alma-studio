@@ -1,4 +1,4 @@
-import { onScopeDispose, shallowRef, watch } from 'vue';
+import { computed, onScopeDispose, shallowRef, watch } from 'vue';
 import { createColorRuntime, type ColorChange, type ColorPatch } from '@alma-tokens/colors';
 import { dsPrefix } from '@alma-tokens/ds-vue';
 import { useThemeBuilderStore } from '../store';
@@ -8,7 +8,13 @@ import { applyColorChanges, colorManifest } from '../runtimeColors';
 const sessions = new WeakMap<object,Record<string,ColorChange>>();
 export function useRuntimeColors() {
   const store = useThemeBuilderStore();
-  const manifest = shallowRef(colorManifest(store.config.colors,dsPrefix));
+  const manifests = computed(() => {
+    const colors = store.config.colors;
+    const light = colorManifest(colors, dsPrefix, undefined, 'light');
+    const dark = colors.light || colors.dark ? colorManifest(colors, dsPrefix, undefined, 'dark') : light;
+    return { light, dark };
+  });
+  const manifest = shallowRef(manifests.value[store.previewMode]);
   const changes = shallowRef<Record<string,ColorChange>>({});
   const targets = new Set<HTMLElement>();
   let runtime = createColorRuntime({manifest:manifest.value});
@@ -55,8 +61,7 @@ export function useRuntimeColors() {
     pending = Object.create(null);
     runtime.resetAll();
   }
-  watch(() => JSON.stringify(store.config.colors), () => {
-    const next = colorManifest(store.config.colors,dsPrefix);
+  watch(() => manifests.value[store.previewMode], next => {
     flush();
     runtime.destroy();
     manifest.value = next;
@@ -65,7 +70,7 @@ export function useRuntimeColors() {
   });
   function apply() {
     flush();
-    const colors = applyColorChanges(store.config,manifest.value,runtime.getChanges());
+    const colors = applyColorChanges(store.config,manifest.value,runtime.getChanges(),store.previewMode);
     store.editTokens(() => { store.config.colors = colors; });
     resetAll();
   }

@@ -48,7 +48,7 @@ export function previewLayers(config: ThemeBuilderConfig, appearance: string, ta
   const { idlePosition, transition, animation, ...style } = backgroundStyle(paintLibrary(config), layers, undefined, state);
   const item = layers.gradient && config.themes.gradients?.[layers.gradient];
   if (!item) return style;
-  const roles = new Map((colors ?? generateColorRoles(config.colors)).map(role => [role.name, role.hex]));
+  const roles = new Map((colors ?? generateColorRoles(config.colors, undefined, config.axes?.appearance[appearance]?.colorMode)).map(role => [role.name, role.hex]));
   const stack = gradientVariant(item, state)?.layers ?? item.layers;
   const variables = Object.fromEntries(stack.flatMap(layer => layer.stops.map(stop => [roleVariable(stop.color), roles.get(stop.color)])));
   return { ...style, ...variables, transition, animation, '--alma-gradient-idle-target': idlePosition };

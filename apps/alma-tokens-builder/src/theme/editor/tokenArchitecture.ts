@@ -124,6 +124,27 @@ export const APPEARANCE_OWNERS = [
   'models/surface', 'archetypes/gradientSurface',
   ...THEME_ARCHETYPES.map(owner => `archetypes/${owner}` as const),
 ] as const;
+// Editor classification only. Group IDs never participate in a token path.
+export const APPEARANCE_GROUPS = [
+  {id:'base', label:'Base', owners:['models/surface', 'archetypes/gradientSurface']},
+  {id:'layout', label:'Layout', owners:[
+    'archetypes/canvas', 'archetypes/page', 'archetypes/view', 'archetypes/sidebar', 'archetypes/panel',
+  ]},
+  {id:'containers', label:'Containers', owners:[
+    'archetypes/card', 'archetypes/modal', 'archetypes/popover', 'archetypes/tooltip', 'archetypes/message',
+  ]},
+  {id:'content', label:'Content', owners:[
+    'archetypes/text', 'archetypes/icon', 'archetypes/thumbnail', 'archetypes/separator',
+  ]},
+  {id:'interaction', label:'Interaction', owners:[
+    'archetypes/track', 'archetypes/thumb', 'archetypes/indicator', 'archetypes/highlight', 'archetypes/caret',
+  ]},
+  {id:'system', label:'System', owners:[
+    'archetypes/overlay', 'archetypes/elevation', 'archetypes/accessibility', 'archetypes/scrollbar',
+  ]},
+] as const satisfies readonly {id:string; label:string; owners:readonly (typeof APPEARANCE_OWNERS)[number][]}[];
+export type AppearanceGroupId = typeof APPEARANCE_GROUPS[number]['id'];
+
 export const COLOR_MODELS=['surface'] as const;
 export const COMPONENT_ARCHETYPES = [
   "view","card","control","item","icon","thumbnail","indicator","track","thumb","scrollbar","separator","accessibility","elevation",
@@ -314,7 +335,17 @@ export function canonicalTokenPath(path: string): string {
   return canonicalSemanticPath(canonical.replace(/^(theme|component)\/([^/]+)\/archetypes\/media(?=\/|$)/, "$1/$2/archetypes/thumbnail").replace(/^media(?=\/|$)/, "thumbnail"));
 }
 function legacyAppearancePath(alias:SemanticAlias):string {return appearanceReference(canonicalTokenPath(alias.exportId??alias.id))}
-export function appearancePath(alias: SemanticAlias): string {return canonicalSemanticPath(legacyAppearancePath(alias))}
+// Matrix cells, the catalog and the preview resolve the same graph repeatedly.
+// Keep the authored key in the cache entry because editors can rename an alias.
+const appearancePaths = new WeakMap<SemanticAlias, { key: string; path: string }>();
+export function appearancePath(alias: SemanticAlias): string {
+  const key = alias.exportId ?? alias.id;
+  const cached = appearancePaths.get(alias);
+  if (cached?.key === key) return cached.path;
+  const path = canonicalSemanticPath(legacyAppearancePath(alias));
+  appearancePaths.set(alias, { key, path });
+  return path;
+}
 export function composeOpacity(
   theme: ResolvedAlias[],
   roles: SemanticOpacityToken[],

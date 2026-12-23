@@ -79,6 +79,20 @@ function setOverride(value:string){
 
 <template>
  <component :is="'style'">{{css}}</component>
+ <div class="settings-line">
+  <Field label="Design system transition"><Select v-model="policy.mode" @update:model-value="emit('enable')" aria-label="Theme transition mode" :items="choices(['Instant','Blend'])"/></Field>
+  <Field label="Preset"><Select :model-value="preset" aria-label="Transition preset" :items="choices([...Object.keys(durations),'Custom'])" @update:model-value="delete policy.durationRef;policy.duration=durations[$event]??policy.duration"/></Field>
+  <Field label="Duration (ms)"><input aria-label="Duration (ms)" type="number" min="0" v-model.number="policy.duration" @input="delete policy.durationRef"/></Field>
+  <Field v-if="tokens.length" label="Use duration"><Select :model-value="policy.durationRef??''" aria-label="Motion duration"  :items="tokens.map(t=>({value:t.name,label:t.name}))" @update:model-value="policy.durationRef=$event;policy.duration=tokens.find(t=>t.name===$event)!.value"/></Field>
+  <Field label="Easing"><TextInput v-model="policy.easing" aria-label="Easing"/></Field>
+  <Field label="Color interpolation"><Select v-model="policy.space" aria-label="Color interpolation" :items="choices(['oklab','srgb'])"/></Field>
+ </div>
+ <small v-if="policy.mode==='Instant'">Choose Blend to animate theme changes in the design system preview and web export.</small>
+ <div class="settings-line">
+  <LabeledCheckbox v-for="c in ['Background','Text & Icons','Borders']" :key="c" :label="c" :model-value="policy.channels.includes(c)" @update:model-value="channel(c,$event)"/>
+  <LabeledCheckbox v-model="policy.system" label="Animate system changes"/>
+  <LabeledCheckbox v-model="policy.local" label="Animate local scopes"/>
+ </div>
  <div ref="root" class="transition-sample">
   <strong>Canvas</strong>
   <div class="settings-line">
@@ -103,19 +117,6 @@ function setOverride(value:string){
  </label>
  <div>Component state · {{held?'Pressed':sampleState}} · Button / Surface · native state timing</div>
  <small>Low contrast, translucent or inverted text pairs switch together. Borders can blend. Reduced motion and forced colors use Instant.</small>
- <div class="settings-line">
-  <Field label="Mode"><Select v-model="policy.mode" @update:model-value="emit('enable')" aria-label="Theme transition mode" :items="choices(['Instant','Blend'])"/></Field>
-  <Field label="Preset"><Select :model-value="preset" aria-label="Transition preset" :items="choices([...Object.keys(durations),'Custom'])" @update:model-value="delete policy.durationRef;policy.duration=durations[$event]??policy.duration"/></Field>
-  <label>Duration (ms) <input type="number" min="0" v-model.number="policy.duration" @input="delete policy.durationRef"/></label>
-  <Field v-if="tokens.length" label="Use duration"><Select :model-value="policy.durationRef??''" aria-label="Motion duration"  :items="tokens.map(t=>({value:t.name,label:t.name}))" @update:model-value="policy.durationRef=$event;policy.duration=tokens.find(t=>t.name===$event)!.value"/></Field>
-  <Field label="Easing"><TextInput v-model="policy.easing" aria-label="Easing"/></Field>
-  <Field label="Color interpolation"><Select v-model="policy.space" aria-label="Color interpolation" :items="choices(['oklab','srgb'])"/></Field>
- </div>
- <div class="settings-line">
-  <LabeledCheckbox v-for="c in ['Background','Text & Icons','Borders']" :key="c" :label="c" :model-value="policy.channels.includes(c)" @update:model-value="channel(c,$event)"/>
-  <LabeledCheckbox v-model="policy.system" label="Animate system changes"/>
-  <LabeledCheckbox v-model="policy.local" label="Animate local scopes"/>
- </div>
  <div class="settings-line">
   <Field :label="target.name"><Select :model-value="override?.mode??'Inherit'" aria-label="Target transition" :items="choices(['Inherit','Instant','Blend'])" @update:model-value="setOverride"/></Field>
   <template v-if="override?.mode==='Blend'">

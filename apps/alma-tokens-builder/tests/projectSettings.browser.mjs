@@ -66,7 +66,7 @@ try{
  await click('Theme Transitions');
  await select('Customize target','Desktop');
  await select('Theme transition mode','Blend');
- await dialog.getByLabel('Duration (ms)').fill('400');
+ await dialog.getByRole('spinbutton',{name:'Duration (ms)'}).fill('400');
  await dialog.getByRole('textbox',{name:'Easing',exact:true}).fill('linear');
  await page.addStyleTag({content:`
  .transition-sample [data-alma-paint]{--project-state-easing:linear;

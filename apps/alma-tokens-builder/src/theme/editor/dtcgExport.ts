@@ -86,7 +86,11 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
     put(base, token.name, type, type === 'dimension' ? dimension(token.value) : type === 'duration' ? {value: token.value, unit: 'ms'} : token.value, {kind: token.kind});
   }
   for (const token of selectedDocument.colors) put(base, `colors/primitive/${token.name}`, 'color', color(token.hex), {sourceId: token.id});
-  for (const token of selectedDocument.colorRoles) put(base, `colors/roles/${token.name}`, 'color', alias(`colors/primitive/${token.sourceRef}`));
+  const varyingRoles = new Set<string>();
+  const defaults = new Map(selectedDocument.colorRoles.map(role => [role.name, role.sourceRef]));
+  for (const document of documents.values()) for (const role of document.colorRoles)
+    if (defaults.get(role.name) !== role.sourceRef) varyingRoles.add(role.name);
+  for (const token of selectedDocument.colorRoles) if (!varyingRoles.has(token.name)) put(base, `colors/roles/${token.name}`, 'color', alias(`colors/primitive/${token.sourceRef}`));
   for (const token of selectedDocument.opacity) put(base, token.id, 'number', alias(token.reference));
   for (const token of selectedDocument.themeGeometry) put(base, token.id, 'dimension', token.reference ? alias(token.reference) : dimension(token.value!));
 
@@ -98,6 +102,8 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
     validate(document);
     appearanceContexts[id]=document.appearanceContext;
     const output = tree();
+    for (const role of document.colorRoles) if (varyingRoles.has(role.name))
+      put(output, 'colors/roles/' + role.name, 'color', alias('colors/primitive/' + role.sourceRef));
     const colorReference = (ref: string) => document.colorRoles.some(token => token.name === ref) ? `colors/roles/${ref}` : document.colors.some(token => token.name === ref) ? `colors/primitive/${ref}` : ref;
     for (const token of document.theme) {
       const value = token[mode.colorMode];

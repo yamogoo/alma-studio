@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Button, Code, ColorInput, Field, Select, Text, TextInput } from '@alma-tokens/ds-vue';
+import { Button, Code, ColorInput, Field, SegmentedControl, Select, Text, TextInput } from '@alma-tokens/ds-vue';
 import { useThemeBuilderStore } from '../store';
 import { paletteName, roleBindings, themeCode } from '../themeCode';
 import { useThemeExport } from '../themeExport';
 import { useFontCatalog } from '../fontCatalog';
 import { setPaletteSeed } from '../specializedEditors';
-import { transferPaletteRole } from '../paletteRoleEdit';
-import type { SourceColor } from '../domain';
+import { resolveAppearanceValues } from '@alma-tokens/tokens/appearance';
+import { colorPrimitiveName, sourceColorRoles, type SourceColor, type ThemeMode } from '../domain';
 import NumericTokenCell from '../components/token-editor/NumericTokenCell.vue';
 import TypographyTokenCell from '../components/token-editor/TypographyTokenCell.vue';
 
@@ -27,7 +27,21 @@ const palettes = computed(() => {
   return items;
 });
 const options = computed(() => [...palettes.value].map(([value, item]) => ({ value, label: item.name })));
-const roles = computed(() => roleBindings(store.generated.colorRoles));
+const roleMode = ref<'default' | ThemeMode>('default');
+const roleModes = [{ value: 'default', label: 'Default' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }];
+const inherited = computed(() => Object.fromEntries(roleBindings(sourceColorRoles(store.config.colors, store.generated.colors))));
+const roleRows = computed(() => {
+  const colors = store.config.colors;
+  const common = colors.roles;
+  const current = roleMode.value === 'default' ? common : colors[roleMode.value]?.roles;
+  const base = roleMode.value === 'default' ? inherited.value : resolveAppearanceValues(inherited.value, common, undefined);
+  const effective = resolveAppearanceValues(base, undefined, current);
+  return Object.entries(effective).map(([role, name]) => ({
+    role, name: paletteName(name), inherited: base[role] && paletteName(base[role]),
+    overridden: Object.hasOwn(current ?? {}, role),
+  }));
+});
+const customRoles = computed(() => Object.entries(store.config.colors.roles ?? {}).filter(([role]) => !Object.hasOwn(inherited.value, role)));
 const font = computed(() => store.config.typography);
 const extensions = computed(() => store.projectSettings.themeExtensions ?? {});
 const kind = ref<'roles' | 'tokens'>('roles');
@@ -50,8 +64,25 @@ function setSeed(item: SourceColor, hex: string) {
 }
 function assign(role: string, name: string) {
   const item = palettes.value.get(name);
-  if (item && roles.value.get(role) !== name)
-    store.editTokens(() => transferPaletteRole(store.config, item.id, role));
+  if (!item) return;
+  store.editTokens(() => {
+    const colors = store.config.colors;
+    const target = roleMode.value === 'default' ? colors : colors[roleMode.value] ??= {};
+    (target.roles ??= {})[role] = colorPrimitiveName(item.name);
+  });
+}
+function resetRole(role: string, remove = false) {
+  store.editTokens(() => {
+    const colors = store.config.colors;
+    const modes = remove ? ['default', 'light', 'dark'] as const : [roleMode.value];
+    for (const mode of modes) {
+      const target = mode === 'default' ? colors : colors[mode];
+      if (!target?.roles) continue;
+      delete target.roles[role];
+      if (!Object.keys(target.roles).length) delete target.roles;
+      if (mode !== 'default' && !Object.keys(target).length) delete colors[mode];
+    }
+  });
 }
 function setFont(next: string) {
   store.editTokens(() => {
@@ -72,7 +103,7 @@ function add() {
   const input = kind.value === 'roles' ? palette.value || options.value[0]?.value : value.value.trim();
   if (!path || !input) { issue.value = 'Enter a name and a value.'; return; }
   if (Object.hasOwn(extensions.value[kind.value] ?? {}, path) ||
-      kind.value === 'roles' && roles.value.has(path.replaceAll('.', '/'))) {
+      kind.value === 'roles' && roleRows.value.some(row => row.role === path.replaceAll('.', '/'))) {
     issue.value = 'This name is already in use.';
     return;
   }
@@ -80,7 +111,12 @@ function add() {
   const next = { ...extensions.value, [kind.value]: { ...extensions.value[kind.value], [path]: entry } };
   try {
     generate(next);
-    store.editThemeExtensions(next);
+    if (kind.value === 'roles') {
+      const item = palettes.value.get(input)!;
+      store.editTokens(() => {
+        (store.config.colors.roles ??= {})[path.replaceAll('.', '/')] = colorPrimitiveName(item.name);
+      });
+    } else store.editThemeExtensions(next);
     key.value = value.value = issue.value = '';
   } catch (error) {
     issue.value = error instanceof Error ? error.message : String(error);
@@ -126,13 +162,25 @@ const source = computed(() => {
         </Field>
       </div>
       <Text as="h3" variant="label-lg">Roles</Text>
+      <SegmentedControl v-model="roleMode" :items="roleModes" label="Role appearance" size="sm" width-strategy="fill" />
       <div class="fields">
-        <Field v-for="[role, name] in roles" :key="role" :label="role">
-          <Select :model-value="name" :items="options" :aria-label="role + ' palette'" @update:model-value="assign(role, $event)" />
-        </Field>
+        <div v-for="row in roleRows" :key="row.role" :data-role-binding="row.role" class="role-binding">
+          <Field :label="row.role">
+            <Select :model-value="row.name" :items="options" :aria-label="row.role + ' palette'" @update:model-value="assign(row.role, $event)" />
+          </Field>
+          <Text v-if="row.inherited" variant="body-sm" color="secondary">
+            {{ row.overridden ? 'Inherited' : 'Inheriting' }} · {{ row.inherited }}
+          </Text>
+          <Button v-if="row.overridden && row.inherited" size="sm" intent="action" treatment="transparent"
+            :aria-label="'Reset ' + row.role + ' to inherited'" @click="resetRole(row.role)">Reset to inherited</Button>
+        </div>
       </div>
       <Text as="h3" variant="label-lg">Extends</Text>
       <Text as="p" variant="body-sm" color="secondary">Add roles and tokens to the Vue preset. Use $color.role.accent.500 to reference a token.</Text>
+      <div v-for="[role, seed] in customRoles" :key="role" class="extension">
+        <Text variant="body-sm">{{ role.replaceAll('/', '.') }} · {{ paletteName(seed) }}</Text>
+        <Button size="sm" intent="action" treatment="transparent" :aria-label="'Remove ' + role" @click="resetRole(role, true)">Remove</Button>
+      </div>
       <template v-for="group in (['roles', 'tokens'] as const)" :key="group">
         <div v-for="(entry, path) in extensions[group]" :key="path" class="extension">
           <Text variant="body-sm">{{ path }} · {{ typeof entry === 'object' ? '$' + entry.path : entry }}</Text>
@@ -166,6 +214,7 @@ const source = computed(() => {
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(134px, 100%), 1fr)); gap: 12px; }
 .extension-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fields > * { min-width: 0; }
+.role-binding { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; }
 .extension { display: flex; align-items: center; justify-content: space-between; overflow-wrap: anywhere; }
 @container (width < 750px) {
   .settings-form, .settings-code { flex-basis: 100%; max-height: none; overflow: visible; padding-right: 0; }

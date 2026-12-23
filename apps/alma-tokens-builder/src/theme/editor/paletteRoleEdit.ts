@@ -2,7 +2,7 @@ import {resolveColorSteps} from './colorScales';
 import {colorAtStep} from './engines.ts';
 import type {DocumentVariables} from '../documentVariables';
 import {NO_COLOR_ROLE,isUnassignedColorRole} from './colorRole';
-import {colorPrimitiveName,generateColors,generateColorRoles,type ThemeBuilderConfig} from './domain';
+import {colorPrimitiveName,generateColors,generateColorRoles,sourceColorRoles,type ThemeBuilderConfig} from './domain';
 import {recoverProjectConfig} from './configRecovery';
 
 /** Transfer a semantic binding, retaining role identities and both primitive families. */
@@ -11,7 +11,11 @@ export function transferPaletteRole(config:ThemeBuilderConfig,sourceId:string,ro
  const source=colors.sources.find(s=>s.id===sourceId);
  if(!source||isUnassignedColorRole(role))throw new Error('Select a palette and a semantic role.');
  const prefix=colorPrimitiveName(role),family=colorPrimitiveName(source.name);
- const aliases=new Map(generateColorRoles(colors).map(({name,sourceRef})=>[name,{name,sourceRef}]));
+ if (config.colors.roles && Object.hasOwn(config.colors.roles, prefix)) {
+  config.colors.roles[prefix] = family;
+  return;
+ }
+ const aliases=new Map(sourceColorRoles(colors).map(({name,sourceRef})=>[name,{name,sourceRef}]));
 
  // Actual imported aliases may contain stops outside the configured scale.
  const document=config.documentVariables;
@@ -22,7 +26,7 @@ export function transferPaletteRole(config:ThemeBuilderConfig,sourceId:string,ro
  }
  const required=[...aliases.values()].filter(entry=>entry.name.startsWith(prefix+'/'));
  if(!required.length){
-  const assigned=generateColorRoles({...colors,recovery:undefined,sources:[{...source,role}]});
+  const assigned=sourceColorRoles({...colors,recovery:undefined,sources:[{...source,role}]});
   required.push(...assigned.map(({name,sourceRef})=>({name,sourceRef})));
  }
  const tokens=generateColors(colors).filter(token=>token.name.startsWith(family+'/'));

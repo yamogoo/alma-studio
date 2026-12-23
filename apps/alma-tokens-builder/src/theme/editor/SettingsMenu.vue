@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {computed,ref,watch} from 'vue';
-import {Button,Dialog,Field,LabeledCheckbox,MetaInfo,Select,TextInput,SegmentedControl,useTheme} from '@alma-tokens/ds-vue';
+import {Button,Dialog,Field,LabeledCheckbox,MetaInfo,Select,TextInput,SegmentedControl} from '@alma-tokens/ds-vue';
 import {ALMA_INTERACTION_STATES as states} from './domain';
 import {RECIPES} from './tokenArchitecture';
 import {semanticPathCollisions} from '../semanticPath';
+import {useWorkspaceTheme} from './workspaceTheme';
 import {useThemeBuilderStore} from './store';
 import {activeTargets,createTarget,initialInteraction,presets,problems,profiles,resolveStates,sections,sizeLabel,
   type Interaction,type PresetId,type SettingsSection,type Target} from './projectInteraction';
@@ -13,11 +14,11 @@ import TargetSize from './TargetSize.vue';
 
 const props=defineProps<{modelValue:boolean;previewOpen:boolean}>();
 const emit=defineEmits<{'update:modelValue':[boolean];'update:previewOpen':[boolean];export:[]}>();
-const store=useThemeBuilderStore(),{themeMode,setThemeMode}=useTheme();
+const store=useThemeBuilderStore(),workspaceTheme=useWorkspaceTheme();
 const clone=<T,>(value:T):T=>JSON.parse(JSON.stringify(value));
 const draft=ref<Interaction>(),original=ref<Interaction>();
 const section=ref<SettingsSection>('Platforms'),selected=ref(''),menu=ref(false);
-const followPreview=defineModel<boolean>('followPreview',{required:true});
+const smooth=ref(true);
 const interfaceThemes=[
  {value:'preview',label:'Follow preview'},
  {value:'light',label:'Light'},
@@ -76,7 +77,8 @@ watch(()=>props.modelValue,open=>{
  section.value=store.settingsSection??'Platforms';menu.value=false;
  selected.value=store.activeTarget?.id??value.defaultTargetId;
  axis.value=store.config.settings!.includeSemanticAxis!==false;
- save.value=store.saveDraft;live.value=props.previewOpen;theme.value=followPreview.value?'preview':themeMode.value;
+ save.value=store.saveDraft;live.value=props.previewOpen;theme.value=workspaceTheme.mode;
+ smooth.value=workspaceTheme.smooth;
 });
 function go(value:SettingsSection){section.value=value;menu.value=false;}
 function adopt(){if(draft.value!.output==='Legacy')draft.value!.output='Shared';}
@@ -128,8 +130,7 @@ function apply(){
    store.previewTarget='';store.showInactive=false;
  }
  if(!store.projectName)store.setSaveDraft(save.value);
- followPreview.value=theme.value==='preview';
- if(theme.value==='light'||theme.value==='dark'||theme.value==='system')setThemeMode(theme.value);
+ void workspaceTheme.configure(theme.value,smooth.value);
  emit('update:previewOpen',live.value);close();
 }
 </script>
@@ -210,6 +211,11 @@ function apply(){
     </template>
     <template v-else>
      <Field label="Interface theme"><SegmentedControl v-model="theme" label="Interface theme" :items="interfaceThemes" size="sm"/></Field>
+     <LabeledCheckbox v-model="smooth" label="Smooth interface theme changes" size="sm"/>
+     <div class="settings-line">
+      <Button size="sm" treatment="transparent" @click="go('Theme Transitions')">Design system transitions</Button>
+      <small>{{draft.themeTransition.mode}}</small>
+     </div>
      <LabeledCheckbox v-model="live" label="Show live preview" size="sm"/>
      <LabeledCheckbox v-if="!store.projectName" v-model="save" size="sm" label="Save draft on this device"/>
      <MetaInfo align-vertical="center" message="Alma Tokens" version="0.1.0"/>

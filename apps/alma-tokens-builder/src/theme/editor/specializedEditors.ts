@@ -33,6 +33,11 @@ export function renamePalette(config:ThemeBuilderConfig,source:SourceColor,name:
  const shared=sources.some(item=>item.id!==source.id&&colorPrimitiveName(item.name)===old);
  const reference=(value:string)=>value.startsWith(old+'/')&&/^\d+$/.test(value.slice(old.length+1))?next+value.slice(old.length):value;
 
+ if (!shared) {
+  for (const bindings of [config.colors.roles, config.colors.light?.roles, config.colors.dark?.roles]) {
+   if (bindings) for (const role of Object.keys(bindings)) if (bindings[role] === old) bindings[role] = next;
+  }
+ }
  // Keep other roles and direct references on the old family when only one role moves.
  if(recovery){
   const original=recovery.palettes.find(palette=>colorPrimitiveName(palette.name)===old);

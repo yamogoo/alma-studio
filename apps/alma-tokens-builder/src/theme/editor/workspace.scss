@@ -4,8 +4,49 @@
 @use '../../../../../packages/tokens/scss/foundation/metrics/spacing.scss' as *;
 
 /* Workspace presentation only. The authored/generated token system is unchanged. */
+$shell-colors: (
+  bg: canvas-bg,
+  panel: sidebar-default-bg,
+  border: separator-default-border,
+  text: text-primary-fg,
+  muted: text-secondary-fg,
+  fill: control-secondary-bg,
+);
+
+// Fade the former view over the live destination. Only the composite changes
+// each frame, including gradients, SVG paint, shadows and native form controls.
+@keyframes workspace-theme-out { to { opacity: 0; } }
+:root[data-workspace-theme-change] {
+  // Capturing the destination too removes live controls from hit testing.
+  view-transition-name: none;
+  --#{$prefix}-state-paint-properties: none;
+  // Project transition samples and fixed theme islands own their state motion.
+  :where([data-alma-project], [data-theme]) { --#{$prefix}-state-paint-properties: initial; }
+  :where(.workbench-stage, .workbench-stage__zoom, .motion-stage)[data-theme] {
+    --#{$prefix}-state-paint-properties: none;
+  }
+  // The DS uses 0.01ms for reduced motion. With the initial transition-property
+  // (all) that can still expose the previous palette.
+  @media (prefers-reduced-motion: reduce) {
+    &, :where(.workbench-stage, .workbench-stage__zoom, .motion-stage)[data-theme] {
+      --#{$prefix}-motion-duration-reduced: 0ms;
+    }
+  }
+  &::view-transition { pointer-events: none; }
+  &::view-transition-group(root) { animation: none; }
+  &::view-transition-image-pair(root) { isolation: auto; }
+  &::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: workspace-theme-out var(--#{$prefix}-motion-duration-d240) var(--#{$prefix}-motion-easing-standard) both;
+  }
+}
+
 .#{$prefix}-shell.workspace-app {
- --workspace-border:var(--#{$prefix}-color-separator-default-border); --workspace-bg:var(--#{$prefix}-color-canvas-bg); --workspace-panel:var(--#{$prefix}-color-sidebar-default-bg); --workspace-text:var(--#{$prefix}-color-text-primary-fg); --workspace-muted:var(--#{$prefix}-color-text-secondary-fg);
+ @each $name, $role in $shell-colors {
+   --workspace-#{$name}: var(--#{$prefix}-color-#{$role});
+ }
+ --shell-fill: var(--workspace-fill);
  --workspace-view-bg:var(--workspace-bg);
  --shell-rail:44px;
  display:grid; grid-template-rows:var(--shell-bar) minmax(0,1fr); gap:0; min-width:0; width:100%; height:100%; overflow:hidden; color:var(--workspace-text); background:var(--workspace-bg); font:var(--#{$prefix}-typography-body-md-fontweight) var(--#{$prefix}-typography-body-md-fontsize)/var(--#{$prefix}-typography-body-md-lineheight) var(--#{$prefix}-typography-body-md-fontfamily); --workspace-hover:color-mix(in srgb,var(--workspace-text) 5%,var(--workspace-bg)); --workspace-control:color-mix(in srgb,var(--workspace-text) 7%,var(--workspace-bg));

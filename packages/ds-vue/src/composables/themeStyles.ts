@@ -26,9 +26,17 @@ export function themeStyles(theme: AlmaTheme, parent: AlmaTheme) {
   const outer = themeScopes(parent)
   const keys = new Set([scopes.light, scopes.dark, outer.light, outer.dark].flatMap(Object.keys))
   if (!keys.size) return ''
+  // Shared scales are emitted once, including seeds without any role.
+  const palettes = [...keys].filter(key => key.startsWith(prefix + 'color-palette-') &&
+    scopes.light[key] !== undefined && scopes.light[key] === scopes.dark[key])
+  for (const key of palettes) keys.delete(key)
   const colors = [...keys].filter(key => !key.startsWith(prefix + 'sizing-'))
   const sizes = [...keys].filter(key => key.startsWith(prefix + 'sizing-'))
   const rules: string[] = []
+  if (palettes.length) {
+    const css = palettes.map(key => key + ':' + scopes.light[key] + ';').join('')
+    rules.push(`:scope[data-alma-theme],:scope [data-theme]{${css}}`)
+  }
   for (const mode of ['light', 'dark'] as const) {
     const scope = scopes[mode]
     const inherited = `style(${prefix}theme-mode: ${mode})`

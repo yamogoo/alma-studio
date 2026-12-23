@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { CopyIcon, CrossIcon, DeleteIcon, IconButton, PlusIcon, TextInput, Textarea } from '@alma-tokens/ds-vue';
+import { Button, CopyIcon, CrossIcon, DeleteIcon, IconButton, PlusIcon, TextInput, Textarea } from '@alma-tokens/ds-vue';
 import { intentLabel, type CatalogId } from '../catalog/entries';
 import ContractInspector from './contracts/ContractInspector.vue';
 import ValueSelect from './contracts/ValueSelect.vue';
@@ -194,6 +194,8 @@ defineExpose({ contract, showSlots, editTitle, annotate: () => annotation.value?
       <div v-for="axis in axes" :key="axis.key" class="axis" :data-axis="axis.key">
         <div class="axis-title">
           <label :for="'axis-' + axis.key">{{ axisName(axis.key) }}</label>
+          <Button v-if="current(axis.key).length && !locked(axis)" size="sm" intent="action" treatment="transparent"
+            :aria-label="'Reset ' + axisName(axis.key)" title="Reset to inherited value" @click="change(axis, [])">Reset</Button>
           <IconButton v-if="axis.key !== 'size' && axis.choices.length > 1" size="sm" :disabled="locked(axis)"
             :label="'Select multiple ' + axis.key + ' values'" :aria-expanded="expanded === axis.key"
             title="Select multiple values" @click="expanded = expanded === axis.key ? '' : axis.key">
@@ -266,8 +268,8 @@ label, .axis { display: grid; min-width: 0; gap: 5px; }
 label, span, p, small { color: var(--workspace-muted); }
 label { font-size: inherit; font-weight: 500; }
 label :deep(textarea) { width: 100%; min-height: 74px; color: var(--workspace-text); }
-.axis-title { justify-content: space-between; }
-.axis-title :deep(button) { height: 24px; width: 24px; }
+.axis-title label { flex: 1; overflow-wrap: anywhere; }
+.axis-title :deep(.#{$prefix}-icon-button) { height: 24px; width: 24px; }
 select, .choices button {
   appearance: auto;
   min-width: 0;

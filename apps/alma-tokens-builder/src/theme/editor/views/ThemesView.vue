@@ -41,6 +41,7 @@
 
  </Section></template>
 <script setup lang="ts">
+import {useWorkspaceTheme} from '../workspaceTheme';
 import {Section,AccordionSection,Button,Field,SegmentedControl,LabeledCheckbox,SectionHeader,Select,Tabs,Text} from '@alma-tokens/ds-vue';
 
 import{computed,ref,nextTick,watch}from 'vue';
@@ -58,9 +59,10 @@ import ThemeExtensions from '../components/token-editor/ThemeExtensions.vue';
 import {useThemeExport} from '../themeExport';
 import{useThemeBuilderStore}from '../store';import{APPEARANCE_COMPONENTS}from '../tokenArchitecture';import{ALMA_MODULES_ROOT,ALMA_EXTENDED_ROOT,type ThemeMode}from '../domain';import type{ContrastResult,ContrastKind}from '../contrast';
 import {defaultThemeEditors,themeBranches} from '../workspaceNavigation';
+const workspaceTheme = useWorkspaceTheme();
 defineProps<{workspace?:boolean}>();const store=useThemeBuilderStore(),namespace=ref('default'),tab=ref('appearance'),view=ref<'compare'|'focus'>('focus'),query=ref(''),component=ref('button'),selectedPath=ref(''),selectedFailure=ref<{id:string;mode:ThemeMode}>(),matrix=ref<InstanceType<typeof ThemeMappingMatrix>>(),componentMatrix=ref<InstanceType<typeof ThemeMappingMatrix>>();
 const themeExport=useThemeExport();
-const activeMode=computed({get:()=>store.previewMode,set:(value:ThemeMode)=>{store.previewMode=value}}),themeOptions=computed(()=>[{value:'default',label:`${themeExport.activeGroup.label} / default`},...store.config.products.map(product=>({value:product.slug,label:product.name}))]),componentOptions=APPEARANCE_COMPONENTS.map(component=>({value:component.id,label:component.recipe}));
+const activeMode=computed({get:()=>store.previewMode,set:(value:ThemeMode)=>{void workspaceTheme.selectMode(value)}}),themeOptions=computed(()=>[{value:'default',label:`${themeExport.activeGroup.label} / default`},...store.config.products.map(product=>({value:product.slug,label:product.name}))]),componentOptions=APPEARANCE_COMPONENTS.map(component=>({value:component.id,label:component.recipe}));
 const tabs=[...defaultThemeEditors,...themeBranches.slice(1).map(({id,label})=>({value:id,label}))];
 const extensionTab=ref('roles'),moduleSection=ref('code');
 const uiId=ref(''),duplicate=ref(false);
@@ -84,7 +86,7 @@ async function reveal(path:string,mode:ThemeMode=activeMode.value){
   tab.value=path.startsWith(ALMA_MODULES_ROOT+'/')?'modules':'extensions';
   if(tab.value==='modules')moduleSection.value=path.split('/')[3]??'code';
   else extensionTab.value='roles';
-  activeMode.value=mode;query.value='';
+  await workspaceTheme.selectMode(mode);query.value='';
   await nextTick();
   const target=document.querySelector(`[data-workspace-token="${CSS.escape(path)}"]`);
   target?.scrollIntoView({block:'center'});
@@ -97,7 +99,7 @@ async function reveal(path:string,mode:ThemeMode=activeMode.value){
  else if(['control','primitive','composed'].includes(parts[2])&&APPEARANCE_COMPONENTS.some(component=>component.id===parts[3])){tab.value='contracts';component.value=parts[3]}
  else tab.value='appearance';
  if(themeOptions.value.some(theme=>theme.value===parts[1]))namespace.value=parts[1];
- activeMode.value=mode;query.value=path;
+ await workspaceTheme.selectMode(mode);query.value=path;
  await nextTick();
  await (tab.value==='contracts'?componentMatrix.value:matrix.value)?.reveal(path,mode);
 }
@@ -115,7 +117,7 @@ async function navigate(id:string):Promise<void>{
   const theme=themeExport.uiThemes.find(item=>item.id===key);
   if(!theme)return navigate('ui/'+activeMode.value);
   if(action==='ui'&&(key==='light'||key==='dark')){
-   activeMode.value=key;
+   await workspaceTheme.selectMode(key);
    const returning=tab.value!=='appearance';
    tab.value='appearance';namespace.value='default';view.value='focus';
    if(returning){await nextTick();selectedPath.value=matrix.value?.ownerPath??'';}

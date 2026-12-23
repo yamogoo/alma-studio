@@ -43,7 +43,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  validateTokenBindings(config);
  validateBackgrounds(config);
  const strictMode=getStrictContrastMode(config.themes),strict=strictMode==='off'?false:strictMode;
- const foundations=generateFoundations(config.foundations),colors=generateColors(config.colors),colorRoles=generateColorRoles(config.colors,colors),resolved=[...colors,...colorRoles],axis=resolveThemeAxes(config,axes,allThemeAliases({...config,products:[]}));
+ const foundations=generateFoundations(config.foundations),colors=generateColors(config.colors),colorRoles=generateColorRoles(config.colors,colors,axes.appearance[axes.selection.appearance]?.colorMode),resolved=[...colors,...colorRoles],axis=resolveThemeAxes(config,axes,allThemeAliases({...config,products:[]}));
  validateThemeColors(config,colorRoles,colors);
  const appearance=axes.appearance[axis.context.appearance]!,level=contrastLevelFor(strictMode);
  const pairing={strict,strictContrastTarget:config.themes.strictContrastTarget,contrast:config.themes.contrast};
@@ -108,7 +108,7 @@ export function exportTokenDocument(config:ThemeBuilderConfig,options:Appearance
  const appearanceVariants=Object.fromEntries([...documents].map(([id,selected])=>{
   const errors=selected.issues.filter(issue=>issue.severity==="error");
   if(errors.length)throw new Error(errors.map(issue=>`${issue.path}: ${issue.message}`).join("\n"));
-  return [id,{context:selected.appearanceContext,backgroundLayers:selected.config.axes?.appearance[id]?.backgroundLayers,backgroundEffects:selected.backgroundEffects,theme:selected.theme.map(token=>({id:token.id,value:token[selected.appearanceContext.colorMode]}))}];
+  return [id,{context:selected.appearanceContext,...(config.colors.light || config.colors.dark ? {colorRoles:selected.colorRoles} : {}),backgroundLayers:selected.config.axes?.appearance[id]?.backgroundLayers,backgroundEffects:selected.backgroundEffects,theme:selected.theme.map(token=>({id:token.id,value:token[selected.appearanceContext.colorMode]}))}];
  }));
  // Keep the editable project intact even when the exported default is a different theme.
  const editable={...document.config,axes:{...document.config.axes!,selection}};

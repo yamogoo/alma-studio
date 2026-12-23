@@ -21,7 +21,7 @@ import { getStrictContrastMode } from './contrast';
 import { CONCRETE_COMPONENTS, appearancePath, canonicalTokenPath, createSemanticOpacity, withSurfaceRootOpacity, productAppearancePath } from './tokenArchitecture';
 import { createThemeAxes, migrateThemeAxesDimensions, remapFoundationReference, foundationReferenceMaxima, normalizeThemeAppearances } from './themeAxes';
 import { createArchetypeRelationships } from './archetypeRelationships';
-import { ALMA_EXTENDED_ROOT, ALMA_MODULES_ROOT, almaCodeRoleSchema, normalizeAlmaPresetOrigins, ALMA_SURFACE_MODEL_ROOT, ALMA_EXTENDED_SURFACE_ROOT, ALMA_INTERACTION_STATES, ALMA_TREATMENT_ROLES, allThemeAliases, applyAlmaBorderRelationships, applyAlmaCarrierPreset, applyFrameworkPreset, applyInteractiveRoleBase, canonicalAlmaColorSources, canonicalThemeAliases, initializeControlGeometry, defaultThemeDimensions, legacySemanticOpacity, migrateLegacyColorReference, type GeometryReference, type ThemeBuilderConfig } from './domain';
+import { generateColorRoles, ALMA_EXTENDED_ROOT, ALMA_MODULES_ROOT, almaCodeRoleSchema, normalizeAlmaPresetOrigins, ALMA_SURFACE_MODEL_ROOT, ALMA_EXTENDED_SURFACE_ROOT, ALMA_INTERACTION_STATES, ALMA_TREATMENT_ROLES, allThemeAliases, applyAlmaBorderRelationships, applyAlmaCarrierPreset, applyFrameworkPreset, applyInteractiveRoleBase, canonicalAlmaColorSources, canonicalThemeAliases, initializeControlGeometry, defaultThemeDimensions, legacySemanticOpacity, migrateLegacyColorReference, type GeometryReference, type ThemeBuilderConfig } from './domain';
 
 /** Vue state contains Proxy-wrapped arrays that structuredClone cannot clone in Figma's iframe. */
 const snapshot=<T>(value:T):T=>JSON.parse(JSON.stringify(value)) as T;
@@ -290,6 +290,8 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
   effectiveSurfaceBorderToneOffset(canonical.themes.surfaceModel,canonical.themes.statePattern,treatment);
   for(const channel of ['background','foreground','border'] as const)effectiveSurfaceStateTones(canonical.themes.statePattern,canonical.themes.transparency,channel,treatment);
  }
+ if (canonical.colors.roles !== undefined || canonical.colors.light !== undefined || canonical.colors.dark !== undefined)
+  generateColorRoles(canonical.colors);
  validateTokenBindings(canonical);
  return canonical;
 

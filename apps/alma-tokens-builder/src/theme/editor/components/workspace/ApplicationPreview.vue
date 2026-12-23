@@ -2,7 +2,7 @@
  <section class="application-preview" :data-preview-section="section">
   <div v-if="!owner" class="application-preview__toolbar">
    <EnumTokenCell v-if="themes.length>1" v-model="product" :options="themes" label="Preview theme"/>
-   <EnumTokenCell v-model="store.previewAppearance" :options="store.appearanceOptions" label="Preview appearance"/>
+   <EnumTokenCell :model-value="store.previewAppearance" @update:model-value="workspaceTheme.selectAppearance" :options="store.appearanceOptions" label="Preview appearance"/>
    <EnumTokenCell v-model="viewport" :options="viewports" label="Application viewport"/>
    <Button size="sm" intent="action" treatment="transparent" @click="scene?.reset()">Reset preview</Button>
    <Button size="sm" intent="action" treatment="transparent" :aria-expanded="inspectorOpen" @click="inspectorOpen=!inspectorOpen">Inspector</Button>
@@ -23,6 +23,7 @@
  </section>
 </template>
 <script setup lang="ts">
+import {useWorkspaceTheme} from '../../workspaceTheme';
 import {computed,ref,watch} from 'vue';
 import {Button,Field} from '@alma-tokens/ds-vue';
 import ApplicationScene from '../../workbench/ApplicationScene.vue';
@@ -37,6 +38,7 @@ import type {StepId} from '../../domain';
 import type {SpecimenContext,SpecimenDependency} from '../../workbench/resolveSpecimen';
 
 const props=defineProps<{section:StepId;selection?:PreviewSelection;pane?:string}>();
+const workspaceTheme = useWorkspaceTheme();
 const store=useThemeBuilderStore(),product=ref('default'),viewport=ref('auto'),inspectorOpen=ref(false),scene=ref<{reset:()=>void}>();
 const inspection=ref<{dependencies:SpecimenDependency[];errors:string[];styles:unknown}>({dependencies:[],errors:[],styles:{}});
 const owner=computed(()=>props.section==='themes'?appearancePreviewOwner(props.selection):undefined);

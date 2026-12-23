@@ -83,6 +83,8 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
   }):new Map<string,string>()]));
  const compositeNames=[...compositeEffects.get(defaults.appearance)!.keys()];
  const roleNames = tokens.filter(t=>t.metadata.family==='role').map(t=>names.get(t.metadata.id)!);
+ // Only invariant roles inherit their runtime inputs across appearance boundaries.
+ const inheritedRoles = tokens.filter(t => t.metadata.family === 'role' && !t.variants?.appearance).map(t => names.get(t.metadata.id)!);
  const staticColors = new Set(tokens.filter(t=>t.type==='color').map(t=>names.get(t.metadata.id)!));
  const definitions=(context:Record<string,string>):Declarations=>{
   const result=new Map<string,string>();
@@ -142,7 +144,7 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
    if (runtime && axis==='appearance') {
     // Keep the input variable on the owning element. Theme boundaries inherit
     // that input and recompute their semantic tokens, including relative alpha.
-    for (const key of roleNames) scoped.delete(key);
+    for (const key of inheritedRoles) scoped.delete(key);
     if (mode==='runtime') {
      const affected = dependents(values);
      const theme = '[data-theme='+JSON.stringify(context)+']';
@@ -184,7 +186,7 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
   }
  }
  if (runtime) {
-  const inherit = declarationBlock('[data-theme]:not(:root)',new Map(roleNames.map(key=>[key,'inherit'])),prefix);
+  const inherit = declarationBlock('[data-theme]:not(:root)',new Map(inheritedRoles.map(key=>[key,'inherit'])),prefix);
   blocks.push(inherit,...extraScopes);
   themes.push(inherit,...extraScopes);
  }

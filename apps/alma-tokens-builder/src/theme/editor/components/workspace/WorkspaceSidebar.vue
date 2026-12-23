@@ -74,6 +74,7 @@
 </template>
 <script setup lang="ts">
 import {computed,ref,watch,type Component} from 'vue';
+import {useWorkspaceTheme} from '../../workspaceTheme';
 import {useThemeExport} from '../../themeExport';
 import {useThemeBuilderStore} from '../../store';
 import {SettingsIcon,Sidebar,Button,Checkbox,CopyIcon,IconButton} from '@alma-tokens/ds-vue';
@@ -86,7 +87,7 @@ import WorkspaceSearchButton from './WorkspaceSearchButton.vue';
 const props=defineProps<{items:{id:string;label:string;icon:Component;count:number|{failed:number;unchecked:number}}[];active:string;collapsed:boolean;contexts:ContextItem[];selection?:string}>();
 const emit=defineEmits<{'select':[id:string];'context':[section:string,id:string];'search':[];'update:collapsed':[value:boolean]}>();
 const expanded=ref<string[]>(['preview','themes']);
-const themeExport=useThemeExport();
+const themeExport=useThemeExport(),workspaceTheme=useWorkspaceTheme();
 const store=useThemeBuilderStore();
 const activeMode=computed(()=>props.selection==='extensions'||props.selection==='modules' ? '' :
  props.selection?.startsWith('ui/') ? props.selection.slice(3) : store.previewMode);
@@ -100,8 +101,12 @@ function openDefault(id:string){
 const activeTheme=computed(()=>themeExport.activeGroup.id);
 const expandedThemes=ref(['alma','alma-frost']);
 function toggleTheme(id:string){expandedThemes.value=expandedThemes.value.includes(id)?expandedThemes.value.filter(theme=>theme!==id):[...expandedThemes.value,id];}
-function selectTheme(id:string,section:string){
- themeExport.selectGroup(id);
+let selectionRequest=0;
+async function selectTheme(id:string,section:string){
+ const request=++selectionRequest;
+ const mode=section==='ui/dark'?'dark':section==='ui/light'?'light':store.previewMode;
+ await workspaceTheme.selectAppearance(themeExport.groupAppearance(id,mode));
+ if(request!==selectionRequest)return;
  emit('context','themes',section);
 }
 watch([activeTheme,activeMode],([id,mode])=>{

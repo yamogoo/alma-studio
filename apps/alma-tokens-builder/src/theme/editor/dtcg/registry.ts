@@ -110,7 +110,19 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
   const {metadata,type}=foundationMetadata(t.name,t.kind);
   add(metadata,type,type==='dimension'?dimension(t.value):type==='duration'?{value:t.value,unit:'ms'}:t.value);
  }
- tokens.push(...colorScaleTokens(first.colors,first.colorRoles,colorSpace));
+ const scales = colorScaleTokens(first.colors, first.colorRoles, colorSpace);
+ if (config.colors.light || config.colors.dark) {
+  const bindings = [...documents].map(([id, doc]) =>
+   [id, new Map(doc.colorRoles.map(role => [role.name, role.sourceRef]))] as const);
+  for (const token of scales) {
+   if (token.metadata.family !== 'role') continue;
+   const name = token.metadata.id.slice('colors/roles/'.length);
+   const variants = bindings.map(([id, roles]) => [id, roles.get(name)] as const);
+   if (new Set(variants.map(([, ref]) => ref)).size > 1)
+    token.variants = { appearance: Object.fromEntries(variants.map(([id, ref]) => [id, alias('colors/primitive/' + ref)])) };
+  }
+ }
+ tokens.push(...scales);
  for(const t of first.opacity){const p=t.id.split('/');const role=p.slice(1,-1).filter((s,i,a)=>!axisWords.has(s)||!a[i+1]);add(meta(t.id,'opacity','opacity',p.at(-1)!,'semantic',role),'number',alias(t.reference));}
  const colorIds=new Map(first.colors.map(t=>[t.name,`colors/primitive/${t.name}`]));for(const t of first.colorRoles)colorIds.set(t.name,`colors/roles/${t.name}`);
  const materials=new Map([...documents].map(([a,d])=>[a,createColorMaterializer(d.theme.map(t=>({id:t.id,light:t.light.colorRef,dark:t.dark.colorRef,lightColorValue:t.light,darkColorValue:t.dark})),[...d.colors,...d.colorRoles],d.foundations,d.opacity)]));

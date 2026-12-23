@@ -58,7 +58,23 @@ try {
     page.getByRole('tab', { name: 'Setup', exact: true }).first(),
     panel.getByRole('tab', { name: 'Recipe color', exact: true }),
   ]) assert.deepEqual(await metrics(control), compact, control.toString());
-  assert.match((await paint(stage))[0], /repeating-conic-gradient/);
+  const setTheme = async name => {
+    await page.locator('[data-part=trigger][aria-label="Editor theme"]').first().click();
+    await page.getByRole('option', { name, exact: true }).click();
+    await stage.and(page.locator(`[data-theme="${name.toLowerCase()}"]`)).waitFor();
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-workspace-theme-change'));
+  };
+  // Wait for the generated theme to replace the initial fallback colors.
+  await page.waitForFunction(() => document.querySelector('.workbench-stage').style.backgroundColor.startsWith('var('));
+  const lightChecker = await paint(stage);
+  assert.match(lightChecker[0], /repeating-conic-gradient/);
+  await setTheme('Dark');
+  const darkChecker = await paint(stage);
+  assert.match(darkChecker[0], /repeating-conic-gradient/);
+  assert.notEqual(darkChecker[0], lightChecker[0]);
+  assert.notEqual(darkChecker[1], lightChecker[1]);
+  await setTheme('Light');
+  assert.deepEqual(await paint(stage), lightChecker);
   await setBackground('Default');
   const shellView = () => paint(page.locator('.editor-page'));
   assert.deepEqual(await paint(stage), await shellView());

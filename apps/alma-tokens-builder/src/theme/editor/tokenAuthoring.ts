@@ -52,5 +52,8 @@ export function referenceProblem(index:ReadonlyMap<string,InspectedToken>,target
 export function inspectToken(index:ReadonlyMap<string,InspectedToken>,path:string,mode:string):TokenInspection {
  const chain:InspectedToken[]=[],seen=new Set<string>();let current=path,missing:string|undefined,cycle=false;
  while(current){if(seen.has(current)){cycle=true;break}seen.add(current);const token=index.get(current);if(!token){missing=current;break}chain.push(token);current=token.references?.[mode]??token.references?.reference??'';}
- return {path,mode,theme:chain[0]?.theme,chain,missing,cycle,dependents:[...index.values()].filter(token=>Object.values(token.references??{}).includes(path)||Object.values(token.opacityReferences??{}).includes(path)).map(token=>token.path)};
+ return {path,mode,theme:chain[0]?.theme,chain,missing,cycle,
+  // Color fields only read the forward chain. Reserve the reverse scan for
+  // the dependency inspector instead of repeating it per cell on theme changes.
+  get dependents(){return [...index.values()].filter(token=>Object.values(token.references??{}).includes(path)||Object.values(token.opacityReferences??{}).includes(path)).map(token=>token.path);}};
 }

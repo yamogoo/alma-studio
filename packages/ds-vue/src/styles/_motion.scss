@@ -77,7 +77,7 @@
 
   :where(.#{$prefix}-button, .#{$prefix}-tab, .#{$prefix}-switch__control,
     .#{$prefix}-menu-item, .#{$prefix}-accordion__trigger):not(:disabled, [data-disabled]) {
-    transition-property: background-color, color, border-color;
+    transition-property: var(--#{$prefix}-state-paint-properties, background-color, color, border-color);
     transition-duration: var(--#{$prefix}-motion-pattern-state-change-duration);
     transition-timing-function: var(--#{$prefix}-motion-pattern-state-change-easing);
     &:active {

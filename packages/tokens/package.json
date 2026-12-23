@@ -30,6 +30,7 @@
     "./scss/prefix": "./scss/_prefix.scss",
     "./scss/*": "./scss/*",
     "./theme": "./theme.ts",
+    "./appearance": "./themeAppearance.ts",
     "./materials": "./themeMaterials.ts",
     "./backgrounds": "./themeBackgrounds.ts",
     "./layout": "./recipeLayout.ts",

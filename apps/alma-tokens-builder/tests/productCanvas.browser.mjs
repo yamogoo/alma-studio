@@ -30,11 +30,15 @@ const mode = async interactive => {
 };
 const checkBox = async element => {
   await selectionBox.waitFor();
-  await frame.locator('main.product-canvas').evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  const box = await selectionBox.boundingBox();
-  const rect = await element.boundingBox();
-  assert.ok(['x','y','width','height'].every(key => Math.abs(box[key] - rect[key]) < 1),
-    JSON.stringify({ box, rect }));
+  // Selection travels through the parent window before the frame measures the new target.
+  const deadline = Date.now() + 2000;
+  let box, rect;
+  do {
+    [box, rect] = await Promise.all([selectionBox.boundingBox(), element.boundingBox()]);
+    if (box && rect && ['x','y','width','height'].every(key => Math.abs(box[key] - rect[key]) < 1)) return;
+    await frame.locator('main.product-canvas').evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+  } while (Date.now() < deadline);
+  assert.fail(JSON.stringify({ box, rect }));
 };
 const slotSearch = page.getByRole('combobox', { name: 'Find slot component' });
 const chooseSlot = async (side, name) => {
@@ -202,6 +206,20 @@ try {
   await active.locator('[data-button-intent=accent]').first().waitFor();
   await page.waitForTimeout(300);
   await capture('desktop');
+  const iconAxis = page.locator('[data-axis=iconSize]');
+  const resetIconSize = iconAxis.getByRole('button', { name: 'Reset Icon Size' });
+  assert.equal(await resetIconSize.count(), 0);
+  await iconAxis.locator('select').selectOption({ label: '24px' });
+  await active.locator('[data-product-icon-size="24"]').first().waitFor();
+  await resetIconSize.click();
+  await active.locator('[data-product-icon-size="24"]').first().waitFor({ state: 'detached' });
+  assert.equal(await iconAxis.locator('option:checked').innerText(), 'Inherit');
+  assert.equal(await resetIconSize.count(), 0);
+  await button('Undo').click();
+  await resetIconSize.waitFor();
+  assert.equal(await iconAxis.locator('option:checked').innerText(), '24px');
+  await button('Redo').click();
+  await resetIconSize.waitFor({ state: 'detached' });
   const primary = active.locator('button[data-button-intent=accent]').nth(2);
   assert.equal(await primary.getAttribute('data-button-prominence'), 'low');
   // The UI kit can finish loading after the preview service, particularly in dev.
@@ -1075,7 +1093,8 @@ try {
   assert.deepEqual(await iconWidths(), ['24px', '12px']);
   await axisPicker('iconSize').evaluate(el => el.scrollIntoView({ block: 'center' }));
   await capture('content-sizing');
-  await axisPicker('typography').selectOption({ label: 'Inherit' });
+  await button('Reset Typography').click();
+  assert.equal(await axisPicker('iconSize').locator('option:checked').innerText(), '24px');
   await multi.locator('[data-product-typography]').waitFor({ state: 'detached' });
   assert.deepEqual(await labelStyle(sampleButton), beforeType);
   await setType(axisPicker('typography'), 'caption-sm');

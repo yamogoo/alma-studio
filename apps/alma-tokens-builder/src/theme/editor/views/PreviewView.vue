@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {useWorkspaceTheme} from '../workspaceTheme';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { Button, CodeIcon, Dialog, IconButton, MenuStackedIcon, SearchInput, Text } from '@alma-tokens/ds-vue';
 import type { TokenEdit } from '../workbench/tokenCode';
@@ -53,6 +54,7 @@ defineProps<{ showParameters?: boolean }>();
 const emit = defineEmits<{ navigated: []; openParameters: [] }>();
 
 import {activeTargets,sizeLabel} from '../projectInteraction';
+const workspaceTheme = useWorkspaceTheme();
 const store = useThemeBuilderStore();
 const targets=computed(()=>store.project&&store.project.output!=='Legacy'?activeTargets(store.project):[]);
 const targetChoices=computed(()=>[{value:'shared',label:'Shared'},...targets.value.map(t=>({value:t.id,label:t.name+' · '+sizeLabel(t)}))]);
@@ -941,13 +943,14 @@ function syncFrame() {
   const document = frame?.contentDocument;
   if (!active.value || kitId.value || !document || !frame?.contentWindow) return;
   if (!apply(document, density.value, platform.value, mode.value === 'kit' ? zoom.value : '1')) return;
-  frame.contentWindow.postMessage({
-    type: 'alma:canvas-settings',
-    settings: { surfaceMaterials: materialConfig.value ? JSON.parse(JSON.stringify(materialConfig.value)) : undefined,
+  // Same-origin canvas. Queue its Vue update in the current microtask checkpoint
+  // instead of posting a task that can run after the theme capture.
+  frame.contentWindow.dispatchEvent(new CustomEvent('alma:canvas-settings', {
+    detail: { surfaceMaterials: materialConfig.value ? JSON.parse(JSON.stringify(materialConfig.value)) : undefined,
       colorMode: store.previewMode, ...mode.value === 'kit'
       ? { mode: mode.value, group: group.value, query: query.value, compositions: compositions.value }
       : { mode: mode.value, group: '', query: '', compositions: [], product: JSON.parse(JSON.stringify(scene.value)) } },
-  }, window.location.origin);
+  }));
 }
 function styleSample(document: Document) {
   return apply(document, density.value, platform.value, '1');
@@ -983,7 +986,7 @@ onBeforeUnmount(() => {
           @click="visit(tab.id)">{{ tab.label }}</button>
       </div>
       <div class="environment" role="group" aria-label="Editor environment">
-        <EnumTokenCell v-model="store.previewAppearance" :options="store.appearanceOptions" label="Editor theme" />
+        <EnumTokenCell :model-value="store.previewAppearance" @update:model-value="workspaceTheme.selectAppearance" :options="store.appearanceOptions" label="Editor theme" />
         <EnumTokenCell v-model="density" :options="densityOptions" label="Editor density" />
         <EnumTokenCell v-if="targets.length>1" :model-value="store.activeTarget?.id??'shared'" :options="targetChoices" label="Preview as" @update:model-value="store.previewTarget=$event==='shared'?'':$event"/>
         <EnumTokenCell v-else v-model="platform" :options="platformOptions" label="Editor platform"
