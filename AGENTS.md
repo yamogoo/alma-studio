@@ -31,3 +31,74 @@ Run the checks relevant to a change. Generator distribution changes require `pnp
 The knowledge graph lives in `graphify-out/`. If `graphify-out/graph.json` exists, run `graphify query "<question>"` before the first raw search or source read for a codebase question. Prefer scoped query/path/explain results. Read source files located by the graph or previous reads. If a wiki index exists, use it for broad navigation.
 
 When Graphify is installed, run `graphify update .` after source changes. Rebuild after moving or deleting packages to refresh source paths. Generated graph files and local Codex Graphify settings are ignored by Git.
+
+## Specification-Driven Development
+
+The `specs/` directory contains version-controlled implementation specifications, architectural requirements and development tasks.
+
+### Specification workflow
+
+- Read `specs/README.md` and `specs/QUEUE.md` before starting specification-driven work.
+- Follow the implementation order and dependency requirements defined in the specification queue.
+- Read the complete target specification and its explicitly referenced dependencies before implementation.
+- Do not implement unrelated specifications unless they are required dependencies or explicitly requested.
+- Treat acceptance criteria, scope restrictions and architectural constraints as implementation requirements.
+- Do not expand the scope of a specification without explicit approval.
+- Deferred specifications are excluded from the active implementation scope.
+
+### Architecture and source of truth
+
+- Preserve the architectural ownership boundaries defined by the project.
+- Reuse existing schemas, registries, resolvers, contracts and runtime infrastructure.
+- Do not introduce parallel implementations of existing subsystems.
+- Treat illustrative APIs and pseudocode in specifications as conceptual unless explicitly declared canonical.
+- Resolve implementation details against the actual repository architecture.
+- Do not silently modify stable semantic contracts to simplify implementation.
+- If a specification conflicts with an established contract, a later architectural decision or another active specification, report the conflict before introducing a breaking change.
+- Do not assume that a higher specification number automatically supersedes an earlier architectural contract.
+
+### Specification lifecycle
+
+Maintain the following specification states:
+
+- `pending` — approved and awaiting implementation.
+- `in-progress` — implementation has started.
+- `blocked` — implementation requires a dependency or architectural decision.
+- `completed` — implementation and required verification are complete.
+- `deferred` — intentionally excluded from the current scope.
+- `superseded` — replaced by a subsequent specification.
+
+Do not mark a specification as completed solely because source code has been generated.
+
+Completion requires implementation, relevant tests, acceptance criteria verification and documentation updates where applicable.
+
+Preserve completed and superseded specifications for architectural traceability.
+
+### Specification format
+
+All specifications must:
+
+- Use English.
+- Have a stable identifier and descriptive title.
+- Declare priority, status, dependencies and scope.
+- Define implementation requirements and architectural restrictions.
+- Include explicit acceptance criteria.
+- Use canonical Alma terminology and dot-separated token paths.
+- Preserve valid code examples and cross-specification references.
+
+Do not renumber existing specifications as incidental cleanup.
+
+### Verification
+
+Before completing a specification:
+
+- Verify all applicable acceptance criteria.
+- Run relevant unit, integration, contract and visual regression tests.
+- Check compatibility with affected specifications and existing architecture.
+- Verify migration behavior where applicable.
+- Report incomplete requirements, failed checks and unresolved conflicts.
+- Update the specification status and implementation queue.
+
+Specifications describe implementation intent. Canonical schemas and contracts define semantic truth. Source code represents the actual implementation. Tests verify the implemented behavior.
+
+Keep these layers consistent without duplicating their responsibilities.

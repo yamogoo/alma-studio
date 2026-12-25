@@ -1,24 +1,40 @@
-
 # Alma
 
 **AI-native design system engineering for Tauri 2 and Vue.**
 
 Alma is an open-source platform for building, configuring, validating and exporting cross-platform application design systems from a single declarative core.
 
-Designed for complex applications, developer tools, IDEs, dashboards and AI-native interfaces.
+Designed for complex applications, developer tools, IDEs, dashboards and embedded interfaces.
 
-**Desktop-first. Cross-platform. Token-driven.**
+**Desktop-first. Cross-platform. Semantic-first. Constraint-driven.**
+
+## Philosophy
+
+Alma approaches design systems as structured, executable models rather than collections of tokens and components.
+
+```text
+Traditional DS = Tokens + Components + Documentation
+
+Alma = Schema + Context + Constraints
+     + Resolution + Composition
+```
+
+Component configurations are derived from semantic archetypes, typed contracts, contextual properties and reusable rules.
+
+The objective is to formalize design decisions and make their application predictable, traceable and machine-readable.
 
 ## Capabilities
 
 - **Design Tokens** — foundations, typography, color generation, semantic roles and nested themes.
-- **Component Contracts** — typed properties, functional anatomy, slots, constraints and composition rules.
-- **Facet & State Matrices** — declarative component variants and interaction states.
-- **Responsive Matrix** — window- and container-based property overrides and reusable patterns.
-- **Product Design Systems** — visual component configuration, inheritance and reusable compositions.
-- **Validation** — token integrity, accessibility, dependency tracing and structural diagnostics.
-- **Documentation** — generated design system guidelines and live component examples.
-- **Export** — DTCG, CSS, SCSS, TypeScript, JSON and machine-readable component contracts.
+- **Semantic Archetypes & Geometry** — typed properties, reusable relationships and contextual dimensions.
+- **Component Contracts** — functional anatomy, slots, constraints and composition rules.
+- **Facet & State Matrices** — declarative variants and interaction states.
+- **Responsive Matrix** — window- and container-based overrides and reusable patterns.
+- **Platform Contexts** — device capabilities, interaction requirements and geometry adaptation.
+- **Product Design Systems** — inheritance, local overrides and independent product configurations.
+- **Motion & Materials** — reusable animations, effects and procedural materials.
+- **Validation** — accessibility, token integrity, dependency tracing and structural diagnostics.
+- **Documentation & Export** — generated guidelines, DTCG, CSS, SCSS, TypeScript, JSON and machine-readable contracts.
 
 ## Architecture
 
@@ -26,16 +42,20 @@ Designed for complex applications, developer tools, IDEs, dashboards and AI-nati
 Alma Studio
     │
     ├── Core
-    │   ├── Tokens
-    │   ├── Themes
-    │   ├── Geometry
-    │   ├── Component Contracts
-    │   └── Matrices & Patterns
+    │   ├── Semantic Schema
+    │   ├── Tokens & Themes
+    │   ├── Geometry & Platform Profiles
+    │   ├── Resolution & Validation
+    │   ├── Matrices & Patterns
+    │   └── UIKit & Component Contracts
     │
     ├── Product Design Systems
+    │   ├── Desktop
+    │   ├── Mobile
+    │   └── Embedded / HMI
     │
     └── Export
-         ├── Design Tokens
+         ├── Tokens & Contracts
          ├── Component Definitions
          ├── Documentation
          └── Vue Runtime
@@ -43,41 +63,102 @@ Alma Studio
                 └── Web
 ```
 
-Alma separates platform-independent design system definitions from their runtime implementation.
+Core defines a universal semantic language. Each ProductDS independently configures its theme, geometry, platform context, component recipes and composition patterns.
 
-The Vue component library is the reference implementation, not a limitation of the underlying token and contract model.
+A ProductDS is a contextual parameterization of Core, not a fork of Core.
+
+Alma separates platform-independent definitions from runtime implementation. Vue is the reference implementation, not a limitation of the underlying model.
+
+## Deterministic Resolution
+
+Alma resolves component properties through explicit semantic references, contextual inheritance, facets, states and constraints.
+
+```text
+Semantic Reference
+    ↓
+Context
+    ↓
+Inheritance & Overrides
+    ↓
+Constraint Validation
+    ↓
+Resolved Value
+```
+
+The resolution engine is designed around the following invariants:
+
+| Invariant | Requirement |
+| --- | --- |
+| Determinism | Equivalent inputs produce equivalent results. |
+| Traceability | Every resolved value has identifiable provenance. |
+| Explicit precedence | Override priorities are formally defined. |
+| Context isolation | Independent ProductDS contexts do not interfere. |
+| Termination | Invalid and circular dependencies are detected. |
+| Incremental equivalence | Partial resolution matches full resolution. |
+| Serialization equivalence | Export and import preserve semantic definitions. |
+| Constraint soundness | Invalid configurations cannot silently enter validated exports. |
+
+These invariants are architectural requirements and verification targets.
+
+## AI-native by design
+
+Alma separates **probabilistic composition from deterministic property resolution**.
+
+```text
+Natural Language
+    ↓
+AI Agent
+    ↓
+Typed Component Composition
+    ↓
+Constraint Validation
+    ↓
+Deterministic Resolution
+    ↓
+Visual Result
+```
+
+Instead of generating individual visual properties, AI agents operate on semantic contracts, component definitions and permitted configurations.
+
+This approach aims to improve reproducibility, semantic consistency and cross-platform adaptability while preserving expressive capabilities.
+
+MCP integration is part of the development roadmap.
+
+## Research foundations
+
+Alma draws on established principles from Model-Based UI Design, Model-Driven Engineering, Constraint-Based Layout, Context-Aware Computing and Software Product Line Engineering.
+
+Selected research:
+
+- Badros, Borning & Stuckey (2001). [The Cassowary Linear Arithmetic Constraint Solving Algorithm](https://doi.org/10.1145/504704.504705).
+- Gajos, Weld & Wobbrock (2010). [Automatically Generating Personalized User Interfaces with Supple](https://doi.org/10.1016/j.artint.2010.05.005).
+- Heymann & Degani (2007). [Formal Analysis and Automatic Generation of User Interfaces](https://scholar.google.com/scholar?q=Formal+Analysis+and+Automatic+Generation+of+User+Interfaces+Heymann+Degani).
+
+### Research hypothesis
+
+> A typed, constraint-driven and context-aware design system can reduce the variability of AI-generated interfaces while preserving cross-platform adaptability, semantic consistency and deterministic visual resolution.
+
+Future empirical evaluation will examine constraint violations, visual consistency, accessibility, generation reproducibility and manual correction effort.
+
+Existing research provides conceptual foundations, not direct empirical validation of Alma.
 
 ## Target platforms
 
 Tauri 2 is the primary application runtime target.
 
-| Platform | Target |
+| Platform | Runtime |
 | --- | --- |
-| macOS | Tauri 2 / WKWebView |
-| Windows | Tauri 2 / WebView2 |
-| Linux | Tauri 2 / WebKitGTK |
-| iOS | Tauri 2 / WKWebView |
-| Android | Tauri 2 / Android WebView |
+| macOS / iOS | WKWebView |
+| Windows | WebView2 |
+| Linux | WebKitGTK |
+| Android | Android WebView |
 | Web | Modern browsers |
 
 Mobile support targets Tauri WebView applications rather than separate SwiftUI or Jetpack Compose implementations.
 
-## AI-native by design
-
-Alma is designed around machine-readable contracts, explicit constraints, deterministic resolution and structured exports.
-
-Its architecture enables AI agents to reason about components, tokens, variants, dependencies and composition rules without relying exclusively on visual interpretation.
-
-MCP integration is part of the project's development roadmap.
-
 ## Technology
 
-- Vue 3
-- TypeScript
-- Ark UI
-- CSS / SCSS
-- Tauri 2
-- DTCG
+Vue 3 · TypeScript · Ark UI · CSS / SCSS · Tauri 2 · DTCG
 
 ## Quick start
 
@@ -104,16 +185,22 @@ pnpm storybook
 | `apps/alma-tokens-builder` | Alma Studio |
 | `apps/examples` | Application examples |
 | `generators/` | Standalone token generators |
-| `packages/core/` | Core token model and exporters |
+| `packages/core/` | Core model and exporters |
 | `packages/ds-vue` | Vue design system and runtime |
 | `packages/tokens` | Runtime styles and recipes |
+| `specs/` | Implementation specifications |
 | `docs/` | Technical documentation |
+| `AGENTS.md` | Agent development instructions |
+
+Alma follows a specification-driven development approach. Architectural requirements, implementation constraints and acceptance criteria are maintained in `specs/`.
 
 ## Project status
 
 Alma is under active development.
 
-The current focus is stabilizing the declarative Core, visual design system editor and Tauri 2 integration. Some capabilities are still being implemented, and native host compatibility across all target operating systems is pending validation.
+The current focus is Core stabilization, contextual resolution, the visual design system editor and Tauri 2 integration.
+
+Some described capabilities are still being implemented. Cross-platform compatibility and the research hypothesis remain subject to validation.
 
 ---
 

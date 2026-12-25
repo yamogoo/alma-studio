@@ -27,3 +27,5 @@ test-results/
 .SHADCN-COVERAGE.md
 # Locally generated audit reports; keep the runtime migration reference.
 .reports/
+.specs*/
+apps
