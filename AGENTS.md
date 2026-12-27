@@ -1,8 +1,11 @@
 # Alma Tokens
 
-This is a web application and a collection of independently consumable token generators. Figma plugins, their APIs, manifests and build pipelines do not belong here.
+Alma combines platform-independent Core and token generators with a Vue 3 reference runtime for Tauri 2 and Web. Follow [product scope](docs/architecture/product-scope.md). Figma plugins, their APIs, manifests and build pipelines do not belong here.
 
 ## Architecture
+
+- Keep Tauri optional for Web. Reuse the existing runtime adapters and shared responsive resolver. Platform profiles describe constraints. Report tested hosts separately.
+- Keep Desktop Host and agent execution in private Studio. Codex is the sole active adapter for Global Batch 001. Preserve provider authentication, scoped read-only MCP and explicit approval through the shared Command Gateway.
 
 - Reusable, framework-agnostic calculations live in `generators/{colors,foundations,typography,md3}`. Each exports a public API, an ESM bundle and standalone declarations. Never import Vue, Pinia, app code or filesystem APIs into a generator.
 - `generators/foundations` is the single source of Foundation generation. Do not duplicate it under `packages/core` or restore a separate FSG implementation.
@@ -12,7 +15,7 @@ This is a web application and a collection of independently consumable token gen
 - Alma owns token identities and relationships, not component implementations or runtime behavior. Consumers remain framework and platform independent.
 - Semantic/Core identities are stable across Foundation profiles. Primitive vocabularies and values are profile-local; changes require versioning at the affected boundary.
 - Preserve authored values, user-owned namespaces and opaque custom metadata. Configuration selects a versioned profile; it must not accidentally change the schema.
-- Current semantic Core is 44, editable config 49. Surface prominence is low/medium/high, based on Low; Control XL is owner-local. Do not alter those contracts as incidental cleanup.
+- Preserve semantic Core 44 with editable config 49 and Core 45 with config 50 at their respective revision boundaries. Surface prominence is low/medium/high, based on Low; Control XL is owner-local. Do not alter those contracts as incidental cleanup.
 - MD3 color calculations use external Material Color Utilities. Bind imported tokens explicitly; do not infer new semantics for custom tokens.
 - Components and their exports use descriptive names without CSG/FSG/TE/TB/Ds prefixes.
 - Recipe geometry uses an explicit size axis from the outset (`size.md` when there is one size). Keep `base` for properties independent of size, so adding another size preserves existing token paths.
@@ -22,7 +25,7 @@ This is a web application and a collection of independently consumable token gen
 
 ## Documentation and checks
 
-Keep usage documentation in the root `README.md`. Retain necessary license notices and tool instructions. Do not add audit histories or duplicate package guides.
+Keep quick start and usage links in the root `README.md`. Put detailed instructions under `docs/`. Retain necessary license notices and tool instructions. Do not add audit histories or duplicate package guides.
 
 Run the checks relevant to a change. Generator distribution changes require `pnpm verify:generators`; web changes require a production build and browser verification. Do not mask failing checks.
 

@@ -1,0 +1,39 @@
+# Development workspace
+
+## Quick start
+
+Requires Node.js 22.18+ and pnpm 10.34.10.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev  # Requires the separate Studio checkout
+```
+
+Development commands:
+
+```sh
+pnpm build
+pnpm test
+pnpm typecheck
+pnpm storybook
+```
+
+## Repository
+
+| Directory | Purpose |
+| --- | --- |
+| `apps/alma-tokens-builder` | Alma Studio |
+| `apps/examples` | Application examples |
+| `generators/` | Standalone token generators |
+| `packages/core/` | Core model, headless compiler and exporters |
+| `packages/ds-vue` | Vue design system and runtime |
+| `packages/tokens` | Runtime styles and recipes |
+| `.specs/` | Local implementation specifications |
+| `docs/` | Technical documentation |
+| `AGENTS.md` | Agent development instructions |
+
+The public checkout contains the generators, headless Core, Vue runtime and styles. The independent private checkout under `apps/` supplies Studio. Keep commits separate. Use `pnpm verify:generators` for distribution checks and `node scripts/check-boundaries.mjs` to verify import boundaries. Use sequential package tests and cap Vitest and Playwright at two workers each during batch verification.
+
+### Web and gateway
+
+Run `pnpm build:web` from the workspace root with Studio present. From the builder directory, run `pnpm landing:build` after building the compiler. Deploy only `landing-dist/` for the gateway. Set `ALMA_WEB_URL` to Web Studio or serve it at `/studio/`. Set `ALMA_LANDING_URL` for canonical and social URLs. Use `ALMA_RELEASE_MANIFEST` for trusted stable installer metadata at build time. An absent release leaves Web Studio accessible and downloads unavailable. Run `pnpm landing:preview` and `pnpm landing:test` to check the page locally.
