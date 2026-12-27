@@ -54,6 +54,12 @@ export function editProject({ config, edit }: { config: ThemeBuilderConfig; edit
         if (alias) alias.light = alias.dark = `accent/${edit.value}`;
       } else if (['cardContrast', 'cardBorderContrast', 'layoutBorderContrast'].includes(edit.field)) {
         config.platform[edit.field] = edit.value;
+        // The Card editor reads the authored relationship on mount and after undo.
+        const card = config.relationships?.content.card;
+        if (card && (edit.value === -1 || edit.value === 0 || edit.value === 1)) {
+          if (edit.field === 'cardContrast') card.solidToneOffset = edit.value;
+          if (edit.field === 'cardBorderContrast') card.borderToneOffset = edit.value;
+        }
       } else throw new Error('Unknown contrast control.');
       applyAlmaBorderRelationships(config);
       config.platform.starter = 'custom';
