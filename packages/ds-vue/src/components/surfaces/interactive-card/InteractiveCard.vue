@@ -3,7 +3,8 @@ import {cardSeparator,provideSurfaceSeparator} from '../../../composables/surfac
 import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
-import {useCardSurface,type CardTreatment} from '../../../composables/cardSurface'
+import {useAlmaTheme} from '../../../composables/useAlmaTheme'
+import {cardState,useCardIntent,useCardSurface,type CardTreatment} from '../../../composables/cardSurface'
 import MaterialLayer from '../surface/MaterialLayer.vue'
 import {useMaterial} from '../../../composables/material'
 import { computed, useAttrs } from 'vue'
@@ -25,7 +26,7 @@ const props = withDefaults(
   }>(),
   {
     href: undefined,
-    intent: 'neutral',
+    intent: undefined,
     treatment: 'solid',
     selected: undefined,
     disabled: false,
@@ -36,7 +37,8 @@ defineSlots<{ default(): unknown }>()
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const attrs = useAttrs()
 const surface=useMaterial('Surface',props)
-const channels=useCardSurface(props,true)
+const profile=useCardIntent(props,'item')
+const channels=useCardSurface({get intent(){return profile.value},get treatment(){return props.treatment}},true)
 const destination = computed(() => safeLinkHref(props.href))
 const forwarded = () => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'rel'))
 const isDisabled = computed(() => props.disabled || props.state === 'disabled')
@@ -53,7 +55,9 @@ function guardDisabled(event: MouseEvent) {
 function activate(event: MouseEvent) {
   if (!isDisabled.value) emit('click', event)
 }
-provideSurfaceSeparator(()=>cardSeparator(props.intent,props.treatment,visualState.value))
+const {theme}=useAlmaTheme()
+provideSurfaceSeparator(()=>cardSeparator(profile.value,props.treatment,
+  cardState(theme.value.overrides.cardSurface?.revision===47,profile.value,visualState.value)))
 </script>
 
 <template>

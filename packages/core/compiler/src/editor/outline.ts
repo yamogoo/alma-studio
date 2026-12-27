@@ -26,7 +26,7 @@ export function ensureOutline(config:ThemeBuilderConfig){
     if(!row)throw Error('Explicit Input role required for '+slot)
     // Outline is an independent preset binding. An authored binding above
     // always wins, including when the saved role matches this seed.
-    const preset=config.themes.revision.version===46 && channel==='border'
+    const preset=config.themes.revision.version>=46 && channel==='border'
     bindings.push({...(preset?{lightOrigin:'preset',darkOrigin:'preset'} as const:{}),id:slot,label:slot.replaceAll('/','.'),light:row.light,dark:row.dark,lightOpacityRef:id,darkOpacityRef:id})
   }
 }

@@ -1,3 +1,4 @@
+import {inverseReference,metaColorPath} from './metaColors'
 import { themeTypography } from './themeGeometry';
 import {readingProfile} from './typographyMigration'
 import { densityReference } from '@alma-tokens/core-tokens/product';
@@ -60,6 +61,9 @@ export function resolveThemeAxes(config:ThemeBuilderConfig,axes:ThemeAxes,aliase
  if(!appearance)throw new Error(`Unknown appearance context ${context.appearance}`);
  const base=appearance.inherits?axes.appearance[appearance.inherits]:undefined;
  const colorOverrides={...base?.colorOverrides,...appearance.colorOverrides};
+ const action=colorOverrides[metaColorPath('action')]
+ if(action&&config.themes.revision?.version===47&&!config.themes.revision.manualInverse?.[appearance.colorMode])
+   colorOverrides[metaColorPath('action-inverse')]??=inverseReference(config,action)
  const foundation={...config.typography,...base?.typographyOverrides,...appearance.typographyOverrides,
    ...(config.themes.revision?{semanticScale:1 as const,readingProfile:readingProfile(config)}:{})};
  const geometry=config.themes.default?.geometry;

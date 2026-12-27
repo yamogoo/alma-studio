@@ -35,7 +35,11 @@ export const axes = {
 } as const
 
 type Values<T> = { readonly [K in keyof T]: T[K] extends readonly (infer V)[] ? V : never }
-export type Visual = { readonly [C in keyof typeof axes]: Values<typeof axes[C]> &
+type ActionVariant = `action-${typeof import('@alma-tokens/tokens/recipe-facets').actionVariants[number]}`
+type Presentation<C extends keyof typeof axes> = C extends 'Button'|'IconButton'
+  ? Omit<Values<typeof axes[C]>,'intent'> & {readonly intent:Values<typeof button>['intent']|ActionVariant}
+  : Values<typeof axes[C]>
+export type Visual = { readonly [C in keyof typeof axes]: Presentation<C> &
   (C extends import('@alma-tokens/tokens/materials').MaterialOwner ? { readonly material?: string } : {}) }
 export type InputTreatment = Visual['Input']['treatment']
 export type InputSize = Visual['Input']['size']

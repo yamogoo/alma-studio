@@ -1,3 +1,4 @@
+import {sparseAppearance} from './sparseAppearance'
 import {cardPath} from './cardSurface'
 import { resolveSemanticIdentity, semanticAxes } from '../semanticPath'
 import type {ResolvedAlias,ThemeBuilderConfig} from './domain'
@@ -80,5 +81,5 @@ export function revisionAppearance(config:ThemeBuilderConfig,rows:ResolvedAlias[
    result.push({id,exportId:id,lightHex:source.lightHex,darkHex:source.darkHex,label:'Panel / Subtle / '+channel,light:ref,dark:ref,lightOrigin:'inherited',darkOrigin:'inherited',
      canonicalIdentity:id,semantic:resolveSemanticIdentity(id),semanticAxes:semanticAxes(id)})
  }
- return result
+ return config.themes.revision.version===47?sparseAppearance(config,result):result
 }

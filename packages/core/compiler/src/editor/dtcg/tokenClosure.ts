@@ -7,6 +7,11 @@ function references(value:unknown):string[]{if(isAlias(value))return[value.alias
 /** Native Figma color compositions retain the source color and opacity in metadata. */
 export function tokenDependencies(token:SourceToken):string[]{
  const targets=references([token.value,token.variants]);
+ const derived=token.extensions?.['org.alma.derivedFrom']
+ if(typeof derived==='string')targets.push(derived)
+ const relative=token.extensions?.['org.alma.relative']
+ if(isObject(relative))for(const mapping of Object.values(relative))
+   if(isObject(mapping)&&typeof mapping.ref==='string'&&mapping.ref.startsWith('theme/'))targets.push(mapping.ref)
  const sources=token.extensions?.['org.alma.background']
  if(isObject(sources))for(const source of Object.values(sources)){
   if(isObject(source)&&typeof source.opacityRef==='string')targets.push(source.opacityRef)

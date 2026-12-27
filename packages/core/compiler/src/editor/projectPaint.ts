@@ -1,3 +1,4 @@
+import {sparsePath} from './sparseAppearance'
 import {controlPath} from '../semanticPath'
 import type {ThemeBuilderConfig} from './domain'
 type Revision=ThemeBuilderConfig['themes']['revision']
@@ -23,16 +24,20 @@ export function projectPalettes(config:Parameters<typeof exportAppearances>[0],a
  }
  return palettes;
 }
+function paintIntent(revision?:Revision){
+ return revision?.version===47?'neutral':'action'
+}
 export function paintPalette(resolve:(id:string,mode:ThemeMode)=>FiniteRGBA,mode:ThemeMode,revision?:Revision){
  const output:Record<string,string>={};
  function add(key:string,id:string){
-   const {r,g,b,a}=resolve(controlPath('theme/default/'+id,revision),mode);
+   const path=controlPath('theme/default/'+id,revision)
+   const {r,g,b,a}=resolve(revision?.version===47?sparsePath(path):path,mode);
    output[key]='rgb('+[r,g,b].map(v=>Math.round(v*255)).join(' ')+' / '+a+')';
  }
  add('canvas-background','archetypes/canvas/background');
  add('canvas-foreground','archetypes/text/primary/foreground');
  for(const state of ALMA_INTERACTION_STATES)for(const channel of ['background','foreground','border']){
-   add(state+'-'+channel,'models/surface/intent/action/treatment/solid/prominence/low/state/'+state+'/'+channel);
+   add(state+'-'+channel,'models/surface/intent/'+paintIntent(revision)+'/treatment/solid/prominence/low/state/'+state+'/'+channel);
  }
  return output;
 }
@@ -69,7 +74,7 @@ export function projectCss(project:Interaction,id?:string,prefix='alma',revision
   ':scope:not([data-alma-hover]){--project-can-hover:0%}',
   ':scope[data-alma-hover]{--project-can-hover:100%}',
  ];
- const intent=assertCssTokenName(revision?.intentReplacements?.action??'action')
+ const intent=assertCssTokenName(revision?.intentReplacements?.[paintIntent(revision)]??paintIntent(revision))
  const prominence=revision&&!revision.prominence?.enabled?'':'[data-prominence="low"]'
  const node=':is([data-alma-paint="surface"],[data-button-intent="'+intent+'"][data-button-treatment="solid"]'+prominence+':not([data-static-state]))';
  const paints:Record<string,string>={};

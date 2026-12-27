@@ -21,7 +21,7 @@ import {canonicalSemanticPath,SIZE_OWNERS} from '../../semanticPath';
 import {assertFiniteData,createColorMaterializer,finiteHexColor,type FiniteRGBA} from '../../colorMaterialization';
 import {alias,dimension,fail,type SourceToken,type TokenMetadata,type Registry,type TokenType} from './types';
 
-const knownOwners=new Set<string>(["controlSurface","cardSurface","dialog","handle","notification",...SIZE_OWNERS,...THEME_ARCHETYPES,...COMPONENT_ARCHETYPES,...COLOR_MODELS]);
+const knownOwners=new Set<string>(["layout","controlSurface","cardSurface","dialog","handle","notification",...SIZE_OWNERS,...THEME_ARCHETYPES,...COMPONENT_ARCHETYPES,...COLOR_MODELS]);
 const axisWords=new Set(['intent','treatment','prominence','state','size','polarity','density','mode']);
 const colorChannels=new Set(['background','foreground','border','borderLow','borderMedium','borderHigh','borderSeparator','icon']);
 const foundationKinds:Record<string,{category:TokenMetadata['category'];type:TokenType;role?:string}>={blur:{category:'effect',type:'dimension'},spacing:{category:'sizing',type:'dimension'},sizing:{category:'sizing',type:'dimension',role:'scale'},radius:{category:'sizing',type:'dimension'},strokeWidth:{category:'sizing',type:'dimension'},breakpoint:{category:'sizing',type:'dimension'},container:{category:'sizing',type:'dimension'},opacity:{category:'opacity',type:'number'},alpha:{category:'opacity',type:'number',role:'alpha'},zIndex:{category:'zindex',type:'number'},'z-index':{category:'zindex',type:'number'},elevation:{category:'sizing',type:'dimension'},motion:{category:'motion',type:'duration'}};
@@ -178,7 +178,14 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
     const source=theme.get(id)?.backgroundSource
     return source?[[key,source]]:[]
   }))
+  const rev=config.themes.revision
+  const relationship=rev?.version===47?rev.relative?.[id]:undefined
+  const textRole=id.match(/^theme\/default\/archetypes\/text\/(success|danger|warning|info|debug)\/foreground$/)?.[1]
   const extensions={
+    ...(rev?.version===47&&textRole?{'org.alma.derivedFrom':metaColorRoot+(textRole==='debug'?'neutral':textRole)}:{}),
+    ...(relationship?{'org.alma.relative':relationship}:{}),
+    ...(rev?.version===47 && id===metaColorRoot+'action-inverse'&&(!rev.manualInverse?.light||!rev.manualInverse?.dark)?
+      {'org.alma.derivedFrom':metaColorRoot+'action'}:{}),
     ...(channels?.has(id)?{'org.alma.channel':channels.get(id)}:{}),
     ...(Object.keys(sources).length?{'org.alma.background':sources}:{}),
     ...(derivation?{'org.alma.border':Object.fromEntries([...rows].map(([appearance,theme])=>[appearance,theme.get(id)!.borderDerivation]))}:{}),

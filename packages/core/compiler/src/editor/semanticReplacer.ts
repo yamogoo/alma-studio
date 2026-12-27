@@ -44,6 +44,10 @@ export function reviewRoleChanges(input:RoleScope,operations:RoleChange[]):Repla
   for(const op of operations){
     const source=roles.get(op.id)
     if(!source || ids.has(op.id) || !!op.rename===!!op.remove){conflict('Invalid role change '+op.id);continue}
+    if(revision.version===47&&['action','neutral'].includes(prior.get(op.id)??'')){
+      conflict('Mandatory Color Role '+prior.get(op.id))
+      continue
+    }
     ids.add(op.id)
     if(op.rename){
       if(!/^[a-z][a-z0-9-]*$/.test(op.rename)||op.rename.endsWith('-inverse')||op.rename===NO_COLOR_ROLE){

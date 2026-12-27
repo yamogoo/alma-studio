@@ -58,6 +58,7 @@ function icon(): RecipeStyles {
 }
 
 export interface ControlDomain {
+  version?:number
   intents:readonly string[]
   levels:readonly string[]
   defaultIntent?:string

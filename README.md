@@ -58,9 +58,13 @@ Alma is under active development. Local checks cover Chromium and macOS desktop 
 
 ## Validation
 
-After the compiler build, run `node packages/core/compiler/scripts/validate.mjs release 46` for the current theme revision. Use `44` or `45` for a historical preset or supply a trusted editable configuration JSON path. The report goes to stdout. A blocking finding returns a nonzero exit code. The `live` profile skips packaging. The `production` profile checks the default export context. The `release` profile also replays component CSS and compares all exported contexts.
+After the compiler build, run `node packages/core/compiler/scripts/validate.mjs release 47` for the current theme revision. Use `44`, `45` or `46` for a historical preset or supply a trusted editable configuration JSON path. The report goes to stdout. A blocking finding returns a nonzero exit code. The `live` profile skips packaging. The `production` profile checks the default export context. The `release` profile also replays component CSS and compares all exported contexts.
 
-New Studio projects use Core 46. Use `initialize({revision:46})` to select this preset explicitly. Restoring a draft retains its revision. The reviewed 44 to 45 migration still targets 45. Under strict foreground correction, 46 checks the calibrated focus ring and generated Outline borders after State Pattern and opacity resolution. It uses the existing role scale and keeps explicit overrides subject to validation. Theme identifiers and ProductDS pins are unchanged.
+New Studio projects use Core 47. Use `initialize({revision:47})` to select it explicitly. The default ControlSurface intent `neutral` uses the Action color role. The Neutral color role remains available independently. CardSurface uses Solid, Outline and Transparent. The Item profile supports interaction states. Other standard profiles use Default. Material selects a compatible resource without multiplying color paths. Border emphasis remains independent.
+
+To upgrade a Core 46 project, open **Semantic contracts → Review migration to Core 47**. Inspect the proposed changes before applying them. ComposeCard keeps its former Subtle appearance through local bindings on Solid. Resolve ambiguous Subtle mappings, retired Neutral consumers and explicit Prominence choices on the source revision. Review each ProductDS dependency update separately.
+
+Use `initialize({revision:46})` to reproduce the engineering baseline. Restoring a draft retains its revision. The reviewed 44 to 45 migration still targets 45. Under strict foreground correction, 46 checks the calibrated focus ring and generated Outline borders after State Pattern and opacity resolution. It uses the existing role scale and keeps explicit overrides subject to validation. Theme identifiers and ProductDS pins are unchanged.
 
 In Studio, open **Validation → Run audit** for the current snapshot. Inspect a color pair to see its effective colors. Editable root pairs use the shared token controls. ProductDS and historical views are read-only. Resetting failed overrides requires a reviewed diff. Editing the source invalidates the report.
 

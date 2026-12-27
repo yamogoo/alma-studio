@@ -17,7 +17,7 @@ it('keeps CardSurface materials independent of state channels and optional Contr
   expect(contracts.cardSurface.axes).toEqual(['intent','treatment','material','state'])
   expect(contracts.controlSurface.axes).toEqual(['intent','treatment','state'])
   expect(contracts.cardSurface.materials).toContain('liquidGlass')
-  expect(contracts.controlSurface.prominence.values).toEqual([])
+  expect('prominence' in contracts.controlSurface && contracts.controlSurface.prominence.values).toEqual([])
   const doc=generateTokenDocument(cfg)
   expect(doc.theme.some(row=>row.id.includes('/prominence/'))).toBe(false)
   expect(doc.theme.find(row=>row.id===card+hover)).toBeDefined()
@@ -57,7 +57,8 @@ it('reviews both directions atomically, retaining authored branches and disallow
   const source=structuredClone(cfg)
   const on=reviewProminence(cfg,true).candidate!
   expect(cfg).toEqual(source)
-  expect(surfaceContracts(on)?.controlSurface.prominence.values).toEqual(['low','high'])
+  const contract=surfaceContracts(on)!.controlSurface
+  expect('prominence' in contract && contract.prominence.values).toEqual(['low','high'])
   const high=control+'/prominence/high'+hover
   const low=control+'/prominence/low'+hover
   const active=on.axes!.appearance.light.backgroundSources!

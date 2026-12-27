@@ -1,3 +1,4 @@
+import {sparsePath} from './sparseAppearance'
 import {projectMaterials} from './materialAssets'
 import {legacyTypographyBindings} from '@alma-tokens/typography'
 import {activeLevels,surfaceContracts} from './surfaceContract'
@@ -133,22 +134,26 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
  const active=definitions.filter(d=>d.active);
  const button=revision?buttonIntents(config):undefined;
  const field=revision?inputIntents(config):undefined;
+ const sparse=revision?.version===47
  const neutral=active.some(d=>d.name==='neutral');
  const recipes=RECIPES.map(recipe=>configuredRecipe(config,recipe));
  const card=surfaceContracts(config)?.cardSurface
  if(card)for(const [id,{states}] of Object.entries(card.recipes)){
   if(!card.intents.includes('neutral'))throw Error('Choose a replacement for the neutral CardSurface default')
+  const interactive=sparse && id==='InteractiveCard'
+  const styles=cardStyles(interactive?['item']:card.intents,card.treatments,states,card.materials)
+  if(interactive)styles.defaults.intent='item'
   recipes.push({id,geometry:['card'],appearance:['cardSurface'],slots:['root'],anatomy:['root'],
-    behavior:[],stateModel:states,styles:cardStyles(card.intents,card.treatments,states,card.materials)})
+    behavior:[],stateModel:states,styles})
  }
  if(configMaterials)for(const owner of materialOwners) {
   if(!recipes.some(r=>r.id===owner))recipes.push(materialRecipe(owner));
  }
  return recipes.map(recipe=>{
   const component=CONCRETE_COMPONENTS.find(definition=>definition.recipe===recipe.id);
-  const appearanceBindings=component?concreteAppearanceSlots(component.id,field?.names).map(binding=>{
+  const appearanceBindings=component?concreteAppearanceSlots(component.id,field?.names).filter(binding=>!sparse||!binding.slot.startsWith('treatment/subtle/')).map(binding=>{
    const path=controlPath(appearanceReference(binding.source),revision);
-   const source=revision?archetypePath(path):path;
+   const source=revision?archetypePath(sparse?path.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/'):path):path;
    if(revision && semanticAxes(source).intent==='neutral' && (!neutral || component.id==='input'&&!binding.slot.includes('intent/'))){
     const slot=canonicalSemanticPath('theme/default/'+component.category+'/'+component.id+'/'+binding.slot);
     const target=groups.has(slot);
@@ -199,6 +204,13 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
      ref={...ref,token:internalReference(ref.token,component?.id??'')};
    }
    if(revision)ref={...ref,token:archetypePath(controlPath(ref.token,revision))};
+   if(sparse){
+     let token=ref.token.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/')
+     if(['Menu','Select','Tree'].includes(recipe.id)&&token.startsWith(CONTROL_SURFACE_ROOT+'/intent/neutral/'))
+       token=token.replace('controlSurface/intent/neutral','cardSurface/intent/item')
+     if(recipe.id==='Tree'&&token.includes('/treatment/subtle/'))token='theme/default/composed/tree/selected/'+token.split('/').at(-1)
+     ref={...ref,token:sparsePath(token)}
+   }
    const group=groups.get(ref.token);
    // Optional typography roles may be disabled by the author.
    if(!group && ref.field&&!revision)return;
@@ -244,7 +256,7 @@ export function configuredRecipe(config:ThemeBuilderConfig,recipe:RecipeDefiniti
    const levels=activeLevels(revision);
    const allowed=recipe.id==='Button'?buttonIntents(config):recipe.id==='Input'?inputIntents(config):undefined;
    const names=allowed?.names??intentDefinitions(config,'controlSurface').filter(d=>d.active).map(d=>d.name);
-   return logical({...recipe,styles:componentStyles(recipe.id,{intents:names,levels,
+   return logical({...recipe,styles:componentStyles(recipe.id,{...(revision.version===47?{version:47}:{}),intents:names,levels,
      defaultProminence:revision.prominence?.enabled?revision.prominence.defaultValue:undefined,
      defaultIntent:allowed?allowed.defaultName:recipe.styles.defaults.intent})})
  }

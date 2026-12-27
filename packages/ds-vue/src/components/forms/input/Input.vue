@@ -34,6 +34,8 @@ const selection = computed(() => {
 })
 const level = computed(() => {
   const policy = theme.value.overrides.controlSurface
+  if (policy?.revision===47 && (props.treatment ?? components.value.Input.treatment)==='subtle')
+    throw Error('Unavailable ControlSurface treatment')
   if ((props.treatment ?? components.value.Input.treatment)==='outline' && props.prominence==='medium')
     throw Error('Unavailable Outline prominence')
   if (!policy) return props.prominence ?? components.value.Input.prominence
@@ -42,7 +44,7 @@ const level = computed(() => {
   return policy.prominence ? props.prominence ?? policy.prominence : undefined
 })
 const intentStyle = computed(() => policy.value && selection.value.intent
-  ? inputIntentBindings(selection.value.intent, props.treatment ?? components.value.Input.treatment, level.value)
+  ? inputIntentBindings(selection.value.intent, props.treatment ?? components.value.Input.treatment, level.value, policy.value.revision)
   : undefined)
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 defineSlots<{

@@ -6,7 +6,7 @@ export function useControlBinding() {
   const { theme } = useAlmaTheme()
   return computed(() => {
     const policy = theme.value.overrides.controlSurface
-    return policy && !policy.intents.includes('neutral')
+    return policy && (policy.revision===47 || !policy.intents.includes('neutral'))
       ? { 'data-button-binding': 'trigger' as const }
       : { intent: 'neutral' as const }
   })

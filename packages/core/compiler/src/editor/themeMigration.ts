@@ -1,3 +1,4 @@
+import {upgradeSurfaces} from './sparseMigration'
 import {migrateTypography} from './typographyMigration'
 import {initializeControlGeometry} from './domain'
 import {migrateGradients} from './gradientRegistry'
@@ -81,7 +82,11 @@ export function migrateInternalSlots(legacy:ThemeBuilderConfig,buttonDifferences
 
 /** A new theme takes over compatible channel bindings from the original preset once.
  * A migrated project's authored intent availability stays on its own revision. */
-export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46=45){
+export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47=45){
+  if(version===47){
+    if(legacy.themes.revision)throw Error('Use previewSparseMigration for existing projects')
+    return upgradeSurfaces(convertTheme(legacy,'new',46),'new')
+  }
   return convertTheme(legacy,'new',version)
 }
 export function convertPreset(legacy:ThemeBuilderConfig,origin:'new'|'migration'){

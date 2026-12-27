@@ -2,7 +2,7 @@ import {SURFACE_MODEL_ROOT} from '../semanticPath'
 import {mergeIntents} from './archetypeExtensions'
 import {cleanRolePath} from './colorRole'
 import { moveScaleStep } from '@alma-tokens/colors'
-import { buttonDefaults, inputDefaults } from '@alma-tokens/tokens/recipe-facets'
+import { actionVariants, buttonDefaults, inputDefaults } from '@alma-tokens/tokens/recipe-facets'
 import type { InteractionState, ThemeBuilderConfig } from './domain'
 import type { SurfaceStateChannel, SurfaceStateToneOffsets } from './surfaceModel'
 
@@ -20,10 +20,21 @@ export interface IntentPolicy {
   components?: Record<string,IntentSelection>
   patterns?: Partial<Record<'default'|'inverse',IntentPattern>>
 }
+export type ChannelMapping =
+  | {mode:'manual';ref:string;opacityRef?:string}
+  | {mode:'basedOn';ref:string;toneShift:number;opacityShift:number}
+export {canonicalTreatments} from '@alma-tokens/tokens/recipe-facets'
+// Core 46 Card identities are an explicit compatibility list, independent of Meta inventory.
+const cardRoles = new Set(['neutral','accent','action','success','danger','warning','info','custom'])
+export const cardStates = (intent:string,states:InteractionState[]) => intent==='item'?states:['default' as const]
+export {actionVariants}
 export interface ThemeRevision {
   borderPattern?:import('./borderPattern').BorderPattern
   borderBindings?:import('./borderPattern').BorderBindings
-  version:45|46
+  version:45|46|47
+  manualInverse?:Partial<Record<'light'|'dark',boolean>>
+  content?:{base?:string;iconOpacity?:number;icons?:Record<string,number>}
+  relative?:Record<string,Partial<Record<'light'|'dark',ChannelMapping>>>
   origin:'new'|'migration'
   generation?:IntentPolicy
   intentReplacements?:Record<string,string>
@@ -35,6 +46,10 @@ export interface ThemeRevision {
 }
 export const defaultsByComponent={button:buttonDefaults.prominence,input:inputDefaults.prominence} as const
 export function surfaceAxes(owner:IntentOwner, revision:ThemeRevision) {
+  if(revision.version===47){
+    if(revision.prominence)throw Error('Core 47 has no Surface Prominence')
+    return owner==='cardSurface'?['intent','treatment','material','state']:['intent','treatment','state']
+  }
   if(owner==='cardSurface')return ['intent','treatment','material','state']
   if (revision.prominence?.enabled && !['low','high'].includes(revision.prominence.defaultValue)) throw Error('Invalid ControlSurface prominence')
   return revision.prominence?.enabled?['intent','treatment','prominence','state']:['intent','treatment','state']
@@ -56,6 +71,23 @@ export function systemIntents(config:ThemeBuilderConfig,owner:IntentOwner, inher
     if(!known.has(id))throw Error('Unknown color role reference '+id)
     if(!rule || Object.entries(rule).some(([k,v])=>!['enabled','generateInverse'].includes(k)||typeof v!=='boolean'))
       throw Error('Invalid generation rule '+id)
+  }
+  if(revision?.version===47){
+    for(const name of ['action','neutral'])if(!roles.has(name))throw Error('Missing mandatory role '+name)
+    const make=(name:string,role:string,suffix='')=>{
+      const roleRef=roles.get(role)!
+      const rule=local?.[roleRef]??inherited?.[owner]?.[roleRef]
+      if(rule?.enabled===false||rule?.generateInverse)throw Error('Incompatible generation rule '+name)
+      return {owner,roleRef,roleName:role,name,id:roleRef+suffix,active:true,pattern:'default' as const,
+        rule:{enabled:true,generateInverse:false},provenance:{enabled:'schema',generateInverse:'meta'}}
+    }
+    const list=[...roles.keys()].filter(name=>owner==='cardSurface'?cardRoles.has(name):!['neutral','action'].includes(name)).map(name=>make(name,name))
+    if(owner==='controlSurface')list.unshift(make('neutral','action'),
+      ...actionVariants.map(key=>make('action-'+key,'action',':'+key)))
+    else list.push(make('panel','neutral',':panel'),make('item','neutral',':item'))
+    if(new Set(list.map(d=>d.id)).size!==list.length||new Set(list.map(d=>d.name)).size!==list.length)
+      throw Error('Duplicate generated '+owner+' intent')
+    return list
   }
   return [...roles].flatMap(([name,roleRef])=>{
     const defaults={enabled:owner==='cardSurface'||name!=='neutral',generateInverse:owner==='controlSurface'&&name==='action'}
@@ -112,7 +144,7 @@ export function buttonIntents(config:ThemeBuilderConfig,product?:IntentSelection
   const definitions=intentDefinitions(config,'controlSurface')
   const ui=config.themes.revision?.generation?.components?.button
   const domain=effectiveIntents(definitions,{
-    defaultIntent:definitions.find(row=>row.name===buttonDefaults.intent)?.id,...ui,
+    defaultIntent:definitions.find(row=>row.name===(config.themes.revision?.version===47?'neutral':buttonDefaults.intent))?.id,...ui,
   },product)
   const names=definitions.filter(row=>domain.values.includes(row.id)).map(row=>row.name)
   return {...domain,defaultIntent:domain.defaultIntent!,names,defaultName:definitions.find(row=>row.id===domain.defaultIntent)!.name}

@@ -14,6 +14,7 @@ export function reviewProminence(input:ThemeBuilderConfig,enabled:boolean,choice
   const draft=structuredClone(input)
   const revision=draft.themes.revision
   if(!revision)throw Error('Review the Core migration before enabling Prominence')
+  if(revision.version===47)throw Error('Core 47 has no Surface Prominence')
   if(choice!==undefined&&!levels.includes(choice))throw Error('Invalid Prominence choice')
   const active=!!revision.prominence?.enabled
   const conflicts=new Set<string>()

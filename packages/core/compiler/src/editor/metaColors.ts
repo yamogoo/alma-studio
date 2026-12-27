@@ -1,9 +1,11 @@
 import {isMetaColor,metaColorPath,metaColorRoot,validMetaName,keyColorReference,roleStep} from './keyColorReference';
 import {SURFACE_INTENTS,SURFACE_MODEL_ROOT,canonicalSemanticPath} from '../semanticPath';
 import {resolveBaseColor} from './interactiveInheritance';
+import {actionVariants,patternStep} from './intentPolicy'
 import {moveScaleStep, resolveColorSteps} from './colorScales';
 import type {SemanticAlias, ThemeBuilderConfig} from './domain';
 
+export const requiredMetaColors=['action','neutral','accent','success','danger','warning','info',...actionVariants.map(key=>'action-'+key)]
 export type MetaColor = {name: string; sourceName?:string; label?:string; description?:string; fromSurface?:Partial<Record<'light'|'dark',boolean>>; lightOpacityRef?:string; darkOpacityRef?:string; light: string; dark: string};
 export * from './keyColorReference';
 const keyName=(role:string)=>role.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase());
@@ -68,10 +70,28 @@ export function linkAccentDefaults(config:ThemeBuilderConfig) {
   return changed;
 }
 
+export function inverseReference(config:ThemeBuilderConfig,ref:string) {
+  const {roleId,stepId}=roleStep(ref)
+  return roleId+'/'+patternStep(resolveColorSteps(config.colors),Number(stepId),0,'reverse')
+}
+
 export function metaColors(config: ThemeBuilderConfig): MetaColor[] {
   const rows=config.themes.default?.meta?.color;
   if(!rows)return [];
   const defaults=new Map(surfaceColors(config).map(row=>[row.name,row]));
+  if(config.themes.revision?.version===47){
+    const action=rows.action
+    for(const name of requiredMetaColors)
+      if(!rows[name])throw Error('Missing mandatory Meta Color '+name)
+    return Object.entries(rows).map(([name,value])=>{
+      const row={...value,name}
+      if(name==='action-inverse')for(const mode of ['light','dark'] as const){
+        if(config.themes.revision?.manualInverse?.[mode])continue
+        row[mode]=inverseReference(config,action[mode])
+      }
+      return row
+    })
+  }
   return Object.entries(rows).map(([name,value])=>{
     const row={...value,name}, source=defaults.get(value.sourceName??name);
     for(const mode of ['light','dark'] as const) if(source && row.fromSurface?.[mode])row[mode]=source[mode];
@@ -86,6 +106,8 @@ export function saveKeyColors(config:ThemeBuilderConfig, rows:MetaColor[]) {
     names.add(name);
   }
   if(config.themes.revision){
+    if(config.themes.revision.version===47)for(const key of requiredMetaColors)
+      if(!names.has(key))throw Error('Missing mandatory Meta Color '+key)
     const used=metaColorUses(config)
     for(const name of Object.keys(config.themes.default?.meta?.color??{}))
       if(!names.has(name)&&used.has(metaColorPath(name)))throw Error('Choose a replacement for '+name)
@@ -207,6 +229,7 @@ function moveKey(config:ThemeBuilderConfig,name:string,next:string){
 }
 
 export function renameKeyColor(config:ThemeBuilderConfig,name:string,next:string){
+  if(config.themes.revision?.version===47&&requiredMetaColors.includes(name))throw Error('Mandatory Meta Color '+name)
   const rows=config.themes.default?.meta?.color
   if(!config.themes.revision||!rows||!Object.hasOwn(rows,name)||!validMetaName(next)||
     next==='prototype'||next in Object.prototype||Object.hasOwn(rows,next))throw Error('Invalid Key Color rename')
@@ -217,6 +240,7 @@ export function renameKeyColor(config:ThemeBuilderConfig,name:string,next:string
 }
 
 export function replaceKeyColor(config:ThemeBuilderConfig,name:string,replacement?:string) {
+  if(config.themes.revision?.version===47&&requiredMetaColors.includes(name))throw Error('Mandatory Meta Color '+name)
   const rows=metaColors(config);
   const from=metaColorPath(name);
   if (replacement===name || (replacement && !rows.some(row=>row.name===replacement))) throw Error('Invalid replacement');
@@ -284,6 +308,9 @@ export function metaColorUses(config: ThemeBuilderConfig): Map<string, Set<strin
     if((['light','dark'] as const).some(mode=>resolveBaseColor(surfaceBases,path,mode)?.reference===ref))visit(ref,path);
   }
   if(config.themes.revision){
+    visit(config.themes.revision.relative,'relative')
+    if(config.themes.revision.version===47&&(!config.themes.revision.manualInverse?.light||!config.themes.revision.manualInverse?.dark))
+      visit(metaColorPath('action'),metaColorPath('action-inverse'))
     visit(surfaceBases?.defaults,'defaults')
     visit(config.themes.revision.appearanceBindings,'appearanceBindings')
     visit(config.themes.contrast?.pairs,'contrast')

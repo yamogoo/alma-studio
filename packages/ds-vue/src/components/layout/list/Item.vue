@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CardTreatment } from '../../../composables/cardSurface'
+import { useCardIntent, type CardTreatment } from '../../../composables/cardSurface'
 import Surface from '../../surfaces/surface/Surface.vue'
 
 const props = withDefaults(defineProps<{
@@ -7,9 +7,10 @@ const props = withDefaults(defineProps<{
   intent?: string
   material?: string
   disabled?: boolean
-}>(), { treatment: 'transparent', intent: 'neutral' })
+}>(), { treatment: 'transparent' })
+const profile=useCardIntent(props,'item')
 </script>
 
 <template>
-  <Surface v-bind="props" data-region="Item"><slot /></Surface>
+  <Surface v-bind="props" :intent="profile" data-region="Item"><slot /></Surface>
 </template>

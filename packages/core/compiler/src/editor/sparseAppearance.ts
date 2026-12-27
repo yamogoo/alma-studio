@@ -1,0 +1,125 @@
+import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
+import type {ResolvedAlias,ThemeBuilderConfig} from './domain'
+import {shiftSurfaceTone} from './surfaceModel'
+import {metaColorPath} from './keyColorReference'
+import {createColorMaterializer} from '../colorMaterialization'
+import type {ContrastGraph} from './contrast'
+
+const root='theme/default/archetypes/'
+const panel=CARD_SURFACE_ROOT+'/intent/panel/treatment/solid/state/default/'
+export function sparsePath(path:string){
+  if(!path.startsWith(root))return path
+  const suffix=path.slice(root.length)
+  if(/^(page|view|canvas|sidebar)\//.test(suffix))return root+'layout/'+suffix
+  if(suffix.startsWith('panel/treatment/subtle/'))return 'theme/default/composed/panel/subtle/'+suffix.split('/').at(-1)
+  if(suffix.startsWith('panel/'))return panel+suffix.split('/').at(-1)
+  return path
+}
+
+function identify(row:ResolvedAlias,id:string):ResolvedAlias {
+  return {...row,id,exportId:id,canonicalIdentity:id,semanticAxes:semanticAxes(id),semantic:resolveSemanticIdentity(id)}
+}
+const modes=['light','dark'] as const
+function bind(row:ResolvedAlias,mode:typeof modes[number],colorRef:string,opacityRef?:string){
+  row[mode]=colorRef
+  delete row[`${mode}Hex`]
+  row[`${mode}ColorValue`]=opacityRef?{colorRef,opacityRef}:undefined
+  row[`${mode}OpacityRef`]=opacityRef
+  delete row[`${mode}AlphaRef`]
+  delete row[`${mode}Alpha`]
+  delete row[`${mode}Materialized`]
+}
+
+export function sparseAppearance(config:ThemeBuilderConfig,rows:ResolvedAlias[]){
+  const revision=config.themes.revision!
+  const result=new Map<string,ResolvedAlias>()
+  const content=revision.content
+  for(const row of rows){
+    if(row.id.startsWith(panel)&&!row.id.endsWith('/foreground')&&row.lightOrigin!=='user'&&row.darkOrigin!=='user')continue
+    const id=sparsePath(row.id)
+    const token=identify(row,id)
+    for(const mode of modes){
+      token[mode]=sparsePath(row[mode])
+      const value=token[`${mode}ColorValue`]
+      if(value)token[`${mode}ColorValue`]={...value,colorRef:sparsePath(value.colorRef)}
+      if(content?.base&&id.startsWith(root+'text/')&&token[`${mode}Origin`]!=='user'&&token[mode].startsWith('neutral/'))
+        bind(token,mode,content.base+token[mode].slice(7),value?.opacityRef)
+    }
+    if(result.has(id))throw Error('Conflicting channel '+id)
+    result.set(id,token)
+  }
+  for(const role of ['success','danger','warning','info','debug']){
+    const id=root+'text/'+role+'/foreground'
+    if(result.has(id))continue
+    const ref=metaColorPath(role==='debug'?'neutral':role)
+    const anchor=result.get(ref)
+    if(!anchor)throw Error('Missing text source '+ref)
+    result.set(id,identify({id,light:anchor.light,dark:anchor.dark,label:'Text / '+role,lightOrigin:'inherited',darkOrigin:'inherited'},id))
+  }
+  for(const [id,row] of result){
+    if(!id.startsWith(root+'text/')||!id.endsWith('/foreground'))continue
+    const role=id.slice((root+'text/').length).split('/')[0]
+    const multiplier=content?.icons?.[role]??content?.iconOpacity??1
+    if(!Number.isFinite(multiplier)||multiplier<0||multiplier>1)throw Error('Invalid icon opacity '+role)
+    const opacityRef=multiplier===1?undefined:'opacity/'+Number((100*multiplier).toFixed(8))
+    const key=id.replace('/text/','/icon/')
+    const token=identify(row,key)
+    for(const mode of modes)bind(token,mode,id,opacityRef)
+    result.set(key,token)
+  }
+  return [...result.values()]
+}
+
+/** Apply only declared relationships on the existing, appearance-specific graph.
+ * The materializer owns alias traversal and effective opacity. */
+export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGraph){
+  const mappings=config.themes.revision?.relative
+  if(!mappings)return
+  const byId=new Map(graph.theme.map(row=>[row.id,row]))
+  const color=new Map(graph.colors.map(row=>[row.name,row]))
+  const material=createColorMaterializer(graph.theme,graph.colors,graph.foundations,graph.opacity)
+  const available=graph.foundations.filter(t=>t.kind==='opacity').sort((a,b)=>a.value-b.value)
+  const compatible=(path:string)=>/^theme\/default\/archetypes\/(layout|controlSurface|cardSurface)\/.+\/(background|foreground|border)$/.test(path)
+  for(const mode of modes){
+    const visiting=new Set<string>(),done=new Set<string>()
+    function apply(path:string){
+      const mapping=mappings![path]?.[mode]
+      if(!mapping||done.has(path))return
+      if(visiting.has(path))throw Error('Cyclic relative channel '+path)
+      visiting.add(path)
+      const row=byId.get(path)
+      if(!row||!compatible(path)||row.backgroundSource?.type==='gradient')throw Error('Invalid channel target '+path)
+      const {ref}=mapping
+      if(mapping.mode==='manual'){
+        if(!color.has(ref)&&!(ref.startsWith(metaColorPath(''))&&byId.has(ref)))throw Error('Invalid manual reference '+ref)
+        bind(row,mode,ref,mapping.opacityRef)
+      }else{
+        const {toneShift,opacityShift}=mapping
+        if(mapping.mode!=='basedOn'||!compatible(ref)||!byId.has(ref)||!Number.isSafeInteger(toneShift)||!Number.isSafeInteger(opacityShift))throw Error('Invalid channel reference '+ref)
+        apply(ref)
+        if(byId.get(ref)?.backgroundSource?.type==='gradient')throw Error('Cannot shift gradient '+ref)
+        if(!toneShift&&!opacityShift)bind(row,mode,ref)
+        else{
+          const value=material.resolve(ref,mode)
+          let anchor=ref
+          while(byId.has(anchor)){
+            const source=byId.get(anchor)!
+            anchor=source[`${mode}ColorValue`]?.colorRef??source[mode]
+          }
+          if(!color.has(anchor))throw Error('Missing palette scale '+anchor)
+          const family=anchor.slice(0,anchor.lastIndexOf('/'))
+          const scale=graph.colors.filter(t=>t.name.slice(0,t.name.lastIndexOf('/'))===family&&(!t.supplemental||t.name===anchor))
+          const shifted=shiftSurfaceTone(scale,anchor,toneShift,mode)
+          const index=available.findIndex(t=>Math.abs(t.value-value.a)<1e-8)
+          if(index<0)throw Error('No compatible opacity step for '+ref)
+          const alpha=available[Math.min(available.length-1,Math.max(0,index+opacityShift))]
+          bind(row,mode,shifted.reference,alpha.value===1?undefined:alpha.name)
+        }
+      }
+      row[`${mode}Origin`]='user'
+      visiting.delete(path)
+      done.add(path)
+    }
+    for(const id of Object.keys(mappings!))apply(id)
+  }
+}

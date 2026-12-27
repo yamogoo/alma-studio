@@ -1,7 +1,7 @@
 import {channelInventory} from './namedChannels'
 import { ALMA_INTERACTION_STATES,cardAppearanceSeeds } from './domain'
 import { moveScaleStep, resolveColorSteps } from './colorScales'
-import { patternStep } from './intentPolicy'
+import { canonicalTreatments, patternStep } from './intentPolicy'
 import type { SemanticAlias, ThemeBuilderConfig, ThemeMode } from './domain'
 import { semanticAxes, SURFACE_MODEL_ROOT } from '../semanticPath'
 import { interactiveForegroundSeed, interactiveBackgroundSeed } from './interactiveInheritance'
@@ -23,7 +23,9 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   const active=new Set(definitions.filter(d=>d.active).map(d=>d.name))
   const card=systemIntents(config,'cardSurface')
   const cardNames=new Set(card.filter(row=>row.active).map(row=>row.name))
+  const sparse=config.themes.revision.version===47
   const result=aliases.filter(row=>{
+    if(sparse && row.id.includes('/treatment/subtle/') && (row.id.startsWith('card/intent/')||row.id.startsWith(SURFACE_MODEL_ROOT+'/')))return false
     if(row.id.startsWith('card/intent/'))return cardNames.has(semanticAxes(row.id).intent)
     if(!row.id.startsWith(SURFACE_MODEL_ROOT+'/'))return true
     const name=semanticAxes(row.id).intent
@@ -33,7 +35,7 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   const steps=resolveColorSteps(config.colors)
   for(const def of card){
     if(!def.active)continue
-    const role=card.find(row=>row.roleRef===def.roleRef&&row.pattern==='default')!.name
+    const role=sparse&&'roleName' in def?String(def.roleName):card.find(row=>row.roleRef===def.roleRef&&row.pattern==='default')!.name
     for(const row of cardAppearanceSeeds(role,def.name,config.themes.revision)){
       if(ids.has(row.id))continue
       for(const mode of ['light','dark'] as const){
@@ -46,10 +48,10 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   }
   for(const def of definitions) {
     if(!def.active)continue
-    const role=definitions.find(d=>d.roleRef===def.roleRef&&d.pattern==='default')!.name
+    const role=sparse&&'roleName' in def?String(def.roleName):definitions.find(d=>d.roleRef===def.roleRef&&d.pattern==='default')!.name
     if(role.includes('/'))throw Error('Select a single-segment intent name for '+role)
     const name=def.name==='neutral-inverse' && result.some(a=>semanticAxes(a.id).intent==='neutralInverse')?'neutralInverse':def.name
-    for(const treatment of treatments)for(const channel of ['foreground','background','border']) {
+    for(const treatment of sparse?canonicalTreatments:treatments)for(const channel of ['foreground','background','border']) {
       const id=SURFACE_MODEL_ROOT+'/intent/'+name+'/treatment/'+treatment+'/prominence/low/'+channel
       if(ids.has(id))continue
       const value=(mode:ThemeMode)=>channel==='foreground'?interactiveForegroundSeed(role,treatment,mode):interactiveBackgroundSeed(role,mode)

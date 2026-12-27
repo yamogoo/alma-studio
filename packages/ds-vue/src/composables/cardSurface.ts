@@ -2,6 +2,15 @@ import {dsPrefix} from '@alma-tokens/tokens/prefix'
 import {computed} from 'vue'
 import {useAlmaTheme} from './useAlmaTheme'
 
+export function useCardIntent(props:{intent?:string}, profile:'panel'|'item'){
+  const {theme}=useAlmaTheme()
+  return computed(()=>props.intent??(theme.value.overrides.cardSurface?.revision===47?profile:'neutral'))
+}
+
+export function cardState(sparse:boolean,intent:string,state:string){
+  return sparse && intent!=='item' ? 'default' : state
+}
+
 export type CardTreatment='solid'|'subtle'|'outline'|'transparent'
 
 /** CSS consumes the compiler's resolved channels. Material and geometry stay independent. */
@@ -11,11 +20,14 @@ export function useCardSurface(props:{intent?:string;treatment?:CardTreatment},i
     if(!theme.value.overrides.controlSurface&&(!props.intent||interactive)&&props.treatment!=='transparent')return
     const intent=props.intent??'neutral',treatment=props.treatment??'solid'
     if(!/^[a-z][a-z0-9-]*$/.test(intent)||theme.value.overrides.cardSurface&&!theme.value.overrides.cardSurface.intents.includes(intent))throw Error('Invalid CardSurface Intent')
+    const sparse=theme.value.overrides.cardSurface?.revision===47
+    if(sparse&&treatment==='subtle')throw Error('Subtle requires a local recipe binding')
     const result:Record<string,string>={}
     for(const state of interactive?['default','hover','pressed','focused','selected','disabled']:['default']){
-      const root='--'+dsPrefix+'-color-cardsurface-'+intent+'-'+treatment+'-'+state+'-'
+      const coordinate=cardState(sparse,intent,state)
+      const root='--'+dsPrefix+'-color-cardsurface-'+intent+'-'+treatment+'-'+coordinate+'-'
       const legacy='--'+dsPrefix+'-color-card-'+intent+'-'+treatment+'-'
-      const color=(suffix:string,fallback:string)=>'var('+root+suffix+', var('+legacy+suffix+', '+fallback+'))'
+      const color=(suffix:string,fallback:string)=>sparse?'var('+root+suffix+', '+fallback+')':'var('+root+suffix+', var('+legacy+suffix+', '+fallback+'))'
       const key='--_card-'+state+'-'
       result[key+'bg']='var('+root+'bg-paint-color, '+color('bg','transparent')+')'
       result[key+'fg']=color('fg','inherit')

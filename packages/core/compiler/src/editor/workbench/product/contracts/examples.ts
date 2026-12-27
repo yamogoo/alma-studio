@@ -8,7 +8,7 @@ const equals = (key: string, value: string | boolean): Condition => ({ equals: [
 const flag = (name: string, initial = false): Facet => ({ name, choices: [true, false], initial, state: !initial });
 const layout = (): Facet => ({ name: 'layout', choices: ['compact', 'regular'], initial: 'regular' });
 
-export function examples(): Product {
+export function examples(sampleTreatment: 'subtle' | 'outline' = 'subtle'): Product {
   const search = definition('searchBar', 'SearchBar', [
     { ...part('field', 'input', 'Search'), search: true },
     { ...part('searchGlyph', 'icon'), glyph: 'search' },
@@ -17,7 +17,7 @@ export function examples(): Product {
   ]);
   search.facets = {
     size: { name: 'size', target: 'field.size', choices: ['sm', 'md', 'lg'] },
-    appearance: { name: 'appearance', target: 'field.treatment', choices: ['solid', 'subtle'] },
+    appearance: { name: 'appearance', target: 'field.treatment', choices: ['solid', sampleTreatment] },
     disabled: { name: 'disabled', choices: [false, true], initial: false },
     clearable: flag('clearable', true), hasValue: flag('hasValue'), busy: flag('busy'),
     trailingMode: { name: 'trailingMode', choices: ['progress', 'clear', 'empty'], compute: {
@@ -48,11 +48,11 @@ export function examples(): Product {
   const group = definition('actionGroup', 'ActionGroup', [part('primary', 'button', 'Save')]);
   group.facets = {
     layout: layout(), emphasis: { name: 'emphasis', choices: ['normal', 'strong'], initial: 'normal' },
-    actionTreatment: { name: 'actionTreatment', choices: ['transparent', 'solid', 'subtle'], compute: {
+    actionTreatment: { name: 'actionTreatment', choices: ['transparent', 'solid', sampleTreatment], compute: {
       branches: [
         { id: 'compact', if: equals('layout', 'compact'), then: 'transparent' },
         { id: 'strong', if: equals('emphasis', 'strong'), then: 'solid' },
-      ], else: 'subtle',
+      ], else: sampleTreatment,
     } },
   };
   group.bindings['primary.treatment'] = { source: 'actionTreatment' };
@@ -60,18 +60,18 @@ export function examples(): Product {
   toolbar.facets.layout = layout();
   toolbar.slots = [{ id: 'actions', name: 'actions', owner: 'row', outlet: 'default', min: 0, max: 3, fallback: [],
     accept: [
-      { component: 'iconButton', variants: [{ size: ['sm'], treatment: ['transparent'] }, { size: ['md'], treatment: ['subtle'] }] },
-      { component: 'button', when: equals('layout', 'regular'), variants: [{ size: ['sm', 'md'], treatment: ['subtle'], intent: ['action', 'neutral'] }] },
-      { component: 'searchBar', when: equals('layout', 'regular'), variants: [{ size: ['sm'], appearance: ['subtle'] }] },
+      { component: 'iconButton', variants: [{ size: ['sm'], treatment: ['transparent'] }, { size: ['md'], treatment: [sampleTreatment] }] },
+      { component: 'button', when: equals('layout', 'regular'), variants: [{ size: ['sm', 'md'], treatment: [sampleTreatment], intent: ['action', 'neutral'] }] },
+      { component: 'searchBar', when: equals('layout', 'regular'), variants: [{ size: ['sm'], appearance: [sampleTreatment] }] },
     ] }];
   for(const d of [search,group,toolbar])for(const s of d.slots)s.constraints={max:'authored',accept:'authored'};
   return { ...emptyProduct(), definitions: { searchBar: search, actionGroup: group, toolbar },
-    defaults: { input: { treatment: 'subtle' } },
-    overrides: { searchBar: { 'field.treatment': 'subtle', 'clearAction.treatment': 'transparent' } } };
+    defaults: { input: { treatment: sampleTreatment } },
+    overrides: { searchBar: { 'field.treatment': sampleTreatment, 'clearAction.treatment': 'transparent' } } };
 }
 
 /** The container owns the only lens. Action styling remains independent. */
-export function floatingToolbar(choices: string[]): Product {
+export function floatingToolbar(choices: string[], undoIntent: 'action' | 'neutral' = 'action'): Product {
   const d = definition('floatingToolbar', 'FloatingToolbar', [
     part('chrome', 'surface'), part('actions', 'inline'),
     part('undo', 'button', 'Undo'), part('save', 'button', 'Save'),
@@ -88,6 +88,6 @@ export function floatingToolbar(choices: string[]): Product {
   d.locks['save.material'] = 'value';
   return { ...emptyProduct(), definitions: { floatingToolbar: d }, overrides: { floatingToolbar: {
     'chrome.material': 'floatingChrome', 'undo.material': 'none', 'save.material': 'none',
-    'undo.intent': 'action', 'undo.treatment': 'transparent', 'save.intent': 'accent',
+    'undo.intent': undoIntent, 'undo.treatment': 'transparent', 'save.intent': 'accent',
   } } };
 }

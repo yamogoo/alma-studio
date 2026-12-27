@@ -84,7 +84,10 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
   if(!config.themes.revision)return {...recipe,mapping};
   const owner=archetypeName(recipe.owner);
   const [name,...suffix]=mapping.surface.split('/');
-  const surface=name==='icon'?'text':mapping.surface==='panel'?'panel/treatment/solid':[archetypeName(name),...suffix].join('/');
+  const sparse=config.themes.revision.version===47
+  const surface=sparse&&name==='panel'?'cardSurface/intent/panel/treatment/solid/state/default':
+    sparse&&['page','view','canvas','sidebar'].includes(name)?'layout/'+mapping.surface:
+    sparse&&name==='icon'?mapping.surface:name==='icon'?'text':mapping.surface==='panel'?'panel/treatment/solid':[archetypeName(name),...suffix].join('/');
   const geometry=Object.fromEntries(Object.entries(mapping.geometry).map(([key,path])=>[key,archetypePath(path)]));
   return {...recipe,id:'Compose'+owner[0].toUpperCase()+owner.slice(1),owner,mapping:{...mapping,surface,geometry}};
  });

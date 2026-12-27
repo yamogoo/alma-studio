@@ -1,4 +1,5 @@
-import {COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
+import {cleanRolePath} from './colorRole'
+import {surfaceTreatments} from '@alma-tokens/tokens/recipe-facets'
 import type {ThemeBuilderConfig,ThemeMode} from './domain'
 import type {IntentOwner,systemIntents} from './intentPolicy'
 
@@ -40,9 +41,12 @@ export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:
      }
    }
  }
- const roles=new Map(system.filter(d=>d.pattern==='default').map(d=>[d.id,d.name]))
+ const roles=config.themes.revision?.version===47
+   ? new Map(config.colors.sources.map(row=>[row.id,cleanRolePath(row.role)]))
+   : new Map(system.filter(d=>d.pattern==='default').map(d=>[d.id,d.name]))
  const defaults=new Map(system.map(d=>[d.id,d]))
  const names=new Set(system.map(d=>d.name))
+ if(config.themes.revision?.version===47 && owner==='controlSurface')names.add('action')
  const patches=new Map<string,IntentExtension>()
  const additions:string[]=[]
  for(const item of groups?.[owner]??[]){
@@ -77,7 +81,7 @@ export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:
    for(const mode of modes){
      const local=patch?.bindings?.[mode]
      if(local===undefined)continue
-     fields(local,COLOR_TREATMENTS.flatMap(t=>['background','border','foreground'].map(c=>t+'.'+c)))
+     fields(local,surfaceTreatments(config.themes.revision).flatMap(t=>['background','border','foreground'].map(c=>t+'.'+c)))
      for(const [path,ref] of Object.entries(local)){
        const role=roles.get(ref)
        if(!role)throw Error('Invalid Meta Color Role '+ref)

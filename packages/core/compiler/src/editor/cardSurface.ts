@@ -1,3 +1,4 @@
+import {cardStates} from './intentPolicy'
 import {CARD_SURFACE_ROOT} from './surfaceContract'
 import {semanticAxes,resolveSemanticIdentity} from '../semanticPath'
 import {effectiveSurfaceStateTones,shiftSurfaceTone,type SurfaceStateChannel} from './surfaceModel'
@@ -24,7 +25,8 @@ export function projectCardStates(config:ThemeBuilderConfig,rows:ResolvedAlias[]
     const channel=base.split('/').at(-1) as SurfaceStateChannel
     const shifts=effectiveSurfaceStateTones(statePattern,transparency,channel,treatment as ColorTreatment)
     const foreground=channel==='foreground'?statePattern.treatmentPatterns?.[treatment as ColorTreatment]?.channelToneOffsets?.foreground:undefined
-    for(const state of states){
+    const supported=config.themes.revision.version===47?cardStates(semanticAxes(base).intent,states):states
+    for(const state of supported){
       const id=base.replace('/state/default/','/state/'+state+'/')
       const token:ResolvedAlias={...seed,id,exportId:id,canonicalIdentity:id,semanticAxes:semanticAxes(id),semantic:resolveSemanticIdentity(id)}
       for(const mode of ['light','dark'] as const){

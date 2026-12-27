@@ -8174,7 +8174,7 @@
         "intent": {
           "type": "String",
           "required": false,
-          "defaultExpression": "'neutral'"
+          "defaultExpression": "undefined"
         },
         "material": {
           "type": "String",
@@ -8215,7 +8215,8 @@
           "src/composables/cardSurface",
           "src/composables/material",
           "src/composables/safeLink",
-          "src/composables/surfaceBorder"
+          "src/composables/surfaceBorder",
+          "src/composables/useAlmaTheme"
         ],
         "packages": [
           "@alma-tokens/tokens/prefix",
@@ -8318,8 +8319,7 @@
         },
         "intent": {
           "type": "String",
-          "required": false,
-          "defaultExpression": "'neutral'"
+          "required": false
         },
         "material": {
           "type": "String",
@@ -8339,7 +8339,9 @@
         "components": [
           "Surface"
         ],
-        "modules": [],
+        "modules": [
+          "src/composables/cardSurface"
+        ],
         "packages": []
       },
       "tokens": []
@@ -9081,8 +9083,7 @@
         },
         "intent": {
           "type": "String",
-          "required": false,
-          "defaultExpression": "'neutral'"
+          "required": false
         },
         "material": {
           "type": "String",
@@ -9098,7 +9099,9 @@
         "components": [
           "Surface"
         ],
-        "modules": [],
+        "modules": [
+          "src/composables/cardSurface"
+        ],
         "packages": []
       },
       "tokens": [],
@@ -11060,8 +11063,7 @@
         },
         "intent": {
           "type": "String",
-          "required": false,
-          "defaultExpression": "'neutral'"
+          "required": false
         },
         "material": {
           "type": "String",
@@ -11077,7 +11079,9 @@
         "components": [
           "Surface"
         ],
-        "modules": [],
+        "modules": [
+          "src/composables/cardSurface"
+        ],
         "packages": []
       },
       "tokens": [],

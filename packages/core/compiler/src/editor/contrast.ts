@@ -1,3 +1,4 @@
+import {sparsePath,applyChannelMappings} from './sparseAppearance'
 import {cardPath} from './cardSurface'
 import {ColorSpace, contrastAPCA, sRGB} from 'colorjs.io/fn'
 import {deriveBorderChannels} from './borderChannels';
@@ -30,15 +31,30 @@ const surfaces=["canvas/background","page/background","sidebar/mode/default/back
 /** Relationships declared by Alma. Custom/product ownership requires explicit declarations. */
 export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
   const tokens=new Map(theme.map(token=>[appearancePath(token),token])),pairs:ContrastPair[]=[],backdrops:Record<string,string>={};
+  const sparse=tokens.has(root+'layout/page/background')
+  const contrastPath=(id:string)=>{
+    const path=appearanceReference(canonicalTokenPath(id))
+    return sparse?sparsePath(path):path
+  }
   const card=contrastPath('card/neutral/subtle/background')
-  const parent=tokens.has(card)?card:cardPath(card)
+  const parent=sparse?'theme/default/composed/card/background':tokens.has(card)?card:cardPath(card)
+  if(sparse)backdrops[parent]=contrastPath('page/background')
   const add=(foreground:string,background:string,kind:ContrastKind,inactive=false)=>pairs.push({id:`${foreground}|${background}|${kind}`,foreground,background,kind,inactive});
+  if(sparse)for(const local of ['card','tree/selected']){
+    const id='theme/default/composed/'+local+'/'
+    if(tokens.has(id+'foreground')&&tokens.has(id+'background')){
+      backdrops[id+'background']=contrastPath('page/background')
+      add(id+'foreground',id+'background','text')
+    }
+  }
   for(const path of tokens.keys())if(path.startsWith(root)||path.startsWith(SURFACE_MODEL_ROOT+'/')){
     const local=relationshipModelPath(path).slice(path.startsWith(SURFACE_MODEL_ROOT+'/')?'theme/default/models/'.length:root.length),owner=local.split("/")[0];
     if(semanticAxes(path).treatment==='outline'&&path.endsWith('/border')){
       const bg=path.replace(/border$/,'background')
       if(tokens.has(bg))add(path,bg,'nonText',semanticAxes(path).state==='disabled')
     }
+    if(owner==='layout'&&path.endsWith('/background')&&!local.startsWith('layout/canvas/'))
+      backdrops[path]=contrastPath(local.startsWith('layout/view/')?'page/background':'canvas/background')
     if(owner==='controlSurface'||owner==='cardSurface'){
       if(path.endsWith('/background'))backdrops[path]=contrastPath('page/background');
       if(path.endsWith('/foreground')){
@@ -557,6 +573,7 @@ export interface ForegroundResolutionOptions {disabledSource?:"default";strict?:
 // Appearance opacity can force another background adjustment after concrete
 // borders were derived. Reapply the same border rules for preview and export.
 export function resolveAppearanceContrast(graph: ContrastGraph, options: ForegroundResolutionOptions, config: ThemeBuilderConfig) {
+  if(config.themes.revision?.version===47)applyChannelMappings(config,graph)
   const theme = resolveSemanticForegrounds(graph, {...options, automatic: false, disabledSource:config.themes.statePattern.disabledSource});
   const effective = options.strict && (config.themes.statePattern.disabledSource || options.strictContrastTarget === "background" || options.strictContrastTarget === "solid-white")
     ? deriveSurfaceBorders(config, theme, graph.colors)
@@ -569,7 +586,7 @@ export function resolveAppearanceContrast(graph: ContrastGraph, options: Foregro
   // State generation may have just replaced the strict pass's border.
   // Measure the final composited outline before deriving emphasis channels.
   let resolved = final;
-  if (config.themes.revision?.version === 46 && options.strict && options.strictContrastTarget !== 'background') {
+  if ((config.themes.revision?.version ?? 44) >= 46 && options.strict && options.strictContrastTarget !== 'background') {
     const borders = final.filter(token => {
       const path = appearancePath(token);
       if (path === root + 'accessibility/focusRing/border') return true;
@@ -586,6 +603,13 @@ export function resolveAppearanceContrast(graph: ContrastGraph, options: Foregro
       return findContrastCorrections({...graph,theme:final},options.contrast,editable,[mode],level,'sameRoleBorder');
     });
     if (updates.length) resolved = applyContrastUpdates(final,updates,graph.colors,true);
+  }
+  if(config.themes.revision?.version===47){
+    const rows=new Map(resolved.map(row=>[row.id,row]))
+    for(const [id,row] of rows)if(id.startsWith(root+'icon/')){
+      const initial=graph.theme.find(source=>source.id===id)
+      if(initial)Object.assign(row,initial)
+    }
   }
   return deriveBorderChannels(config,{...graph,theme:resolved});
 }

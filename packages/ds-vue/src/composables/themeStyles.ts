@@ -13,7 +13,9 @@ export function surfaceButtonRules(scope: Scope) {
   for (const name of Object.keys(scope)) {
     if(/-border-(low|medium|high|separator)$/.test(name))continue
     if(name.startsWith(prefix+'color-controlsurface-')){
-      const [, , intent, treatment, state, channel] = name.slice(prefix.length).split('-')
+      const parts = name.slice(prefix.length).split('-')
+      const [treatment,state,channel] = parts.slice(-3)
+      const intent = parts.slice(2,-3).join('-')
       const facet=channels[channel as keyof typeof channels]
       if(!facet)continue
       const selector=`:scope .${dsPrefix}-button[data-button-contract=surface][data-button-intent="${intent}" i][data-button-treatment=${treatment}]:not([data-button-prominence])`

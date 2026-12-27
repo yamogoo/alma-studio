@@ -37,7 +37,7 @@ export function inputBindings(mode: Appearance) {
 
 /** Bind the selected, already validated intent to the same published channel names.
  * The pinned Vue profile supplies the original declarations for built-in intents. */
-export function inputIntentBindings(intent: string, treatment: string, prominence?: 'low'|'medium'|'high') {
+export function inputIntentBindings(intent: string, treatment: string, prominence?: 'low'|'medium'|'high', revision?:47) {
   if (prominence === 'medium') throw Error('Unavailable ControlSurface prominence')
   if (!/^[a-z][a-z0-9-]*$/.test(intent)) throw Error('Invalid Input intent ' + intent)
   const prefix = '--' + dsPrefix + '-color-'
@@ -47,7 +47,7 @@ export function inputIntentBindings(intent: string, treatment: string, prominenc
   for (const state of ['default','hover','focused','pressed','disabled']) {
     for (const part of ['bg','border','fg']) {
       const key = state + '-' + part
-      slots['--input-selected-' + key] = treatment==='outline' && !prominence
+      slots['--input-selected-' + key] = revision===47 || treatment==='outline' && !prominence
         ? 'var(' + prefix + 'controlsurface-' + variant + '-' + key + ')'
         : 'var(' + prefix + 'controlsurface-' + variant + '-' + key +
         ', var(' + prefix + 'surface-' + original + '-' + key + '))'

@@ -2,7 +2,7 @@ import {projectMaterials} from './materialAssets'
 import {COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
 import {materialOwners, materialParts, presets} from '@alma-tokens/tokens/materials'
 import {borderContracts} from './borderPattern'
-import {surfaceAxes,intentDefinitions,type ThemeRevision} from './intentPolicy'
+import {cardStates,canonicalTreatments,surfaceAxes,intentDefinitions,type ThemeRevision} from './intentPolicy'
 import type {ThemeBuilderConfig} from './domain'
 import {CARD_SURFACE_ROOT,CONTROL_SURFACE_ROOT,semanticAxes} from '../semanticPath'
 
@@ -14,7 +14,8 @@ export function surfaceContracts(config:ThemeBuilderConfig){
   const capability=revision.prominence??{enabled:false}
   if(typeof capability.enabled!=='boolean'||!capability.enabled&&'defaultValue' in capability)
     throw Error('Inactive ControlSurface Prominence cannot have a value')
-  const shared={treatments:COLOR_TREATMENTS,states:config.themes.states,
+  const sparse=revision.version===47
+  const shared={treatments:sparse?canonicalTreatments:COLOR_TREATMENTS,states:config.themes.states,
     backgroundSources:['color','gradient'],border:borderContracts(revision)}
   const intents=(owner:'cardSurface'|'controlSurface')=>intentDefinitions(config,owner).filter(row=>row.active).map(row=>row.name)
   const extensions=(owner:'cardSurface'|'controlSurface')=>config.themes.extended.archetypes?.[owner]?.length?{
@@ -27,9 +28,11 @@ export function surfaceContracts(config:ThemeBuilderConfig){
       channels:['background','foreground','border']},
     controlSurface:{...shared,...extensions('controlSurface'),root:CONTROL_SURFACE_ROOT,axes:surfaceAxes('controlSurface',revision),
       channels:['background','foreground','border','effect'],intents:intents('controlSurface'),
-      prominence:{...capability,supported:true,values:activeLevels(revision),transition:'reviewProminence',requiresChangeSet:true}},
+      ...(sparse?{defaultIntent:'neutral',sources:Object.fromEntries(intentDefinitions(config,'controlSurface').map(d=>[d.name,d.roleRef]))}:
+        {prominence:{...capability,supported:true,values:activeLevels(revision),transition:'reviewProminence',requiresChangeSet:true}})},
     cardSurface:{...shared,...extensions('cardSurface'),root:CARD_SURFACE_ROOT,axes:surfaceAxes('cardSurface',revision),
-      channels:['background','foreground','border'],intents:intents('cardSurface'),
+      channels:sparse?['background','foreground','border','effect','material']:['background','foreground','border'],intents:intents('cardSurface'),
+      ...(sparse?{statesByIntent:Object.fromEntries(intents('cardSurface').map(name=>[name,cardStates(name,config.themes.states)]))}:{}),
       materials:['none',...Object.keys(presets(projectMaterials(config)??{}))],
       recipes:{Card:{states:['default'],materialOwner:'Surface'},InteractiveCard:{states:config.themes.states,materialOwner:'Surface'}}}
   }
@@ -42,7 +45,7 @@ export function surfaceMaterialTarget(config:ThemeBuilderConfig, root:string, ch
   const recipe=root===CONTROL_SURFACE_ROOT?'Button':
     root===CARD_SURFACE_ROOT?surfaceContracts(config)?.cardSurface.recipes.Card.materialOwner:
     root==='theme/default/archetypes/popover'?'Popover':
-    root==='theme/default/archetypes/sidebar'?'Sidebar':undefined
+    root===(config.themes.revision.version===47?'theme/default/archetypes/layout/sidebar':'theme/default/archetypes/sidebar')?'Sidebar':undefined
   const owner=materialOwners.find(name=>name===recipe)
   if(owner)return {owner,part:materialParts[owner]}
 }
@@ -51,6 +54,10 @@ export function validateSurfacePath(path:string,revision:ThemeRevision){
   const card=path.startsWith(CARD_SURFACE_ROOT+'/')
   if(!card&&!path.startsWith(CONTROL_SURFACE_ROOT+'/')&&!path.startsWith('theme/default/control/button/controlSurface/'))return
   const {prominence,state,treatment}=semanticAxes(path)
+  if(revision.version===47){
+    if(treatment&&!canonicalTreatments.some(key=>key===treatment))throw Error('Unavailable treatment '+path)
+    if(card&&state&&state!=='default'&&semanticAxes(path).intent!=='item')throw Error('Unavailable CardSurface state '+path)
+  }
   const enabled=!card&&revision.prominence?.enabled
   if(prominence&&(!enabled||!['low','high'].includes(prominence))||enabled&&state&&treatment&&!prominence)
     throw Error('Incompatible Prominence reference '+path)

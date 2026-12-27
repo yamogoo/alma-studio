@@ -14,7 +14,7 @@ export type BackgroundEffectOwner = typeof BACKGROUND_EFFECT_OWNERS[number];
 export function backgroundEffectOwner(path: string): BackgroundEffectOwner | undefined {
   const [, , kind, owner] = path.split('/');
   const surface = owner === 'controlSurface' || kind === 'models' && owner === 'surface' || kind === 'control' && ['button','input'].includes(owner);
-  const legacyOwner=owner==='cardSurface'?'card':owner==='dialog'?'modal':owner==='notification'?'message':owner==='handle'?'thumb':owner;
+  const legacyOwner=owner==='layout'?path.split('/')[4]:owner==='cardSurface'?(semanticAxes(path).intent==='panel'?'panel':'card'):owner==='dialog'?'modal':owner==='notification'?'message':owner==='handle'?'thumb':owner;
   const key = surface ? `surface/${semanticAxes(path).treatment ?? 'solid'}` : ['archetypes','composed'].includes(kind) ? legacyOwner : undefined;
   return BACKGROUND_EFFECT_OWNERS.find(value => value === key);
 }
@@ -22,7 +22,7 @@ export const backgroundEffectCssName = (owner: BackgroundEffectOwner, prefix = '
 
 /** Keep the effect inventory identical in every appearance, including those without blur. */
 export function backgroundEffectTokens(appearance: AppearanceMode,revision?:ThemeBuilderConfig['themes']['revision']) {
-  return BACKGROUND_EFFECT_OWNERS.filter(owner=>revision||owner!=='surface/outline').map(owner => {
+  return BACKGROUND_EFFECT_OWNERS.filter(owner=>revision?.version===47?owner!=='surface/subtle':revision||owner!=='surface/outline').map(owner => {
     const id = backgroundEffectId(owner);
     const reference = appearance.backgrounds?.[id]?.blur;
     return reference === undefined ? {id, value: 0} : {id, reference};
@@ -89,7 +89,7 @@ export function applyBackgroundAppearance(theme: ResolvedAlias[], appearance: Ap
     const owner = path.endsWith('/background') ? backgroundEffectOwner(path) : undefined;
     if (!owner) return;
     const intent=semanticAxes(path).intent;
-    const action=revision && owner.startsWith('surface/') && intent==='action';
+    const action=revision && owner.startsWith('surface/') && intent===(revision.version===47?'neutral':'action');
     const local=appearance.backgrounds?.[backgroundEffectId(owner)]?.intentOpacity?.action;
     let opacityRef = backgroundOpacityReference(appearance,owner,foundations);
     if(action){

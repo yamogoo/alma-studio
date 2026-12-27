@@ -21,7 +21,7 @@ const visual = computed<ButtonContract>(() => {
   const defaults = overrides.components?.Button?.defaults
   return {
     ...props,
-    intent: props.intent ?? (props.variant === 'transparent' ? undefined : defaults?.intent),
+    intent: props.intent ?? (props.variant === 'transparent' ? (overrides.controlSurface?.revision===47?'neutral':undefined) : defaults?.intent),
     treatment: props.treatment ?? (props.variant ? undefined : defaults?.treatment),
     prominence: props.prominence ?? defaults?.prominence,
     radiusStrategy: props.radiusStrategy ?? defaults?.radiusStrategy,
@@ -41,6 +41,7 @@ function attributes() {
   const available = policy?.buttonIntents ?? policy?.intents
   if (available && intent && !available.includes(intent === 'neutralInverse' ? 'neutral-inverse' : intent))
     throw Error('Unavailable ControlSurface.' + intent)
+  if (policy?.revision===47 && attributes['data-button-treatment']==='subtle')throw Error('Unavailable ControlSurface treatment')
   if (policy && !internal) {
     const level = policy.prominence
     if (props.prominence === 'medium' || (!level && props.prominence))
