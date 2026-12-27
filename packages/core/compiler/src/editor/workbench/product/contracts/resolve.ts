@@ -752,7 +752,10 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
       const event = !external && Object.keys(d.events).find(k => d.events[k].part === item.id);
       const selectionInherited = (incoming.material?.source === 'Inherited' || !incoming.material && props.material === undefined)
         && get(layer.defaults[item.component], 'material') === undefined;
-      const material = partMaterials(ctx.surfaceMaterials ?? {}, ctx.catalog[item.component]?.name, effective, selectionInherited);
+      const entry = ctx.catalog[item.component];
+      // Only declared Surface specializations exposing its material axis delegate to it.
+      const materialOwner = entry?.structure?.inherits === 'surface' && entry.axes.material ? 'Surface' : entry?.name;
+      const material = partMaterials(ctx.surfaceMaterials ?? {}, materialOwner, effective, selectionInherited);
       return visible ? [{ id: item.id, ...visibility, ...(spatial&&{spatial}), ...(Object.keys(models).length&&{models}), ...(interaction && {interaction}), ...(item.identity && {identity:item.identity}), path: location, component: item.component, scope: path, ...(themes && {envVars:{themes}}), props: effective,
         ...(item.component === 'container' && p.layoutPresets ? { presets: p.layoutPresets } : {}),
         ...(material ? { material } : {}), slots: outlets,

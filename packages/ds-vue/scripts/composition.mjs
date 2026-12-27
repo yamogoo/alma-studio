@@ -1,5 +1,16 @@
 // Authored constraints that can't be inferred from imports or the SFC compiler.
 export const composition = {
+  Sidebar: { suggestedChildren: ['SidebarContainer', 'ListSectionHeader'] },
+  SidebarContainer: { suggestedChildren: ['Panel', 'ListSeparator'] },
+  Panel: { suggestedChildren: ['PanelContainer'] },
+  PanelContainer: { suggestedChildren: ['List', 'Separator', 'ListSeparator'] },
+  List: { suggestedChildren: ['ListContainer', 'ListStack', 'ListGroup', 'ListItem', 'Separator'] },
+  ListContainer: { suggestedChildren: ['ListStack', 'ItemContent'] },
+  ListStack: { suggestedChildren: ['ListSectionHeader', 'ListItem', 'ListSeparator', 'ListGroup'] },
+  ListGroup: { suggestedChildren: ['ListStack', 'ListSectionHeader', 'ListItem', 'ListSeparator'] },
+  ListItem: { suggestedChildren: ['ItemControl', 'ItemContainer', 'ListContainer', 'ItemContent'] },
+  ItemControl: { suggestedChildren: ['Checkbox', 'Switch', 'Button', 'Icon'] },
+  ItemContent: { suggestedChildren: ['ItemInfo'] },
   Group: { accepts: 'default slot content', suggestedChildren: ['Button', 'Text', 'Group'] },
   Field: { suggestedChildren: ['Input', 'Button', 'Select', 'Textarea', 'Switch'] },
   Card: { suggestedChildren: ['CardHeader', 'CardContent', 'CardFooter'] },
@@ -90,5 +101,7 @@ export const examples = {
 
 export const catalog = {
   combobox: 'Select', 'dropdown-menu': 'Menu', empty: 'EmptyStateBlock', item: 'ListItem',
+  ItemContnent: 'ItemContent',
+  LeadingControl: 'ItemControl', TrailingControl: 'ItemControl',
   progress: 'ProgressBar', 'scroll-area': 'ScrollView', toast: 'ActionMessageProvider', typography: 'Text',
 }

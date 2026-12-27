@@ -25,6 +25,33 @@ pnpm storybook
 
 Try the [headless compilation example](docs/tokens/themes.md#headless-compilation) or follow the [workspace instructions](docs/development/workspace.md) for Studio.
 
+### Composing a sidebar
+
+Use the UIKit Sidebar, Panel, List and Item families in the component browser. In ProductDS, choose **Add Simple Sidebar**, **Add Grouped Sidebar** or **Add Panel Sidebar**. Each inserts an editable composition. Use Props to compare treatments, insets, density, control separators and arrangement on the same instance.
+
+```vue
+<Sidebar inline-size="fill">
+  <template #header><ListSectionHeader title="Workspace" /></template>
+  <SidebarContainer>
+    <Panel>
+      <PanelContainer>
+        <List>
+          <ListStack gap="none">
+            <ListItem arrangement="joined">
+              <template #leading><ItemControl><Checkbox aria-label="Select project" /></ItemControl></template>
+              <ItemContainer><ItemContent><ItemInfo title="Project" /></ItemContent></ItemContainer>
+              <template #trailing><ItemControl separated><Button>Open</Button></ItemControl></template>
+            </ListItem>
+          </ListStack>
+        </List>
+      </PanelContainer>
+    </Panel>
+  </SidebarContainer>
+</Sidebar>
+```
+
+ListItem uses Item and Inline. The leading and trailing slots set the logical side of ItemControl. ListContainer may inset either a ListStack or a row’s ItemContent. Add ListGroup to start a separate group. Joined rows derive their position from visible siblings between headers, separators and group boundaries. Use an explicit position only for standalone previews. Spaced rows retain independent corners. Surface material and treatment propagate only through explicit bindings.
+
 ## Development status
 
 Alma is under active development. Local checks cover Chromium and macOS desktop startup. Windows, Linux, iOS and Android are targets awaiting native verification. See [product scope and platform limits](docs/architecture/product-scope.md#compatibility-and-open-work).

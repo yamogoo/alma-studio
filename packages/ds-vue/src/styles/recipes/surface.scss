@@ -16,6 +16,13 @@
 }
 [data-card-surface] {
   @include card.channels(default);
+  // A neutral solid Panel uses the existing Panel plane. Explicit colored
+  // surfaces retain the resolved CardSurface channels.
+  &[data-panel-intent='neutral'][data-panel-treatment='solid'] {
+    --_card-background: var(--#{$prefix}-color-panel-bg);
+    --_card-border: var(--#{$prefix}-color-panel-border);
+    color: var(--#{$prefix}-color-text-primary-fg);
+  }
   @include card.paint;
   --#{$prefix}-material-color:var(--_card-background);
   background-color:var(--_card-background);
