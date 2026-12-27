@@ -140,7 +140,7 @@ export function prepareColorCopy(config:ThemeBuilderConfig,kind:'color'|'semanti
      if(!Object.hasOwn(rows,id)||Object.hasOwn(rows,name))throw Error('Color definitions changed')
      const entries=Object.entries(rows).map(([name,value])=>({...value,name}))
      entries.splice(entries.findIndex(r=>r.name===id)+1,0,{
-      ...clone(key),name,label:key.label+' copy'+name.slice(stem.length),
+      ...clone(key),name,label:(key.label||id)+' copy'+name.slice(stem.length),
       ...(key.fromSurface?{sourceName:key.sourceName??id}:{})
      })
      saveKeyColors(target,entries)

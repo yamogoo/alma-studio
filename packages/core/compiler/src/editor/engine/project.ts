@@ -41,6 +41,30 @@ function upgradeLightBackgrounds(config: ThemeBuilderConfig) {
   return changed;
 }
 
+// Apply only on explicit creation. Restoring a project must not reintroduce removed roles.
+const starterDescriptions: Record<string,string> = {
+  "action": "Represents general interactive elements and secondary actions without strong visual emphasis.",
+  "action-contrast": "Provides a visually distinct tonal alternative to Action for interfaces requiring additional emphasis or separation.",
+  "action-inverse": "Represents the tonal counterpart of Action, used for interactive elements that require an inverted visual appearance.",
+  "accent": "Expresses the product’s visual identity and highlights primary actions, selected elements, and key interface elements.",
+  "danger": "Communicates errors, critical conditions, destructive actions, and negative outcomes.",
+  "success": "Indicates successful operations, positive outcomes, confirmations, and valid states.",
+  "warning": "Highlights potential issues, cautionary conditions, and situations requiring user attention.",
+  "info": "Communicates contextual information, guidance, and non-critical notifications."
+};
+
+function almaStarter(config: ThemeBuilderConfig) {
+  const roles = config.themes.default?.meta?.color;
+  if (roles) {
+    roles['action-contrast'] ??= {label:'Action Contrast',light:'action/400',dark:'action/600'};
+    roles['action-inverse'] ??= {label:'Action Inverse',light:'action/800',dark:'action/200'};
+    for (const [name, description] of Object.entries(starterDescriptions)) {
+      if (roles[name]) roles[name].description ??= description;
+    }
+  }
+  return config;
+}
+
 export function initialize({ draft, revision }: { revision?:45; draft?: { version: 1 | 2; config: unknown } }) {
   const presets = systemPresets.map(({ id, name, description, typography, colors, foundations }) => ({
     id,
@@ -54,7 +78,7 @@ export function initialize({ draft, revision }: { revision?:45; draft?: { versio
     const initial = defaultConfig();
     applySystemPreset(initial, 'alma-default');
     initial.settings!.interaction=initialInteraction(initial);
-    const preset = normalizeEditorConfig(initial);
+    const preset = almaStarter(normalizeEditorConfig(initial));
     return { config: revision === 45 ? newThemeRevision(preset) : preset, presets, migrated: false };
   }
   const savedConfig = draft.config as ThemeBuilderConfig;
@@ -138,7 +162,8 @@ export function initialize({ draft, revision }: { revision?:45; draft?: { versio
 export function preset({ config, id }: { config: ThemeBuilderConfig; id: SystemPresetId }) {
   if (!systemPresets.some((p) => p.id === id)) throw new Error('Unknown preset.');
   applySystemPreset(config, id);
-  return normalizeEditorConfig(config);
+  const result = normalizeEditorConfig(config);
+  return id === 'alma-default' ? almaStarter(result) : result;
 }
 
 export function carrier({

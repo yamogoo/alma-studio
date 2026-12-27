@@ -68,3 +68,16 @@ it('rejects colliding replacements without touching existing overrides or the hi
   const legacy=initialize({}).config
   expect(()=>renameKeyColor(legacy,'accent','other')).toThrow()
 },90000)
+
+it('keeps starter Meta colors independent of intents and restores authored inventories',()=>{
+  const initial=initialize({}).config
+  const colors=initial.themes.default!.meta!.color!
+  expect(colors['action-contrast']).toMatchObject({light:'action/400',dark:'action/600',description:expect.stringContaining('tonal alternative')})
+  expect(colors['action-inverse']).toMatchObject({light:'action/800',dark:'action/200'})
+  expect(JSON.stringify(initial.themes.surfaceBases)).not.toContain('action-contrast')
+  delete colors['action-contrast']
+  colors.action.description='Author copy'
+  const restored=initialize({draft:{version:2,config:initial}}).config
+  expect(restored.themes.default!.meta!.color!).not.toHaveProperty('action-contrast')
+  expect(restored.themes.default!.meta!.color!.action.description).toBe('Author copy')
+},90000)

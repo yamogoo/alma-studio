@@ -4,7 +4,7 @@ import {resolveBaseColor} from './interactiveInheritance';
 import {moveScaleStep, resolveColorSteps} from './colorScales';
 import type {SemanticAlias, ThemeBuilderConfig} from './domain';
 
-export type MetaColor = {name: string; sourceName?:string; label?:string; fromSurface?:Partial<Record<'light'|'dark',boolean>>; lightOpacityRef?:string; darkOpacityRef?:string; light: string; dark: string};
+export type MetaColor = {name: string; sourceName?:string; label?:string; description?:string; fromSurface?:Partial<Record<'light'|'dark',boolean>>; lightOpacityRef?:string; darkOpacityRef?:string; light: string; dark: string};
 export * from './keyColorReference';
 const keyName=(role:string)=>role.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase());
 export function surfaceColors(config:ThemeBuilderConfig):MetaColor[] {

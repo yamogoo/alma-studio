@@ -6916,6 +6916,9 @@
         "label": {
           "type": "string"
         },
+        "description": {
+          "type": "string"
+        },
         "fromSurface": {
           "$ref": "#/$defs/model235"
         },
@@ -7102,6 +7105,9 @@
           "type": "string"
         },
         "label": {
+          "type": "string"
+        },
+        "description": {
           "type": "string"
         },
         "fromSurface": {
