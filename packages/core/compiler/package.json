@@ -25,7 +25,8 @@
     "@alma-tokens/foundations": "workspace:*",
     "@alma-tokens/typography": "workspace:*",
     "@alma-tokens/core-tokens": "workspace:*",
-    "@alma-tokens/tokens": "workspace:*"
+    "@alma-tokens/tokens": "workspace:*",
+    "motion-utils": "12.39.0"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

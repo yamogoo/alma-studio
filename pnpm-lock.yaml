@@ -239,6 +239,9 @@ importers:
       '@alma-tokens/typography':
         specifier: workspace:*
         version: link:../../../generators/typography
+      motion-utils:
+        specifier: 12.39.0
+        version: 12.39.0
     devDependencies:
       ajv:
         specifier: 8.20.0

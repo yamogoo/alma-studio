@@ -49,7 +49,10 @@ const cssOnly=computed(()=>asset.value.generator==='corners'&&asset.value.scale=
   ['topLeft','topRight','bottomRight','bottomLeft'].every(k=>['convex','sharp'].includes(String(asset.value.parameters[k]))))
 watchEffect(cleanup=>{
   if(!host.value||cssOnly.value)return
-  cleanup(observe(host.value,(w,h)=>{bounds.value=[w,h]}))
+  const remove=observe(host.value,(w,h)=>{bounds.value=[w,h]})
+  const observer=new MutationObserver(()=>revision.value++)
+  if(asset.value.generator==='squircle')observer.observe(host.value,{attributes:true,attributeFilter:['style']})
+  cleanup(()=>{observer.disconnect();remove()})
 })
 watchEffect(cleanup=>{
   if(!host.value||cssOnly.value||!Object.values(asset.value.parameters).some(v=>/^(sizing|opacity)\./.test(String(v))))return
@@ -65,7 +68,9 @@ const contour=computed(()=>{
   void revision.value
   void mode.value
   void density.value
-  return resolveShape(asset.value,w,h,path=>{
+  const motion=host.value.style.getPropertyValue('--motion-smoothing')
+  const shape=asset.value.generator==='squircle'&&motion?{...asset.value,parameters:{...asset.value.parameters,cornerSmoothing:Number(motion)}}:asset.value
+  return resolveShape(shape,w,h,path=>{
     const value=getComputedStyle(host.value!).getPropertyValue(variable(path)).trim()
     if(path.startsWith('opacity.alpha.')&&/^[.\d]+%?$/.test(value))return parseFloat(value)/(value.endsWith('%')?100:1)
     if(!/^[.\d]+px$/.test(value))throw Error('Unresolved radius '+path)

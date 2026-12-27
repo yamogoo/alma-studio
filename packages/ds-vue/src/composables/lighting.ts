@@ -77,7 +77,8 @@ export function useLightEmitter(target:MaybeRefOrGetter<HTMLElement|undefined|nu
       const color=values.color==='resolvedSurface.background'?style.backgroundColor:
         values.color.startsWith('color.')?style.getPropertyValue(materialVariable(dsPrefix+'.'+values.color)).trim():values.color
       if(!color||!CSS.supports('color',color))return
-      detach=scope!.emit({...values,color,x:box.left+u*box.width+dx,y:box.top+v*box.height+dy})
+      const intensity=el!.style.getPropertyValue('--motion-intensity')
+      detach=scope!.emit({...values,intensity:intensity?Number(intensity):values.intensity,color,x:box.left+u*box.width+dx,y:box.top+v*box.height+dy})
     }
     const resize=new ResizeObserver(sync)
     resize.observe(el)

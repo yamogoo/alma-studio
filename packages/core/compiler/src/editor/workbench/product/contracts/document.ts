@@ -1,3 +1,4 @@
+import {checkTimeline,motionDocument,motionLibrary} from '../../motion/patterns'
 import {buildProduct,checkBuildKeys} from './build';
 import {checkRules,effective} from '../../motion/rules';
 import { resolvePreset, presets, spacing } from '@alma-tokens/tokens/layout';
@@ -117,6 +118,7 @@ export function validate(p: Product, ctx: Context): Diagnostic[] {
   }
   const layer = mergeLayer(p);
   for (const d of Object.values(layer.definitions)) {
+    if(d.timeline)try{checkTimeline(d,motionLibrary(p))}catch(error){report('motion',d.id,String(error))}
     for(const part of new Set((d.motion??[]).map(rule=>rule.part??'root'))){
       if(!d.parts.some(p=>p.id===part && ['button','iconButton'].includes(p.component))) report('motion',d.id,'Missing motion target · '+part);
       const issue=checkRules(effective(layer.definitions,d,part));
@@ -244,7 +246,8 @@ export function agent(p: Product, ctx: Context) {
     'Product defaults · ' + format(layer.defaults), '', ...docs.map(([, doc]) => doc.markdown + '\n')].join('\n');
   const contracts = Object.fromEntries(Object.keys(layer.definitions).map(id => [id, publicContract(p, ctx, id)]));
   const matrix=effectiveMatrix(p)
-  return { context, contracts, ...(p.matrix||p.extends?.matrix?{responsive:{matrix,decisions:Object.fromEntries(Object.keys(matrix.targets)
+  const motion=motionDocument(p)
+  return { context, contracts,...(motion&&{motion}), ...(p.matrix||p.extends?.matrix?{responsive:{matrix,decisions:Object.fromEntries(Object.keys(matrix.targets)
     .filter(key=>!key.startsWith('group/')).map(key=>[key,responsiveRows(p,ctx,key)]))}}:{}),layout: { presets: { ...presets, ...p.layoutPresets }, spacing },
     validation: { mode: p.validation ?? 'extended', issues },
     components: Object.fromEntries(docs), markdown };
@@ -259,7 +262,7 @@ export function pack(p: Product) {
     const base = get(result.extends?.definitions, id);
     if (!base) continue;
     changes[id] = Object.fromEntries(Object.entries(d).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(base[key as keyof Definition])));
-    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','motion','communication','description','usages'] as const)
+    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','timeline','motion','communication','description','usages'] as const)
       if (base[key] !== undefined && d[key] === undefined) Object.assign(changes[id], { [key]: null });
     if (base.host && !d.host) Object.assign(changes[id], { host: null });
     delete result.definitions[id];
@@ -283,13 +286,14 @@ export function unpack(raw: ReturnType<typeof pack>) {
     const base = get(p.extends?.definitions, id);
     if (!base) throw Error('Restore the pinned definition ' + id + ' before applying structural changes.');
     const def = { ...base, ...change };
-    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','motion','communication','description','usages'] as const)
+    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','timeline','motion','communication','description','usages'] as const)
       if (def[key] === null) delete def[key];
     if (def.host === null) delete def.host;
     p.definitions[id] = def;
   }
   for (const layer of [p.extends, p]) for (const def of Object.values(layer?.definitions ?? {})) {
     const id = def?.id;
+    if(def?.timeline)checkTimeline(def,motionLibrary(p))
     if(def?.motion!==undefined && (!Array.isArray(def.motion)||checkRules(def.motion))) throw Error('Invalid motion rules · '+id);
     if (!validateDefinition(def)) {
       const error = validateDefinition.errors?.[0];

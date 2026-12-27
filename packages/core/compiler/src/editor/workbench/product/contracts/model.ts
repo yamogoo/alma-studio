@@ -150,6 +150,7 @@ export interface Definition {
   directProps?: string[];
   /** Optional extension to v1. Keys are stable edge IDs, independent of API names. */
   projections?: Record<string, Projection>;
+  timeline?:import('../../motion/patterns').Assignment[]
   motion?: import('../../motion/rules').MotionRule[];
   kitOwner?: string;
   inheritedApi?: string;
@@ -162,6 +163,7 @@ export interface Definition {
   host?: { input: string; hasValue?: string; description: string };
 }
 export interface Layer {
+  motionLibrary?:import('../../motion/patterns').Library
   matrix?:import('./responsive').ResponsiveMatrix
   definitions: Record<string, Definition>;
   overrides: Record<string, Overrides>;
@@ -230,6 +232,7 @@ export interface Node {
   scope: string;
 }
 export interface Instance {
+  motionLibrary?:import('../../motion/patterns').Library
   media?:Record<string,ReturnType<typeof import('./responsive').resolveResponsive>>
   environment?:Record<string,import('./environment').EnvironmentReading>
   identity?: import('./identity').Identity;

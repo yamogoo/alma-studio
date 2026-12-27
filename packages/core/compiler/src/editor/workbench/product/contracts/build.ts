@@ -75,6 +75,7 @@ function projectLayer(layer:Layer,excluded:Set<string>,hidden:Set<string>){
     // Keep incoming references from retained owners for ordinary validation.
     for(const bag of [d.bindings,d.locks,d.variantOverrides,layer.overrides[d.id]])if(bag)
       for(const key of Object.keys(bag))if(!keep(key.split('.')[0]))delete bag[key]
+    if(d.timeline)d.timeline=d.timeline.filter(item=>keep(item.part))
     for(const [key,event] of Object.entries(d.events))if(!keep(event.part))delete d.events[key]
   }
 }
@@ -102,6 +103,12 @@ export function buildProduct(source:Product){
   }
   for(const d of Object.values(mergeLayer(product).definitions)){
     const refs=[...d.parts.map(p=>p.component),...d.slots.flatMap(s=>s.accept.map(p=>p.component)),...d.inheritedApi?[d.inheritedApi]:[]]
+    for(const row of d.timeline??[]){
+      const key='motion/pattern/'+row.pattern
+      refs.push(key)
+      const base=product.motionLibrary?.patterns?.[row.pattern]?.base??product.extends?.motionLibrary?.patterns?.[row.pattern]?.base
+      graph[key]=[...new Set([...graph[key]??[],...base?['motion/pattern/'+base]:[],...Object.values(row.bindings??{}),...row.delay?[row.delay]:[],...row.stagger?[row.stagger]:[]])]
+    }
     graph[d.id]=[...new Set(refs)]
     for(const target of graph[d.id])if(hidden.has(target))issues.push(buildIssue([d.id,target],target))
     if(!d.parts.length&&layer.definitions[d.id]?.parts.length)issues.push(buildIssue([d.id],'All root parts'))

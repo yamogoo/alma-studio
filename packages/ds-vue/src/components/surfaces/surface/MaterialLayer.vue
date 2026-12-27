@@ -24,7 +24,7 @@ const refreshTokens = ref(0)
 const resolved = computed(() => {
   const { bindings, mesh, values,procedure } = props.surface
   const host = holder.value
-  if (!bindings || !host) return { mesh, values,procedure }
+  if ((!bindings&&!procedure) || !host) return { mesh, values,procedure }
   // Read the nearest theme scope, including nested overrides and density.
   void refreshTokens.value
   void theme.value
@@ -34,8 +34,12 @@ const resolved = computed(() => {
   const optics={...values}
   const effect=procedure&&{...procedure,values:{...procedure.values},colors:[...procedure.colors]}
   const paper=mesh&&{...mesh,colors:[...mesh.colors]}
+  if(effect)for(const key of ['speed','opacity']){
+    const v=host.parentElement?.style.getPropertyValue('--motion-'+key)
+    if(v)effect.values[key]=Number(v)
+  }
   const palette=effect??paper
-  for (const [key,path] of Object.entries(bindings)) {
+  for (const [key,path] of Object.entries(bindings??{})) {
     if (!path) continue
     const raw=style.getPropertyValue(materialVariable(dsPrefix+'.'+path)).trim()
     if (key==='blur' && /^\d+(\.\d+)?px$/.test(raw)) optics.blur={value:parseFloat(raw),unit:'px'}
@@ -69,7 +73,7 @@ const styles = computed(() => ({
 }))
 onMounted(() => {
   watchEffect(cleanup=>{
-    if(!props.surface.bindings)return
+    if(!props.surface.bindings&&!props.surface.procedure)return
     const observer=new MutationObserver(()=>refreshTokens.value++)
     for(let el=holder.value?.parentElement;el;el=el.parentElement)
       observer.observe(el,{attributes:true,attributeFilter:['style','class','data-theme','data-density','data-alma-theme']})

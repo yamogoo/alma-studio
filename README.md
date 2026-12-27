@@ -423,3 +423,33 @@ SOFTWARE.
 Enable Corner Geometry in Config. Set curvature in the range −4 to 4, or choose Notch or Square. The optional normalization compensates diagonal depth for moderate convex curves. The semantics and stored radius stay intact. Use Geometry in the recipe inspector for a local override. Reset returns to the inherited setting.
 
 The Foundation setting and theme geometry accept `cornerGeometry: { enabled: true, curvature: 2, normalizeRadius: true }`. ProductDS can supply a sparse configuration patch. Explicit Shape contours retain their SVG path. Native enhancement requires support for the selected superellipse. Unsupported engines retain the original radius. Inspect corners.json and corners.css in enabled web recipe exports. Experimental, disabled by default and outside the frozen semantic vocabulary.
+
+### Motion patterns
+
+In a component’s Motion tab, choose Timeline, pick a trigger and assign a pattern to an anatomy row. Use Pattern library to derive a reusable pattern, adjust the shared or independent stops and save it. A group shares progress and easing. Extract a property to give it independent timing. Grouping requires matching stops and segment timings. Preview time is transient.
+
+Use the compiler's `editor/workbench/motion/patterns` exports to resolve or compile a pattern and inspect the resulting timeline. Parameter values use token paths or references such as `$amount`, `previous` and `next`. The ProductDS motion library owns derived patterns. Component timelines reference them by ID. The agent document includes assignments and serializable easing definitions. The legacy Rules view retains button feedback compatibility.
+
+Bundled motion-utils notice
+
+The MIT License (MIT)
+
+Copyright (c) 2024 [Motion](https://motion.dev) B.V.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
