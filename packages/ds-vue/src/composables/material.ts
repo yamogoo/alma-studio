@@ -24,6 +24,9 @@ import { useAlmaTheme } from './useAlmaTheme'
 export interface MaterialScene {
   source: MaybeRefOrGetter<HTMLElement | null | undefined>
 
+  paused?: MaybeRefOrGetter<boolean>
+  frame?: MaybeRefOrGetter<number>
+  fallback?: MaybeRefOrGetter<boolean>
   reducedTransparency?: MaybeRefOrGetter<boolean>
 
   /**
@@ -45,6 +48,9 @@ export function useMaterialScene() {
 
   return {
     source: computed(() => toValue(scene?.source)),
+    paused: computed(() => toValue(scene?.paused) ?? false),
+    frame: computed(() => toValue(scene?.frame) ?? 0),
+    fallback: computed(() => toValue(scene?.fallback) ?? false),
     reduced: computed(
       () => toValue(scene?.reducedTransparency) ?? false,
     ),
@@ -115,7 +121,7 @@ export interface GlassOptics {
 export const DEFAULT_GLASS_OPTICS: Readonly<GlassOptics> =
   Object.freeze({
     refraction: 0.006,
-    bevelDepth: 0.015,
+    bevelDepth: 0,
     bevelWidth: 0.15,
     aberration: 0,
     frost: 0,
@@ -159,18 +165,19 @@ export function glassOptions(
   overrides: Partial<GlassOptics> = {},
 ): WebGLSurfaceOptions {
   const defaults = DEFAULT_GLASS_OPTICS
+  // The preset measures displacement relative to the lens. liquidGL samples
+  // normalized backdrop UVs and combines the blur radius with optical frost.
+  const scale = Math.min(positive(lens.width), positive(lens.height)) /
+    Math.max(1, positive(lens.sourceWidth), positive(lens.sourceHeight))
 
   const optics: GlassOptics = {
-    refraction: positive(
-      defaults.refraction *
-        finite(v.refraction, 1),
-    ),
+    refraction: finite(v.refraction * scale, defaults.refraction),
 
     bevelDepth: defaults.bevelDepth,
     bevelWidth: defaults.bevelWidth,
 
     aberration: positive(v.dispersion),
-    frost: positive(v.frost),
+    frost: positive(v.blur.value) / 8 + positive(v.frost),
 
     specular: defaults.specular,
 

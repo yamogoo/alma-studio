@@ -1,3 +1,5 @@
+import {publicName as materialPath} from './naming'
+import {projectMaterials} from '../materialAssets'
 import {channelInventory} from '../namedChannels'
 import {typographyRoles} from '@alma-tokens/typography'
 import {surfaceContracts} from '../surfaceContract'
@@ -228,7 +230,19 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
    diagnostics.push({severity:'warning',code:'unclassified-dimension',id:token.metadata.id,sourcePath:token.metadata.sourcePath,
      message:'Only a dimension is declared for this field.',correction:'Check the owning schema before assigning a semantic type.'});
  }
- return {tokens,...(channels?.size?{channels:Object.fromEntries(channels)}:{}),...(config.themes.revision?{borderContracts:borderContracts(config.themes.revision),surfaceContracts:surfaceContracts(config)}:{}),interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials:config.themes.surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},platform:{default:selected.platform,contexts:Object.keys(platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
+ const surfaceMaterials=projectMaterials(config)
+ if(surfaceMaterials){
+  const references = new Set<string>()
+  for(const items of [surfaceMaterials.materials,surfaceMaterials.modes?.light?.materials,surfaceMaterials.modes?.dark?.materials])
+    for(const preset of Object.values(items??{}))
+      for(const path of Object.values(preset.bindings??{}))if(path)references.add(path)
+  if(references.size)for(const {metadata} of tokens){
+    if(metadata.family==='role' || metadata.family==='foundation')
+      references.delete(materialPath(metadata,{prefix:'alma'}).slice(5))
+  }
+  for(const path of references)diagnostics.push({code:'material-token',severity:'error',id:path,message:'Unresolved material token '+path,correction:'Select a compatible token.'})
+ }
+ return {tokens,...(channels?.size?{channels:Object.fromEntries(channels)}:{}),...(config.themes.revision?{borderContracts:borderContracts(config.themes.revision),surfaceContracts:surfaceContracts(config)}:{}),interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},platform:{default:selected.platform,contexts:Object.keys(platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
 }
 export function hexColor(value:string):OklchColorValue{
  if(!/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(value))return fail('color-literal',value,'Unsupported color source.','Provide canonical DTCG color data or a supported sRGB hex literal.');

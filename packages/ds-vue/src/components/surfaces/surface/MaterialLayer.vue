@@ -3,15 +3,48 @@ import { computed, onMounted, ref, watch, watchEffect } from 'vue'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { glassOptions, useMaterialScene, type useMaterial } from '../../../composables/material'
 import { useAlmaTheme } from '../../../composables/useAlmaTheme'
-import { attachGlass } from '../../../composables/glassRenderer'
+import { materialVariable } from '@alma-tokens/tokens/materials'
+import { attachGlass, reserveSurface } from '../../../composables/glassRenderer'
 
+declare const __ALMA_PAPER__: boolean
+const loadMesh = typeof __ALMA_PAPER__==='undefined' || __ALMA_PAPER__
+  ? ()=>import('../../../composables/paperRenderer') : undefined
 const props = defineProps<{ surface: NonNullable<ReturnType<typeof useMaterial>['value']> }>()
-const { source, reduced, revision } = useMaterialScene()
+const { source, reduced, revision, paused, frame, fallback: simulateFallback } = useMaterialScene()
 const { theme, mode, density } = useAlmaTheme()
 const holder = ref<HTMLElement>()
 const renderer = ref<'standard' | 'frostedGlass' | 'webgl'>('standard')
 const reason = ref('')
-const values = computed(() => props.surface.values)
+const refreshTokens = ref(0)
+const resolved = computed(() => {
+  const { bindings, mesh, values } = props.surface
+  const host = holder.value
+  if (!bindings || !host) return { mesh, values }
+  // Read the nearest theme scope, including nested overrides and density.
+  void refreshTokens.value
+  void theme.value
+  void mode.value
+  void density.value
+  const style = getComputedStyle(host)
+  const optics={...values}
+  const palette=mesh && {...mesh,colors:[...mesh.colors]}
+  for (const [key,path] of Object.entries(bindings)) {
+    if (!path) continue
+    const raw=style.getPropertyValue(materialVariable(dsPrefix+'.'+path)).trim()
+    if (key==='blur' && /^\d+(\.\d+)?px$/.test(raw)) optics.blur={value:parseFloat(raw),unit:'px'}
+    else if (key==='tintOpacity' && raw && Number(raw)>=0 && Number(raw)<=1) optics.tintOpacity=Number(raw)
+    else if (key.startsWith('colors.') && palette && CSS.supports('color',raw)) {
+      const ctx=document.createElement('canvas').getContext('2d')
+      if (!ctx) return {mesh,values,missing:path}
+      ctx.fillStyle=raw
+      ctx.fillRect(0,0,1,1)
+      palette.colors[Number(key.slice(7))]='#'+Array.from(ctx.getImageData(0,0,1,1).data,
+        channel=>channel.toString(16).padStart(2,'0')).join('')
+    } else return {mesh,values,missing:path}
+  }
+  return {mesh:palette,values:optics}
+})
+const values = computed(() => resolved.value.values)
 const styles = computed(() => ({
   zIndex: -1,
   // Neutral protection is separate from tint so even a transparent state can keep text legible.
@@ -22,6 +55,13 @@ const styles = computed(() => ({
   [`--${dsPrefix}-material-saturation`]: values.value.saturation,
 }))
 onMounted(() => {
+  watchEffect(cleanup=>{
+    if(!props.surface.bindings)return
+    const observer=new MutationObserver(()=>refreshTokens.value++)
+    for(let el=holder.value?.parentElement;el;el=el.parentElement)
+      observer.observe(el,{attributes:true,attributeFilter:['style','class','data-theme','data-density','data-alma-theme']})
+    cleanup(()=>observer.disconnect())
+  })
   const disabled = ref('')
   const hidden = ref(false)
   watchEffect(cleanup => {
@@ -43,7 +83,8 @@ onMounted(() => {
     cleanup(() => preferences.forEach(q => q.removeEventListener('change', sync)))
   })
   const blur = ['backdrop-filter', '-webkit-backdrop-filter'].some(key => window.CSS?.supports(key, 'blur(1px)'))
-  watch([holder, source, disabled, reduced, hidden, () => props.surface.kind, () => props.surface.fallback],
+  watch([holder, source, disabled, reduced, hidden, () => props.surface.kind, () => props.surface.fallback,
+    () => props.surface.unavailable, simulateFallback, () => resolved.value.missing],
     ([output, backdrop, preference, opaque, inactive, kind, fallback], _, cleanup) => {
       renderer.value = 'standard'
       reason.value = preference || (opaque ? 'reduced-transparency' : '')
@@ -53,7 +94,52 @@ onMounted(() => {
         renderer.value = value === 'active' ? 'webgl' : frosted && blur ? 'frostedGlass' : 'standard'
         reason.value = value === 'active' ? '' : value || (blur ? '' : 'blur-unavailable')
       }
+      if (resolved.value.missing) return status('unresolved-token: '+resolved.value.missing)
+      if (simulateFallback.value) return status('fallback-preview')
       if (kind === 'frostedGlass') return status('')
+      if (kind === 'procedural') {
+        if (!loadMesh || props.surface.unavailable) return status('module-disabled')
+        if (!window.WebGL2RenderingContext) return status('webgl-unavailable')
+        const release=reserveSurface(output)
+        if(!release)return status('surface-budget')
+        let stopped=false
+        let instance:ReturnType<typeof import('../../../composables/paperRenderer').mountMesh> | undefined
+        const media=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+        const visible=ref(true)
+        const sync=()=>{visible.value=!document.hidden&&!media?.matches}
+        sync()
+        document.addEventListener('visibilitychange',sync)
+        media?.addEventListener('change',sync)
+        let raf=0
+        const stop=watch([resolved,paused,frame,visible],()=>{
+          if(!instance||raf)return
+          raf=requestAnimationFrame(()=>{
+            raf=0
+            if(instance && resolved.value.mesh)instance.update(resolved.value.mesh,visible.value&&!paused.value,frame.value)
+          })
+        },{flush:'post'})
+        function dispose(){
+          if(stopped)return
+          stopped=true
+          stop()
+          cancelAnimationFrame(raf)
+          document.removeEventListener('visibilitychange',sync)
+          media?.removeEventListener('change',sync)
+          output!.removeEventListener('webglcontextlost',lost,true)
+          instance?.destroy()
+          release!()
+        }
+        function lost(){dispose();status('webgl-context-lost')}
+        cleanup(dispose)
+        output.addEventListener('webglcontextlost',lost,true)
+        status('pending')
+        void loadMesh().then(({mountMesh})=>{
+          if(stopped||!resolved.value.mesh)return
+          instance=mountMesh(output,resolved.value.mesh,visible.value&&!paused.value,frame.value)
+          status('active')
+        }).catch(()=>{if(!stopped){dispose();status('webgl-unavailable')}})
+        return
+      }
       if (!backdrop) return status('missing-backdrop')
       const panel = output.parentElement!
       if (panel.contains(backdrop) || backdrop.contains(panel) || backdrop.ownerDocument !== output.ownerDocument ||

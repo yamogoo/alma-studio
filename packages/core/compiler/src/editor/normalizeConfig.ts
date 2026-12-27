@@ -85,6 +85,7 @@ function migrateThemeModules({themes}:ThemeBuilderConfig) {
   throw Error('Invalid theme modules configuration.');
 }
 
+import {projectMaterials} from './materialAssets'
 import {validateAssetFiles} from './assetPacks'
 import {moduleRegistry,modulePlatform,resolveModules} from './moduleRegistry'
 export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFoundationProfile?:boolean}={}):ThemeBuilderConfig{
@@ -116,7 +117,8 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  delete input.themes.default;
  // Library names, embedded bytes and binding keys are not semantic color paths.
  const {assets,modules,assetFiles}=input, {gradients,surfaceMaterials}=input.themes;
- if(surfaceMaterials!==undefined)validateMaterials(surfaceMaterials,'themes.surfaceMaterials');
+ const projected=projectMaterials(input);
+ if(projected!==undefined)validateMaterials(projected,'themes.surfaceMaterials');
  delete input.themes.surfaceMaterials;
  delete input.assets;
  delete input.modules;

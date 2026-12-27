@@ -1,3 +1,4 @@
+import {projectMaterials} from './materialAssets'
 import {semanticFields,validateThemeOverrides,validateThemeParity,requireParity,type SemanticField} from './themeParity'
 import {sourceAppearance} from './gradientRegistry'
 import {archetypeName,archetypePath} from './archetypeRevision';
@@ -151,7 +152,8 @@ export function exportComponentRecipes(config:ThemeBuilderConfig):string{
  const document=generateTokenDocument(config),errors=document.issues.filter(issue=>issue.severity==="error");
  if(errors.length)throw new Error(errors.map(issue=>`${formatTokenPath(issue.path)}: ${issue.message}`).join("\n"));
  const backgrounds=backgroundCollection(config,Object.fromEntries(Object.entries(config.axes?.appearance??{}).map(([id,mode])=>[id,mode.backgroundLayers])));
- const recipes:ComponentRecipeDocument={recipeOverrides:config.components.recipeOverrides,...(config.themes.surfaceMaterials?{surfaceMaterials:materialDocument(config.themes.surfaceMaterials)}:{}),backgrounds,schemaVersion:COMPONENT_RECIPE_EXPORT_VERSION,semanticCoreVersion:document.semanticCoreVersion,recipes:document.componentRecipes};
+ const materials=projectMaterials(config);
+ const recipes:ComponentRecipeDocument={recipeOverrides:config.components.recipeOverrides,...(materials?{surfaceMaterials:materialDocument(materials)}:{}),backgrounds,schemaVersion:COMPONENT_RECIPE_EXPORT_VERSION,semanticCoreVersion:document.semanticCoreVersion,recipes:document.componentRecipes};
  return JSON.stringify(recipes,null,2);
 }
 export function importTokenDocument(raw:string,options:Parameters<typeof normalizeConfig>[1]={}):ThemeBuilderConfig{

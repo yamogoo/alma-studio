@@ -8,7 +8,7 @@ export interface ModuleContract<Id extends string = string> {
   readonly label: string
   readonly platforms: readonly Platform[]
   readonly scopes: readonly Scope[]
-  readonly capabilities: readonly ('image' | 'dataset')[]
+  readonly capabilities: readonly ('image' | 'dataset' | 'material')[]
   readonly requires: readonly Id[]
 }
 
@@ -19,6 +19,7 @@ const assetPack = {
 
 // Registration is declarative. No loaders or application callbacks run in Core.
 export const moduleRegistry = {
+  paperShaders: {...assetPack, label:'Paper Shaders', capabilities:['material']},
   userAvatars: {...assetPack, label:'User avatars'},
   cardImages: {...assetPack, label:'Card images'},
   cardBanners: {...assetPack, label:'Card banners'},

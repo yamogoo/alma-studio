@@ -1,3 +1,4 @@
+import {projectMaterials} from './materialAssets'
 import {legacyTypographyBindings} from '@alma-tokens/typography'
 import {activeLevels,surfaceContracts} from './surfaceContract'
 import {borderContracts,borderPath} from './borderPattern'
@@ -125,7 +126,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
  for(const path of appearancePaths)groups.set(path,'appearance');
  for(const {id} of compositions)groups.set(id,'composition');
  for(const {id} of typography)groups.set('typography/'+id,'typography');
- const configMaterials=config.themes.surfaceMaterials;
+ const configMaterials=projectMaterials(config);
  const revision=config.themes.revision;
  const definitions=revision?intentDefinitions(config,'controlSurface'):[];
  const active=definitions.filter(d=>d.active);

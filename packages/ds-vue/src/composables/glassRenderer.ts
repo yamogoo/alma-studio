@@ -3,6 +3,11 @@ import type { LensGeometry } from './material'
 
 // The engine pools contexts and captures per source. Bound per-surface framebuffer allocations too.
 const active = new Set<HTMLElement>()
+export function reserveSurface(output: HTMLElement) {
+  if (active.size >= 16) return
+  active.add(output)
+  return () => { active.delete(output) }
+}
 const invalidations = new WeakMap<HTMLElement, Set<WebGLSurface>>()
 function invalidate(source: HTMLElement, engine: WebGLSurface) {
   const group = invalidations.get(source)
@@ -18,6 +23,7 @@ function invalidate(source: HTMLElement, engine: WebGLSurface) {
 
 export function attachGlass(output: HTMLElement, source: HTMLElement,
   options: (geometry: LensGeometry) => WebGLSurfaceOptions, status: (reason: string) => void) {
+  let release: (() => void) | undefined
   let engine: WebGLSurface | undefined
   let stopped = false
   let observer: ResizeObserver | undefined
@@ -26,7 +32,7 @@ export function attachGlass(output: HTMLElement, source: HTMLElement,
   function refresh() { if (engine) invalidate(source, engine) }
   function destroy() {
     stopped = true
-    active.delete(output)
+    release?.()
     observer?.disconnect()
     changes?.disconnect()
     document.fonts?.removeEventListener('loadingdone', refresh)
@@ -58,8 +64,8 @@ export function attachGlass(output: HTMLElement, source: HTMLElement,
     try { engine.update(options(rect)) } catch { fail('update-failed') }
   }
   async function start() {
-    if (active.size >= 16) return fail('surface-budget')
-    active.add(output)
+    release = reserveSurface(output)
+    if (!release) return fail('surface-budget')
     const module = await import('simple-liquid-glass/webgl').catch(() => undefined)
     if (!module) return fail('import-failed')
     try {

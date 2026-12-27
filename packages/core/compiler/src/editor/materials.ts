@@ -1,7 +1,9 @@
 import {
-  materialContract, materialFields, materialOwners, materialParts, presets, resolveMaterial, validateMaterials,
+  paperMesh, materialContract, materialFields, materialOwners, materialParts, presets, resolveMaterial, validateMaterials,
   type MaterialConfig, type MaterialMode, type MaterialOwner,
 } from '@alma-tokens/tokens/materials';
+
+import {paperLicense} from './paperLicense'
 
 export function materialFacet(config: MaterialConfig, owner: MaterialOwner) {
   return {
@@ -24,6 +26,9 @@ export function materialDocument(config: MaterialConfig, owners = materialOwners
   }
   return {
     contract: materialContract, config,
+    ...(Object.values(library).some(p=>p.provider&&!p.unavailable) && {
+      providers: [{...paperMesh, runtime: '@paper-design/shaders@'+paperMesh.version, notices: paperLicense}],
+    }),
     presets: Object.fromEntries(Object.entries(library).map(([id, preset]) => [id, {
       ...preset, light: fields(id, 'light'), dark: fields(id, 'dark'),
     }])),

@@ -1,3 +1,4 @@
+import {projectMaterials} from './materialAssets'
 import {COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
 import {presets} from '@alma-tokens/tokens/materials'
 import {borderContracts} from './borderPattern'
@@ -27,7 +28,7 @@ export function surfaceContracts(config:ThemeBuilderConfig){
       prominence:{...capability,supported:true,values:activeLevels(revision),transition:'reviewProminence',requiresChangeSet:true}},
     cardSurface:{...shared,...extensions('cardSurface'),root:CARD_SURFACE_ROOT,axes:surfaceAxes('cardSurface',revision),
       channels:['background','foreground','border'],intents:intents('cardSurface'),
-      materials:['none',...Object.keys(presets(config.themes.surfaceMaterials??{}))],
+      materials:['none',...Object.keys(presets(projectMaterials(config)??{}))],
       recipes:{Card:{states:['default'],materialOwner:'Surface'},InteractiveCard:{states:config.themes.states,materialOwner:'Surface'}}}
   }
 }

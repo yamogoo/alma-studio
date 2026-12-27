@@ -295,6 +295,9 @@ importers:
       '@ark-ui/vue':
         specifier: 5.39.3
         version: 5.39.3(vue@3.5.48(typescript@5.9.3))
+      '@paper-design/shaders':
+        specifier: 0.0.84
+        version: 0.0.84
       alma-brands:
         specifier: 1.4.1
         version: 1.4.1(react@19.3.1)(vue@3.5.48(typescript@5.9.3))
@@ -1081,6 +1084,9 @@ packages:
     resolution: {integrity: sha512-VPoCAhKvCQTlG7vxqaBXcmuvbh77BfnGXj8g0pbvVXpm1F/R8rDVwqIWcEbMzrI1JvJlm8v7T9uMVQb6UctMRg==}
     cpu: [x64]
     os: [win32]
+
+  '@paper-design/shaders@0.0.84':
+    resolution: {integrity: sha512-Ujcxv+nMB6Mvp7Ew3fRWU/QtEXSxR4KOZTKrgMkVV7Q66EEuDlhpFasbMcmIs9Qd2mzfnIGDxpYCTS0Q1gdQxA==}
 
   '@parcel/watcher-android-arm64@2.5.6':
     resolution: {integrity: sha512-YQxSS34tPF/6ZG7r/Ih9xy+kP/WwediEUsqmtf0cuCV5TPPKw/PQHRhueUo6JdeFJaqV3pyjm0GdYjZotbRt/A==}
@@ -3636,6 +3642,8 @@ snapshots:
 
   '@oxc-resolver/binding-win32-x64-msvc@11.21.2':
     optional: true
+
+  '@paper-design/shaders@0.0.84': {}
 
   '@parcel/watcher-android-arm64@2.5.6':
     optional: true

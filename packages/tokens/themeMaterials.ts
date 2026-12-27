@@ -1,8 +1,9 @@
+export { publicCssName as materialVariable } from '@alma-tokens/core-tokens/public-naming'
 // Serializable surface contracts. The platform adapter owns capture and capabilities.
 export const materialParts = { Surface: 'root', Popover: 'Content', Sidebar: 'root', Button: 'root' } as const
 export type MaterialOwner = keyof typeof materialParts
 export const materialOwners = Object.keys(materialParts) as MaterialOwner[]
-export type MaterialKind = 'liquidGlass' | 'frostedGlass'
+export type MaterialKind = 'liquidGlass' | 'frostedGlass' | 'procedural'
 export type MaterialMode = 'light' | 'dark'
 export const materialRanges = {
   refraction: { min: 0, max: .5, unit: 'ratio' },
@@ -17,7 +18,41 @@ export const materialFields = Object.keys(materialRanges) as MaterialField[]
 export type MaterialValues = {
   [F in MaterialField]: F extends 'blur' ? { value: number; unit: 'px' } : number
 }
-export interface MaterialPreset extends Partial<MaterialValues> {
+// Public MeshGradientParams, @paper-design/shaders 0.0.84. The four
+// 0–1 intervals are recommended control spans, not provider limits.
+export const paperMesh = {
+  id: 'module://paperShaders/meshGradient', provider: 'paperShaders', shader: 'meshGradient',
+  version: '0.0.84', license: 'Apache-2.0', source: 'https://github.com/paper-design/shaders',
+  capabilities: ['WebGL2', 'animation', 'staticFrame'], fallback: 'none',
+  parameters: {
+    colors: { type: 'color[]', maxCount: 10 },
+    distortion: { type: 'number', suggested: [0, 1] }, swirl: { type: 'number', suggested: [0, 1] },
+    grainMixer: { type: 'number', min: 0, suggested: [0, 1] },
+    grainOverlay: { type: 'number', min: 0, suggested: [0, 1] },
+    speed: { type: 'number' }, scale: { type: 'number' },
+  },
+} as const
+export interface MeshParameters {
+  colors: string[]
+  distortion: number
+  swirl: number
+  grainMixer: number
+  grainOverlay: number
+  speed: number
+  scale: number
+}
+export const meshDefaults: MeshParameters = {
+  colors: ['#462681','#EB6699','#F3CC99','#436CBB'], distortion: .4, swirl: .3,
+  grainMixer: 0, grainOverlay: 0, speed: .4, scale: 1,
+}
+export type MaterialBindings = Partial<Record<'blur'|'tintOpacity'|`colors.${number}`,string>>
+export interface MaterialPatch extends Partial<MaterialValues> {
+  mesh?: Partial<MeshParameters>
+  bindings?: MaterialBindings
+}
+export interface MaterialPreset extends MaterialPatch {
+  provider?: typeof paperMesh.id
+  unavailable?: boolean
   label?: string
   kind?: MaterialKind
   extends?: string
@@ -30,7 +65,7 @@ export interface MaterialAssignment {
 }
 export interface MaterialConfig {
   materials?: Record<string, MaterialPreset>
-  modes?: Partial<Record<MaterialMode, { materials?: Record<string, Partial<MaterialValues>> }>>
+  modes?: Partial<Record<MaterialMode, { materials?: Record<string, MaterialPatch> }>>
   materialRecipes?: Partial<Record<MaterialOwner, MaterialAssignment>>
   components?: Partial<Record<MaterialOwner, { defaults?: { material?: string } }>>
 }
@@ -43,7 +78,7 @@ const defaults: MaterialValues = {
   refraction: .16, dispersion: .15, frost: .1, blur: { value: 4, unit: 'px' }, saturation: 1.2, tintOpacity: .28,
 }
 export const materialContract = {
-  version: 1, parts: materialParts, fields: materialRanges, kinds: ['liquidGlass', 'frostedGlass'],
+  version: 1, parts: materialParts, fields: materialRanges, kinds: ['liquidGlass', 'frostedGlass', 'procedural'],
   selection: 'Omission inherits. none restores the ordinary surface. Apply only to the designated part.',
   protection: 'Under the tint and theme frost, mix 56% neutral opposite the foreground lightness. Keep focus visible.',
   geometry: 'Use the actual rounded rectangle after sizing. Other shapes use fallback.',
@@ -64,7 +99,7 @@ export function resolveMaterial(config: MaterialConfig, owner: MaterialOwner, mo
   const id = selected ?? recipe?.material ?? inherited
   const source = selected !== undefined ? 'local' : recipe?.material !== undefined ? 'recipe' : inherited !== undefined ? 'theme' : 'standard'
   const part = materialParts[owner]
-  if (id === undefined || id === 'none') return { id, part, source, kind: 'none' as const }
+  if (id === undefined || id === 'none') return { id, part, source, kind: 'none' as const, values: undefined, mesh: undefined, bindings: undefined, unavailable: undefined, provider: undefined, origins: undefined, chain: undefined, inactive: undefined, fallback: undefined }
   const library = presets(config)
   const chain: string[] = []
   let cursor: string | undefined = id
@@ -77,18 +112,30 @@ export function resolveMaterial(config: MaterialConfig, owner: MaterialOwner, mo
   const origins = {} as Record<MaterialField, string>
   let kind: MaterialKind = 'liquidGlass'
   let fallback: MaterialPreset['fallback']
-  function apply(fields: Partial<MaterialValues> | undefined, path: string, instance = false) {
+  let provider: MaterialPreset['provider']
+  let unavailable = false
+  let mesh: MeshParameters | undefined
+  const bindings: MaterialBindings = {}
+  function apply(fields: MaterialPatch | undefined, path: string, instance = false) {
+    if (fields?.mesh) mesh = { ...meshDefaults, ...mesh, ...fields.mesh }
+    if (fields?.mesh?.colors) for (const key of Object.keys(bindings)) {
+      if (key.startsWith('colors.')) delete bindings[key as keyof MaterialBindings]
+    }
     for (const key of materialFields) {
       if (instance && recipe?.locked?.[key]) continue
       if (fields?.[key] !== undefined) {
+        if (key === 'blur' || key === 'tintOpacity') delete bindings[key]
         Object.assign(values, { [key]: fields[key] })
         origins[key] = path + '.' + key
       }
     }
+    Object.assign(bindings, fields?.bindings)
   }
   apply(values, 'Alma')
   for (const key of chain) {
     const preset = library[key]
+    provider = preset.provider ?? provider
+    unavailable ||= !!preset.unavailable
     kind = preset.kind ?? kind
     fallback = preset.fallback ?? fallback
     apply(preset, 'materials.' + key)
@@ -97,8 +144,10 @@ export function resolveMaterial(config: MaterialConfig, owner: MaterialOwner, mo
   apply(recipe?.overrides, 'materialRecipes.' + owner + '.overrides')
   apply(local.overrides, 'local.overrides', true)
   return { id, part, source, kind, chain, values, origins,
+    ...(Object.keys(bindings).length > 0 && {bindings}),
+    ...(kind === 'procedural' && {provider, mesh: mesh ?? meshDefaults, unavailable}),
     inactive: kind === 'frostedGlass' ? ['refraction', 'dispersion'] : [],
-    fallback: kind === 'frostedGlass' ? 'none' as const : fallback ?? 'frostedGlass' }
+    fallback: kind === 'frostedGlass' ? 'none' as const : fallback ?? (kind === 'procedural' ? 'none' as const : 'frostedGlass' as const) }
 }
 
 export function validateMaterials(config: MaterialConfig, root = 'surfaceMaterials') {
@@ -110,8 +159,22 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
     for (const key of names) if (allowed && !allowed.includes(key)) fail(path + '.' + key, 'unknown field')
     return names
   }
-  function fields(obj: Partial<MaterialValues>, path: string, extra: string[] = []) {
-    keys(obj, path, [...materialFields, ...extra])
+  function fields(obj: MaterialPatch, path: string, extra: string[] = [], opticsOnly = false) {
+    keys(obj, path, [...materialFields, ...extra, ...opticsOnly ? [] : ['bindings', 'mesh']])
+    for (const name of keys(obj.bindings, path + '.bindings')) {
+      const ref = obj.bindings![name as keyof MaterialBindings]
+      if (typeof ref !== 'string' || !/^[\w-]+(?:\.[\w-]+)+$/.test(ref) ||
+          !(name === 'blur' ? ref.startsWith('effect.blur.') : name === 'tintOpacity' ? ref.startsWith('opacity.alpha.') :
+            /^colors\.\d$/.test(name) && ref.startsWith('color.role.'))) fail(path+'.bindings.'+name,'incompatible token')
+    }
+    for (const key of keys(obj.mesh, path+'.mesh', Object.keys(paperMesh.parameters)) as (keyof MeshParameters)[]) {
+      const value = obj.mesh![key]
+      if (key === 'colors') {
+        if (!Array.isArray(value) || !value.length || value.length > paperMesh.parameters.colors.maxCount ||
+          value.some(c => typeof c !== 'string' || !/^#[\da-f]{6}([\da-f]{2})?$/i.test(c))) fail(path+'.mesh.colors','expected 1–10 hex colors')
+      } else if (typeof value !== 'number' || !Number.isFinite(value) || (key.startsWith('grain') && value < 0))
+        fail(path+'.mesh.'+key,'invalid shader parameter')
+    }
     for (const key of materialFields) {
       if (obj[key] === undefined) continue
       const field = path + '.' + key
@@ -133,9 +196,11 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
   }
   for (const id of keys(config.materials, '.materials')) {
     const path = '.materials.' + id
-    if (!/^[a-zA-Z][\w-]*$/.test(id) || id in Object.prototype || id === 'none') fail(path, 'invalid ID')
+    if (id !== paperMesh.id && !/^[a-zA-Z][\w-]*$/.test(id) || id in Object.prototype || id === 'none') fail(path, 'invalid ID')
     const p = config.materials![id]
-    fields(p, path, ['kind', 'extends', 'fallback', 'label'])
+    fields(p, path, ['kind', 'extends', 'fallback', 'label', 'provider', 'unavailable'])
+    if (p.provider !== undefined && p.provider !== paperMesh.id) fail(path+'.provider','unsupported shader')
+    if (p.unavailable !== undefined && typeof p.unavailable !== 'boolean') fail(path,'invalid availability')
     if (p.label !== undefined && typeof p.label !== 'string') fail(path + '.label', 'expected string')
     if (p.kind !== undefined && !materialContract.kinds.includes(p.kind)) fail(path + '.kind', 'invalid kind')
     if (p.fallback !== undefined && !['none', 'frostedGlass'].includes(p.fallback)) fail(path + '.fallback', 'invalid fallback')
@@ -156,6 +221,8 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
       if (seen.has(next)) fail(path, 'circular inheritance')
       key = next
     }
+    const resolved = resolveMaterial({ materials: config.materials }, 'Surface', 'light', {material:id})
+    if (resolved.kind === 'procedural' && !resolved.provider) fail('.materials.'+id,'missing provider')
   }
   for (const mode of keys(config.modes, '.modes', ['light', 'dark']) as MaterialMode[]) {
     const patch = config.modes![mode]!
@@ -172,7 +239,7 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
     const path = '.materialRecipes.' + owner
     const recipe = config.materialRecipes?.[owner]
     keys(recipe, path, ['material', 'overrides', 'locked'])
-    if (recipe?.overrides !== undefined) fields(recipe.overrides, path + '.overrides')
+    if (recipe?.overrides !== undefined) fields(recipe.overrides, path + '.overrides', [], true)
     for (const key of keys(recipe?.locked, path + '.locked', ['material', ...materialFields]))
       if (typeof recipe!.locked![key as MaterialField] !== 'boolean') fail(path + '.locked.' + key, 'expected boolean')
     const theme = config.components?.[owner]?.defaults?.material

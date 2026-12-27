@@ -367,3 +367,9 @@ for (const width of [360, 960]) {
 ```
 
 Measure the parent allocation before transforms. Keep per-host measurements separate. Keep a missing measurement unavailable until the host supplies it. Use `responsiveCss` only for the independent declarations it emits. Resolve the remaining rules through the same component session. Legacy products may omit the matrix.
+
+### Surface materials
+
+Store reusable custom materials in `assetFiles.materials` and assign their stable IDs through the existing `themes.surfaceMaterials.materialRecipes` bindings. Use `projectMaterials(config)` when passing a project to the Vue theme provider. A material can extend another preset and supply sparse light and dark patches. Moving or renaming its file preserves references.
+
+For Mesh Gradient, enable `modules.paperShaders` and use `module://paperShaders/meshGradient` or extend it in Assets. The WebGL2 adapter loads on demand and uses the nearest theme's CSS variables for bound inputs. Reduced motion keeps a static frame. Forced colors and reduced transparency use a standard surface. Disabling the module preserves authored references for recovery. Restore the module or replace those references before delivery.
