@@ -82,6 +82,7 @@ function projectLayer(layer:Layer,excluded:Set<string>,hidden:Set<string>){
 
 /** Project only at the preview or delivery boundary. The authoring document
  * retains all branches, local flags, locks and bindings. */
+import { applicationDependencies, productionApplication } from './application'
 export function buildProduct(source:Product){
   const excluded=new Set(source.buildExcluded)
   const entries:BuildEntry[]=[]
@@ -94,7 +95,15 @@ export function buildProduct(source:Product){
     entries.push(row,...partEntries(d,excluded,row).values())
     if(!row.included)hidden.add(d.id)
   }
-  const product=excluded.size?copy(source):source
+  const product=excluded.size||source.applications?copy(source):source
+  if(source.applications){
+    product.applications={}
+    for(const app of Object.values(source.applications)){
+      applicationDependencies(app,graph)
+      for(const route of app.router.routes)if(hidden.has(route.view))issues.push(buildIssue(['app/'+app.id,route.view],route.view))
+      product.applications[app.id]={...productionApplication(app),scenarios:[]}
+    }
+  }
   if(excluded.size){
     delete product.buildExcluded
     projectLayer(product,excluded,hidden)

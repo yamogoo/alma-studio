@@ -266,7 +266,7 @@ export function pack(p: Product) {
     const base = get(result.extends?.definitions, id);
     if (!base) continue;
     changes[id] = Object.fromEntries(Object.entries(d).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(base[key as keyof Definition])));
-    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','navigation','timeline','motion','communication','description','usages'] as const)
+    for (const key of ['screenId','projections','directProps','privateProps','variantOverrides','inheritedApi','navigation','timeline','motion','communication','description','usages'] as const)
       if (base[key] !== undefined && d[key] === undefined) Object.assign(changes[id], { [key]: null });
     if (base.host && !d.host) Object.assign(changes[id], { host: null });
     delete result.definitions[id];
@@ -290,7 +290,7 @@ export function unpack(raw: ReturnType<typeof pack>) {
     const base = get(p.extends?.definitions, id);
     if (!base) throw Error('Restore the pinned definition ' + id + ' before applying structural changes.');
     const def = { ...base, ...change };
-    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','navigation','timeline','motion','communication','description','usages'] as const)
+    for (const key of ['screenId','projections','directProps','privateProps','variantOverrides','inheritedApi','navigation','timeline','motion','communication','description','usages'] as const)
       if (def[key] === null) delete def[key];
     if (def.host === null) delete def.host;
     p.definitions[id] = def;

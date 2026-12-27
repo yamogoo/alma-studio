@@ -97,6 +97,9 @@ importers:
       vue:
         specifier: ^3.5.48
         version: 3.5.48(typescript@5.9.3)
+      vue-router:
+        specifier: ^4.6.5
+        version: 4.6.5(vue@3.5.48(typescript@5.9.3))
       vuefinder:
         specifier: 4.10.0
         version: 4.10.0(@vue/devtools-api@7.7.9)(vue@3.5.48(typescript@5.9.3))
@@ -2945,6 +2948,11 @@ packages:
     peerDependencies:
       vue: '>=2'
 
+  vue-router@4.6.5:
+    resolution: {integrity: sha512-HBoGqixpB2ej1kI17NotdOatUdKIsi3yfOQ5vhwAhcoHk90+JtwtIy7MEeOqdPi1+npmQVMEu5F+Hvw+3TU48w==}
+    peerDependencies:
+      vue: ^3.5.0
+
   vue-sonner@2.1.0:
     resolution: {integrity: sha512-zGIi3tacP8XUFuhBCyUFjDGTFwn/RG7IYV640Fe6f0W8UrnqlZK8lh0zA1hWOBqyi6iGu7WSvE2xSA0nLRdCAg==}
     peerDependencies:
@@ -5789,6 +5797,11 @@ snapshots:
 
   vue-inbrowser-compiler-independent-utils@4.71.1(vue@3.5.48(typescript@5.9.3)):
     dependencies:
+      vue: 3.5.48(typescript@5.9.3)
+
+  vue-router@4.6.5(vue@3.5.48(typescript@5.9.3)):
+    dependencies:
+      '@vue/devtools-api': 6.6.4
       vue: 3.5.48(typescript@5.9.3)
 
   vue-sonner@2.1.0: {}

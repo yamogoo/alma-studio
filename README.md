@@ -291,6 +291,10 @@ Use **Component** to inspect the master, composition tree and facets. **Preview*
 
 ### Responsive previews
 
+In **Product DS → Pages → Application**, register a local component as a screen and create an application. Place snapshots on a sheet, choose a scenario, then edit local overrides under **State and bindings**. A connection starts as documentation. Assign a public event to apply its target snapshot or select an existing action. A snapshot transition retains unmentioned state. An action uses the live state and Router, and its target supplies expectations only.
+
+Choose **Authentication example** for an editable flow. Play it, stop playback and choose **Connect Auth Store** to use the typed Pinia adapter. Capture explicitly to keep a runtime state. Captions, scenarios, device frames and playback traces stay outside production delivery. Application code blocks support local TypeScript inspection. Preview executes only installed adapters. Imported code blocks never execute in the editor.
+
 To try a layout, choose **Alma Frost** in **Version history → Workspace template** when creating a ProductDS. In **Product DS → Workspace**, choose **ApplicationShell** as the sheet template and name the new page. Use **Add to View** to insert a compatible layout or derive a linked layout from GridLayout. **Edit source** opens the shared definition. **Return to composition** takes you back to its caller.
 
 Select a composition on a page and choose **Create Responsive Preview**. Each App preview references that same composition. Choose a preset in the canvas toolbar, type logical dimensions or drag a resize handle. Use **Responsive Matrix** to inspect rules. The ruler uses the active matrix thresholds. Zoom and pixel ratio leave logical widths unchanged. The inspector can save a custom preset on the view, simulate safe areas or wrap the App in a device frame. Disable **Bind App to Screen** to test another logical size inside the preset screen.

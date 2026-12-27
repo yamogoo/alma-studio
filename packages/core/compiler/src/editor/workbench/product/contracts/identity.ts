@@ -16,6 +16,7 @@ export function identityImpact(d:Definition,key:string){
   return [...new Set([...dependencies(d,key),...d.parts.flatMap(p=>Object.entries(p.identity?.references??{})
     .filter(([,target])=>target===key).map(([name])=>p.id+'.'+name))])]
 }
+const validAddress = (id: string) => typeof id === 'string' && /^[a-z][\w-]*(?:\.[a-z][\w-]*)*$/i.test(id)
 export function identityErrors(items:readonly Item[]){
   const errors:{key:string;reason:string}[]=[]
   const seen=new Set<string>()
@@ -39,7 +40,7 @@ export function identityErrors(items:readonly Item[]){
       if(addressable!==undefined&&typeof addressable!=='boolean')fail('Invalid screen registration')
       if(addressable&&!screenId)fail('Addressable screens require a screen ID')
       if(screenId!==undefined){
-        if(typeof screenId!=='string'||!/^[a-z][\w-]*(?:\.[a-z][\w-]*)*$/i.test(screenId))fail('Invalid screen ID')
+        if(!validAddress(screenId))fail('Invalid screen ID')
         else if(screens.has(screenId))fail('Duplicate screen ID · '+screenId)
         screens.add(screenId)
       }
@@ -63,11 +64,18 @@ export function editIdentity(d:Definition,key:string,patch:Partial<Identity>){
 }
 export function registeredScreens(layer:Layer){
   const screens=new Map<string,{definitionId:string;nodeId:string}>()
-  for(const d of Object.values(layer.definitions))for(const p of d.parts){
-    const id=p.identity?.screenId
-    if(!p.identity?.addressable||!id)continue
-    if(screens.has(id))throw Error('Duplicate screen ID · '+id)
-    screens.set(id,{definitionId:d.id,nodeId:p.id})
+  for(const d of Object.values(layer.definitions)){
+    if(d.screenId!==undefined){
+      if(d.kitOwner||!validAddress(d.screenId))throw Error('Invalid ProductDS screen · '+d.id)
+      if(screens.has(d.screenId))throw Error('Duplicate screen ID · '+d.screenId)
+      screens.set(d.screenId,{definitionId:d.id,nodeId:d.id})
+    }
+    for(const p of d.parts){
+      const id=p.identity?.screenId
+      if(!p.identity?.addressable||!id)continue
+      if(screens.has(id))throw Error('Duplicate screen ID · '+id)
+      screens.set(id,{definitionId:d.id,nodeId:p.id})
+    }
   }
   return screens
 }

@@ -138,6 +138,8 @@ export interface Usage {
   published?: boolean
 }
 export interface Definition {
+  /** Explicit ProductDS registration. The internal definition key survives address edits. */
+  screenId?: string
   description?: string
   usages?: Usage[]
   communication?:import('./communication').Communication;
@@ -171,6 +173,7 @@ export interface Layer {
   defaults: Record<string, Overrides>;
 }
 export interface Product extends Layer {
+  applications?: Record<string, import('./application').Application>
   excluded?: string[];
   buildExcluded?: string[];
   intents?: Record<string,import('../../../intentPolicy').IntentSelection>;
