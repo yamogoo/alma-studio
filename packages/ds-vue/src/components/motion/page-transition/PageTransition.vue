@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpatialLayer from '../SpatialLayer.vue'
 import {useRouterScope} from './router'
 import {routeTimeline,type RouterDefinition} from '@alma-tokens/compiler/editor/workbench/product/contracts/navigation'
 import type {Library} from '@alma-tokens/compiler/editor/workbench/motion/patterns'
@@ -21,6 +22,8 @@ const props = withDefaults(defineProps<{
   duration?: number
   inactiveOpacity?: number
 }>(), { as: 'div', direction: null, axis: 'x', ready: true })
+import {transformStyle} from '@alma-tokens/compiler/editor/workbench/motion/transforms'
+const depthPerspective=computed(()=>transformStyle({perspective:'spatial/perspective/default'},props.motionLibrary?.spatial).perspective)
 const scope=useRouterScope()
 const router=computed(()=>props.routerScope?scope(props.routerScope):undefined)
 const active=computed(()=>router.value?.definition.value.routes.find(r=>r.id===router.value?.state.value.active))
@@ -98,6 +101,7 @@ const hooks = computed(() => driver.value ? {
     :is="ark[as as keyof typeof ark]"
     :class="`${dsPrefix}-page-transition`"
     :style="{
+      perspective:router?.definition.value.topology==='depth'?depthPerspective:undefined,
       '--page-enter-x': axis === 'x' ? offset : '0%',
       '--page-enter-y': axis === 'y' ? offset : '0%',
       '--page-duration': duration === undefined ? undefined : `${Math.max(0, duration)}ms`,
@@ -105,7 +109,7 @@ const hooks = computed(() => driver.value ? {
     }"
   >
     <Transition v-if="router" :css="false" @enter="(el,done)=>routeMotion(el,done,true)" @leave="(el,done)=>routeMotion(el,done,false)" @enter-cancelled="cancel" @leave-cancelled="cancel">
-      <div v-if="active" :key="active.id" :data-route="active.id"><slot name="routeOutlet" :route="active" :state="router.state.value"><slot :route="active"/></slot></div>
+      <SpatialLayer v-if="active" :key="active.id" :data-route="active.id"><slot name="routeOutlet" :route="active" :state="router.state.value"><slot :route="active"/></slot></SpatialLayer>
     </Transition>
     <Transition v-else :name="`${dsPrefix}-page`" v-bind="hooks"><slot /></Transition>
   </component>

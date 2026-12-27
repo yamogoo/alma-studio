@@ -9918,13 +9918,16 @@
         "routeOutlet"
       ],
       "dependencies": {
-        "components": [],
+        "components": [
+          "SpatialLayer"
+        ],
         "modules": [
           "src/components/motion/page-transition/router",
           "src/composables/motion",
           "src/composables/patternPlayback"
         ],
         "packages": [
+          "@alma-tokens/compiler/editor/workbench/motion/transforms",
           "@alma-tokens/compiler/editor/workbench/product/contracts/navigation",
           "@alma-tokens/tokens/prefix",
           "@ark-ui/vue/factory",
@@ -12481,6 +12484,37 @@
         "packages": [
           "@alma-tokens/tokens/prefix",
           "@ark-ui/vue/factory"
+        ]
+      },
+      "tokens": []
+    },
+    "SpatialLayer": {
+      "source": "src/components/motion/SpatialLayer.vue",
+      "props": {
+        "spatial": {
+          "type": "Object",
+          "required": false
+        },
+        "tokens": {
+          "type": "Object",
+          "required": false
+        },
+        "flat": {
+          "type": "Boolean",
+          "required": false
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "default"
+      ],
+      "dependencies": {
+        "components": [],
+        "modules": [],
+        "packages": [
+          "@alma-tokens/compiler/editor/workbench/motion/transforms",
+          "vue"
         ]
       },
       "tokens": []

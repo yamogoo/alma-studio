@@ -54,3 +54,4 @@ export { createFoundationConfig } from "./createFoundationConfig.js";
 export { normalizeFoundationConfig } from "./normalizeFoundationConfig.js";
 export { validateFoundationConfig } from "./validateFoundationConfig.js";
 export { generateFoundationMetric } from "./generateFoundationMetric.js";
+export * from "./spatial.js";

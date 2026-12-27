@@ -103,6 +103,10 @@ export function buildProduct(source:Product){
   }
   for(const d of Object.values(mergeLayer(product).definitions)){
     const refs=[...d.parts.map(p=>p.component),...d.slots.flatMap(s=>s.accept.map(p=>p.component)),...d.inheritedApi?[d.inheritedApi]:[]]
+    for(const part of d.parts)if(part.component==='spatialLayer'){
+      for(const bag of [layer.defaults.spatialLayer,part.settings,layer.overrides[d.id]])
+        for(const v of Object.values(bag??{}))if(typeof v==='string'&&v.startsWith('spatial/'))refs.push(v)
+    }
     if(d.navigation){
       const nav=d.navigation
       for(const r of nav.routes){

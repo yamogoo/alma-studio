@@ -27,6 +27,15 @@
 @keyframes #{$prefix}-expand { from { height: 0; overflow: clip; } to { height: var(--height); overflow: clip; } }
 @keyframes #{$prefix}-collapse { from { height: var(--height); overflow: clip; } to { height: 0; overflow: clip; } }
 
+// A preference change can cancel the exit animation before Ark sees animationend.
+@media (prefers-reduced-motion: reduce) {
+  .#{$prefix}-dialog__backdrop[data-state='closed'],
+  .#{$prefix}-dialog__positioner:has(> [data-state='closed']) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .#{$prefix}-dialog__backdrop, .#{$prefix}-notification-sheet__backdrop {
     @include presence(scrim, fade);

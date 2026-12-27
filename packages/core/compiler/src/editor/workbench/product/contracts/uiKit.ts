@@ -15,7 +15,7 @@ export const functionalCategories = {
   Feedback:'ActionMessage ActionMessageProvider Alert Badge EmptyStateBlock Notice NotificationSheet NotificationSheetContent NotificationSheetHeader NotificationSheetProvider ProgressBar Skeleton Spinner SplashScreen',
   'Data Display':'Attachment Avatar Code CodeBlock CodeBlockContent Kbd Marker MetaInfo Tag',
   'Data Collections':'DataTable List ListItem Table VirtualList Tree',
-  Layout:'PageTransition AspectRatio Container Content Footer Group GroupHeader Inline Inset Layout Resizable ResizableHandle ResizablePanel ResizablePanelGroup ScrollView Section SectionHeader Separator Spacer Stack SplitView',
+  Layout:'SpatialLayer PageTransition AspectRatio Container Content Footer Group GroupHeader Inline Inset Layout Resizable ResizableHandle ResizablePanel ResizablePanelGroup ScrollView Section SectionHeader Separator Spacer Stack SplitView',
   Surfaces:'Card CardAction CardContent CardDescription CardFooter CardHeader CardTitle InteractiveCard PreviewArea Surface SurfaceHeader',
   Typography:'Text',
   Media:'AlmaBrand Image LogoThumbnail',

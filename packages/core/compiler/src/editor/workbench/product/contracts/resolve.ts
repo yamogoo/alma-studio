@@ -449,7 +449,7 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
     const saved = get(layer.definitions, key)!;
     const d = saved && {...saved,slots:saved.slots.map(slot=>effectiveSlot(saved,slot,layer,ctx))};
     if (!d) { fail('reference', key, 'Unknown definition'); return instance; }
-    if(d.timeline?.length||d.navigation)instance.motionLibrary=motionLibrary(p)
+    if(d.timeline?.length||d.navigation||d.parts.some(p=>p.component==='spatialLayer'))instance.motionLibrary=motionLibrary(p)
     if (stack.includes(key)) return instance;
     const api = apiOf(d);
     const domains = sources(d, layer, ctx);

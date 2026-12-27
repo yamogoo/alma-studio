@@ -63,7 +63,7 @@ export function profileRecipes(contracts,keys,rules) {
     }
     const children=contract.dependencies.components
     // Providers and event bindings have no visual owner.
-    if(['Direction','Router','RouteTrigger'].includes(name) && !ids.length)continue
+    if(['Direction','Router','RouteTrigger','SpatialLayer'].includes(name) && !ids.length)continue
     if(!ids.length&&!children.length&&name!=='Inset')throw Error('Missing styling owner for '+name)
     components[name]={
       ...(name==='Inset'?{layout:insetSources}:{}),

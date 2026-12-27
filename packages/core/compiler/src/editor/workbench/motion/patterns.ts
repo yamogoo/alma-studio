@@ -1,8 +1,9 @@
+import {spatialKeys,spatialContract,spatialChannels,spatialNumber,type SpatialChannel,type SpatialToken,type SpatialValues} from './transforms'
 import type {Definition,Product} from '../product/contracts/model'
 import {easing,easingTokens,type Easings,type Easing} from './easing'
 import {channels,signals} from './rules'
 
-export const properties={...channels,width:'Width',height:'Height',blur:'Blur',borderRadius:'Corner radius',
+export const properties={...channels,...spatialChannels,width:'Width',height:'Height',blur:'Blur',borderRadius:'Corner radius',
  cornerSmoothing:'Corner smoothing',lightIntensity:'Light intensity',materialSpeed:'Material speed',materialOpacity:'Material opacity'}
 export type Property=keyof typeof properties
 export type Reference=number|string
@@ -11,7 +12,7 @@ export type Frame={at?:number;values?:Values;easing?:Easing}
 export type Track={name?:string;frames?:Record<string,Frame|null>;start?:number;end?:number;easing?:Easing}
 export type Parameter={property:Property;value:Reference;exposed?:boolean;locked?:boolean;min?:number;max?:number}
 export type Pattern={name:string;description?:string;base?:string;duration?:string;easing?:Easing;tracks?:Record<string,Track|null>;parameters?:Record<string,Parameter>}
-export type Library={patterns?:Record<string,Pattern>;easings?:Easings;tokens?:Record<string,number>}
+export type Library={spatial?:SpatialValues;patterns?:Record<string,Pattern>;easings?:Easings;tokens?:Record<string,number>}
 export type Trigger={source:string;from?:string|boolean|number;to?:string|boolean|number}
 export type Assignment={id:string;part:string;pattern:string;trigger:Trigger;delay?:string;stagger?:string;after?:string;
  policy?:'interrupt'|'restart'|'reverse'|'finish';bindings?:Record<string,string>}
@@ -20,6 +21,15 @@ export const durations=Object.fromEntries([0,80,120,160,180,200,240,300,320,750,
 const standard='motion/easing/standard'
 const range=(from:Values,to:Values):Track=>({frames:{start:{at:0,values:from},end:{at:1,values:to}}})
 export const primitives:Record<string,Pattern>={
+ recess:{name:'Context recession',tracks:{transform:range({translateZ:'spatial/depth/base',scale:'spatial/scale/base'},{translateZ:'spatial/depth/recessed',scale:'spatial/scale/recessed'})}},
+ sheetRise:{name:'Sheet presentation',tracks:{transform:range({translateY:'spatial/depth/foreground',opacity:0},{translateY:0,opacity:1})}},
+ flip:{name:'Card flip',tracks:{rotation:range({rotateY:0},{rotateY:'spatial/rotation/flip'})}},
+ parallax:{name:'Parallax',tracks:{depth:range({translateZ:0,translateX:0},{translateZ:'spatial/depth/recessed',translateX:'spatial/depth/raised'})}},
+ depthIn:{name:'Navigation push',tracks:{depth:range({translateZ:'spatial/depth/foreground',opacity:0},{translateZ:0,opacity:1})}},
+ depthOut:{name:'Navigation pop',tracks:{depth:range({translateZ:0,opacity:1},{translateZ:'spatial/depth/far',opacity:0})}},
+ reveal:{name:'Perspective reveal',tracks:{perspective:range({perspective:'spatial/perspective/near',rotateX:'spatial/rotation/moderate'},{perspective:'spatial/perspective/far',rotateX:0})}},
+ carousel:{name:'Spatial carousel',tracks:{turn:range({rotateY:0,translateX:0,translateZ:0},{rotateY:'spatial/rotation/strong',translateX:'spatial/depth/foreground',translateZ:'spatial/depth/recessed'})}},
+ switcher:{name:'App switcher',base:'recess',tracks:{turn:range({rotateY:0},{rotateY:'spatial/rotation/moderate'})}},
  scale:{name:'Scale',description:'Scale from the rest state',parameters:{amount:{property:'scale',value:.93,min:.1,max:3,exposed:true}},tracks:{size:range({scale:1},{scale:'$amount'})}},
  press:{name:'Press',base:'scale',duration:'motion/duration/d80',easing:'motion/easing/exit'},
  release:{name:'Release',base:'scale',tracks:{size:range({scale:'$amount'},{scale:1})}},
@@ -40,7 +50,7 @@ export const primitives:Record<string,Pattern>={
 }
 export function motionLibrary(product:Product):Library{
  const base=product.extends?.motionLibrary,local=product.motionLibrary
- return {patterns:{...base?.patterns,...local?.patterns},easings:{...base?.easings,...local?.easings},tokens:{...base?.tokens,...local?.tokens}}
+ return {spatial:{...base?.spatial,...local?.spatial},patterns:{...base?.patterns,...local?.patterns},easings:{...base?.easings,...local?.easings},tokens:{...base?.tokens,...local?.tokens}}
 }
 function valid(id:string){
  if(typeof id!=='string'||!/^[a-zA-Z0-9][\w./-]*$/.test(id)||id in Object.prototype)throw Error('Invalid motion identity '+id)
@@ -90,6 +100,7 @@ function duration(key:string,tokens:Record<string,number>){
 }
 function propertyValue(key:Property,n:number,clamp=false){
  if(!Object.hasOwn(properties,key))throw Error('Unknown motion property '+key)
+ if(Object.hasOwn(spatialChannels,key))return spatialNumber(key as SpatialChannel,n)
  const min=key==='scale'?.0001:['x','y','rotate'].includes(key)?-Infinity:0
  const max=['opacity','cornerSmoothing','materialOpacity'].includes(key)?1:Infinity
  if(!clamp&&(n<min||n>max))throw Error('Invalid motion value '+key)
@@ -120,6 +131,7 @@ export function compilePattern(library:Library,id:string,bindings:Record<string,
      if(n<(p.min??-Infinity)||n>(p.max??Infinity))throw Error('Parameter outside limits '+name)
      return n
    }
+   if(ref.startsWith('spatial/')&&(key==='scale'||Object.hasOwn(spatialChannels,key)))return spatialNumber(key==='scale'?'scaleX':key as SpatialChannel,ref as SpatialToken,library.spatial)
    if(!compatible(key,ref))throw Error('Incompatible token '+ref)
    return propertyValue(key,scalar(ref,tokens[ref]))
  }
@@ -208,14 +220,18 @@ export function checkTimeline(def:Definition,library:Library){
  }
  for(const group of groups.values())for(const block of timeline(library,group,snapshots).blocks){
    const part=def.parts.find(p=>p.id===block.item.part)!
+   for(const key of block.animation.properties)if(Object.hasOwn(spatialChannels,key)){
+     if(part.component!=='spatialLayer'||def.locks[part.id+'.'+key]||def.bindings[part.id+'.'+key])throw Error('Locked or unavailable spatial target '+part.id+'.'+key)
+   }
    if(block.animation.properties.includes('cornerSmoothing')&&part.component!=='shape')throw Error('Smoothing needs Shape')
  }
 }
 export function motionDocument(product:Product){
  const library=motionLibrary(product)
  const assignments=Object.fromEntries(Object.values({...product.extends?.definitions,...product.definitions}).filter(d=>d.timeline?.length).map(d=>[d.id,d.timeline]))
- if(!Object.keys(assignments).length&&!product.motionLibrary&&!product.extends?.motionLibrary)return
- return {patterns:{...primitives,...library.patterns},assignments,properties,signals:motionSources,easing:easingTokens(library.easings??{}),tokens:library.tokens}
+ const spatial=Object.values({...product.extends?.definitions,...product.definitions}).some(d=>d.parts.some(p=>p.component==='spatialLayer'))
+ if(!spatial&&!Object.keys(assignments).length&&!product.motionLibrary&&!product.extends?.motionLibrary)return
+ return {...spatial&&{spatial:{...spatialContract,values:library.spatial}},patterns:{...primitives,...library.patterns},assignments,properties,signals:motionSources,easing:easingTokens(library.easings??{}),tokens:library.tokens}
 }
 
 /** Reconcile by exact segment identity. Never discard an authored stop. */
