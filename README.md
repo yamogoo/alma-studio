@@ -387,3 +387,33 @@ The vector importer accepts a single closed path or polygon in an SVG with a vie
 Enable `modules.proceduralMaterials` and choose a system preset in Assets → Materials. Extend a preset for local edits. The same procedure controls the preview and the delivered material. Bind colors and scalar parameters through the material bindings. Static mode renders on changes, animated mode uses the shared scheduler, interactive mode follows the pointer. Reduced motion freezes playback. Reduced transparency keeps the underlying surface.
 
 Call `provideLightingScope('isolate')` in a Vue parent. In a descendant call `useLightEmitter(elementRef, () => ({color:'resolvedSurface.background', intensity:1, radius:160, falloff:2}))`. Use `merge` to admit parent lights. Reactive Glass uses the nearest sources within the selected quality budget. Its edge lighting approximates rounded bounds inside the actual clip. Low quality uses CSS. Neither path simulates physical ray tracing. Sample contrast checks the procedural layer against light and dark backdrops. Verify actual text on the final composite.
+
+### Squircle geometry
+
+Use `makeShape('squircle','App icon',{topLeftRadius:'sizing.radius.2',cornerSmoothing:.6,preserveSmoothing:'on'})` for a Shape asset. Set the other three radii independently. Radius controls corner extent. Smoothing controls curvature continuity from 0 to 100% and accepts a normalized numeric binding such as `opacity.alpha.48`. Compare 30%, 60% and 100% against Round in Assets → Shapes. Try Avatar, Card, Button or Image Container with the same outline, Frost or Liquid Glass material.
+
+The adapter caches 512 paths at logical dimensions. The stroke is twice the requested width clipped at the contour, so the entire visible stroke is inside. The content uses the same path by default. Place outer effects on the wrapper. SSR uses ordinary rounded corners until measurement. SVG clipping handles browsers without CSS path support. No exact platform match is implied.
+
+Bundled figma-squircle 1.1.0 notice
+
+MIT License
+
+Copyright (c) 2021 Tien Pham
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

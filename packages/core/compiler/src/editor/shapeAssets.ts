@@ -35,7 +35,7 @@ export function shapeManifest(config:ThemeBuilderConfig,tokens?:Set<string>){
     validateShape({...asset,parameters})
     definitions[ref.ref]=asset
     const deps=graph[ref.ref]??=[]
-    for(const [key,v] of Object.entries(parameters))if(schema(asset.generator)[key].dimension&&typeof v==='string'){
+    for(const [key,v] of Object.entries(parameters))if((schema(asset.generator)[key].dimension||key==='cornerSmoothing')&&typeof v==='string'){
       if(tokens&&!tokens.has(v))throw Error('Unknown shape token '+v)
       if(!deps.includes(v))deps.push(v)
     }

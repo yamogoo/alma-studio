@@ -51,7 +51,7 @@ watchEffect(cleanup=>{
   cleanup(observe(host.value,(w,h)=>{bounds.value=[w,h]}))
 })
 watchEffect(cleanup=>{
-  if(!host.value||cssOnly.value||!Object.values(asset.value.parameters).some(v=>String(v).startsWith('sizing.')))return
+  if(!host.value||cssOnly.value||!Object.values(asset.value.parameters).some(v=>/^(sizing|opacity)\./.test(String(v))))return
   const observer=new MutationObserver(()=>revision.value++)
   for(let el=host.value.parentElement;el;el=el.parentElement)
     observer.observe(el,{attributes:true,attributeFilter:['class','style','data-theme','data-density']})
@@ -66,6 +66,7 @@ const contour=computed(()=>{
   void density.value
   return resolveShape(asset.value,w,h,path=>{
     const value=getComputedStyle(host.value!).getPropertyValue(variable(path)).trim()
+    if(path.startsWith('opacity.alpha.')&&/^[.\d]+%?$/.test(value))return parseFloat(value)/(value.endsWith('%')?100:1)
     if(!/^[.\d]+px$/.test(value))throw Error('Unresolved radius '+path)
     return Number.parseFloat(value)
   })
@@ -73,7 +74,7 @@ const contour=computed(()=>{
 const points=computed(()=>contour.value?.points.map(point=>point.join(',')).join(' '))
 const angular=computed(()=>!!contour.value&&!contour.value.radii)
 const clip=computed(()=>{
-  if(cssOnly.value){
+  if(cssOnly.value||(!contour.value&&asset.value.generator==='squircle')){
     const values=asset.value.parameters
     return {borderRadius:['topLeft','topRight','bottomRight','bottomLeft'].map(k=>{
       const radius=values[k+'Radius']
@@ -81,6 +82,7 @@ const clip=computed(()=>{
     }).join(' ')}
   }
   if(!contour.value)return {}
+  if(contour.value.path&&!CSS.supports('clip-path','path("M0 0 L1 0 L1 1 Z")'))return {clipPath:'url(#'+clipId+')'}
   if(angular.value&&(asset.value.vector||!CSS.supports('clip-path','polygon(0 0,100% 0,0 100%)')))
     return {clipPath:'url(#'+clipId+')'}
   return shapeStyle(contour.value)
@@ -99,12 +101,12 @@ const safe=computed(()=>{
  <div ref="host" class="shape" :data-shape="asset.generator" :style="[channels,{'--_shape-width':border,'--_shape-line':borderStyle??'solid'}]">
   <Surface class="paint" :style="clip" :intent="intent??'neutral'" :treatment="treatment??'solid'" :material="material" :data-contour="angular||undefined">
    <svg v-if="angular" aria-hidden="true" class="stroke" :viewBox="'0 0 '+bounds.join(' ')">
-    <defs><clipPath :id="clipId"><polygon :points="points" /></clipPath></defs>
-    <polygon :points="points" fill="none" stroke="var(--_card-border)" stroke-linejoin="round"
+    <defs><clipPath :id="clipId"><path v-if="contour?.path" :d="contour.path"/><polygon v-else :points="points" /></clipPath></defs>
+    <component :is="contour?.path?'path':'polygon'" :d="contour?.path" :points="contour?.path?undefined:points" fill="none" stroke="var(--_card-border)" stroke-linejoin="round"
       :stroke-dasharray="borderStyle==='dashed'?'6 4':borderStyle==='dotted'?'1 3':undefined" />
    </svg>
   </Surface>
-  <div class="content" :style="clipContent?{...clip,overflow:'hidden'}:undefined">
+  <div class="content" :style="(clipContent??asset.generator==='squircle')?{...clip,overflow:'hidden'}:undefined">
     <div class="region" :style="safe"><slot/></div>
   </div>
  </div>
@@ -117,5 +119,5 @@ const safe=computed(()=>{
 .stroke{stroke-width:calc(2 * var(--_shape-width))}
 .content{color:var(--_card-default-fg,inherit);position:relative;display:grid;min-width:0}
 .region{position:relative;display:grid;place-items:center}
-@media(forced-colors:active){.stroke>polygon{stroke:CanvasText}}
+@media(forced-colors:active){.stroke>polygon,.stroke>path{stroke:CanvasText}}
 </style>

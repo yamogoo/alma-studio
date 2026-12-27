@@ -47,3 +47,21 @@ it('honors modules, geometry inheritance, registry validation and recipe deliver
   geometry.shapes.badge.ref='unknown'
   expect(()=>shapeManifest(config)).toThrow(/Unavailable/)
 })
+it('resolves continuous corners once per logical size, including asymmetric and token inputs',()=>{
+  const asset=makeShape('squircle','App icon',{topLeftRadius:0,bottomRightRadius:'sizing.radius.2',cornerSmoothing:'opacity.alpha.48'})
+  const resolve=(k:string)=>k==='sizing.radius.2'?120:.48
+  const contour=resolveShape(asset,160,50,resolve)
+  expect(contour.path).toMatch(/^M.*Z$/)
+  expect(shapeStyle(contour).clipPath).toContain(contour.path)
+  expect(resolveShape(JSON.parse(JSON.stringify(asset)),160,50,resolve)).toEqual(contour)
+  expect(resolveShape(asset,161,50,resolve).path).not.toBe(contour.path)
+  expect(()=>resolveShape(asset,0,2,resolve)).toThrow()
+  expect(()=>resolveShape(asset,10,2,()=>1.2)).toThrow()
+  for(const cornerSmoothing of [0,.3,.6,1])for(const radius of [0,24,999])for(const preserveSmoothing of ['on','off']){
+    const s=makeShape('squircle','Icon',{topLeftRadius:radius,bottomLeftRadius:radius,topRightRadius:radius,bottomRightRadius:radius,cornerSmoothing,preserveSmoothing})
+    expect(resolveShape(s,48,48).path).not.toMatch(/NaN|Infinity/)
+  }
+  const {config}=initialize({})
+  config.assetFiles={images:{},datasets:{},folders:['shapes'],shapes:{'shape.custom.icon':asset}}
+  expect(readRegistry(config).shapes?.graph['shape.custom.icon']).toContain('opacity.alpha.48')
+})

@@ -16,7 +16,7 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=neutral --format=esm --packages=bundle --outfile=dist/index.js",
+    "build": "esbuild src/index.ts --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outfile=dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

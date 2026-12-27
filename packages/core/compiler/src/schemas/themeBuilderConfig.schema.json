@@ -9222,6 +9222,7 @@
         },
         "generator": {
           "enum": [
+            "squircle",
             "corners",
             "hexagon",
             "trapezoid",

@@ -1,3 +1,5 @@
+import {getSvgPath} from 'figma-squircle'
+
 // Contours use local layout units. No view, surface or animation state lives here.
 export type Point=[number,number]
 export type Box={x:number;y:number;width:number;height:number}
@@ -25,6 +27,8 @@ for(const key of corners){
 }
 const radial={lobes:count(8),depth:ratio(.16),smoothness:ratio(.6),rotation:{value:0,max:360}}
 export const shapeRules={
+  squircle:{topLeftRadius:length(),topRightRadius:length(),bottomRightRadius:length(),bottomLeftRadius:length(),
+    cornerSmoothing:ratio(.6),preserveSmoothing:{value:'off',choices:['off','on']}},
   corners:cornerRules,hexagon:{left:length(),right:length()},trapezoid:{top:length(),bottom:length(0)},
   parallelogram:{skew:length()},chevron:{tip:length(),notch:length(8)},shield:{bottom:length()},
   wing:{indent:length()},polygon:{sides:count(5),rotation:{value:0,max:360},rounding:ratio(0)},
@@ -37,6 +41,7 @@ export function schema(generator:Generator):Record<string,Rule>{
   return shapeRules[generator]
 }
 export function scales(generator:Generator):Scale[]{
+  if(generator==='squircle')return ['fixed']
   return ['corners','hexagon','trapezoid','parallelogram','chevron','shield','wing'].includes(generator)?
     ['fixed','proportional']:['contain','stretch','cover']
 }
@@ -137,6 +142,7 @@ export function validateShape(shape:ShapeAsset){
   for(const [key,r] of Object.entries(rules)){
     const value=p[key]
     if(r.choices?.includes(String(value))&&typeof value==='string')continue
+    if(key==='cornerSmoothing'&&typeof value==='string'&&/^opacity\.alpha\.[\w-]+$/.test(value))continue
     if(r.dimension&&typeof value==='string'&&/^sizing\.radius\.[\w-]+$/.test(value))continue
     if(r.choices||typeof value!=='number'||!Number.isFinite(value)||value<0||value>(r.max??1e6)||
       r.integer&&(!Number.isInteger(value)||value<3))throw Error('Invalid shape parameter '+key)
@@ -187,6 +193,21 @@ function polygonPoints(g:Generator,w:number,h:number,n:(key:string)=>number,p:Pa
   }
 }
 
+const paths=new Map<string,string>()
+function squirclePath(width:number,height:number,radii:number[],cornerSmoothing:number,preserveSmoothing:boolean){
+  if(cornerSmoothing>1)throw Error('Invalid corner smoothing')
+  const key=[width,height,...radii,cornerSmoothing,+preserveSmoothing].join('/')
+  const cached=paths.get(key)
+  if(cached)return cached
+  const [topLeftCornerRadius,topRightCornerRadius,bottomRightCornerRadius,bottomLeftCornerRadius]=radii
+  const path=getSvgPath({width,height,topLeftCornerRadius,topRightCornerRadius,bottomRightCornerRadius,
+    bottomLeftCornerRadius,cornerSmoothing,preserveSmoothing})
+  if(!/^M[^<>]*[zZ]$/.test(path)||/NaN|Infinity|undefined/.test(path))throw Error('Invalid squircle contour')
+  if(paths.size>=512)paths.delete(paths.keys().next().value!)
+  paths.set(key,path)
+  return path
+}
+
 export function resolveShape(shape:ShapeAsset,width:number,height:number,
   token:(path:string)=>number=path=>{throw Error('Unresolved shape token '+path)}){
   validateShape(shape)
@@ -204,7 +225,10 @@ export function resolveShape(shape:ShapeAsset,width:number,height:number,
   const x=(width-w)/2,y=(height-h)/2
   let radii:number[]|undefined
   let points:Point[]=[]
-  if(g==='corners'){
+  let path:string|undefined
+  if(g==='squircle'){
+    path=squirclePath(w,h,corners.map(k=>n(k+'Radius')),n('cornerSmoothing'),p.preserveSmoothing==='on')
+  }else if(g==='corners'){
     const r=corners.map(k=>p[k]==='sharp'?0:Math.min(n(k+'Radius'),w,h))
     const factor=Math.min(1,...r.map((a,i)=>(i%2?h:w)/(a+r[(i+1)%4])))
     const sizes=r.map(a=>a*factor)
@@ -221,12 +245,13 @@ export function resolveShape(shape:ShapeAsset,width:number,height:number,
     }
   }else points=vector?vector.points.map(([a,b])=>[a*w,b*h]):polygonPoints(g,w,h,n,p)
   const layout={x:0,y:0,width,height},visual={x,y,width:w,height:h},safe=shape.content
-  return {points:points.map(([a,b]):Point=>[a+x,b+y]),radii,layout,visual,interaction:layout,clip:layout,
+  return {path,points:points.map(([a,b]):Point=>[a+x,b+y]),radii,layout,visual,interaction:layout,clip:layout,
     content:safe?{x:x+w*safe.x,y:y+h*safe.y,width:w*safe.width,height:h*safe.height}:undefined,
-    morph:vector?.morph??(vector?undefined:g+':'+points.length)}
+    morph:path?undefined:vector?.morph??(vector?undefined:g+':'+points.length)}
 }
 export type Contour=ReturnType<typeof resolveShape>
-export function shapeStyle({radii,points}:Contour){
+export function shapeStyle({radii,points,path}:Contour){
+  if(path)return {clipPath:'path("'+path+'")'}
   return radii?{borderRadius:radii.map(v=>v+'px').join(' ')}:
     {clipPath:'polygon('+points.map(([x,y])=>x+'px '+y+'px').join(',')+')'}
 }
