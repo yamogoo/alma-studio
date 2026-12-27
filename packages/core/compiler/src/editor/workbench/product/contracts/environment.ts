@@ -57,6 +57,8 @@ register('os.keyboard.height os.keyboard.insetBottom os.statusBar.height viewpor
 register('system.direction','text',true,['ltr','rtl'])
 register('system.locale system.inputMode viewport.breakpoint','text',true)
 register('system.pixelRatio','number',true)
+register('system.pointer','text',true,['fine','coarse','none'])
+register('system.touch system.hover','boolean',true)
 register('system.keyboardVisible preferences.reducedMotion preferences.highContrast preferences.reducedTransparency','boolean',true)
 register('system.safeAreaTop system.safeAreaBottom system.safeAreaLeft system.safeAreaRight','px',true)
 for(const owner of ['viewport','container','parent','component']){

@@ -81,6 +81,18 @@ export function effectiveMatrix(p:Product){
  return {version:1 as const,thresholds:{...base?.thresholds,...local?.thresholds},patterns:{...base?.patterns,...local?.patterns},
   providers:{...base?.providers,...local?.providers},targets:{...base?.targets,...local?.targets}}
 }
+/** Editor rulers and responsive rules share the matrix's threshold resolution. */
+function thresholdPixels(step:ResponsiveMatrix['thresholds'][string],tokens:Record<string,number>){
+ const v=step?.value
+ return typeof v==='number'?v:v&&/^breakpoint\//.test(v.token)?get(tokens,v.token)??NaN:NaN
+}
+export function responsiveBreakpoints(product:Product,ctx:Pick<Context,'mediaTokens'>){
+ const points=Object.entries(effectiveMatrix(product).thresholds).map(([id,step])=>({
+  id,name:step.name,min:thresholdPixels(step,ctx.mediaTokens??{})
+ })).filter(row=>Number.isFinite(row.min)&&row.min>0).sort((a,b)=>a.min-b.min)
+ const ranges=[{id:'',name:'Base',min:0},...points]
+ return ranges.map((row,i)=>({...row,until:ranges[i+1]?.min??Infinity}))
+}
 export function patternUsers(matrix:ResponsiveMatrix,id:string){
  const used=new Set([id]),consumers=new Set<string>()
  for(let count=0;count<=Object.keys(matrix.patterns).length;count++){
@@ -103,10 +115,8 @@ export function responsiveRows(p:Product,ctx:Context,path:string){
  function threshold(id:string){
   const step=get(matrix.thresholds,id)
   if(!step)return NaN
-  if(typeof step.value==='number')return step.value
-  const ref=step.value?.token
-  dependencies.add(ref)
-  return /^breakpoint\//.test(ref)?get(tokens,ref)??NaN:NaN
+  if(typeof step.value!=='number')dependencies.add(step.value?.token)
+  return thresholdPixels(step,tokens)
  }
  function merge(binding:ResponsiveBinding,owner:string,trail:string[],out:Map<string,Row>){
   if(trail.includes(owner)){fail('Pattern cycle '+[...trail,owner].join(' → '));return}

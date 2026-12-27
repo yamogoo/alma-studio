@@ -285,6 +285,14 @@ Open **Product DS → Components** to work with the effective definitions of a p
 
 Use **Component** to inspect the master, composition tree and facets. **Preview** uses temporary inputs. **Add Usage** saves a linked example with its own inputs. Examples can reference other ProductDS definitions. Visibility controls inclusion in documentation. Required and forbidden conditions apply to the definition in the chosen context. Recommendations and classifications are guidance. **Reset preview** discards only temporary changes. In the UIKit editor, **Edit** selects anatomy and **Preview** enables native interaction.
 
+### Responsive previews
+
+To try a layout, choose **Alma Frost** in **Version history → Workspace template** when creating a ProductDS. In **Product DS → Workspace**, choose **ApplicationShell** as the sheet template and name the new page. Use **Add to View** to insert a compatible layout or derive a linked layout from GridLayout. **Edit source** opens the shared definition. **Return to composition** takes you back to its caller.
+
+Select a composition on a page and choose **Create Responsive Preview**. Each App preview references that same composition. Choose a preset in the canvas toolbar, type logical dimensions or drag a resize handle. Use **Responsive Matrix** to inspect rules. The ruler uses the active matrix thresholds. Zoom and pixel ratio leave logical widths unchanged. The inspector can save a custom preset on the view, simulate safe areas or wrap the App in a device frame. Disable **Bind App to Screen** to test another logical size inside the preset screen.
+
+The document keeps the preview settings for undo and restore. Production builds unwrap the editor views and use the source instance's inclusion setting. They retain responsive rules and omit simulated device settings.
+
 ### Studio projects
 
 Studio is a separate checkout under `apps/`. Open **Version history** to name the current revision or create a ProductDS. Use the sidebar to open Core or a product. ProductDS revisions pin an exact Core revision. Review a Core update before applying it. Restoring a revision preserves later history. Versions and embedded assets live in the local project or browser draft. Clearing site data removes that history.
