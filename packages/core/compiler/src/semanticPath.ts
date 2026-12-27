@@ -8,6 +8,11 @@ export const SEMANTIC_AXES: readonly SemanticAxis[] = ["size","mode","intent","d
 export const SIZE_OWNERS = ["control","item","card","panel","modal","popover","stack","inline","icon","indicator","thumb","thumbnail","field","track"];
 
 const knownArchetypes = new Set([...SIZE_OWNERS,"controlSurface","cardSurface","dialog","handle","notification","sidebar","view","canvas","page","text","message","inlineLabel","tooltip","separator","scrollbar","caret","highlight","accessibility","elevation","interactive","overlay"]);
+export function isArchetypeRoot(path:string){
+ const parts=path.split('/')
+ return parts.length===4&&parts[0]==='theme'&&parts[1]==='default'&&
+   ['archetypes','composed'].includes(parts[2])&&knownArchetypes.has(parts[3])
+}
 const concreteOwners = new Set(["card","button","input","icon","slider","progressbar","segmentedControl","menu","select","tree","colorPicker"]);
 
 function ownedPath(parts:string[]):boolean{return (parts.length>=2&&(knownArchetypes.has(parts[0])||parts[0]==='surface'))||(parts[0]==="opacity"&&parts[1]==="surface")||(["theme","component"].includes(parts[0])&&(parts[1]==="default"||(parts[2]==="composed"&&knownArchetypes.has(parts[3])))&&(parts[2]==='models'?parts[3]==='surface':parts[2]==="archetypes"?knownArchetypes.has(parts[3]):["primitive","control","composed"].includes(parts[2])&&(concreteOwners.has(parts[3])||(parts[2]==="composed"&&knownArchetypes.has(parts[3])))))}

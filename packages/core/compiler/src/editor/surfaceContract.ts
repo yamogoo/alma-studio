@@ -1,6 +1,6 @@
 import {projectMaterials} from './materialAssets'
 import {COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
-import {presets} from '@alma-tokens/tokens/materials'
+import {materialOwners, materialParts, presets} from '@alma-tokens/tokens/materials'
 import {borderContracts} from './borderPattern'
 import {surfaceAxes,intentDefinitions,type ThemeRevision} from './intentPolicy'
 import type {ThemeBuilderConfig} from './domain'
@@ -23,6 +23,8 @@ export function surfaceContracts(config:ThemeBuilderConfig){
       ({name,id,operation:operation??'system',sourceId,roleRef,chain,bindings,pattern}))
   }:{}
   return {
+    tooltip:{root:'theme/default/archetypes/tooltip',intents:['inverse'] as const,defaultIntent:'inverse' as const,
+      channels:['background','foreground','border']},
     controlSurface:{...shared,...extensions('controlSurface'),root:CONTROL_SURFACE_ROOT,axes:surfaceAxes('controlSurface',revision),
       channels:['background','foreground','border','effect'],intents:intents('controlSurface'),
       prominence:{...capability,supported:true,values:activeLevels(revision),transition:'reviewProminence',requiresChangeSet:true}},
@@ -31,6 +33,18 @@ export function surfaceContracts(config:ThemeBuilderConfig){
       materials:['none',...Object.keys(presets(projectMaterials(config)??{}))],
       recipes:{Card:{states:['default'],materialOwner:'Surface'},InteractiveCard:{states:config.themes.states,materialOwner:'Surface'}}}
   }
+}
+
+// These roots expose an existing recipe part. A shared archetype does not
+// grant the capability to every component consuming its color tokens.
+export function surfaceMaterialTarget(config:ThemeBuilderConfig, root:string, channel:string){
+  if(!config.themes.revision || channel!=='background')return
+  const recipe=root===CONTROL_SURFACE_ROOT?'Button':
+    root===CARD_SURFACE_ROOT?surfaceContracts(config)?.cardSurface.recipes.Card.materialOwner:
+    root==='theme/default/archetypes/popover'?'Popover':
+    root==='theme/default/archetypes/sidebar'?'Sidebar':undefined
+  const owner=materialOwners.find(name=>name===recipe)
+  if(owner)return {owner,part:materialParts[owner]}
 }
 
 export function validateSurfacePath(path:string,revision:ThemeRevision){

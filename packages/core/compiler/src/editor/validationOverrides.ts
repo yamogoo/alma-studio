@@ -42,8 +42,9 @@ export function planContrastResets(config: ThemeBuilderConfig, checks: readonly 
       }
 
       // Only remove the effective color source, keeping any underlying defaults.
-      const code = modules.code.overrides;
-      const codeId = path.startsWith(ALMA_MODULES_ROOT + '/code/') ? path.slice(ALMA_MODULES_ROOT.length + 1) : undefined;
+      const codeId = path.startsWith(ALMA_MODULES_ROOT + '/') ? path.slice(ALMA_MODULES_ROOT.length + 1) : undefined;
+      const module = codeId?.split('/')[0] as Exclude<keyof typeof modules,'version'>|undefined;
+      const code = module ? modules[module]?.overrides : undefined;
       const alias = codeId ? undefined : aliases.find(item => appearancePath(item) === path);
       const id = codeId ?? alias?.id;
       if (!id) continue;
@@ -54,7 +55,7 @@ export function planContrastResets(config: ThemeBuilderConfig, checks: readonly 
       if (source && source.colorOverrides[id] !== undefined) {
         add(`appearance/${source.id}/${id}`, () => { delete source.colorOverrides[id]; });
       } else if (codeId && code?.[codeId]?.[mode]) {
-        add(`code/${mode}/${codeId}`, () => removeMode(code, codeId, mode));
+        add(`${module}/${mode}/${codeId}`, () => removeMode(code, codeId, mode));
       } else if (alias?.[origin] === 'user') {
         // Older drafts store manual values directly on standard aliases.
         defaults ??= canonicalThemeAliases([]);

@@ -194,6 +194,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <span ref="holder" aria-hidden="true" data-material-layer :data-material="surface.id"
+  <template v-if="'layers' in surface">
+    <MaterialLayer v-for="(layer,index) in surface.layers" :key="index" :surface="layer" />
+  </template>
+  <span v-else ref="holder" aria-hidden="true" data-material-layer :data-material="surface.id"
     :data-renderer="renderer" :data-material-reason="reason || undefined" :style="styles" />
 </template>

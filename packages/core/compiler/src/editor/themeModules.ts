@@ -1,9 +1,11 @@
-import {almaCodeRoleSchema,type ThemeBuilderConfig,type ThemeMode,type ThemeModules} from './domain'
+import {visualModules,visualModuleRoles,type VisualModule,almaCodeRoleSchema,type ThemeBuilderConfig,type ThemeMode,type ThemeModules} from './domain'
 import {domains,type Domain,type ThemeRegistry,type ThemeScopes} from './themeScopes'
 
 type ModuleId=Exclude<keyof ThemeModules,'version'>
 // A module owns a subset of one domain. Scope definitions may include other owners.
+const visualContract=(id:VisualModule)=>({domain:'ui',roles:visualModuleRoles(id),roots:{light:'light',dark:'dark'}} as const)
 export const moduleContracts={
+  ...Object.fromEntries(visualModules.map(id=>[id,visualContract(id)])) as Record<VisualModule,ReturnType<typeof visualContract>>,
   code:{domain:'syntax',roles:almaCodeRoleSchema,roots:{light:'day',dark:'night'}},
 } as const satisfies Record<ModuleId,{domain:Domain;roles:readonly {id:string}[];roots:Record<ThemeMode,string>}>
 
@@ -33,7 +35,9 @@ export function moduleBranch(registry:ThemeRegistry,module:ModuleId,id:string){
 
 export function moduleOverrides(config:ThemeBuilderConfig,module:ModuleId,themeId?:string){
   const contract=moduleContracts[module]
-  const root=config.themes.modules[module]
+  const entry=config.themes.modules[module]
+  if(!entry)throw Error('Unconfigured theme module '+module)
+  const root=entry
   const nested=themeId===undefined?undefined:config.themes.default?.scopes?.definitions.find(d=>d.id===themeId&&d.domain===contract.domain)
   if(themeId!==undefined&&!nested)throw Error('Unknown or incompatible module scope '+themeId)
   const owned=new Set<string>(contract.roles.map(role=>role.id))

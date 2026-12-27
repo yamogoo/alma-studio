@@ -179,7 +179,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
       componentRecipeRecords(config,components,source,themeGeometry,typography,foundations,effects),
       new Set([...source.map(appearancePath),...components.map(t=>t.id),...themeGeometry.map(t=>t.id),...foundations.map(t=>t.name),...effects.map(t=>t.id)])):contrastConfig
     const checks=checkPaintContrast(evaluateContrast(
-      { theme: source, colors: resolvedColors, foundations, opacity: config.opacity },
+      { theme: source, colors: resolvedColors, foundations, opacity: config.opacity, validator:config.themes.validator },
       recipeContrast,
       contrastLevel,
     ), sourceAppearance(config,mode));

@@ -68,7 +68,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
     componentRecipeRecords(config,components,theme,themeGeometry,typography,foundations,backgroundEffects):[];
  const contrastConfig=config.components.recipeOverrides?.appearances[appearance.id]?
     validateRecipeRules(config,appearance.id,componentRecipes,new Set([...theme.map(appearancePath),...components.map(t=>t.id),...themeGeometry.map(t=>t.id),...foundations.map(t=>t.name),...backgroundEffects.map(t=>t.id)])):config.themes.contrast;
- const contrast=checkPaintContrast(evaluateContrast({theme,colors:resolved,foundations,opacity:config.opacity},contrastConfig,level),appearance);
+ const contrast=checkPaintContrast(evaluateContrast({theme,colors:resolved,foundations,opacity:config.opacity,validator:config.themes.validator},contrastConfig,level),appearance);
  const contextChecks=contrast.filter(result=>result.mode===appearance.colorMode);
  const appearanceContext={id:axis.context.appearance,label:appearance.label,colorMode:appearance.colorMode,contrastLevel:level,checks:checkCounts(contextChecks)};
  const themeRow=(token:typeof theme[number])=>({

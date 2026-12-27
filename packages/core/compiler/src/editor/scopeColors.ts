@@ -2,7 +2,7 @@ import {dsPrefix} from '@alma-tokens/tokens/prefix'
 import {borderPattern} from './borderPattern';
 import {shapeBindings} from './shapeAssets'
 import {themeTypography} from './themeGeometry';
-import {almaCodeRoleSchema,moduleThemeAliases,resolveColorSteps,type ThemeBuilderConfig,type ThemeMode} from './domain';
+import {visualModules,visualModuleRoles,almaCodeRoleSchema,moduleThemeAliases,resolveColorSteps,type ThemeBuilderConfig,type ThemeMode} from './domain';
 import {metaColors,validateKeyShifts,validateKeyBindings} from './metaColors';
 import {emptyScopes,themeRegistry,type ThemeDefinition,type ThemeRegistry,type ThemeScopes} from './themeScopes';
 import {luminance,parse} from './contrast';
@@ -10,6 +10,11 @@ import {luminance,parse} from './contrast';
 // Keep child theme overrides in the editable project when their parent token is disconnected.
 export function activeSyntaxScopes(config:ThemeBuilderConfig, scopes:ThemeScopes):ThemeScopes {
  const {code}=config.themes.modules;
+ const hidden=new Set(visualModules.filter(id=>!config.themes.modules[id]?.enabled).flatMap(visualModuleRoles).map(r=>r.id))
+ if(scopes.definitions.some(def=>def.domain==='ui'&&Object.keys(def.values).some(id=>hidden.has(id)))) {
+   scopes={...scopes,definitions:scopes.definitions.map(def=>def.domain==='ui'?
+     {...def,values:Object.fromEntries(Object.entries(def.values).filter(([key])=>!hidden.has(key)))}:def)}
+ }
  if(code.enabled&&!code.removed?.length)return scopes;
  const inactive=new Set(almaCodeRoleSchema.filter(role=>!code.enabled||code.removed?.includes(role.id)).map(role=>role.id));
  return {...scopes,definitions:scopes.definitions.map(theme=>theme.domain!=='syntax'?theme:{
@@ -25,16 +30,16 @@ export function scopeRegistry(config:ThemeBuilderConfig, colors:readonly {name:s
  const aliases=moduleThemeAliases(config.themes.modules,resolveColorSteps(config.colors));
  const builtins:ThemeDefinition[]=[];
  for(const mode of ['light','dark'] as const) {
-  builtins.push({id:mode,domain:'ui',name:mode==='light'?'Light':'Dark',values:Object.fromEntries(metaColors(config).map(row=>[row.name,row[mode]]))});
+  builtins.push({id:mode,domain:'ui',name:mode==='light'?'Light':'Dark',values:Object.fromEntries([...metaColors(config).map(row=>[row.name,row[mode]]),...aliases.filter(r=>r.extension!=='code').map(row=>[row.id,row[mode]])])});
   builtins.push({id:mode==='light'?'day':'night',domain:'syntax',name:mode==='light'?'Day':'Night',
-    values:Object.fromEntries(aliases.map(row=>[row.id,row[mode]]))});
+    values:Object.fromEntries(aliases.filter(r=>r.extension==='code').map(row=>[row.id,row[mode]]))});
  }
  const registry=themeRegistry(builtins,activeSyntaxScopes(config,scopes),new Set(colors.map(row=>row.name)));
  const roles=colors.filter(row=>'sourceRef' in row);
  const available=new Set((roles.length?roles:colors).map(row=>row.name));
  for(const theme of scopes.definitions)if(theme.domain==='ui'){
   const effective=registry.values(theme);
-  validateKeyShifts(config,uiMode(registry,theme),Object.fromEntries(Object.entries(effective).map(([name,value])=>[name,value.ref])),available,theme.name);
+  validateKeyShifts(config,uiMode(registry,theme),Object.fromEntries(Object.entries(effective).filter(([key])=>!key.includes('/')).map(([name,value])=>[name,value.ref])),available,theme.name);
  }
  return registry;
 }
@@ -57,6 +62,14 @@ export function uiThemeConfig(config:ThemeBuilderConfig,registry:ThemeRegistry,t
  for(const [name,color] of Object.entries(draft.themes.default?.meta?.color??{})) {
   color[mode]=values[name].ref;
   if(color.fromSurface && values[name].from!==mode)delete color.fromSurface[mode];
+ }
+ for(const id of visualModules){
+   const module=draft.themes.modules[id]
+   if(!module?.enabled)continue
+   for(const role of visualModuleRoles(id)){
+     const entry=registry.values(theme)[role.id]
+     if(entry&&entry.from!==mode)((module.overrides??={})[role.id]??={})[mode]=entry.ref
+   }
  }
  const lineage=registry.lineage(theme)
  if(draft.themes.revision && lineage.some(t=>t.borderPattern)){

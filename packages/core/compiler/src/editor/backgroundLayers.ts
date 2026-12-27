@@ -106,7 +106,7 @@ export function checkPaintContrast(checks: ContrastResult[], appearance: Appeara
   }
   return checks.map(check => check.mode === appearance.colorMode && check.status !== 'exempt' &&
     (painted(check.background) || painted(check.backdrop))
-    ? { ...check, ratio: null, status: 'unchecked', reason: 'Review contrast across the gradient or image.' } : check);
+    ? { ...check, ...(check.apca!==undefined&&{apca:undefined}), ratio: null, status: 'unchecked', reason: 'Review contrast across the gradient or image.' } : check);
 }
 
 /** Names may change without invalidating a binding or a published CSS variable. */

@@ -39,8 +39,8 @@ export function extensionMetadata(id:string):TokenMetadata{
 /** Source-family adapters are the only legacy grammar boundary. Naming consumes their metadata. */
 export function contractMetadata(id:string,category:'color'|'sizing',config:Pick<ThemeBuilderConfig,'products'>):TokenMetadata {
  // Keep the public CSS family consumed by Code while retaining the module source path.
- if (category === 'color' && id.startsWith(ALMA_MODULES_ROOT+'/code/'))
-  return {...extensionMetadata(id), provenance:'themes.modules.code'};
+ if (category === 'color' && id.startsWith(ALMA_MODULES_ROOT+'/'))
+  return {...extensionMetadata(id), provenance:'themes.modules.'+id.split('/')[2]};
  if (id.startsWith(ALMA_EXTENDED_ROOT+'/'))return extensionMetadata(id);
  if (category === 'color' && isMetaColor(id) && validMetaName(id.slice(metaColorRoot.length))) {
   return {id, sourcePath:id, owner:'meta', family:'metaColor', category, layer:'semantic',

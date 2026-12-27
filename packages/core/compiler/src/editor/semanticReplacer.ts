@@ -4,7 +4,7 @@ import { systemIntents as intentDefinitions } from './intentPolicy'
 import { stableJson } from './dtcg/graph'
 import { exportAppearances } from './tokenIo'
 import { metaColorPath } from './keyColorReference'
-import { moduleThemeAliases,resolveColorSteps,type ThemeBuilderConfig } from './domain'
+import { visualModules,moduleThemeAliases,resolveColorSteps,type ThemeBuilderConfig } from './domain'
 import type { Product } from './workbench/product/contracts/model'
 
 /** Decisions use stable role IDs. A rename only changes the semantic name.
@@ -124,6 +124,8 @@ export function reviewRoleChanges(input:RoleScope,operations:RoleChange[]):Repla
       if(typeof row.intent==='string'&&mapping.has(row.intent))row.intent=edit('ProductDS.'+owner,row.intent,mapping.get(row.intent)!)
     }
   }
+  for(const id of visualModules)for(const [key,pair] of Object.entries(t.modules[id]?.overrides??{}))
+    for(const mode of ['light','dark'] as const)if(pair[mode])pair[mode]=ref(key+'.'+mode,pair[mode]!)
   const code=t.modules.code
   const moduleRows=moduleThemeAliases({version:1,code:{...code,enabled:true,removed:[]}},resolveColorSteps(config.colors))
   for(const token of moduleRows)for(const mode of ['light','dark'] as const){

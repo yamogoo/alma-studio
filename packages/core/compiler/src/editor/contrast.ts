@@ -1,6 +1,7 @@
+import {ColorSpace, contrastAPCA, sRGB} from 'colorjs.io/fn'
 import {deriveBorderChannels} from './borderChannels';
 import {deriveSurfaceBorders} from "./surfaceBorder";
-import {ALMA_MODULES_ROOT,almaCodeRoleSchema,rgbToOklch} from "./domain";
+import {visualModules,ALMA_MODULES_ROOT,almaCodeRoleSchema,rgbToOklch} from "./domain";
 import {CONTROL_SURFACE_ROOT,appearanceReference,canonicalSemanticPath,relationshipModelPath,semanticAxes,SURFACE_MODEL_ROOT} from "../semanticPath";
 import type {ColorToken,FoundationToken,ResolvedAlias,ThemeBuilderConfig,ThemeMode,ValidationIssue} from "./domain";
 import {appearancePath,surfaceOpacityRoleId,canonicalTokenPath,CONCRETE_COMPONENTS,concreteAppearanceSlots} from "./tokenArchitecture";
@@ -13,8 +14,8 @@ export type StrictContrastTarget="auto"|"foreground"|"background"|"solid-white";
 export type ContrastKind="text"|"largeText"|"nonText";
 export interface ContrastPair {id:string;foreground:string;background:string;backdrop?:string;kind:ContrastKind;inactive?:boolean;required?:boolean}
 export interface ContrastConfig {pairs:ContrastPair[];backdrops:Record<string,string>}
-export interface ContrastResult extends ContrastPair {mode:ThemeMode;minimum:number;ratio:number|null;status:"pass"|"fail"|"unchecked"|"exempt";reason?:string}
-export interface ContrastGraph {theme:ResolvedAlias[];colors:ColorToken[];foundations:FoundationToken[];opacity:ThemeBuilderConfig["opacity"]}
+export interface ContrastResult extends ContrastPair {apca?:number;mode:ThemeMode;minimum:number;ratio:number|null;status:"pass"|"fail"|"unchecked"|"exempt";reason?:string}
+export interface ContrastGraph {validator?:"wcag"|"apca";theme:ResolvedAlias[];colors:ColorToken[];foundations:FoundationToken[];opacity:ThemeBuilderConfig["opacity"]}
 const root="theme/default/archetypes/";
 export const contrastPath=(path:string)=>appearanceReference(canonicalTokenPath(path));
 /** Legacy drafts enabled AA via a boolean. Explicit modes take precedence. */
@@ -58,6 +59,10 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
       if(tokens.has(background))add(path,background,channel==="icon"||owner==="indicator"?"nonText":"text",local.endsWith("/disabled"));
     }
     if(local==="accessibility/focusRing/border"||local==="accessibility/focus-ring/border")for(const surface of ["canvas/background","page/background","sidebar/mode/default/background"])if(tokens.has(contrastPath(surface)))add(path,contrastPath(surface),"nonText");
+  }
+  for(const id of visualModules){
+    const root=ALMA_MODULES_ROOT+'/'+id
+    if(tokens.has(root+'/foreground')&&tokens.has(root+'/background'))add(root+'/foreground',root+'/background','text')
   }
   for(const path of tokens.keys())if(path.startsWith('theme/default/composed/icon/')&&path.endsWith('/foreground')&&!tokens.has(root+'icon/foreground')){
     const backgrounds=path.includes('/inverse/')?['popover/inverse/background','tooltip/background']:surfaces;
@@ -139,6 +144,13 @@ export function seedForeground(hex: string): string {
   return (lightness + .05) / .05 >= 1.05 / (lightness + .05) ? '#000000' : '#FFFFFF';
 }
 
+// Use the existing composited pair. APCA is signed and takes background first.
+function lightnessContrast(background:RGBA, ink:RGBA) {
+  if (!ColorSpace.registry.srgb) ColorSpace.register(sRGB)
+  const rgb = ({r,g,b}:RGBA) => ({space:sRGB,coords:[r,g,b] as [number,number,number],alpha:1})
+  return contrastAPCA(rgb(background),rgb(ink))
+}
+
 export function evaluateContrast(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA"):ContrastResult[]{
   return createContrastEvaluator(graph,contrastRegistry(graph.theme,custom),level, true)();
 }
@@ -196,7 +208,7 @@ export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<
     if(affected)matched.add(index);
     if(!background||!ink)return{...base,status:"unchecked" as const,reason:!background?"Background or its underlay is unresolved":"Foreground or opacity is unresolved"};
     const a=luminance(ink),b=luminance(background),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-    return{...base,ratio,status:ratio>=minimum?"pass" as const:"fail" as const};
+    return{...base,ratio,...(graph.validator==="apca" && {apca:lightnessContrast(background,ink)}),status:ratio>=minimum?"pass" as const:"fail" as const};
     });
     dependencies=undefined;
     return changedColors ? results.filter((_,i)=>matched.has(i)) : results;

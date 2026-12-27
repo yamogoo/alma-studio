@@ -101,7 +101,7 @@ export function themeRegistry(builtins:ThemeDefinition[], scopes:ThemeScopes, av
   for(const instance of Object.values(scopes.instances)) for(const [path,bindings] of Object.entries(instance)) resolve(root,path,bindings);
   function authoring(uiId=root.ui.id) {
     const effective=values(lookup('ui',uiId));
-    const color=Object.fromEntries(Object.entries(effective).map(([keyId,{ref,from}])=>[
+    const color=Object.fromEntries(Object.entries(effective).filter(([key])=>!key.includes('/')).map(([keyId,{ref,from}])=>[
       keyId,{keyId,path:metaColorPath(keyId),ref,from,...roleStep(ref)},
     ]));
     return {color};

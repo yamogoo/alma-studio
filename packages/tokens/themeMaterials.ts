@@ -53,6 +53,8 @@ export interface MaterialPatch extends Partial<MaterialValues> {
   bindings?: MaterialBindings
 }
 export interface MaterialPreset extends MaterialPatch {
+  /** A single assignable asset, in paint order. Upper layers must sample their backdrop. */
+  layers?: string[]
   provider?: typeof paperMesh.id
   unavailable?: boolean
   label?: string
@@ -96,9 +98,26 @@ export function presets(config: MaterialConfig) {
 }
 export function resolveMaterial(config: MaterialConfig, owner: MaterialOwner, mode: MaterialMode, local: MaterialAssignment = {}) {
   const recipe = config.materialRecipes?.[owner]
+  const selected = recipe?.locked?.material ? undefined : local.material
+  const id = selected ?? recipe?.material ?? config.components?.[owner]?.defaults?.material
+  const ids = id === undefined ? undefined : config.materials?.[id]?.layers
+  if (ids === undefined) return resolveLayer(config, owner, mode, local, id)
+  if (!Array.isArray(ids) || ids.length < 2) throw Error('materials.'+id+': expected at least two layers')
+  const layers = ids.map((key, index) => {
+    if (typeof key !== 'string' || key === 'none' || config.materials?.[key]?.layers)
+      throw Error('materials.'+id+': invalid or nested layer')
+    const layer = resolveLayer(config, owner, mode, local, key)
+    if (layer.kind === 'none' || (index > 0 && layer.kind !== 'frostedGlass'))
+      throw Error('materials.'+id+': only Frosted Glass can sample the layers below it')
+    return layer
+  })
+  return {...layers[layers.length-1], id, layers, unavailable: layers.some(layer=>layer.unavailable)}
+}
+
+function resolveLayer(config: MaterialConfig, owner: MaterialOwner, mode: MaterialMode, local: MaterialAssignment, id: string | undefined) {
+  const recipe = config.materialRecipes?.[owner]
   const inherited = config.components?.[owner]?.defaults?.material
   const selected = recipe?.locked?.material ? undefined : local.material
-  const id = selected ?? recipe?.material ?? inherited
   const source = selected !== undefined ? 'local' : recipe?.material !== undefined ? 'recipe' : inherited !== undefined ? 'theme' : 'standard'
   const part = materialParts[owner]
   if (id === undefined || id === 'none') return { id, part, source, kind: 'none' as const, values: undefined, procedure:undefined, mesh: undefined, bindings: undefined, unavailable: undefined, provider: undefined, origins: undefined, chain: undefined, inactive: undefined, fallback: undefined }
@@ -107,6 +126,7 @@ export function resolveMaterial(config: MaterialConfig, owner: MaterialOwner, mo
   let cursor: string | undefined = id
   while (cursor !== undefined) {
     if (!Object.hasOwn(library, cursor) || chain.includes(cursor)) throw Error('materials.' + cursor + ': unknown or circular preset')
+    if (library[cursor].layers) throw Error('materials.'+cursor+': composite cannot be a base')
     chain.unshift(cursor)
     cursor = library[cursor].extends
   }
@@ -210,6 +230,12 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
     const path = '.materials.' + id
     if (!Object.hasOwn(systemProcedures,id) && id !== paperMesh.id && !/^[a-zA-Z][\w-]*$/.test(id) || id in Object.prototype || id === 'none') fail(path, 'invalid ID')
     const p = config.materials![id]
+    if (p?.layers !== undefined) {
+      keys(p, path, ['label','layers'])
+      if (!Array.isArray(p.layers) || Object.hasOwn(standardMaterials,id) || id===paperMesh.id || Object.hasOwn(systemProcedures,id) || (p.label !== undefined && typeof p.label !== 'string'))
+        fail(path,'invalid composite')
+      continue
+    }
     fields(p, path, ['kind', 'extends', 'fallback', 'label', 'provider', 'unavailable'])
     if (p.provider !== undefined && p.provider !== paperMesh.id) fail(path+'.provider','unsupported shader')
     if (p.unavailable !== undefined && typeof p.unavailable !== 'boolean') fail(path,'invalid availability')
@@ -234,6 +260,7 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
       key = next
     }
     const resolved = resolveMaterial({ materials: config.materials }, 'Surface', 'light', {material:id})
+    if (all[id].layers) continue
     if(resolved.procedure)for(const mode of ['light','dark'] as const){
       const value=resolveMaterial({...config,materialRecipes:undefined},'Surface',mode,{material:id})
       const rules=procedureSchema(value.procedure!.algorithm)
@@ -253,6 +280,7 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
     for (const id of keys(patch.materials, path + '.materials')) {
       const field = path + '.materials.' + id
       reference(id, field)
+      if (all[id].layers) fail(field,'edit the referenced layers')
       fields(patch.materials![id], field)
     }
   }

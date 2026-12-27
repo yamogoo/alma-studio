@@ -190,6 +190,8 @@ Vue Separator uses the independent semantic color by default. In a revisioned th
 
 Under **State pattern → Tone offsets**, edit **Foreground → Default** to shift the automatic text color by whole palette steps. The offset applies to the selected treatment across its intents and prominence levels. A positive step moves toward higher palette indices in Light and lower indices in Dark on the standard scale. Other states retain their own offsets. Authored color references take precedence and WCAG adjustment still runs. Check both appearances in **Resolved Values**.
 
+Use the channel’s **−1** or **+1** action to move the default and visible state offsets together. Inspect the resulting ratios in both modes. Select **APCA** for a signed lightness contrast reading alongside WCAG. WCAG still controls automatic adjustment. Images and gradients need separate visual verification.
+
 **Inherit** clears the channel overrides. **Reset pattern** restores the preset offsets for the treatment and leaves opacity settings intact.
 
 ### Outline treatment
@@ -368,9 +370,15 @@ for (const width of [360, 960]) {
 
 Measure the parent allocation before transforms. Keep per-host measurements separate. Keep a missing measurement unavailable until the host supplies it. Use `responsiveCss` only for the independent declarations it emits. Resolve the remaining rules through the same component session. Legacy products may omit the matrix.
 
+### Optional theme modules
+
+On Core 45, **Config → Theme modules** enables UI theme extensions independently of asset modules. Each supplies background and foreground references with Light and Dark bindings. Nested UI themes can override these references and reset to their parent. The Code module keeps its separate syntax domain.
+
 ### Surface materials
 
 Store reusable custom materials in `assetFiles.materials` and assign their stable IDs through the existing `themes.surfaceMaterials.materialRecipes` bindings. Use `projectMaterials(config)` when passing a project to the Vue theme provider. A material can extend another preset and supply sparse light and dark patches. Moving or renaming its file preserves references.
+
+To combine materials, choose **Create or copy → compose**. A preset such as `{ layers: ['floatingChrome', 'frostedGlass'] }` keeps one assignment ID. Layers paint from bottom to top. Only Frosted Glass can sample the painted layers below. Edit each source preset for appearance-specific values. Nested composites and unresolved layer IDs are rejected. Meta Effects also accept additional layers, combined as shadows and filter operations.
 
 For Mesh Gradient, enable `modules.paperShaders` and use `module://paperShaders/meshGradient` or extend it in Assets. The WebGL2 adapter loads on demand and uses the nearest theme's CSS variables for bound inputs. Reduced motion keeps a static frame. Forced colors and reduced transparency use a standard surface. Disabling the module preserves authored references for recovery. Restore the module or replace those references before delivery.
 

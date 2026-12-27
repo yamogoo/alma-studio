@@ -473,7 +473,22 @@ export interface ThemeExtensions {
   organization?: { version: 1; sections: ExtensionSection[] };
   roles: ExtendedSemanticRole[];
 }
-export interface ThemeModules {
+export const visualModuleLabels = {
+  dataVisualization:'Data Visualization', diagram:'Diagram', timeline:'Timeline',
+  spatialEditor:'Spatial Editor', richText:'Rich Text', map:'Map',
+  instrumentation:'Instrumentation', nodeGraph:'Node Graph',
+} as const
+export type VisualModule = keyof typeof visualModuleLabels
+export const visualModules = Object.keys(visualModuleLabels) as VisualModule[]
+export const visualModuleRoles = (module:VisualModule) => [
+  {id:module+'/background',label:visualModuleLabels[module]+' / Background',light:'neutral/50',dark:'neutral/950'},
+  {id:module+'/foreground',label:visualModuleLabels[module]+' / Foreground',light:'neutral/950',dark:'neutral/50'}
+]
+interface VisualModuleConfig {
+  enabled:boolean
+  overrides?:Record<string,Partial<Record<ThemeMode,string>>>
+}
+export interface ThemeModules extends Partial<Record<VisualModule,VisualModuleConfig>> {
   version: 1;
   code: {
     enabled: boolean;
@@ -779,6 +794,7 @@ export interface ThemeBuilderConfig {
     revision?: import('./intentPolicy').ThemeRevision;
     surfaceMaterials?: import("@alma-tokens/tokens/materials").MaterialConfig;
     gradients?: Record<string, import("@alma-tokens/tokens/backgrounds").GradientSurface>;
+    validator?: 'wcag'|'apca';
     contrast?: ContrastConfig;
     aliases: SemanticAlias[];
     componentOverrides?: SemanticAlias[];
@@ -1452,8 +1468,9 @@ export function activeCodeRoles(code: ThemeModules["code"]) {
   return code.enabled ? almaCodeRoleSchema.filter(role => !code.removed?.includes(role.id)) : [];
 }
 
-export function moduleThemeAliases({code}: ThemeModules, steps?: readonly number[]): SemanticAlias[] {
-  return activeCodeRoles(code).map(({id, label, light, dark}) => {
+export function moduleThemeAliases(modules: ThemeModules, steps?: readonly number[]): SemanticAlias[] {
+  const code = modules.code
+  const aliases:SemanticAlias[] = activeCodeRoles(code).map(({id, label, light, dark}) => {
     const override = code.overrides?.[id];
     return {
       id, label, required: false, extension: "code",
@@ -1464,6 +1481,18 @@ export function moduleThemeAliases({code}: ThemeModules, steps?: readonly number
       ...(override?.dark ? { darkOrigin: "user" as const } : {}),
     };
   });
+  for (const module of visualModules) {
+    const config=modules[module]
+    if(!config?.enabled)continue
+    for(const role of visualModuleRoles(module)){
+      const overrides=config.overrides?.[role.id]
+      aliases.push({...role,required:false,extension:'custom',exportId:ALMA_MODULES_ROOT+'/'+role.id,
+        light:overrides?.light??canonicalScaleReference(role.light,steps),
+        dark:overrides?.dark??canonicalScaleReference(role.dark,steps),
+        ...(overrides?.light&&{lightOrigin:'user'}),...(overrides?.dark&&{darkOrigin:'user'})})
+    }
+  }
+  return aliases
 }
 
 export const shadcnThemeAliases: SemanticAlias[] = [

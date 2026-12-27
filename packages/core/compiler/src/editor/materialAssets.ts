@@ -37,7 +37,7 @@ export function projectMaterials(scope:Scope):MaterialConfig|undefined {
     if(active)presets[id]=preset
     else if(materialUses(result,id).length)presets[id]={...preset,unavailable:true}
   }
-  if (enabled || Object.values(presets).some(p=>p.extends===paperMesh.id) ||
+  if (enabled || Object.values(presets).some(p=>p.extends===paperMesh.id||p.layers?.includes(paperMesh.id)) ||
       materialOwners.some(owner=>legacy?.components?.[owner]?.defaults?.material===paperMesh.id ||
         legacy?.materialRecipes?.[owner]?.material===paperMesh.id)) {
     presets[paperMesh.id]={...meshAsset.preset,label:meshAsset.name,...(!enabled && {unavailable:true})}
@@ -87,6 +87,7 @@ export function materialUses(config:MaterialConfig, id:string){
   const uses:string[]=[]
   for(const [key,entry] of Object.entries(config.materials??{}))
     if(entry.extends===id)uses.push('materials.'+key+'.extends')
+    else if(entry.layers?.includes(id))uses.push('materials.'+key+'.layers')
   for(const owner of materialOwners){
     if(config.components?.[owner]?.defaults?.material===id)uses.push('components.'+owner+'.defaults.material')
     if(config.materialRecipes?.[owner]?.material===id)uses.push('materialRecipes.'+owner+'.material')
@@ -113,6 +114,7 @@ export function materialGraph(config:MaterialConfig,graph:Record<string,string[]
     if(preset.provider)link(node,'module:paperShaders')
     const parent=preset.extends??standardMaterials[id]?.extends
     if(parent)visit(node,parent)
+    for (const layer of preset.layers??[]) visit(node, layer)
     for(const patch of [preset,...appearances.map(m=>config.modes?.[m]?.materials?.[id])])
       for(const ref of Object.values(patch?.bindings??{}))if(ref)link(node,ref)
   }

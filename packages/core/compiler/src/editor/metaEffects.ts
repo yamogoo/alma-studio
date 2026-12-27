@@ -4,7 +4,7 @@ import { ELEVATION_DEPTH_REFERENCES, elevationDepthPath } from './elevation';
 import { validMetaName } from './keyColorReference';
 import {intentDefinitions} from './intentPolicy'
 import {LEGACY_COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
-import { CONTROL_SURFACE_ROOT,SURFACE_MODEL_ROOT, SURFACE_INTENTS, COLOR_TREATMENTS, PROMINENCES, semanticAxes } from '../semanticPath';
+import { isArchetypeRoot, CONTROL_SURFACE_ROOT,SURFACE_MODEL_ROOT, SURFACE_INTENTS, COLOR_TREATMENTS, PROMINENCES, semanticAxes } from '../semanticPath';
 
 export const effectTypes = ['shadow', 'glow', 'blur'] as const;
 export type EffectType = typeof effectTypes[number];
@@ -16,6 +16,8 @@ export type MetaEffect = {
   dark: EffectParameters;
   /** The built-in shadows use multiples of the existing depth and inherit its shadow color. */
   level?: string;
+  /** Additional referenced effects, first to last. */
+  layers?:string[];
 };
 export type EffectBindings = Partial<Record<InteractionState, Partial<Record<ThemeMode, string>>>>;
 export const effectRoot = 'theme/default/meta/effects/';
@@ -39,6 +41,9 @@ export function effectReference(bindings: EffectBindings | undefined, state: Int
 }
 export function effectInUse(config: ThemeBuilderConfig, key: string) {
   const theme = config.themes.default;
+  if(Object.values(theme?.meta?.effects??{}).some(e=>e.layers?.includes(key)))return true;
+  if(config.themes.extended.roles.some(role=>Object.values(role.channelEffects??{}).some(
+    bindings=>Object.values(bindings??{}).some(pair=>pair.light===key||pair.dark===key))))return true;
   if(config.settings?.interaction?.targets.some(t=>Object.values(t.overrides.cells??{}).some(pair=>pair.light===key||pair.dark===key)))return true;
   return [...Object.values(theme?.surfaceEffects ?? {}), ...Object.values(theme?.elevationEffects ?? {}),
     ...config.themes.extended.roles.map(role => role.effect)].some(bindings =>
@@ -62,6 +67,9 @@ export function effectCollection(config: ThemeBuilderConfig, colors?: readonly {
     if (!validMetaName(name) || extra !== undefined || type !== effect.type || !effectTypes.includes(effect.type) ||
       typeof effect.label !== 'string' || !effect.label.trim() ||
       (effect.level !== undefined && (!levels.includes(effect.level) || key !== elevationEffect(effect.level)))) throw Error('Invalid Meta effect ' + key);
+    if(effect.layers!==undefined&&(!Array.isArray(effect.layers)||effect.layers.some(id=>
+      typeof id!=='string'||id===key||!Object.hasOwn(library,id)||library[id].layers?.length||
+      (effect.level&&library[id].type!=='shadow'))))throw Error('Invalid effect layer at '+key)
     for (const p of [effect.light, effect.dark]) {
       if (!p || ![p.x,p.y,p.blur,p.spread,p.opacity].every(Number.isFinite) || p.blur < 0 || p.opacity < 0 || p.opacity > 100 ||
         (!effect.level && effect.type !== 'blur' && roles && !roles.has(p.color))) throw Error('Invalid parameters for ' + key);
@@ -91,6 +99,11 @@ export function effectCollection(config: ThemeBuilderConfig, colors?: readonly {
   for (const level of levels) add('theme/default/archetypes/elevation/'+level+'/effect',
     config.themes.default?.elevationEffects?.[level], 'default', elevationEffect(level));
   for (const [path,bindings] of Object.entries(config.themes.default?.surfaceEffects ?? {})) {
+    if(config.themes.revision && isArchetypeRoot(path) && path!==CONTROL_SURFACE_ROOT&&!path.endsWith('/elevation')){
+      if(Object.keys(bindings).some(key=>key!=='default'))throw Error('Unsupported effect state '+path)
+      add(path+'/effect',bindings,'default')
+      continue
+    }
     const {intent,treatment,prominence} = semanticAxes(path);
     if(config.themes.revision){
       const levels=config.themes.revision.prominence?.enabled
@@ -113,7 +126,15 @@ export function effectCollection(config: ThemeBuilderConfig, colors?: readonly {
 export type EffectCollection = ReturnType<typeof effectCollection>;
 
 type Resolve = (id: string) => string | number | undefined;
-export function effectStyle(effect: MetaEffect | undefined, mode: ThemeMode, resolve: Resolve) {
+export function effectStyle(effect: MetaEffect | undefined, mode: ThemeMode, resolve: Resolve, library?:Record<string,MetaEffect>) {
+  const first=singleEffect(effect,mode,resolve)
+  if(!effect?.layers?.length)return first
+  const layers=[first,...effect.layers.map(key=>singleEffect(library?.[key],mode,resolve))]
+  const boxShadow=layers.map(row=>row.boxShadow).filter(Boolean).join(', ')
+  const filter=layers.map(row=>row.filter).filter(Boolean).join(' ')
+  return {boxShadow:boxShadow||undefined,filter:filter||undefined}
+}
+function singleEffect(effect: MetaEffect | undefined, mode: ThemeMode, resolve: Resolve) {
   if (!effect) return {};
   const p = effect[mode];
   if (effect.type === 'blur') return {filter: 'blur('+p.blur+'px)'};
@@ -132,7 +153,7 @@ export function effectDeclarations(collection: EffectCollection, mode: ThemeMode
   const slug = (id:string) => id.replaceAll('/','-').toLowerCase();
   const base = (key:string) => root+'meta-'+slug(key);
   for (const [key,effect] of Object.entries(collection.library)) {
-    const style = effectStyle(effect,mode,resolve);
+    const style = effectStyle(effect,mode,resolve,collection.library);
     if (style.boxShadow) result.set(base(key)+'-shadow',style.boxShadow);
     if (style.filter) result.set(base(key)+'-filter',style.filter);
   }

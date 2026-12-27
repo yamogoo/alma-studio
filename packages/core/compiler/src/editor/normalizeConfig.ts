@@ -27,7 +27,7 @@ import { getStrictContrastMode } from './contrast';
 import { CONCRETE_COMPONENTS, appearancePath, canonicalTokenPath, createSemanticOpacity, withSurfaceRootOpacity, productAppearancePath } from './tokenArchitecture';
 import { createThemeAxes, migrateThemeAxesDimensions, remapFoundationReference, foundationReferenceMaxima, normalizeThemeAppearances } from './themeAxes';
 import { createArchetypeRelationships } from './archetypeRelationships';
-import { generateColorRoles, ALMA_EXTENDED_ROOT, ALMA_MODULES_ROOT, almaCodeRoleSchema, normalizeAlmaPresetOrigins, ALMA_SURFACE_MODEL_ROOT, ALMA_EXTENDED_SURFACE_ROOT, ALMA_INTERACTION_STATES, ALMA_TREATMENT_ROLES, allThemeAliases, applyAlmaBorderRelationships, applyAlmaCarrierPreset, applyFrameworkPreset, applyInteractiveRoleBase, canonicalAlmaColorSources, canonicalThemeAliases, initializeControlGeometry, defaultThemeDimensions, legacySemanticOpacity, migrateLegacyColorReference, type GeometryReference, type ThemeBuilderConfig } from './domain';
+import { visualModules, visualModuleRoles, generateColorRoles, ALMA_EXTENDED_ROOT, ALMA_MODULES_ROOT, almaCodeRoleSchema, normalizeAlmaPresetOrigins, ALMA_SURFACE_MODEL_ROOT, ALMA_EXTENDED_SURFACE_ROOT, ALMA_INTERACTION_STATES, ALMA_TREATMENT_ROLES, allThemeAliases, applyAlmaBorderRelationships, applyAlmaCarrierPreset, applyFrameworkPreset, applyInteractiveRoleBase, canonicalAlmaColorSources, canonicalThemeAliases, initializeControlGeometry, defaultThemeDimensions, legacySemanticOpacity, migrateLegacyColorReference, type GeometryReference, type ThemeBuilderConfig } from './domain';
 
 /** Vue state contains Proxy-wrapped arrays that structuredClone cannot clone in Figma's iframe. */
 const snapshot=<T>(value:T):T=>JSON.parse(JSON.stringify(value)) as T;
@@ -83,6 +83,15 @@ function migrateThemeModules({themes}:ThemeBuilderConfig) {
  if(modules?.version!==1 || typeof modules.code?.enabled!=='boolean' ||
     (modules.code.removed!==undefined && (!Array.isArray(modules.code.removed) || !modules.code.removed.every(id=>typeof id==='string'))))
   throw Error('Invalid theme modules configuration.');
+ for(const id of visualModules){
+   const entry=modules[id]
+   if(entry===undefined)continue
+   if(!themes.revision||!entry||typeof entry.enabled!=='boolean')throw Error('Invalid theme module '+id)
+   for(const [key,pair] of Object.entries(entry.overrides??{})){
+     if(!visualModuleRoles(id).some(role=>role.id===key)||!pair||Object.entries(pair).some(([mode,value])=>
+       !['light','dark'].includes(mode)||typeof value!=='string'||!value))throw Error('Invalid theme module binding '+key)
+   }
+ }
 }
 
 import {projectMaterials} from './materialAssets'
@@ -104,6 +113,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  }
  migrateKeyColors(input);
  migrateThemeModules(input);
+ if(input.themes.validator!==undefined&&!['wcag','apca'].includes(input.themes.validator))throw Error('Unknown contrast validator')
  const organization=input.themes.extended?.organization;
  if(organization!==undefined){
   const named=(entry:{id:string;label:string})=>entry && typeof entry.id==='string' && !!entry.id && typeof entry.label==='string' && !!entry.label.trim();
@@ -279,7 +289,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
   // Opacity edits use public archetype paths. Preserve both those paths and older short IDs.
   const allowedAliases=new Set(allThemeAliases(next).flatMap(alias=>[alias.id,appearancePath(alias)]));
   // A disabled module or removed token can be restored with its authored opacity.
-  for(const {id} of almaCodeRoleSchema){
+  for(const {id} of [...almaCodeRoleSchema,...visualModules.flatMap(visualModuleRoles)]){
    allowedAliases.add(id);
    allowedAliases.add(ALMA_MODULES_ROOT+'/'+id);
   }
