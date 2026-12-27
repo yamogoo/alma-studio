@@ -150,6 +150,7 @@ export interface Definition {
   directProps?: string[];
   /** Optional extension to v1. Keys are stable edge IDs, independent of API names. */
   projections?: Record<string, Projection>;
+  navigation?:import('./navigation').RouterDefinition
   timeline?:import('../../motion/patterns').Assignment[]
   motion?: import('../../motion/rules').MotionRule[];
   kitOwner?: string;

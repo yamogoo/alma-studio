@@ -453,3 +453,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+### Local navigation
+
+Use a Router with a scoped definition and place RouteTrigger around a single control. Bind its click, submit or model update to an action. A controlled model reads the active route from that provider. The nearest router handles local actions. Parent and named ancestor scopes are explicit. A URL adapter can dispatch the same actions. No browser history is required.
+
+PageTransition with routerScope="local" exposes the active route through routeOutlet. Route IDs identify navigation entries, view IDs address parts or declared slots. Page and Sheet registrations retain their screen identity. The ordered route list drives next and previous. Back and forward follow successful history entries. Route-specific settings take precedence over replace, spatial direction and the default strategy, in that order. The dominant absolute displacement wins, with ties resolved in X, Y, depth order. Logical positions remain independent of editor zoom and placement.
+
+In Studio use Page Transition → Composition to add views and inspect positions, Motion → Timeline to select incoming and outgoing patterns, and Preview to exercise bindings. The map can be restyled independently of serialized coordinates. A new navigation settles previous outlet animations. Reduced motion switches immediately. The original direction-based adapter remains available without a router scope.

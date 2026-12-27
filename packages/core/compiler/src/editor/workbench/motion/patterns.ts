@@ -31,6 +31,8 @@ export const primitives:Record<string,Pattern>={
  resize:{name:'Resize',tracks:{bounds:range({width:'previous'},{width:'next'})}},
  translate:{name:'Translate',tracks:{position:range({x:16},{x:0})}},
  rotate:{name:'Rotate',tracks:{angle:range({rotate:0},{rotate:90})}},
+ slideIn:{name:'Slide in',tracks:{position:range({x:'previous',y:'previous'},{x:0,y:0})}},
+ slideOut:{name:'Slide out',tracks:{position:range({x:0,y:0},{x:'next',y:'next'})}},
  navigate:{name:'Navigate',base:'translate',tracks:{alpha:range({opacity:0},{opacity:1})}},
  smooth:{name:'Smooth corners',tracks:{corners:range({cornerSmoothing:0},{cornerSmoothing:1})}},
  illuminate:{name:'Illuminate',tracks:{light:range({lightIntensity:0},{lightIntensity:1})}},

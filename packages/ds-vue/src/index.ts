@@ -299,3 +299,7 @@ export type { QuestionnaireAnswer, QuestionnaireQuestion } from './components/fo
 export type { TextVariant, TextColor } from './components/data-display/text/Text.vue'
 export type { ChartPoint } from './components/data-display/chart/Chart.vue'
 export { ResizablePanelGroup, ResizablePanel, ResizableHandle } from './components/layout/resizable/ResizablePanelGroup'
+export {paint} from './composables/patternPlayback'
+export {default as Router} from './components/motion/page-transition/Router.vue'
+export {default as RouteTrigger} from './components/motion/page-transition/RouteTrigger.vue'
+export {useRouterScope} from './components/motion/page-transition/router'

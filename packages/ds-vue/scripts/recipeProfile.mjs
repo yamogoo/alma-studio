@@ -62,8 +62,8 @@ export function profileRecipes(contracts,keys,rules) {
         if(keys.get(name).includes(owner))parts.add(part.split('--')[0])
     }
     const children=contract.dependencies.components
-    // Direction provides locale and writing direction without visual declarations.
-    if(name==='Direction' && !ids.length)continue
+    // Providers and event bindings have no visual owner.
+    if(['Direction','Router','RouteTrigger'].includes(name) && !ids.length)continue
     if(!ids.length&&!children.length&&name!=='Inset')throw Error('Missing styling owner for '+name)
     components[name]={
       ...(name==='Inset'?{layout:insetSources}:{}),

@@ -9866,6 +9866,22 @@
     "PageTransition": {
       "source": "src/components/motion/page-transition/PageTransition.vue",
       "props": {
+        "routerScope": {
+          "type": "String",
+          "required": false
+        },
+        "motionLibrary": {
+          "type": "Object",
+          "required": false
+        },
+        "topology": {
+          "type": "unknown",
+          "required": false
+        },
+        "strategy": {
+          "type": "unknown",
+          "required": false
+        },
         "as": {
           "type": "String",
           "required": false,
@@ -9898,14 +9914,18 @@
       "events": [],
       "models": [],
       "slots": [
-        "default"
+        "default",
+        "routeOutlet"
       ],
       "dependencies": {
         "components": [],
         "modules": [
-          "src/composables/motion"
+          "src/components/motion/page-transition/router",
+          "src/composables/motion",
+          "src/composables/patternPlayback"
         ],
         "packages": [
+          "@alma-tokens/compiler/editor/workbench/product/contracts/navigation",
           "@alma-tokens/tokens/prefix",
           "@ark-ui/vue/factory",
           "vue"
@@ -11062,6 +11082,53 @@
         }
       },
       "example": "<ResizablePanelGroup v-model:size=\"sizes\" orientation=\"horizontal\">\n  <ResizablePanel :default-size=\"35\" :min-size=\"15\">Files</ResizablePanel>\n  <ResizableHandle label=\"Resize files\" with-handle />\n  <ResizablePanel :min-size=\"25\">Editor</ResizablePanel>\n</ResizablePanelGroup>"
+    },
+    "RouteTrigger": {
+      "source": "src/components/motion/page-transition/RouteTrigger.vue",
+      "props": {
+        "binding": {
+          "type": "Object",
+          "required": true
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "default"
+      ],
+      "dependencies": {
+        "components": [],
+        "modules": [
+          "src/components/motion/page-transition/router"
+        ],
+        "packages": [
+          "@alma-tokens/compiler/editor/workbench/product/contracts/navigation",
+          "vue"
+        ]
+      },
+      "tokens": []
+    },
+    "Router": {
+      "source": "src/components/motion/page-transition/Router.vue",
+      "props": {
+        "definition": {
+          "type": "Object",
+          "required": true
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "default"
+      ],
+      "dependencies": {
+        "components": [],
+        "modules": [
+          "src/components/motion/page-transition/router"
+        ],
+        "packages": []
+      },
+      "tokens": []
     },
     "ScaleBar": {
       "source": "src/components/data-display/meters/ScaleBar.vue",

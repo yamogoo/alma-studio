@@ -103,6 +103,17 @@ export function buildProduct(source:Product){
   }
   for(const d of Object.values(mergeLayer(product).definitions)){
     const refs=[...d.parts.map(p=>p.component),...d.slots.flatMap(s=>s.accept.map(p=>p.component)),...d.inheritedApi?[d.inheritedApi]:[]]
+    if(d.navigation){
+      const nav=d.navigation
+      for(const r of nav.routes){
+        const key='router/'+d.id+'/'+r.id
+        refs.push(key)
+        graph[key]=[d.id+'/'+r.view,...(r.allow??[]).map(id=>'router/'+d.id+'/'+id)]
+        if(!d.parts.some(p=>p.id===r.view)&&!d.slots.some(s=>s.id===r.view))issues.push(buildIssue([d.id,key],r.view))
+      }
+      for(const spec of [nav.transition,...Object.values(nav.overrides??{}),...nav.routes.map(r=>r.transition)])
+        if(spec&&spec.strategy!=='instant')refs.push('motion/pattern/'+(spec.incoming??'fade'),'motion/pattern/'+(spec.outgoing??'disappear'),...spec.delay?[spec.delay]:[])
+    }
     for(const row of d.timeline??[]){
       const key='motion/pattern/'+row.pattern
       refs.push(key)

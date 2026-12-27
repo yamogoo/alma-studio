@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import {useRouterScope} from './router'
+import {routeTimeline,type RouterDefinition} from '@alma-tokens/compiler/editor/workbench/product/contracts/navigation'
+import type {Library} from '@alma-tokens/compiler/editor/workbench/motion/patterns'
+import {paint} from '../../../composables/patternPlayback'
 import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
@@ -6,6 +10,10 @@ import { computed, onBeforeUnmount, watch } from 'vue'
 import { play, timing, useMotionDriver } from '../../../composables/motion'
 
 const props = withDefaults(defineProps<{
+  routerScope?:string
+  motionLibrary?:Library
+  topology?:RouterDefinition['topology']
+  strategy?:RouterDefinition['transition']['strategy']
   as?: string
   direction?: 'forward' | 'back' | null
   axis?: 'x' | 'y'
@@ -13,8 +21,11 @@ const props = withDefaults(defineProps<{
   duration?: number
   inactiveOpacity?: number
 }>(), { as: 'div', direction: null, axis: 'x', ready: true })
+const scope=useRouterScope()
+const router=computed(()=>props.routerScope?scope(props.routerScope):undefined)
+const active=computed(()=>router.value?.definition.value.routes.find(r=>r.id===router.value?.state.value.active))
 const offset = computed(() => props.direction === 'back' ? '-100%' : '100%')
-const enabled = computed(() => props.ready && props.direction !== null && (props.duration === undefined || props.duration > 0))
+const enabled = computed(() => props.ready && (!!router.value || props.direction !== null) && (props.duration === undefined || props.duration > 0))
 const { driver, reduced } = useMotionDriver(enabled)
 const running = new Map<Element, (complete: boolean) => void>()
 function transition(element: Element, done: () => void, entering: boolean) {
@@ -48,6 +59,31 @@ function cancel(el: Element) { running.get(el)?.(false) }
 function settle() { for (const finish of running.values()) finish(true) }
 watch(driver, settle)
 onBeforeUnmount(settle)
+function routeMotion(element:Element,done:()=>void,entering:boolean){
+ const ctx=router.value,el=element as HTMLElement
+ if(!ctx||!enabled.value||reduced.value||!el.animate)return done()
+ const def=ctx.definition.value
+ const spec={...def,topology:props.topology??def.topology,transition:{...def.transition,strategy:props.strategy??def.transition.strategy}}
+ const plan=routeTimeline(spec,ctx.state.value,props.motionLibrary,el.parentElement!.clientWidth,el.parentElement!.clientHeight)
+ if(!plan)return done()
+ const block=plan.blocks[entering?1:0]
+ el.inert=!entering
+ el.toggleAttribute('aria-hidden',!entering)
+ if(!entering)el.setAttribute('aria-hidden','true')
+ const count=Math.ceil(block.animation.length/16)||1
+ const animation=el.animate(Array.from({length:count+1},(_,i)=>paint(block.animation.sample(i/count))),{delay:block.start,duration:block.animation.length,fill:'both'})
+ function finish(complete:boolean){
+   if(running.get(el)!==finish)return
+   running.delete(el)
+   animation.cancel()
+   el.inert=false
+   el.removeAttribute('aria-hidden')
+   if(complete)done()
+ }
+ running.set(el,finish)
+ animation.finished.then(()=>finish(true),()=>finish(false))
+}
+watch([()=>router.value?.state.value.revision,()=>props.topology,()=>props.strategy,reduced],settle,{flush:'pre'})
 const hooks = computed(() => driver.value ? {
   css: false,
   onEnter: (el: Element, done: () => void) => transition(el, done, true),
@@ -68,7 +104,10 @@ const hooks = computed(() => driver.value ? {
       '--page-inactive-opacity': inactiveOpacity,
     }"
   >
-    <Transition :name="`${dsPrefix}-page`" v-bind="hooks"><slot /></Transition>
+    <Transition v-if="router" :css="false" @enter="(el,done)=>routeMotion(el,done,true)" @leave="(el,done)=>routeMotion(el,done,false)" @enter-cancelled="cancel" @leave-cancelled="cancel">
+      <div v-if="active" :key="active.id" :data-route="active.id"><slot name="routeOutlet" :route="active" :state="router.state.value"><slot :route="active"/></slot></div>
+    </Transition>
+    <Transition v-else :name="`${dsPrefix}-page`" v-bind="hooks"><slot /></Transition>
   </component>
 </template>
 

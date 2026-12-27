@@ -8,14 +8,14 @@ export const functionalCategories = {
   Selection:'Checkbox LabeledCheckbox NativeSelect RadioButton RadioGroup SegmentedControl Select Slider Switch Toggle ToggleGroup',
   Pickers:'Calendar ColorInput ColorPicker ColorPickerSlider DatePicker LocaleSelector OpacityInput ThemePicker',
   Forms:'Field Form Label Questionnaire StaticField ValuesGroup',
-  Navigation:'Breadcrumb Carousel HistoryPanel Link MainMenu MainMenuItem NavigationMenu Pagination Sidebar Tab Tabs',
+  Navigation:'Router RouteTrigger Breadcrumb Carousel HistoryPanel Link MainMenu MainMenuItem NavigationMenu Pagination Sidebar Tab Tabs',
   Menus:'Command ContextMenu Menu MenuItem Menubar',
   Overlays:'ActionSheet ActionSheetHeader AlertDialog Dialog Drawer HoverCard Popover Sheet Tooltip',
   Disclosure:'Accordion AccordionContent AccordionItem AccordionSection AccordionTrigger Collapsible TraceCollapsible TraceCollapsibleContent TraceCollapsibleTrigger',
   Feedback:'ActionMessage ActionMessageProvider Alert Badge EmptyStateBlock Notice NotificationSheet NotificationSheetContent NotificationSheetHeader NotificationSheetProvider ProgressBar Skeleton Spinner SplashScreen',
   'Data Display':'Attachment Avatar Code CodeBlock CodeBlockContent Kbd Marker MetaInfo Tag',
   'Data Collections':'DataTable List ListItem Table VirtualList Tree',
-  Layout:'AspectRatio Container Content Footer Group GroupHeader Inline Inset Layout Resizable ResizableHandle ResizablePanel ResizablePanelGroup ScrollView Section SectionHeader Separator Spacer Stack SplitView',
+  Layout:'PageTransition AspectRatio Container Content Footer Group GroupHeader Inline Inset Layout Resizable ResizableHandle ResizablePanel ResizablePanelGroup ScrollView Section SectionHeader Separator Spacer Stack SplitView',
   Surfaces:'Card CardAction CardContent CardDescription CardFooter CardHeader CardTitle InteractiveCard PreviewArea Surface SurfaceHeader',
   Typography:'Text',
   Media:'AlmaBrand Image LogoThumbnail',
@@ -24,7 +24,7 @@ export const functionalCategories = {
   Editors:'ZoomCanvas',
   'AI & Conversation':'Bubble Message MessageScroller Trace TraceDescription TraceIcon TraceLine TraceTitle',
   'Application Patterns':'LoginForm RegistrationForm',
-  Utilities:'AnimatedContainer Beam Direction PageTransition',
+  Utilities:'AnimatedContainer Beam Direction',
 } as const
 export type FunctionalCategory=keyof typeof functionalCategories
 export const componentId=(name:string)=>name.charAt(0).toLowerCase()+name.slice(1)

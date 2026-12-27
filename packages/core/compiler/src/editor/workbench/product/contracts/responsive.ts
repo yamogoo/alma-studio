@@ -35,6 +35,10 @@ export function responsiveProperties(p:Product,ctx:Context,component:string,d?:D
  if(get(ctx.catalog,component)){
   for(const key of sizingProperties)axes[key]={choices:key==='width'||key==='height'?['self','hug','fill']:['self','none'],dimension:true}
  }
+ if(component==='pageTransition'){
+  axes.topology={choices:['horizontal','vertical','depth','free','same']}
+  axes.strategy={choices:['instant','parallel','sequential','overlap']}
+ }
  if(part?.spatial){
   axes.gap={choices:['self'],dimension:true}
   axes.padding={choices:['self'],dimension:true}
