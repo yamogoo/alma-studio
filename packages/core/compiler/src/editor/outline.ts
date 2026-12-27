@@ -24,6 +24,9 @@ export function ensureOutline(config:ThemeBuilderConfig){
     // Headless palette-only configurations have no converted field recipe.
     if(!row && !config.themes.revision.convertedSlots)continue
     if(!row)throw Error('Explicit Input role required for '+slot)
-    bindings.push({id:slot,label:slot.replaceAll('/','.'),light:row.light,dark:row.dark,lightOpacityRef:id,darkOpacityRef:id})
+    // Outline is an independent preset binding. An authored binding above
+    // always wins, including when the saved role matches this seed.
+    const preset=config.themes.revision.version===46 && channel==='border'
+    bindings.push({...(preset?{lightOrigin:'preset',darkOrigin:'preset'} as const:{}),id:slot,label:slot.replaceAll('/','.'),light:row.light,dark:row.dark,lightOpacityRef:id,darkOpacityRef:id})
   }
 }

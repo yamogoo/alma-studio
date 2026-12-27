@@ -81,10 +81,13 @@ export function migrateInternalSlots(legacy:ThemeBuilderConfig,buttonDifferences
 
 /** A new theme takes over compatible channel bindings from the original preset once.
  * A migrated project's authored intent availability stays on its own revision. */
-export function newThemeRevision(legacy:ThemeBuilderConfig){
-  return convertPreset(legacy,'new')
+export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46=45){
+  return convertTheme(legacy,'new',version)
 }
 export function convertPreset(legacy:ThemeBuilderConfig,origin:'new'|'migration'){
+  return convertTheme(legacy,origin,45)
+}
+function convertTheme(legacy:ThemeBuilderConfig,origin:'new'|'migration',version:45|46){
   if(legacy.themes.revision)return structuredClone(legacy)
   const config=structuredClone(legacy)
   const theme=config.themes.default??={}
@@ -127,7 +130,7 @@ export function convertPreset(legacy:ThemeBuilderConfig,origin:'new'|'migration'
       defaults.set(row.id,target)
     }
   }
-  const revision:NonNullable<ThemeBuilderConfig['themes']['revision']>={version:45,origin,appearanceBindings:{}}
+  const revision:NonNullable<ThemeBuilderConfig['themes']['revision']>={version,origin,appearanceBindings:{}}
   for(const [id,rows] of converted){
     const {colorMode:mode}=axes.appearance[id]
     for(const row of rows){

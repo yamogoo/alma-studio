@@ -31,7 +31,9 @@ Alma is under active development. Local checks cover Chromium and macOS desktop 
 
 ## Validation
 
-After the compiler build, run `node packages/core/compiler/scripts/validate.mjs release 45` for the current theme revision. Use `44` for the previous preset or supply a trusted editable configuration JSON path. The report goes to stdout. A blocking finding returns a nonzero exit code. The `live` profile skips packaging. The `production` profile checks the default export context. The `release` profile also replays component CSS and compares all exported contexts.
+After the compiler build, run `node packages/core/compiler/scripts/validate.mjs release 46` for the current theme revision. Use `44` or `45` for a historical preset or supply a trusted editable configuration JSON path. The report goes to stdout. A blocking finding returns a nonzero exit code. The `live` profile skips packaging. The `production` profile checks the default export context. The `release` profile also replays component CSS and compares all exported contexts.
+
+New Studio projects use Core 46. Use `initialize({revision:46})` to select this preset explicitly. Restoring a draft retains its revision. The reviewed 44 to 45 migration still targets 45. Under strict foreground correction, 46 checks the calibrated focus ring and generated Outline borders after State Pattern and opacity resolution. It uses the existing role scale and keeps explicit overrides subject to validation. Theme identifiers and ProductDS pins are unchanged.
 
 In Studio, open **Validation → Run audit** for the current snapshot. Inspect a color pair to see its effective colors. Editable root pairs use the shared token controls. ProductDS and historical views are read-only. Resetting failed overrides requires a reviewed diff. Editing the source invalidates the report.
 
@@ -41,11 +43,11 @@ Coverage is per rule. Recipe samples cover representative configurations. A reso
 
 Use `pnpm --filter @alma-tokens/ds-vue exec node tests/readiness.browser.mjs` with Chromium installed to exercise the Inspector tabs, account dialog and control panel. This covers representative keyboard, touch, focus restoration, forced colors and axe checks. Inspect incomplete axe results manually. VoiceOver, NVDA and TalkBack require device checks. These checks cannot certify WCAG compliance.
 
-The adaptive canvas uses reduced detail for distant sections. Forced virtual rendering keeps every visible section live and can miss the frame budget at overview scale. The benchmark for 10,000 sections measures spatial queries. It does not establish rendering performance at that scale.
+The adaptive canvas uses reduced detail for distant sections. Forced virtual rendering is experimental and opt-in. It keeps every visible section live and can miss the frame budget at overview scale. The benchmark for 10,000 sections measures spatial queries. It does not establish rendering performance at that scale.
 
 Use the ESM and Vue source entry points with TypeScript installed for Vue SFC type imports. Local tarball checks cover a Button with Vite 6 and Nuxt 4 SSR. Configure Nuxt to transpile the Alma workspace packages. Other components and hydration need separate consumer tests. DTCG carries typed tokens. Keep Alma metadata and the source project for behaviors, constraints and editable compositions. CSS provides rendered values and cannot restore those contracts.
 
-Before redistributing, review [runtime notices](docs/runtime/notices.md) and bundled licenses, including the CC BY-NC 4.0 notice in `alma-icons`. Verify the rights for the intended distribution separately.
+Before redistributing, review [runtime notices](docs/runtime/notices.md) and bundled licenses, including Alma Icons © 2025–2026 [Misha Grebennikov](https://github.com/yamogoo/alma-icons). The installed `alma-icons` 3.16.0 package uses [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Its icons appear in the Vue components. Preserve attribution, license links and modification notices. Commercial distribution requires separate clearance for the artwork or a replacement with suitable rights.
 
 ## Guides
 

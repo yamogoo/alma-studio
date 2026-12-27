@@ -374,10 +374,10 @@ function backgroundCorrections(
  * Candidates use the same evaluator, alpha and declared underlays as validation.
  * Strict mode may also shift a generated local background within its palette.
  */
-export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfig|undefined,editable:string[],modes:readonly ThemeMode[]=["light","dark"],level:ContrastLevel="AA",strictTarget?:"auto"|"foreground",disabledSource?:"default"):ContrastUpdate[]{
+export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfig|undefined,editable:string[],modes:readonly ThemeMode[]=["light","dark"],level:ContrastLevel="AA",strictTarget?:"auto"|"foreground"|"sameRoleBorder",disabledSource?:"default"):ContrastUpdate[]{
   graph={...graph,theme:graph.theme.map(token=>({...token}))};
   const registry=contrastRegistry(graph.theme,custom),updates:ContrastUpdate[]=[],tokens=new Map(graph.theme.map(token=>[appearancePath(token),token]));
-  const evaluate=createContrastEvaluator(graph,registry,level);
+  const evaluate=createContrastEvaluator(graph,registry,level,strictTarget==="sameRoleBorder");
   const prominenceCache={light:new Map<string,string|undefined>(),dark:new Map<string,string|undefined>()};
   const prominence=(path:string,mode:ThemeMode,seen=new Set<string>()):string|undefined=>{
     if(prominenceCache[mode].has(path))return prominenceCache[mode].get(path);
@@ -439,6 +439,7 @@ export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfi
       const intendedStep=graph.colors.find(color=>color.name===intended)?.step;
       const tier=(candidate:ColorToken)=>{const candidateFamily=family(primitive(candidate.name,mode));return candidateFamily===preferredFamily?0:candidateFamily==="neutral"?1:2};
       const ranked=candidates.flatMap(candidate=>{
+        if(strictTarget==="sameRoleBorder"&&tier(candidate)!==0)return [];
         const value=parse(candidate.hex);if(!value)return [];
         const lab=perceptual(value);
         const distance=intendedLab?Math.hypot(...lab.map((channel,index)=>channel-intendedLab[index])):0;
@@ -565,7 +566,28 @@ export function resolveAppearanceContrast(graph: ContrastGraph, options: Foregro
   const final = options.strict && options.strictContrastTarget === 'solid-white' && config.themes.statePattern.disabledSource
     ? applyContrastUpdates(effective, whiteSolidForegrounds({...graph,theme:effective}), graph.colors, true)
     : effective;
-  return deriveBorderChannels(config,{...graph,theme:final});
+  // State generation may have just replaced the strict pass's border.
+  // Measure the final composited outline before deriving emphasis channels.
+  let resolved = final;
+  if (config.themes.revision?.version === 46 && options.strict && options.strictContrastTarget !== 'background') {
+    const borders = final.filter(token => {
+      const path = appearancePath(token);
+      if (path === root + 'accessibility/focusRing/border') return true;
+      return (path.startsWith(CONTROL_SURFACE_ROOT + '/') || path.startsWith('theme/default/control/input/'))
+        && path.includes('/treatment/outline/') && path.endsWith('/border');
+    });
+    const level = options.strict === 'AAA' ? 'AAA' : 'AA';
+    const updates = (['light', 'dark'] as const).flatMap(mode => {
+      const editable = borders.filter(token => {
+        const origin = token[`${mode}Origin`];
+        return (origin === 'preset' || origin === 'inherited') && !token[mode].startsWith('theme/')
+          && !config.themes.surfaceModel?.protectedSources?.[appearancePath(token)]?.[mode];
+      }).map(appearancePath);
+      return findContrastCorrections({...graph,theme:final},options.contrast,editable,[mode],level,'sameRoleBorder');
+    });
+    if (updates.length) resolved = applyContrastUpdates(final,updates,graph.colors,true);
+  }
+  return deriveBorderChannels(config,{...graph,theme:resolved});
 }
 
 // Independent contrast repairs can land several roles on the same passing

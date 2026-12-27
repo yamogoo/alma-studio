@@ -55,7 +55,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         run: |
           pnpm audit --prod --audit-level high
-          node packages/core/compiler/scripts/validate.mjs release 45 > release.json
+          node packages/core/compiler/scripts/validate.mjs release 46 > release.json
       - name: Show release blockers
         if: always() && hashFiles('release.json') != ''
         run: node -e "for(const f of require('./release.json').findings.filter(f=>f.blocking))console.log(f.rule,f.path,f.actual)"

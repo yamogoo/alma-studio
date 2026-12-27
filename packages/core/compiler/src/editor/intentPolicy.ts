@@ -23,7 +23,7 @@ export interface IntentPolicy {
 export interface ThemeRevision {
   borderPattern?:import('./borderPattern').BorderPattern
   borderBindings?:import('./borderPattern').BorderBindings
-  version:45
+  version:45|46
   origin:'new'|'migration'
   generation?:IntentPolicy
   intentReplacements?:Record<string,string>

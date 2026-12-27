@@ -5664,7 +5664,10 @@
           "$ref": "#/$defs/model173"
         },
         "version": {
-          "const": 45
+          "enum": [
+            45,
+            46
+          ]
         },
         "origin": {
           "enum": [
