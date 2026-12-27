@@ -1,3 +1,4 @@
+import {localizationIssues} from './localization'
 import {checkRoutes,routeContract} from './navigation'
 import {checkTimeline,motionDocument,motionLibrary} from '../../motion/patterns'
 import {buildProduct,checkBuildKeys} from './build';
@@ -75,6 +76,7 @@ export function validate(p: Product, ctx: Context): Diagnostic[] {
   const issues=remaining.size?[...remaining].filter(id=>!nested.has(id)).flatMap(inspect):resolve(p,ctx,'').issues.filter(i=>i.address!=='/')
   // Unreachable nodes and disconnected cycles must also be checked.
   for(const id of remaining)issues.push(...inspect(id))
+  issues.push(...localizationIssues(p,ctx))
   const report = (code: string, address: string, reason: string, warning = false) =>
     issues.push({ code, address, reason, chain: [address], fix: 'Review the composition contract', ...(warning && {warning}) });
   for(const d of Object.values(definitions)){
@@ -251,7 +253,7 @@ export function agent(p: Product, ctx: Context) {
   const contracts = Object.fromEntries(Object.keys(layer.definitions).map(id => [id, publicContract(p, ctx, id)]));
   const matrix=effectiveMatrix(p)
   const motion=motionDocument(p)
-  return { context, contracts,...(navigation&&{navigation}),...(motion&&{motion}), ...(p.matrix||p.extends?.matrix?{responsive:{matrix,decisions:Object.fromEntries(Object.keys(matrix.targets)
+  return { context, contracts,...p.localization&&{localization:p.localization},...(navigation&&{navigation}),...(motion&&{motion}), ...(p.matrix||p.extends?.matrix?{responsive:{matrix,decisions:Object.fromEntries(Object.keys(matrix.targets)
     .filter(key=>!key.startsWith('group/')).map(key=>[key,responsiveRows(p,ctx,key)]))}}:{}),layout: { presets: { ...presets, ...p.layoutPresets }, spacing },
     validation: { mode: p.validation ?? 'extended', issues },
     components: Object.fromEntries(docs), markdown };

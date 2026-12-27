@@ -67,7 +67,7 @@ function routeMotion(element:Element,done:()=>void,entering:boolean){
  if(!ctx||!enabled.value||reduced.value||!el.animate)return done()
  const def=ctx.definition.value
  const spec={...def,topology:props.topology??def.topology,transition:{...def.transition,strategy:props.strategy??def.transition.strategy}}
- const plan=routeTimeline(spec,ctx.state.value,props.motionLibrary,el.parentElement!.clientWidth,el.parentElement!.clientHeight)
+ const plan=routeTimeline(spec,ctx.state.value,props.motionLibrary,el.parentElement!.clientWidth,el.parentElement!.clientHeight,getComputedStyle(el).direction==='rtl'?'rtl':'ltr')
  if(!plan)return done()
  const block=plan.blocks[entering?1:0]
  el.inert=!entering

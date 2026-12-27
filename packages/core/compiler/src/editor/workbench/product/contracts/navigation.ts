@@ -59,7 +59,7 @@ export function relationship(def:RouterDefinition,a:Route,b:Route){
  const sign=Math.sign(delta[axis])
  return {delta,axis,sign,distance:Math.hypot(delta.x,delta.y,delta.depth),direction:sign===0?'same':sign>0?'forward':'backward'} as const
 }
-export function routeTimeline(def:RouterDefinition,state:RouterState,library:Library={},width=1,height=1){
+export function routeTimeline(def:RouterDefinition,state:RouterState,library:Library={},width=1,height=1,direction:'ltr'|'rtl'='ltr'){
  const a=def.routes.find(r=>r.id===state.previous),b=def.routes.find(r=>r.id===state.active)
  if(!a||!b||a===b)return
  const relation=relationship(def,a,b)
@@ -67,7 +67,7 @@ export function routeTimeline(def:RouterDefinition,state:RouterState,library:Lib
    (relation.direction!=='same'?def.overrides?.[relation.direction]:undefined)??def.transition
  if(spec.strategy==='instant')return
  const {axis,sign}=relation
- const x=axis==='x'?sign*width:0,y=axis==='y'?sign*height:0
+ const x=axis==='x'?sign*width*(direction==='rtl'&&def.topology==='horizontal'?-1:1):0,y=axis==='y'?sign*height:0
  const trigger={source:'navigation',from:a.id,to:b.id}
  const snapshots={incoming:{previous:{x,y,width,height},next:{width,height}},outgoing:{previous:{width,height},next:{x:-x,y:-y,width,height}}}
  return {...timeline(library,[

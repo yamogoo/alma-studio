@@ -1,3 +1,4 @@
+import {localizationBuild} from './localization'
 import {copy,mergeLayer,validId,type Definition,type Diagnostic,type Product,type Layer} from './model'
 
 export type BuildSubject='definition'|'part'|'sheet'|'section'|'group'|'instance'
@@ -95,7 +96,7 @@ export function buildProduct(source:Product){
     entries.push(row,...partEntries(d,excluded,row).values())
     if(!row.included)hidden.add(d.id)
   }
-  const product=excluded.size||source.applications?copy(source):source
+  const product=excluded.size||source.applications||source.localization?copy(source):source
   if(source.applications){
     product.applications={}
     for(const app of Object.values(source.applications)){
@@ -144,5 +145,6 @@ export function buildProduct(source:Product){
     for(const target of graph[d.id])if(hidden.has(target))issues.push(buildIssue([d.id,target],target))
     if(!d.parts.length&&layer.definitions[d.id]?.parts.length)issues.push(buildIssue([d.id],'All root parts'))
   }
+  if(source.localization)product.localization=localizationBuild(source.localization,graph,hidden)
   return {product,entries,hidden:[...hidden],issues,graph}
 }

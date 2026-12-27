@@ -173,6 +173,7 @@ export interface Layer {
   defaults: Record<string, Overrides>;
 }
 export interface Product extends Layer {
+  localization?: import('./localization').Localization
   applications?: Record<string, import('./application').Application>
   excluded?: string[];
   buildExcluded?: string[];

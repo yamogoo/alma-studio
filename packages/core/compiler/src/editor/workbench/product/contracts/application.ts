@@ -5,6 +5,7 @@ import { registeredScreens } from './identity'
 import { motionLibrary } from '../../motion/patterns'
 import { assertData, fieldDomain, stateContract, type StatePatch, type StateSchema, type StoreContracts } from './applicationState'
 import { fieldChanges } from './stateDiff'
+import {localeContext,type LocaleContext} from './localization'
 import { operands } from './rules'
 
 export interface AppBinding {
@@ -20,6 +21,7 @@ export interface AppAction {
   patches?: StatePatch[]
   navigation?: Action
   storeAction?: string
+  locale?:string
 }
 export interface Application {
   id: string
@@ -39,7 +41,7 @@ export interface Snapshot {
   route?: string
   state?: StatePatch[]
   props?: Values
-  context?: { mode?: 'light' | 'dark'; density?: string }
+  context?: LocaleContext & { mode?: 'light' | 'dark'; density?: string }
   mock?: string
 }
 export interface Placement {
@@ -105,7 +107,11 @@ export function applicationContract(product:Product,ctx:Context,app:Application,
     actions.add(action.screen+'.'+action.event)
     if(action.navigation)checkRoutes({...app.router,bindings:[{part:'source',event:'click',action:action.navigation}]},undefined,motionLibrary(product))
     if(action.patches)schema.apply(schema.resolve(),action.patches,'runtime')
-    if(!action.storeAction&&!action.navigation&&!action.patches?.length)throw Error('Missing action implementation')
+    if(action.locale&&action.locale!=='reset'){
+      if(!product.localization)throw Error('Missing locale registry')
+      localeContext(product.localization,{locale:action.locale})
+    }
+    if(!action.locale&&!action.storeAction&&!action.navigation&&!action.patches?.length)throw Error('Missing action implementation')
   }
   const scenarios=new Map(app.scenarios.map(s=>[s.id,s]))
   if(scenarios.size!==app.scenarios.length||app.initialScenario&&!scenarios.has(app.initialScenario))throw Error('Invalid scenario identity')
@@ -123,7 +129,11 @@ export function applicationContract(product:Product,ctx:Context,app:Application,
       if(!validId(s.id)||!s.name.trim()||s.schemaVersion!==app.schema.version)throw Error('Incompatible snapshot revision or identity')
       if(s.mock!==undefined&&!validId(s.mock))throw Error('Invalid service scenario')
       if(s.context?.mode&&!['light','dark'].includes(s.context.mode)||s.context?.density&&!validId(s.context.density))throw Error('Invalid context value')
-      if(s.context&&Object.keys(s.context).some(key=>!['mode','density'].includes(key)))throw Error('Invalid runtime context')
+      if(s.context?.locale||s.context?.pseudo){
+        if(!product.localization)throw Error('Missing locale registry')
+        localeContext(product.localization,s.context)
+      }
+      if(s.context&&Object.keys(s.context).some(key=>!['mode','density','locale','pseudo'].includes(key)))throw Error('Invalid runtime context')
       assertData(copy(s))
       if((s.route??app.router.initial)!==route&&s!==snapshot)continue
       for(const [id,value] of Object.entries(s.props??{})){
