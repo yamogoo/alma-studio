@@ -10,6 +10,8 @@ Designed for complex applications, developer tools, IDEs, dashboards and embedde
 
 ## Philosophy
 
+**Stable Composition — Faceted Presentation — Contextual Resolution.**
+
 Alma approaches design systems as structured, executable models rather than collections of tokens and components.
 
 ```text
