@@ -139,6 +139,10 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
     if (!Array.isArray(values) || !values.length || values.some(v => !accepts(axis, v)))
       fail('operand', owner, 'Invalid comparison for ' + key, 'Choose a value from the source domain', [owner, key]);
   }
+  for(const usage of d.usages ?? []){
+    for(const field of ['when','required','forbidden'] as const)
+      condition('usage/'+usage.id+'/'+field,usage[field])
+  }
   function literal(key: string, axis: Axis | undefined, value: Assignment) {
     if (value && typeof value === 'object') {
       if (!axis?.dimension || typeof value.token !== 'string' || !accepts(axis, get(ctx.dimensions, value.token)))
@@ -776,6 +780,13 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
       }
       return materialize({ ...part, props }, present(part.id), outlets, inputs, contexts.get(part.id));
     }
+    if(enabled)for(const usage of d.usages ?? []){
+      if(usage.when && !test(usage.when,readActive))continue
+      if(usage.required && !test(usage.required,readActive))
+        fail('USAGE_REQUIRED','usage/'+usage.id,'Required condition not met for '+usage.title)
+      if(usage.forbidden && test(usage.forbidden,readActive))
+        fail('USAGE_FORBIDDEN','usage/'+usage.id,'Forbidden combination for '+usage.title)
+    }
     instance.roots = d.parts.filter(part => !parents.has(part.id)).flatMap(build);
     return instance;
   }
@@ -851,7 +862,7 @@ export function resolvePublic(product: Product, ctx: Context, id: string, call: 
 export function componentSession(p:Product,ctx:Context,id:string,scopes?:ScopeInput){
   const d=get(mergeLayer(p).definitions,id)
   const direct=new Map<string,string>()
-  if(d)for(const [target,b] of Object.entries(d.bindings)){
+  if(d && !d.usages?.length)for(const [target,b] of Object.entries(d.bindings)){
     const [part,key]=target.split('.')
     if(key!=='modelValue'||!b.source.startsWith('@')||b.mode!=='twoWay'||b.map||b.fallback!==undefined||
       Object.values(d.communication?.provide??{}).includes(b.source)||dependencies(d,target).length||

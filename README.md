@@ -279,6 +279,12 @@ const effective = applyConfiguration({ ...core, ...settings }, overrides)
 
 Use **Assets** for project images and JSON files. **Modules** contains read-only files such as `module://userAvatars/mira.svg`. Pick them directly or use **Copy to Assets** to make an independent copy with its license. Copy a project reference such as `assets://mira` for an `imageSrc` field. **Bind paths** previews conversion of recognized image paths to stable references. Save the dataset before moving its images. Replace required bindings before disabling a module. Product builds follow included consumers and report unavailable references.
 
+### ProductDS component definitions
+
+Open **Product DS → Components** to work with the effective definitions of a product. Each definition has one canvas section. Adding the same UIKit source again opens its definition. Choose **Create specialization** to derive a separate component. **Pages** preserves authored sheets and their positions. Select a UIKit instance and choose **Create Component from Instance** to derive a definition while keeping the original instance intact.
+
+Use **Component** to inspect the master, composition tree and facets. **Preview** uses temporary inputs. **Add Usage** saves a linked example with its own inputs. Examples can reference other ProductDS definitions. Visibility controls inclusion in documentation. Required and forbidden conditions apply to the definition in the chosen context. Recommendations and classifications are guidance. **Reset preview** discards only temporary changes. In the UIKit editor, **Edit** selects anatomy and **Preview** enables native interaction.
+
 ### Studio projects
 
 Studio is a separate checkout under `apps/`. Open **Version history** to name the current revision or create a ProductDS. Use the sidebar to open Core or a product. ProductDS revisions pin an exact Core revision. Review a Core update before applying it. Restoring a revision preserves later history. Versions and embedded assets live in the local project or browser draft. Clearing site data removes that history.

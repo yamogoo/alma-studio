@@ -123,7 +123,23 @@ export interface Part extends Omit<Item, 'props' | 'slots'> {
   settings?: Values;
   when?: Condition;
 }
+/** An ordered example owns calls, never a second copy of a definition. */
+export interface Usage {
+  id: string
+  title: string
+  purpose: string
+  examples: { id: string; definitionId: string; call: Pick<Call,'props'|'state'|'slots'> }[]
+  when?: Condition
+  required?: Condition
+  forbidden?: Condition
+  recommended?: string
+  discouraged?: string
+  classification?: 'recommended' | 'alternative' | 'discouraged'
+  published?: boolean
+}
 export interface Definition {
+  description?: string
+  usages?: Usage[]
   communication?:import('./communication').Communication;
   pattern?: boolean;
   id: string;

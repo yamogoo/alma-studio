@@ -75,6 +75,27 @@ export function validate(p: Product, ctx: Context): Diagnostic[] {
   for(const id of remaining)issues.push(...inspect(id))
   const report = (code: string, address: string, reason: string, warning = false) =>
     issues.push({ code, address, reason, chain: [address], fix: 'Review the composition contract', ...(warning && {warning}) });
+  for(const d of Object.values(definitions)){
+    const ids=new Set<string>()
+    for(const usage of d.usages ?? []){
+      const path=d.id+'/usage/'+usage.id
+      if(!validId(usage.id)||ids.has(usage.id)||!usage.title.trim()||!usage.examples.length)
+        report('USAGE',path,'Provide a unique usage ID, title and at least one example')
+      ids.add(usage.id)
+      const calls=new Set<string>()
+      for(const row of usage.examples){
+        const at=path+'/'+row.id
+        const target=get(definitions,row.definitionId)
+        if(!validId(row.id)||calls.has(row.id)||!target||target.kitOwner){
+          report('USAGE_REFERENCE',at,'Select an existing ProductDS definition and a unique instance ID')
+          continue
+        }
+        calls.add(row.id)
+        for(const issue of resolve(p,ctx,row.definitionId,row.call).issues)
+          issues.push({...issue,address:at+'/'+issue.address})
+      }
+    }
+  }
   if (p.validation && !['strict','extended'].includes(p.validation)) report('mode', 'validation', 'Unknown validation mode');
   for (const [id, preset] of Object.entries(p.layoutPresets ?? {})) {
     try {
@@ -140,6 +161,16 @@ export function instructions(p: Product, ctx: Context, d: Definition, input?: Ca
   const sample = resolve(p, ctx, d.id, call);
   const lines = ['### ' + d.name + ' (' + d.id + ')', '', 'Base ' + p.base.id + ' @ ' + p.base.revision,
     'Host · ' + (d.host?.description || 'unspecified'), ''];
+  if(d.description)lines.push(d.description,'')
+  const usages=d.usages?.filter(u=>u.published!==false)
+  for(const u of usages??[]){
+    lines.push('#### '+u.title+' ['+u.id+']',u.purpose)
+    if(u.classification)lines.push('Classification · '+u.classification)
+    for(const key of ['when','required','forbidden'] as const)if(u[key])lines.push(key+' · '+describe(u[key]))
+    for(const key of ['recommended','discouraged'] as const)if(u[key])lines.push(key+' (guidance) · '+u[key])
+    for(const row of u.examples)lines.push('- '+row.definitionId+' · '+format(row.call))
+    lines.push('')
+  }
   const tables: Record<string, ReturnType<typeof decisions>> = {};
   for (const [key, f] of Object.entries(componentApi(d, ctx).facets)) {
     lines.push('- ' + (f.private ? 'Private' : f.automatic ? 'Public prop' : f.interactionPart ? 'Self state of ' + f.interactionPart : f.state ? 'Host state' : isPublic(f) ? 'Public input' : 'Computed · read only') + ' ' + f.name +
@@ -193,7 +224,7 @@ export function instructions(p: Product, ctx: Context, d: Definition, input?: Ca
     }
   }
   surfaces(sample.roots);
-  return { defaults, call, sample, tables, markdown: lines.join('\n').replaceAll('<', '&lt;') };
+  return { defaults, call, sample, tables, ...(usages?.length?{usages}:{}), markdown: lines.join('\n').replaceAll('<', '&lt;') };
 }
 export function agent(p: Product, ctx: Context) {
   const build=buildProduct(p);
@@ -228,7 +259,7 @@ export function pack(p: Product) {
     const base = get(result.extends?.definitions, id);
     if (!base) continue;
     changes[id] = Object.fromEntries(Object.entries(d).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(base[key as keyof Definition])));
-    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','motion','communication'] as const)
+    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','motion','communication','description','usages'] as const)
       if (base[key] !== undefined && d[key] === undefined) Object.assign(changes[id], { [key]: null });
     if (base.host && !d.host) Object.assign(changes[id], { host: null });
     delete result.definitions[id];
@@ -252,7 +283,7 @@ export function unpack(raw: ReturnType<typeof pack>) {
     const base = get(p.extends?.definitions, id);
     if (!base) throw Error('Restore the pinned definition ' + id + ' before applying structural changes.');
     const def = { ...base, ...change };
-    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','motion','communication'] as const)
+    for (const key of ['projections','directProps','privateProps','variantOverrides','inheritedApi','motion','communication','description','usages'] as const)
       if (def[key] === null) delete def[key];
     if (def.host === null) delete def.host;
     p.definitions[id] = def;

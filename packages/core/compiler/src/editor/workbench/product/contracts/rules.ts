@@ -76,6 +76,12 @@ export function dependencies(def: Definition, key: string) {
   const check = (name: string, c?: Condition) => {
     if (c && operands(c).some(([id]) => id === key)) refs.add(name);
   };
+  for(const usage of def.usages ?? []){
+    const path='usage/'+usage.id
+    for(const rule of [usage.when,usage.required,usage.forbidden])check(path,rule)
+    for(const example of usage.examples)if(example.definitionId===def.id &&
+      [example.call.props,example.call.state,example.call.slots].some(bag=>bag&&Object.hasOwn(bag,key)))refs.add(path)
+  }
   for (const [name, f] of Object.entries(def.facets)) {
     if (f.target === key) refs.add(name);
     if (f.compute) {
