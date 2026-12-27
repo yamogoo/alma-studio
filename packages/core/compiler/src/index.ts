@@ -52,5 +52,5 @@ export * from './editor/workbench/product/contracts/registry'
 export * from './editor/workbench/product/contracts/availability'
 export * from './editor/workbench/product/contracts/build'
 
-export { productArtifact, dependencyIndex, type ProductUsage, type DependencyIndex } from './editor/dtcg/tokenClosure'
+export { productArtifact, dependencyIndex, traceDependencies, type ProductUsage, type DependencyIndex } from './editor/dtcg/tokenClosure'
 export * from './editor/dtcg/interoperability'

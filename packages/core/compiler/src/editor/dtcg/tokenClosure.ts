@@ -42,16 +42,23 @@ function addPaintDependencies(registry:Registry,selected:Set<string>){
   for (const layer of gradientLayers(gradient)) for (const stop of layer.stops) selected.add('colors/roles/' + stop.color);
 }
 function closeTokens(byId:Map<string,SourceToken>,selected:Set<string>,index?:DependencyIndex,parents?:Map<string,string>){
- // Set iteration also visits newly included IDs, so dependencies are closed transitively.
- for(const id of selected){
+ traceDependencies(selected,id=>{
   const token=byId.get(id);
   if(!token)fail('missing-target',id,'A dependency is absent from the selected source registry.','Select the required product/profile or repair the source alias.');
-  for(const target of index?.forward.get(id)??tokenDependencies(token)){
+  return index?.forward.get(id)??tokenDependencies(token)
+ },parents)
+ return [...selected].sort().map(id=>byId.get(id)!);
+}
+/** Close an entry's root set over referenced identifiers. Preserve first-consumer provenance. */
+export function traceDependencies(selected:Set<string>,references:(id:string)=>Iterable<string>,parents?:Map<string,string>){
+ // Set iteration also visits newly included IDs.
+ for(const id of selected){
+  for(const target of references(id)){
     if(!selected.has(target))parents?.set(target,id)
     selected.add(target)
   }
  }
- return [...selected].sort().map(id=>byId.get(id)!);
+ return selected
 }
 import {publicName} from './naming'
 import {recipeDependencyIds} from './recipes'
