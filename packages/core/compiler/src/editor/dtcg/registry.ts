@@ -1,4 +1,5 @@
 import {publicName as materialPath} from './naming'
+import {cornerGeometry} from '@alma-tokens/tokens/corners'
 import {shapeManifest} from '../shapeAssets'
 import {projectMaterials} from '../materialAssets'
 import {channelInventory} from '../namedChannels'
@@ -244,7 +245,8 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
   }
   for(const path of references)diagnostics.push({code:'material-token',severity:'error',id:path,message:'Unresolved material token '+path,correction:'Select a compatible token.'})
  }
- return {tokens,...(shapes&&{shapes}),...(channels?.size?{channels:Object.fromEntries(channels)}:{}),...(config.themes.revision?{borderContracts:borderContracts(config.themes.revision),surfaceContracts:surfaceContracts(config)}:{}),interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},platform:{default:selected.platform,contexts:Object.keys(platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
+ const corners=cornerGeometry(config)
+ return {tokens,...(corners?.enabled&&{cornerGeometry:corners}),...(shapes&&{shapes}),...(channels?.size?{channels:Object.fromEntries(channels)}:{}),...(config.themes.revision?{borderContracts:borderContracts(config.themes.revision),surfaceContracts:surfaceContracts(config)}:{}),interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},platform:{default:selected.platform,contexts:Object.keys(platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
 }
 export function hexColor(value:string):OklchColorValue{
  if(!/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(value))return fail('color-literal',value,'Unsupported color source.','Provide canonical DTCG color data or a supported sRGB hex literal.');

@@ -706,6 +706,7 @@ export interface ThemeBuilderConfig {
     /** @deprecated migrated to the three contrast relationships */ useBorderStyles?: boolean;
   };
   foundations: {
+    cornerGeometry?:import('@alma-tokens/tokens/corners').CornerGeometry;
     profile?: FoundationProfileId;
     density: Density;
     spacingBase: number;

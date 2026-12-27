@@ -14,6 +14,7 @@ function observe(element:HTMLElement,update:(width:number,height:number)=>void){
 }
 </script>
 <script setup lang="ts">
+import {resolveCorner} from '@alma-tokens/tokens/corners'
 import {computed,ref,watchEffect,useId} from 'vue'
 import {validateShape,makeShape,resolveShape,shapeStyle,shapePresets,type ParametersMap,type ShapeAsset} from '@alma-tokens/tokens/shapes'
 import {materialVariable as publicCssName} from '@alma-tokens/tokens/materials'
@@ -76,9 +77,12 @@ const angular=computed(()=>!!contour.value&&!contour.value.radii)
 const clip=computed(()=>{
   if(cssOnly.value||(!contour.value&&asset.value.generator==='squircle')){
     const values=asset.value.parameters
-    return {borderRadius:['topLeft','topRight','bottomRight','bottomLeft'].map(k=>{
+    const geometry=theme.value.overrides.cornerGeometry
+    const corner=resolveCorner(geometry,'shape',1,css=>!!host.value&&CSS.supports('corner-shape',css))
+    return {cornerShape:corner.strategy==='native'?corner.css:undefined,borderRadius:['topLeft','topRight','bottomRight','bottomLeft'].map(k=>{
       const radius=values[k+'Radius']
-      return values[k]==='sharp'?'0':typeof radius==='string'?'var('+variable(radius)+')':radius+'px'
+      const css=typeof radius==='string'?'var('+variable(radius)+')':radius+'px'
+      return values[k]==='sharp'?'0':corner.factor===1||radius==='sizing.radius.full'?css:'calc('+css+' * '+corner.factor+')'
     }).join(' ')}
   }
   if(!contour.value)return {}

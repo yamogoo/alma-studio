@@ -1,3 +1,4 @@
+import {mergeCorners,cornerGeometry,type CornerGeometry} from '@alma-tokens/tokens/corners'
 import {checkModuleBindings} from './moduleAssets'
 import {moduleRegistry,modulePlatform,resolveModules,type ModuleSettings} from './moduleRegistry'
 import { resolveAppearanceValues, validateRoleBindings } from '@alma-tokens/tokens/appearance'
@@ -24,6 +25,7 @@ export const foundationFields={
   sizingBase:{label:'Sizing base',min:0.01},
 } as const
 export interface ConfigurationPatch extends Partial<Pick<ThemeBuilderConfig['foundations'],keyof typeof foundationFields>> {
+  cornerGeometry?:CornerGeometry
   modules?:ModuleSettings
   platform?:import('@alma-tokens/core-tokens/product').PlatformContext
   typography?: Font
@@ -51,8 +53,14 @@ export function configurationRoles(core:ThemeBuilderConfig) {
 type ExistingExtensions = { roles?: Readonly<Record<string,unknown>>; tokens?: Readonly<Record<string,unknown>> }
 export function applyConfiguration(core:ThemeBuilderConfig,patch:ConfigurationPatch,preview?:ConfigurationPatch,
   inherited?:ExistingExtensions): ThemeBuilderConfig {
-  fields(patch,['modules','platform','typography','seeds','roles','light','dark','density','appearance',...Object.keys(foundationFields),'extends'],'config')
+  fields(patch,['cornerGeometry','modules','platform','typography','seeds','roles','light','dark','density','appearance',...Object.keys(foundationFields),'extends'],'config')
   const next=structuredClone(core)
+  if(patch.cornerGeometry){
+    if(patch.cornerGeometry.locked!==undefined)throw Error('Only Core may lock corner geometry')
+    const geometry=((next.themes.default??={}).geometry??={})
+    geometry.cornerGeometry=mergeCorners(geometry.cornerGeometry,patch.cornerGeometry)
+    cornerGeometry(next)
+  }
   if (patch.typography!==undefined) {
     fields(patch.typography,Object.keys(fontFields),'typography')
     for (const [field,value] of Object.entries(patch.typography)) {

@@ -1,3 +1,4 @@
+import {cornerCss} from '@alma-tokens/tokens/corners'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { profileValue, type Scope } from '@alma-tokens/tokens/theme'
 import { themeScopes, type AlmaTheme } from '../theme'
@@ -36,14 +37,15 @@ export function themeStyles(theme: AlmaTheme, parent: AlmaTheme) {
   const keys = new Set([scopes.light, scopes.dark, outer.light, outer.dark].flatMap(Object.keys))
   const platform=theme.platform?.scopes
   if(platform)for(const key of Object.keys(platform.default))keys.add(key)
-  if (!keys.size) return ''
+  const corners=cornerCss(theme.overrides.cornerGeometry,dsPrefix)
+  if (!keys.size&&!corners) return ''
   // Shared scales are emitted once, including seeds without any role.
   const palettes = [...keys].filter(key => key.startsWith(prefix + 'color-palette-') &&
     scopes.light[key] !== undefined && scopes.light[key] === scopes.dark[key])
   for (const key of palettes) keys.delete(key)
   const colors = [...keys].filter(key => !key.startsWith(prefix + 'sizing-'))
   const sizes = [...keys].filter(key => key.startsWith(prefix + 'sizing-'))
-  const rules: string[] = []
+  const rules: string[] = [corners]
   if (palettes.length) {
     const css = palettes.map(key => key + ':' + scopes.light[key] + ';').join('')
     rules.push(`:scope[data-alma-theme],:scope [data-theme]{${css}}`)

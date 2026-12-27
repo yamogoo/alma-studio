@@ -1,3 +1,4 @@
+import {cornerCss,cornerContract} from '@alma-tokens/tokens/corners'
 import {shapeCss} from '../shapeAssets'
 import { semanticAxes } from '../../semanticPath';
 import { gradientStates, type GradientState, backgroundCssName, backgroundDeclarations, parentSurface, type BackgroundTarget } from '@alma-tokens/tokens/backgrounds';
@@ -187,6 +188,10 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
 export function webFiles(registry: Registry, options: ExportOptions, selection: WebSelection = fullSystem, colors?: import('../domain').ThemeBuilderConfig['colors'], profile?:RecipeProfile) {
   const files: Record<string,string> = {};
   let combined = '';
+  if(registry.cornerGeometry?.enabled&&selection.recipes){
+    files['corners.css']=cornerCss(registry.cornerGeometry,options.prefix)
+    files['corners.json']=JSON.stringify({...cornerContract,settings:registry.cornerGeometry},null,2)
+  }
   if(registry.shapes&&selection.recipes){
     files['shapes.json']=JSON.stringify(registry.shapes,null,2)
     files['shapes.css']=shapeCss(registry.shapes,options.prefix)

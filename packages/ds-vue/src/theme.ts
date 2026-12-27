@@ -1,3 +1,4 @@
+import {mergeCorners} from "@alma-tokens/tokens/corners"
 import {compilePlatform,type PlatformContext} from '@alma-tokens/compiler'
 import { inputBindings } from './inputBindings.ts'
 import { frostDeclarations, fontDeclarations, themeDeclarations, variable, type ThemeSettings, type ThemeExtensions, type ThemeFont } from './themeSettings.ts'
@@ -29,6 +30,7 @@ export interface AlmaThemeOverrides extends PaintLibrary, ThemeSettings {
     readonly buttonIntents?: readonly string[]
     readonly prominence?: 'low' | 'high' | false
   }
+  readonly cornerGeometry?: import('@alma-tokens/tokens/corners').CornerGeometry
   readonly shapes?: import('@alma-tokens/tokens/shapes').ShapeLibrary
   readonly shapeBindings?:Record<string,import('@alma-tokens/tokens/shapes').ShapeReference>
   readonly materials?: MaterialConfig['materials']
@@ -130,7 +132,7 @@ function mergeFont(base: ThemeFont | undefined, patch: ThemeFont | undefined, pa
 }
 
 function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOverrides, useFrost = parent?.[frost] ?? false): AlmaTheme {
-  check(patch, ['platform', 'cardSurface', 'controlSurface', 'colors', 'roles', 'light', 'dark', 'colorProfile', 'font', 'extends', 'shapes','shapeBindings','materials', 'materialRecipes', 'icons', 'defaults', 'components', 'tokens', 'modes', 'gradients', 'assets', 'backgrounds'], name)
+  check(patch, ['platform', 'cardSurface', 'controlSurface', 'colors', 'roles', 'light', 'dark', 'colorProfile', 'font', 'extends', 'cornerGeometry','shapes','shapeBindings','materials', 'materialRecipes', 'icons', 'defaults', 'components', 'tokens', 'modes', 'gradients', 'assets', 'backgrounds'], name)
   check(patch.defaults, ['control'], name + '.defaults')
   check(patch.components, Object.keys(axes), name + '.components')
   check(patch.modes, ['light', 'dark'], name + '.modes')
@@ -269,9 +271,10 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     if (intent !== 'inherit' && !available.includes(intent === 'neutralInverse' ? 'neutral-inverse' : intent))
       throw Error(owner + ' default requires ControlSurface.' + intent)
   }
+  const corners=mergeCorners(base?.cornerGeometry,patch.cornerGeometry)
   const shapes=patch.shapes?freezeCopy({...base?.shapes,...patch.shapes}):base?.shapes
   const shapeBindings=patch.shapeBindings?freezeCopy({...base?.shapeBindings,...patch.shapeBindings}):base?.shapeBindings
-  const overrides = Object.freeze({ ...(shapes&&{shapes}),...(shapeBindings&&{shapeBindings}),...(authored && {platform:authored}), ...(controlSurface && { controlSurface }), ...(cardSurface && {cardSurface}), colors, roles, light, dark, colorProfile, font, extends: extensions, materials, materialRecipes, icons, defaults: Object.freeze({ control }), components, tokens, modes, gradients, assets, backgrounds })
+  const overrides = Object.freeze({ ...(corners&&{cornerGeometry:freezeCopy(corners)}),...(shapes&&{shapes}),...(shapeBindings&&{shapeBindings}),...(authored && {platform:authored}), ...(controlSurface && { controlSurface }), ...(cardSurface && {cardSurface}), colors, roles, light, dark, colorProfile, font, extends: extensions, materials, materialRecipes, icons, defaults: Object.freeze({ control }), components, tokens, modes, gradients, assets, backgrounds })
   validateMaterials({ materials, materialRecipes,
     components: Object.fromEntries(materialOwners.map(owner => [owner, { defaults: { material: components[owner]?.defaults?.material } }])),
     modes: {

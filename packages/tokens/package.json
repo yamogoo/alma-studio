@@ -32,6 +32,7 @@
     "./scss/*": "./scss/*",
     "./theme": "./theme.ts",
     "./appearance": "./themeAppearance.ts",
+    "./corners": "./themeCorners.ts",
     "./shapes": "./themeShapes.ts",
     "./procedural": "./themeProcedural.ts",
     "./materials": "./themeMaterials.ts",

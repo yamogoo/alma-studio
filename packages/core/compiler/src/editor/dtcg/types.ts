@@ -27,6 +27,7 @@ export interface Registry {
  interaction?: import('../projectInteraction').Interaction;
  effects?: import('../metaEffects').EffectCollection;
     recipeOverrides?: import('../recipeStyles').RecipeOverrides;
+ cornerGeometry?:import('@alma-tokens/tokens/corners').CornerGeometry;
  shapes?:ReturnType<typeof import('../shapeAssets').shapeManifest>;
  surfaceMaterials?: import('@alma-tokens/tokens/materials').MaterialConfig;
  backgrounds?: import('@alma-tokens/tokens/backgrounds').BackgroundCollection;
