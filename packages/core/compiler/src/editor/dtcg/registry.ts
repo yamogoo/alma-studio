@@ -26,6 +26,11 @@ const axisWords=new Set(['intent','treatment','prominence','state','size','polar
 const colorChannels=new Set(['background','foreground','border','borderLow','borderMedium','borderHigh','borderSeparator','icon']);
 const foundationKinds:Record<string,{category:TokenMetadata['category'];type:TokenType;role?:string}>={blur:{category:'effect',type:'dimension'},spacing:{category:'sizing',type:'dimension'},sizing:{category:'sizing',type:'dimension',role:'scale'},radius:{category:'sizing',type:'dimension'},strokeWidth:{category:'sizing',type:'dimension'},breakpoint:{category:'sizing',type:'dimension'},container:{category:'sizing',type:'dimension'},opacity:{category:'opacity',type:'number'},alpha:{category:'opacity',type:'number',role:'alpha'},zIndex:{category:'zindex',type:'number'},'z-index':{category:'zindex',type:'number'},elevation:{category:'sizing',type:'dimension'},motion:{category:'motion',type:'duration'}};
 
+export function foundationEditor(name:string,kind:string){
+ if(!Object.hasOwn(foundationKinds,kind))return
+ const {metadata,type}=foundationMetadata(name,kind)
+ return ownedType(metadata,type)
+}
 export function foundationMetadata(name:string,kind:string):{metadata:TokenMetadata;type:TokenType}{
  const spec=foundationKinds[kind];if(!spec)fail('foundation-kind',name,`Unsupported Foundation kind ${kind}.`,'Declare its semantic unit and DTCG type.');
  const role=name.split('/');if(spec.role==='scale')role[0]='scale';if(kind==='opacity')role.shift();if(spec.role==='alpha')role[0]='alpha';

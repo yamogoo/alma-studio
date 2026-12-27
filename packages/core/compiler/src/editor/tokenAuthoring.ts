@@ -3,7 +3,7 @@ import { bindingProblem, tokenKind } from '@alma-tokens/tokens/recipe-token-kind
 /** Presentation and reference inspection only. Values come from the existing generated inventory. */
 export type EditorTokenType='color'|'dimension'|'number'|'typography'|'string'|'boolean'|'branch';
 export type EditorValueStatus='direct'|'reference'|'inherited'|'overridden'|'invalid'|'generated';
-export interface ReferenceCandidate {path:string;label?:string;type:EditorTokenType;resolved?:unknown;mode?:string;theme?:string;compatible?:boolean;reason?:string;palette?:{family:string;step:number}}
+export interface ReferenceCandidate {semanticType?:import('@alma-tokens/core-tokens').TokenTypeId;owner?:string;profile?:string;path:string;label?:string;type:EditorTokenType;resolved?:unknown;mode?:string;theme?:string;compatible?:boolean;reason?:string;palette?:{family:string;step:number}}
 
 /** Display conversion only; color/opacity resolution stays in the shared materializer. */
 export function colorSwatchValue(value:unknown):{hex:string;alpha:number}|undefined {
