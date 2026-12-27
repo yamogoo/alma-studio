@@ -2107,7 +2107,8 @@
     },
     "kinds": [
       "liquidGlass",
-      "frostedGlass"
+      "frostedGlass",
+      "procedural"
     ],
     "selection": "Omission inherits. none restores the ordinary surface. Apply only to the designated part.",
     "protection": "Under the tint and theme frost, mix 56% neutral opposite the foreground lightness. Keep focus visible.",
