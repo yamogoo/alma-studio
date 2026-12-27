@@ -3,7 +3,7 @@ import type {Definition,Product} from '../product/contracts/model'
 import {easing,easingTokens,type Easings,type Easing} from './easing'
 import {channels,signals} from './rules'
 
-export const properties={...channels,...spatialChannels,width:'Width',height:'Height',blur:'Blur',borderRadius:'Corner radius',
+export const properties={...channels,...spatialChannels,playbackProgress:'Playback progress',playbackSpeed:'Playback speed',width:'Width',height:'Height',blur:'Blur',borderRadius:'Corner radius',
  cornerSmoothing:'Corner smoothing',lightIntensity:'Light intensity',materialSpeed:'Material speed',materialOpacity:'Material opacity'}
 export type Property=keyof typeof properties
 export type Reference=number|string
@@ -21,6 +21,7 @@ export const durations=Object.fromEntries([0,80,120,160,180,200,240,300,320,750,
 const standard='motion/easing/standard'
 const range=(from:Values,to:Values):Track=>({frames:{start:{at:0,values:from},end:{at:1,values:to}}})
 export const primitives:Record<string,Pattern>={
+ playback:{name:'Playback',tracks:{progress:range({playbackProgress:0},{playbackProgress:1})}},
  recess:{name:'Context recession',tracks:{transform:range({translateZ:'spatial/depth/base',scale:'spatial/scale/base'},{translateZ:'spatial/depth/recessed',scale:'spatial/scale/recessed'})}},
  sheetRise:{name:'Sheet presentation',tracks:{transform:range({translateY:'spatial/depth/foreground',opacity:0},{translateY:0,opacity:1})}},
  flip:{name:'Card flip',tracks:{rotation:range({rotateY:0},{rotateY:'spatial/rotation/flip'})}},
@@ -101,8 +102,8 @@ function duration(key:string,tokens:Record<string,number>){
 function propertyValue(key:Property,n:number,clamp=false){
  if(!Object.hasOwn(properties,key))throw Error('Unknown motion property '+key)
  if(Object.hasOwn(spatialChannels,key))return spatialNumber(key as SpatialChannel,n)
- const min=key==='scale'?.0001:['x','y','rotate'].includes(key)?-Infinity:0
- const max=['opacity','cornerSmoothing','materialOpacity'].includes(key)?1:Infinity
+ const min=key==='scale'||key==='playbackSpeed'?.0001:['x','y','rotate'].includes(key)?-Infinity:0
+ const max=['playbackProgress','opacity','cornerSmoothing','materialOpacity'].includes(key)?1:Infinity
  if(!clamp&&(n<min||n>max))throw Error('Invalid motion value '+key)
  return Math.max(min,Math.min(max,n))
 }
@@ -223,6 +224,7 @@ export function checkTimeline(def:Definition,library:Library){
    for(const key of block.animation.properties)if(Object.hasOwn(spatialChannels,key)){
      if(part.component!=='spatialLayer'||def.locks[part.id+'.'+key]||def.bindings[part.id+'.'+key])throw Error('Locked or unavailable spatial target '+part.id+'.'+key)
    }
+   if(block.animation.properties.some(k=>k==='playbackProgress'||k==='playbackSpeed')&&!['icon','lottie'].includes(part.component))throw Error('Playback requires animated media')
    if(block.animation.properties.includes('cornerSmoothing')&&part.component!=='shape')throw Error('Smoothing needs Shape')
  }
 }

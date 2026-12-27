@@ -8,6 +8,7 @@ export function paint(frame:Snapshot,base:Transform={}){
   borderRadius:px(frame.borderRadius),rotate:frame.rotate===undefined?undefined:frame.rotate+'deg',
   translate:frame.x===undefined&&frame.y===undefined?undefined:(frame.x??0)+'px '+(frame.y??0)+'px',
   filter:frame.blur===undefined?undefined:'blur('+frame.blur+'px)',
+  '--motion-progress':frame.playbackProgress,'--motion-playback-speed':frame.playbackSpeed,
   '--motion-smoothing':frame.cornerSmoothing,'--motion-intensity':frame.lightIntensity,
   '--motion-speed':frame.materialSpeed,'--motion-opacity':frame.materialOpacity
  }).filter(([,v])=>v!==undefined)) as Record<string,string|number>

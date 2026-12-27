@@ -6334,6 +6334,18 @@
           "type": "unknown",
           "required": false
         },
+        "source": {
+          "type": "String",
+          "required": false
+        },
+        "strokeWidth": {
+          "type": "Number",
+          "required": false
+        },
+        "controlled": {
+          "type": "Boolean",
+          "required": false
+        },
         "icon": {
           "type": "unknown",
           "required": false
@@ -6367,10 +6379,13 @@
         "size": "md"
       },
       "dependencies": {
-        "components": [],
+        "components": [
+          "Lottie"
+        ],
         "modules": [
           "src/composables/useAlmaTheme",
           "src/icons",
+          "src/icons/animated",
           "src/icons/libraries"
         ],
         "packages": [
@@ -8830,6 +8845,90 @@
         "--alma-sizing-size-9",
         "--alma-sizing-spacing-5"
       ]
+    },
+    "Lottie": {
+      "source": "src/components/motion/Lottie.vue",
+      "props": {
+        "source": {
+          "type": "String",
+          "required": true
+        },
+        "animation": {
+          "type": "String",
+          "required": false
+        },
+        "label": {
+          "type": "String",
+          "required": false
+        },
+        "autoplay": {
+          "type": "Boolean",
+          "required": false
+        },
+        "loop": {
+          "type": "Boolean",
+          "required": false
+        },
+        "speed": {
+          "type": "Number",
+          "required": false,
+          "defaultExpression": "1"
+        },
+        "direction": {
+          "type": "String",
+          "required": false,
+          "defaultExpression": "'forward'"
+        },
+        "fit": {
+          "type": "String",
+          "required": false,
+          "defaultExpression": "'contain'"
+        },
+        "alignment": {
+          "type": "String",
+          "required": false,
+          "defaultExpression": "'center'"
+        },
+        "segment": {
+          "type": "Object",
+          "required": false
+        },
+        "theme": {
+          "type": "String",
+          "required": false
+        },
+        "fallback": {
+          "type": "Number",
+          "required": false
+        },
+        "colors": {
+          "type": "Object",
+          "required": false
+        },
+        "controlled": {
+          "type": "Boolean",
+          "required": false
+        }
+      },
+      "events": [
+        "complete",
+        "error",
+        "loopComplete",
+        "ready"
+      ],
+      "models": [],
+      "slots": [],
+      "dependencies": {
+        "components": [],
+        "modules": [
+          "src/composables/useAlmaTheme"
+        ],
+        "packages": [
+          "@alma-tokens/compiler/editor/animationAssets",
+          "vue"
+        ]
+      },
+      "tokens": []
     },
     "MainMenu": {
       "source": "src/components/navigation/main-menu/MainMenu.vue",

@@ -8,7 +8,8 @@ export interface ModuleContract<Id extends string = string> {
   readonly label: string
   readonly platforms: readonly Platform[]
   readonly scopes: readonly Scope[]
-  readonly capabilities: readonly ('image' | 'dataset' | 'material' | 'shape')[]
+  readonly capabilities: readonly ('image' | 'dataset' | 'material' | 'shape' | 'icon' | 'animation')[]
+  readonly license?:{license:string;version:string;source:string;copyright:string}
   readonly requires: readonly Id[]
 }
 
@@ -19,6 +20,8 @@ const assetPack = {
 
 // Registration is declarative. No loaders or application callbacks run in Core.
 export const moduleRegistry = {
+  lucide:{...assetPack,label:'Lucide',capabilities:['icon'],license:{license:'ISC AND MIT',version:'1.94.0',source:'https://github.com/lucide-icons/lucide',copyright:'Lucide Icons and Contributors, Feather contributors'}},
+  lucideAnimated:{...assetPack,label:'Lucide Animated',capabilities:['icon','animation'],requires:['lucide'],license:{license:'MIT',version:'c7324af9a2c391b3f9e99694ba6e2b9650603e44',source:'https://github.com/pqoqubbw/icons',copyright:'2024-2026 pqoqubbw'}},
   basicShapes:{...assetPack,label:'Basic shapes',capabilities:['shape']},
   technicalShapes:{...assetPack,label:'Technical shapes',capabilities:['shape']},
   expressiveShapes:{...assetPack,label:'Expressive shapes',capabilities:['shape']},

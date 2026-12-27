@@ -28,6 +28,7 @@
     "@alma-tokens/tokens": "workspace:*",
     "@alma-tokens/typography": "workspace:*",
     "@ark-ui/vue": "5.39.3",
+    "@lottiefiles/dotlottie-web": "0.85.0",
     "@paper-design/shaders": "0.0.84",
     "alma-brands": "1.4.1",
     "alma-icons": "3.16.0",

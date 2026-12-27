@@ -21,7 +21,7 @@ export function collectAssets(config:ThemeBuilderConfig,graph:Record<string,stri
   const {active}=resolveModules(moduleRegistry,modulePlatform(config),config.modules)
   const files=availableFiles(config.modules)
   const missing:string[]=[]
-  const resources=new Map<string,{id:string;name:string;license?:string;source?:string;src?:string;content?:string}>()
+  const resources=new Map<string,{id:string;name:string;license?:string;source?:string;src?:string;content?:string;animation?:import('./animationAssets').AnimationAsset}>()
   function edge(owner:string,target:string){
     const deps=graph[owner]??=[]
     if(!deps.includes(target))deps.push(target)
@@ -32,6 +32,13 @@ export function collectAssets(config:ThemeBuilderConfig,graph:Record<string,stri
     const key=id.slice('assets://'.length)
     const file=files.find(item=>item.id===id)
     const local=id.startsWith('assets://')?config.assetFiles:undefined
+    const animation=local?.animations?.[key]
+    if(animation){
+      edge(consumer,id)
+      edge(id,'runtime:dotlottie')
+      resources.set(id,{id,name:animation.name,license:animation.license,source:animation.source,animation})
+      return
+    }
     const image=resolveAssetImage(config,id)
     const dataset=file?.content!==undefined?file:local?.datasets[key]
     const meta=file??local?.images[key]??local?.datasets[key]

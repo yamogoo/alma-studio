@@ -18,7 +18,7 @@ export const functionalCategories = {
   Layout:'SpatialLayer PageTransition AspectRatio Container Content Footer Group GroupHeader Inline Inset Layout Resizable ResizableHandle ResizablePanel ResizablePanelGroup ScrollView Section SectionHeader Separator Spacer Stack SplitView',
   Surfaces:'Card CardAction CardContent CardDescription CardFooter CardHeader CardTitle InteractiveCard PreviewArea Surface SurfaceHeader',
   Typography:'Text',
-  Media:'AlmaBrand Image LogoThumbnail',
+  Media:'Lottie AlmaBrand Image LogoThumbnail',
   'Visual Primitives':'Shape Icon ColorSwatch Swatch',
   Visualization:'Chart PalettePreview PaletteStripItem PaletteSwatch RangeBar ScaleBar SwatchPreview',
   Editors:'ZoomCanvas',

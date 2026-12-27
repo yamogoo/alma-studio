@@ -26,6 +26,7 @@
     "@alma-tokens/typography": "workspace:*",
     "@alma-tokens/core-tokens": "workspace:*",
     "@alma-tokens/tokens": "workspace:*",
+    "fflate": "0.8.4",
     "motion-utils": "12.39.0"
   },
   "devDependencies": {
