@@ -371,7 +371,7 @@ function backgroundCorrections(
  * Candidates use the same evaluator, alpha and declared underlays as validation.
  * Strict mode may also shift a generated local background within its palette.
  */
-export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfig|undefined,editable:string[],modes:readonly ThemeMode[]=["light","dark"],level:ContrastLevel="AA",strictTarget?:"auto"|"foreground"):ContrastUpdate[]{
+export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfig|undefined,editable:string[],modes:readonly ThemeMode[]=["light","dark"],level:ContrastLevel="AA",strictTarget?:"auto"|"foreground",disabledSource?:"default"):ContrastUpdate[]{
   graph={...graph,theme:graph.theme.map(token=>({...token}))};
   const registry=contrastRegistry(graph.theme,custom),updates:ContrastUpdate[]=[],tokens=new Map(graph.theme.map(token=>[appearancePath(token),token]));
   const evaluate=createContrastEvaluator(graph,registry,level);
@@ -398,6 +398,14 @@ export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfi
   for(const id of editable){
     const path=contrastPath(id),token=tokens.get(path);if(!token)continue;
     const depends=(source:string,target:string,mode:ThemeMode,seen=new Set<string>()):boolean=>{if(source===target)return true;if(seen.has(source))return false;seen.add(source);const item=tokens.get(source);return Boolean(item&&depends(item[`${mode}ColorValue`]?.colorRef??item[mode],target,mode,seen))};
+    // Strict pairing runs before automatic Disabled tones are materialized.
+    // Account for the pending dependency even when the provisional value
+    // still points at a palette stop. Follow aliases into the same channel.
+    const reachesDefault=(name:string,mode:ThemeMode)=>{
+      if(!disabledSource||!path.includes('/state/default/'))return false;
+      const disabled=path.replace('/state/default/','/state/disabled/');
+      return tokens.has(disabled)&&depends(name,disabled,mode);
+    };
     const primitive=(reference:string,mode:ThemeMode,seen=new Set<string>()):string=>{if(seen.has(reference))return reference;seen.add(reference);const item=tokens.get(reference);return item?primitive(item[`${mode}ColorValue`]?.colorRef??item[mode],mode,seen):reference};
     for(const mode of modes){
       if(!failing[mode].has(path))continue;
@@ -418,7 +426,7 @@ export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfi
       // Keep candidates at the authored reference layer; never bypass theme or role ownership.
       const sourceColor=graph.colors.find(color=>color.name===current);
       const candidates:ColorToken[]=current.startsWith("theme/")
-        ? [...tokens].filter(([name])=>name!==path&&name.startsWith(current.split("/").slice(0,3).join("/")+"/")&&name.endsWith("/"+current.split("/").at(-1))&&!depends(name,path,mode)).flatMap(([name])=>{
+        ? [...tokens].filter(([name])=>name!==path&&name.startsWith(current.split("/").slice(0,3).join("/")+"/")&&name.endsWith("/"+current.split("/").at(-1))&&!depends(name,path,mode)&&!reachesDefault(name,mode)).flatMap(([name])=>{
             const source=primitive(name,mode),color=graph.colors.find(color=>color.name===source),hex=color?.hex??source;
             return parse(hex)?[{id:name,name,hex,step:color?.step??0}]:[];
           })
@@ -540,16 +548,21 @@ export function findSurfaceContrastRepairs(graph:ContrastGraph,custom?:ContrastC
 }
 
 const copyTheme=(theme:ResolvedAlias[]):ResolvedAlias[]=>theme.map(token=>({...token,lightColorValue:token.lightColorValue?{...token.lightColorValue}:undefined,darkColorValue:token.darkColorValue?{...token.darkColorValue}:undefined}));
-export interface ForegroundResolutionOptions {strict?:boolean|ContrastLevel;strictContrastTarget?:StrictContrastTarget;contrast?:ContrastConfig;automatic?:boolean}
+export interface ForegroundResolutionOptions {disabledSource?:"default";strict?:boolean|ContrastLevel;strictContrastTarget?:StrictContrastTarget;contrast?:ContrastConfig;automatic?:boolean}
 
 // Appearance opacity can force another background adjustment after concrete
 // borders were derived. Reapply the same border rules for preview and export.
 export function resolveAppearanceContrast(graph: ContrastGraph, options: ForegroundResolutionOptions, config: ThemeBuilderConfig) {
-  const theme = resolveSemanticForegrounds(graph, {...options, automatic: false});
+  const theme = resolveSemanticForegrounds(graph, {...options, automatic: false, disabledSource:config.themes.statePattern.disabledSource});
   const effective = options.strict && (config.themes.statePattern.disabledSource || options.strictContrastTarget === "background" || options.strictContrastTarget === "solid-white")
     ? deriveSurfaceBorders(config, theme, graph.colors)
     : theme;
-  return deriveBorderChannels(config,{...graph,theme:effective});
+  // Fixed white is an explicit contrast policy across all Solid states.
+  // Disabled was just rederived from Default, so apply that policy last.
+  const final = options.strict && options.strictContrastTarget === 'solid-white' && config.themes.statePattern.disabledSource
+    ? applyContrastUpdates(effective, whiteSolidForegrounds({...graph,theme:effective}), graph.colors, true)
+    : effective;
+  return deriveBorderChannels(config,{...graph,theme:final});
 }
 
 // Independent contrast repairs can land several roles on the same passing
@@ -622,7 +635,7 @@ export function resolveSemanticForegrounds(graph:ContrastGraph,options:Foregroun
         if (mode === "light" && origin === "preset" && path === root + "accessibility/focusRing/border") return false;
         return origin !== "user";
       });
-      return findContrastCorrections({...graph,theme},options.contrast,editable,[mode],level,target==="foreground"?"foreground":"auto");
+      return findContrastCorrections({...graph,theme},options.contrast,editable,[mode],level,target==="foreground"?"foreground":"auto",options.disabledSource);
     });
     theme=applyContrastUpdates(theme,updates,graph.colors,true);
   }

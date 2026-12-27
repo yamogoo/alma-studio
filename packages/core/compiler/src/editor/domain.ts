@@ -2958,7 +2958,7 @@ export function resolveTheme(
   }))]));
   const revision=pairing.revision;
   const theme=revision&&!revision.prominence?.enabled?base:deriveSurfaceProminences(base,aliases,scaleColors,projectEntries(stateOverrides),opacity,foundations,pairing.baseColors?{...pairing.baseColors,branches:projectEntries(pairing.baseColors.branches)}:undefined,surfaceModel,prominenceOpacity,statePattern,transparency,pairing.revision);
-  const resolved=lowBased?resolveSemanticForegrounds({theme,colors,foundations,opacity},pairing):pairing.strict?resolveSemanticForegrounds({theme,colors,foundations,opacity},{...pairing,automatic:false}):theme;
+  const resolved=lowBased?resolveSemanticForegrounds({theme,colors,foundations,opacity},{...pairing,disabledSource:statePattern?.disabledSource}):pairing.strict?resolveSemanticForegrounds({theme,colors,foundations,opacity},{...pairing,automatic:false}):theme;
   if(!revision)return resolved;
   return resolved.map(row=>{
     const id=controlPath(row.id,revision);

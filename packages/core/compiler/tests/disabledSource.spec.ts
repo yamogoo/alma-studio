@@ -58,3 +58,18 @@ it('keeps the exact facet path for ControlSurface and CardSurface in Core 45',()
   for(const leaf of leaves)expect(leaf.stateSource?.dark).toEqual(leaf.id.replace('/state/disabled/','/state/default/'))
  }
 },60000)
+
+it('keeps strict contrast repair from linking Default back to automatic Disabled',()=>{
+ const config=initialize({}).config
+ config.axes!.selection.appearance='alma-frost-light'
+ config.themes.strictContrast='AAA'
+ for(const channel of ['background','foreground']){
+  const id=root+'default/'+channel
+  writeAppearanceReference(config,{id,label:id,light:'action/0',dark:'action/0'},'light','action/500')
+ }
+ const doc=generateTokenDocument(config)
+ const high=seed.replace('/low/','/high/')
+ const foreground=doc.theme.find(row=>row.id===high)!
+ expect(foreground.light.colorRef).not.toBe(high.replace('/default/foreground','/disabled/foreground'))
+ expect(doc.contrast.find(row=>row.foreground===seed&&row.mode==='light')).toMatchObject({status:'fail',minimum:7})
+},30000)
