@@ -37,6 +37,16 @@ In Studio, open **Validation → Run audit** for the current snapshot. Inspect a
 
 Coverage is per rule. Recipe samples cover representative configurations. A resolved contrast result cannot establish keyboard, dynamic paint or assistive technology support. Missing required evidence blocks the release profile.
 
+### Release checks and limits
+
+Use `pnpm --filter @alma-tokens/ds-vue exec node tests/readiness.browser.mjs` with Chromium installed to exercise the Inspector tabs, account dialog and control panel. This covers representative keyboard, touch, focus restoration, forced colors and axe checks. Inspect incomplete axe results manually. VoiceOver, NVDA and TalkBack require device checks. These checks cannot certify WCAG compliance.
+
+The adaptive canvas uses reduced detail for distant sections. Forced virtual rendering keeps every visible section live and can miss the frame budget at overview scale. The benchmark for 10,000 sections measures spatial queries. It does not establish rendering performance at that scale.
+
+Use the ESM and Vue source entry points with TypeScript installed for Vue SFC type imports. Local tarball checks cover a Button with Vite 6 and Nuxt 4 SSR. Configure Nuxt to transpile the Alma workspace packages. Other components and hydration need separate consumer tests. DTCG carries typed tokens. Keep Alma metadata and the source project for behaviors, constraints and editable compositions. CSS provides rendered values and cannot restore those contracts.
+
+Before redistributing, review [runtime notices](docs/runtime/notices.md) and bundled licenses, including the CC BY-NC 4.0 notice in `alma-icons`. Verify the rights for the intended distribution separately.
+
 ## Guides
 
 - [Themes, migration and geometry](docs/tokens/themes.md) · [Recipe CSS compilation](docs/architecture/recipe-css-compilation.md)

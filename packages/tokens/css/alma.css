@@ -983,7 +983,6 @@
   --alma-color-surface-warning-transparent-low-selected-border: oklch(from var(--alma-color-role-warning-500) l c h / var(--alma-opacity-surface-transparent-selected-border));
   --alma-color-surface-warning-transparent-medium-default-border: oklch(from var(--alma-color-role-warning-500) l c h / var(--alma-opacity-surface-transparent-default-border));
   --alma-color-surface-warning-transparent-medium-disabled-bg: oklch(from var(--alma-color-role-warning-500) l c h / var(--alma-opacity-surface-transparent-disabled-background));
-  --alma-color-tab-inactive-fg: var(--alma-color-role-neutral-550);
   --alma-color-text-disabled-fg: var(--alma-color-text-secondary-fg);
   --alma-color-text-tertiary-fg: var(--alma-color-text-secondary-fg);
   --alma-color-thumb-bg: var(--alma-color-role-neutral-0);
@@ -2567,6 +2566,7 @@
   --alma-color-switch-thumb-bg: var(--alma-color-role-neutral-0);
   --alma-color-tab-active-fg: var(--alma-color-role-neutral-950);
   --alma-color-tab-hover-fg: var(--alma-color-role-neutral-900);
+  --alma-color-tab-inactive-fg: var(--alma-color-role-neutral-550);
   --alma-color-tertiary-border: var(--alma-color-role-neutral-650);
   --alma-color-text-accent-fg: var(--alma-color-role-accent-550);
   --alma-color-text-error-fg: var(--alma-color-role-danger-600);
@@ -4150,6 +4150,7 @@
   --alma-color-switch-thumb-bg: var(--alma-color-ink-50);
   --alma-color-tab-active-fg: var(--alma-color-role-neutral-100);
   --alma-color-tab-hover-fg: var(--alma-color-role-neutral-150);
+  --alma-color-tab-inactive-fg: var(--alma-color-role-neutral-350);
   --alma-color-tertiary-border: var(--alma-color-role-neutral-350);
   --alma-color-text-accent-fg: var(--alma-color-role-accent-500);
   --alma-color-text-error-fg: var(--alma-color-role-danger-350);

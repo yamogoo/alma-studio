@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest'
 import {definition,emptyProduct,resolveComponent,resolvePublic,pack,unpack,editIdentity,instanceIdentities,identityImpact,
-  registeredScreens,componentRegistry,validateAnatomy,type Context} from '../src'
+  registeredScreens,accessibilityContract,componentRegistry,validateAnatomy,type Context} from '../src'
 
 const ctx:Context={catalog:{button:{name:'Button',group:'Actions',axes:{},outlets:{},required:[]}},dimensions:{},variants:{}}
 function sample(){
@@ -56,4 +56,12 @@ it('keeps planned coverage out of active catalogs and validates anatomy',()=>{
  expect(()=>validateAnatomy({...shape.tree,max:0},new Set())).toThrow(/cardinality/)
  expect(rows.find(r=>r.id==='sheet')?.identity.screenId).toBeDefined()
  expect(shape.identity.screenId).toBeUndefined()
+})
+
+it('exposes adapter naming and focus requirements without promoting planned controls',()=>{
+ expect(accessibilityContract('iconButton')).toMatchObject({role:'button',requiredName:'label'})
+ expect(accessibilityContract('dialog')?.keyboard).toContain('Escape')
+ const rows=componentRegistry({},{components:{Button:{dependencies:{components:[],packages:[]},events:[],slots:[],props:{},tokens:[]}},behavior:{providers:{},consumers:{}},referenceAliases:{}})
+ expect(rows.find(r=>r.name==='Button')?.accessibility?.requiredName).toBe('label')
+ expect(rows.filter(r=>r.lifecycle==='planned').every(r=>!r.accessibility)).toBe(true)
 })

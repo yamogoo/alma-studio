@@ -38,6 +38,20 @@ export type InteractionOverrides=Record<string,Interaction>
 const controls=new Set(['button','iconButton','link','toggle','checkbox','switch','radio','input','passwordInput','textarea','select','slider','menuTrigger'])
 const containers=new Set(['card','container','inline','stack','box','form','field','overlay','dialog','section','scrollArea','page','sheet'])
 const fields=new Set(['checkbox','switch','radio','input','passwordInput','textarea','select','slider'])
+// Name enforcement follows the actual adapter inputs. Composite slots and
+// platform-specific keyboard behavior require inspection of the rendered tree.
+const labelOwners=new Set(['iconButton','input','button','switch'])
+export function accessibilityContract(id:string){
+ if(!controls.has(id)&&id!=='dialog')return
+ const dialog=id==='dialog'
+ const role=({iconButton:'button',menuTrigger:'button',toggle:'button',input:'textbox',textarea:'textbox',
+  select:'combobox'} as Record<string,string>)[id]??id
+ return {role,requiredName:labelOwners.has(id)?'label':dialog?'title':'rendered name',
+  formControl:fields.has(id),keyboard:dialog?['Tab','Shift+Tab','Escape']:
+   ['button','switch','checkbox'].includes(role)?['Space',...(role==='button'?['Enter']:[])]:['Tab'],
+  focus:dialog?'Contain focus and restore the trigger':'Preserve keyboard focus across theme changes',
+  disabled:'No activation',review:['computed role and name','description','focus order','state and error announcements','platform behavior']}
+}
 const noncancelable=new Set<string>([...focus,'pointerenter','pointerleave','pointercancel','scroll','change','input'])
 export function interactionContract(d:Definition,part:Pick<Part,'component'>,ctx:Context){
   const id=part.component

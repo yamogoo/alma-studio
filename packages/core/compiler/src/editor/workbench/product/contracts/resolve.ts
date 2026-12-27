@@ -3,7 +3,7 @@ import {effectiveMatrix,mediaInputs,mediaTarget,resolveResponsive} from './respo
 import {spatialIssues,isExpansion} from './spatial'
 import {environmentValue,environmentOwners,type EnvironmentFrame} from './environment'
 import {checkCommunication,scopeChannels,modelInputs,type Provided} from './communication';
-import {resolveInteraction,checkNativeNesting} from './interactions';
+import {accessibilityContract,resolveInteraction,checkNativeNesting} from './interactions';
 import {availabilityIssues} from './availability';
 import {identityErrors,instanceIdentities,registeredScreens} from './identity';
 import {nodeContext,rebaseSlot,type ScopeInput} from './scopeContext';
@@ -101,7 +101,12 @@ function checkItem(item: Part | Item, ctx: Context, layer: Layer, fail: Report) 
   if (!validId(item.id) || (!entry && !get(layer.definitions, item.component))) fail('component', item.id, 'Unknown component or invalid instance ID');
   const missing = entry?.required.filter(key => !('settings' in item && get(item.settings, key) !== undefined));
   if (missing?.length) fail('adapter', item.id, 'Missing required inputs: ' + missing.join(', '), 'Choose a component with a supported adapter');
-  if (['iconButton', 'input', 'button', 'switch'].includes(item.component) && !item.label?.trim()) fail('name', item.id, 'Supply an accessible name');
+  const policy=accessibilityContract(item.component)
+  if (policy?.requiredName==='label' && !item.label?.trim()) fail('name', item.id, 'Supply an accessible name','Provide a nonempty label')
+  if (policy?.requiredName==='title') {
+    const values='settings' in item?item.settings:'props' in item?item.props:undefined
+    if(typeof values?.title==='string'&&!values.title.trim())fail('name', item.id, 'Empty dialog title','Provide a meaningful title')
+  }
   if (['iconButton', 'icon'].includes(item.component) && !glyphs.includes(item.glyph ?? '')) fail('glyph', item.id, 'Choose a known glyph');
   if (item.component === 'icon' && item.label) fail('decorative', item.id, 'Decorative icons cannot have a label');
   if (item.image !== undefined && (item.component !== 'image' || !isImageContent(item.image))) fail('image', item.id, 'Choose a valid embedded image');

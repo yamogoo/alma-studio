@@ -428,7 +428,6 @@
   border-radius: 0;
   background: transparent;
   color: var(--#{$prefix}-tab-interpolated-foreground, var(--#{$prefix}-color-tab-inactive-fg));
-  opacity: var(--#{$prefix}-opacity-subdued);
   font-family: var(--#{$prefix}-typography-label-md-fontfamily);
   font-size: var(--#{$prefix}-typography-label-md-fontsize);
   font-weight: var(--#{$prefix}-typography-body-md-fontweight);

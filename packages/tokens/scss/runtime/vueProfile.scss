@@ -985,7 +985,6 @@
   --#{$prefix}-color-surface-warning-transparent-low-selected-border: oklch(from var(--#{$prefix}-color-role-warning-500) l c h / var(--#{$prefix}-opacity-surface-transparent-selected-border));
   --#{$prefix}-color-surface-warning-transparent-medium-default-border: oklch(from var(--#{$prefix}-color-role-warning-500) l c h / var(--#{$prefix}-opacity-surface-transparent-default-border));
   --#{$prefix}-color-surface-warning-transparent-medium-disabled-bg: oklch(from var(--#{$prefix}-color-role-warning-500) l c h / var(--#{$prefix}-opacity-surface-transparent-disabled-background));
-  --#{$prefix}-color-tab-inactive-fg: var(--#{$prefix}-color-role-neutral-550);
   --#{$prefix}-color-text-disabled-fg: var(--#{$prefix}-color-text-secondary-fg);
   --#{$prefix}-color-text-tertiary-fg: var(--#{$prefix}-color-text-secondary-fg);
   --#{$prefix}-color-thumb-bg: var(--#{$prefix}-color-role-neutral-0);
@@ -2569,6 +2568,7 @@
   --#{$prefix}-color-switch-thumb-bg: var(--#{$prefix}-color-role-neutral-0);
   --#{$prefix}-color-tab-active-fg: var(--#{$prefix}-color-role-neutral-950);
   --#{$prefix}-color-tab-hover-fg: var(--#{$prefix}-color-role-neutral-900);
+  --#{$prefix}-color-tab-inactive-fg: var(--#{$prefix}-color-role-neutral-550);
   --#{$prefix}-color-tertiary-border: var(--#{$prefix}-color-role-neutral-650);
   --#{$prefix}-color-text-accent-fg: var(--#{$prefix}-color-role-accent-550);
   --#{$prefix}-color-text-error-fg: var(--#{$prefix}-color-role-danger-600);
@@ -4152,6 +4152,7 @@
   --#{$prefix}-color-switch-thumb-bg: var(--#{$prefix}-color-ink-50);
   --#{$prefix}-color-tab-active-fg: var(--#{$prefix}-color-role-neutral-100);
   --#{$prefix}-color-tab-hover-fg: var(--#{$prefix}-color-role-neutral-150);
+  --#{$prefix}-color-tab-inactive-fg: var(--#{$prefix}-color-role-neutral-350);
   --#{$prefix}-color-tertiary-border: var(--#{$prefix}-color-role-neutral-350);
   --#{$prefix}-color-text-accent-fg: var(--#{$prefix}-color-role-accent-500);
   --#{$prefix}-color-text-error-fg: var(--#{$prefix}-color-role-danger-350);

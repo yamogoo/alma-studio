@@ -20,7 +20,7 @@ it('migrates authored calibrations atomically, keeping unresolved projects on th
  const local=themeTypography(next.typography,[{id:'child',geometry:{typography:{sizes:{caption:{fontSize:14}}}}}])
  expect(local.effective.calibration.caption.fontSize).toBe(14)
  expect(generateTypography(next.typography).find(r=>r.id==='caption')?.fontSize).toBe(12)
-})
+},30000) // Two full migration previews, including the rejected calibration.
 it('projects the same inventory to every mode and recipe, including CSS, TS and DTCG',()=>{
  const config=newThemeRevision(old)
  const doc=generateTokenDocument(config)

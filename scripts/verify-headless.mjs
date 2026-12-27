@@ -31,5 +31,5 @@ for (const dir of ['.',...projects]) {
 }
 const run = (command,args) => execFileSync(command,args,{cwd,stdio:'inherit'})
 run(process.execPath,['scripts/check-boundaries.mjs'])
-for (const task of ['build','typecheck','test']) run('pnpm',['-r','--workspace-concurrency=2','run',task])
+for (const task of ['build','typecheck','test']) run('pnpm',['-r','--workspace-concurrency=1','run',task])
 run(process.execPath,['scripts/verify-generator-packages.mjs'])

@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+env:
+  VITEST_MAX_WORKERS: 2
+  TURBO_CONCURRENCY: 1
 
 permissions:
   contents: read
@@ -11,7 +16,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -44,4 +49,13 @@ jobs:
           pnpm --filter alma-tokens-builder exec node tests/backgroundLayers.browser.mjs
           pnpm --filter alma-tokens-builder exec node tests/batchA.browser.mjs
       - run: pnpm --filter @alma-tokens/ds-vue test:runtime
+      - run: pnpm --filter @alma-tokens/ds-vue exec node tests/readiness.browser.mjs
       - run: pnpm storybook:test
+      - name: Check release preset and dependency advisories
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          pnpm audit --prod --audit-level high
+          node packages/core/compiler/scripts/validate.mjs release 45 > release.json
+      - name: Show release blockers
+        if: always() && hashFiles('release.json') != ''
+        run: node -e "for(const f of require('./release.json').findings.filter(f=>f.blocking))console.log(f.rule,f.path,f.actual)"

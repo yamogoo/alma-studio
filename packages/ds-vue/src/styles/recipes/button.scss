@@ -309,3 +309,11 @@ $own-interaction: ':where(:not(:has(:is(button, [role="button"], [data-button-in
     inset: calc(-1 * var(--target-inset));
   }
 }
+
+@media (forced-colors: active) {
+  .#{$prefix}-button:not(:disabled) {
+    color: ButtonText;
+    background: ButtonFace;
+    border-color: ButtonText;
+  }
+}

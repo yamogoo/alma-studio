@@ -1,3 +1,4 @@
+import {accessibilityContract} from './interactions'
 import {coverage,type PartTree} from './coverage'
 import {identityProperties} from './identity'
 import {componentId,componentContract,categoryFor,validateComponentGraph,type FunctionalCategory} from './uiKit'
@@ -103,7 +104,7 @@ export function componentRegistry(catalog:Catalog,manifest:ComponentManifest){
       componentRef:child,editable:false,min:0,max:'unbounded',children:[]})
     validateAnatomy(tree,known)
     return {id,name,category,aliases:[...new Set(aliases.get(name))],contract,tree,dependencies,
-      extends:contract?.extends??[],runtime,external,identity:identityProperties(id),lifecycle,
+      extends:contract?.extends??[],runtime,external,accessibility:hasRenderer?accessibilityContract(id):undefined,identity:identityProperties(id),lifecycle,
       provenance:hasRenderer?provenance:undefined,implementation:hasRenderer?provenance:'planned',
       strategy:target?.[2],mapping,composition:impl?.composition,examples:impl?.example?[impl.example]:[],
       properties:entry?.props??impl?.props??{},events:impl?.events??[],slots,
