@@ -1,5 +1,5 @@
 import {gradientsOf,editableGradients} from './gradientRegistry'
-import { channelDefaults, roleProblem } from './appearanceChannels';
+import { channelDefaults, roleProblem, transferRoleOverrides } from './appearanceChannels';
 import { libraryId } from './backgroundLayers';
 import { extendedRoleTokenPath, type ColorRoleToken, type ExtendedSemanticRole, type ExtensionGroup, type ThemeBuilderConfig } from './domain';
 import { makeLayer } from './gradientSurface';
@@ -103,4 +103,62 @@ export function prepareToken(config: ThemeBuilderConfig, draft: TokenDraft, colo
   saveKeyColors(copy, rows);
   validateThemeColors(copy, colors, palette);
   return result(key, metaColorPath(key), () => saveKeyColors(config,rows));
+}
+
+/** Prepare a new authored identity and validate before entering editor history.
+ * Fixed module roles and Product override slots do not own new identities. */
+export function prepareColorCopy(config:ThemeBuilderConfig,kind:'color'|'semantic',id:string,
+  colors:readonly ColorRoleToken[],palette:readonly {name:string}[]) {
+ const clone=<T>(data:T):T=>JSON.parse(JSON.stringify(data))
+ const roles=config.themes.extended.roles
+ const keys=config.themes.default?.meta?.color
+ const source=kind==='semantic'?roles.find(role=>role.id===id):undefined
+ const key=kind==='color'&&keys&&Object.hasOwn(keys,id)?keys[id]:undefined
+ if(!source&&!key)throw Error('Select an editable color definition.')
+ const stem=(source?.path??id)+'-copy'
+ const taken=(name:string)=>source?roles.some(r=>r.path===name):Object.hasOwn(keys!,name)
+ let name=stem
+ for(let n=2;taken(name);n++)name=stem+'-'+n
+ const role=source&&{...clone(source),...{id:newRole(name,name).id,path:name,label:source.label+' copy'+name.slice(stem.length)}}
+ if(role){
+   // Channel IDs without an explicit override are derived from the new role ID.
+   delete role.channelIds
+   const error=roleProblem(roles,role)
+   if(error)throw Error(error)
+ }
+ const nextId=role?.id??name
+ function commit(target:ThemeBuilderConfig){
+   if(role&&source){
+     const list=target.themes.extended.roles
+     if(list.some(r=>r.path===role.path||r.id===role.id))throw Error('Duplicate role')
+     const pos=list.findIndex(r=>r.id===id)
+     if(pos<0)throw Error('Missing role')
+     transferRoleOverrides(target,list[pos],role,true)
+     list.splice(pos+1,0,clone(role))
+   }else if(key){
+     const rows=target.themes.default!.meta!.color!
+     if(!Object.hasOwn(rows,id)||Object.hasOwn(rows,name))throw Error('Color definitions changed')
+     const entries=Object.entries(rows).map(([name,value])=>({...value,name}))
+     entries.splice(entries.findIndex(r=>r.name===id)+1,0,{
+      ...clone(key),name,label:key.label+' copy'+name.slice(stem.length),
+      ...(key.fromSurface?{sourceName:key.sourceName??id}:{})
+     })
+     saveKeyColors(target,entries)
+     for(const scope of target.themes.default?.scopes?.definitions??[]){
+       if(scope.domain==='ui'&&Object.hasOwn(scope.values,id))scope.values[name]=scope.values[id]
+     }
+     for(const appearance of Object.values(target.axes?.appearance??{})){
+       const overrides=appearance.colorOverrides
+       if(Object.hasOwn(overrides,metaColorPath(id)))overrides[metaColorPath(name)]=clone(overrides[metaColorPath(id)])
+     }
+   }
+   for(const section of target.themes.extended.organization?.sections??[])for(const group of section.groups){
+     const pos=group.tokens.indexOf(kind+':'+id)
+     if(pos>=0)group.tokens.splice(pos+1,0,kind+':'+nextId)
+   }
+ }
+ const draft=clone(config)
+ commit(draft)
+ validateThemeColors(draft,colors,palette)
+ return {id:nextId,path:role?extendedRoleTokenPath(role,role.channels[0]):metaColorPath(name),commit:()=>commit(config)}
 }
