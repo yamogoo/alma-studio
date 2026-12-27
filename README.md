@@ -29,6 +29,14 @@ Try the [headless compilation example](docs/tokens/themes.md#headless-compilatio
 
 Alma is under active development. Local checks cover Chromium and macOS desktop startup. Windows, Linux, iOS and Android are targets awaiting native verification. See [product scope and platform limits](docs/architecture/product-scope.md#compatibility-and-open-work).
 
+## Validation
+
+After the compiler build, run `node packages/core/compiler/scripts/validate.mjs release 45` for the current theme revision. Use `44` for the previous preset or supply a trusted editable configuration JSON path. The report goes to stdout. A blocking finding returns a nonzero exit code. The `live` profile skips packaging. The `production` profile checks the default export context. The `release` profile also replays component CSS and compares all exported contexts.
+
+In Studio, open **Validation → Run audit** for the current snapshot. Inspect a color pair to see its effective colors. Editable root pairs use the shared token controls. ProductDS and historical views are read-only. Resetting failed overrides requires a reviewed diff. Editing the source invalidates the report.
+
+Coverage is per rule. Recipe samples cover representative configurations. A resolved contrast result cannot establish keyboard, dynamic paint or assistive technology support. Missing required evidence blocks the release profile.
+
 ## Guides
 
 - [Themes, migration and geometry](docs/tokens/themes.md) · [Recipe CSS compilation](docs/architecture/recipe-css-compilation.md)

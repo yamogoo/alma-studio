@@ -1,3 +1,4 @@
+import {cardPath} from './cardSurface'
 import {ColorSpace, contrastAPCA, sRGB} from 'colorjs.io/fn'
 import {deriveBorderChannels} from './borderChannels';
 import {deriveSurfaceBorders} from "./surfaceBorder";
@@ -14,7 +15,7 @@ export type StrictContrastTarget="auto"|"foreground"|"background"|"solid-white";
 export type ContrastKind="text"|"largeText"|"nonText";
 export interface ContrastPair {id:string;foreground:string;background:string;backdrop?:string;kind:ContrastKind;inactive?:boolean;required?:boolean}
 export interface ContrastConfig {pairs:ContrastPair[];backdrops:Record<string,string>}
-export interface ContrastResult extends ContrastPair {apca?:number;mode:ThemeMode;minimum:number;ratio:number|null;status:"pass"|"fail"|"unchecked"|"exempt";reason?:string}
+export interface ContrastResult extends ContrastPair {effective?:{ink:RGBA;background:RGBA};apca?:number;mode:ThemeMode;minimum:number;ratio:number|null;status:"pass"|"fail"|"unchecked"|"exempt";reason?:string}
 export interface ContrastGraph {validator?:"wcag"|"apca";theme:ResolvedAlias[];colors:ColorToken[];foundations:FoundationToken[];opacity:ThemeBuilderConfig["opacity"]}
 const root="theme/default/archetypes/";
 export const contrastPath=(path:string)=>appearanceReference(canonicalTokenPath(path));
@@ -23,12 +24,14 @@ export function getStrictContrastMode(themes:Pick<ThemeBuilderConfig["themes"],"
   return themes.strictContrast??(themes.enforceWcagAA?"AA":"off");
 }
 export function contrastLevelFor(mode:StrictContrastMode):ContrastLevel {return mode==="AAA"?"AAA":"AA";}
-const threshold=(kind:ContrastKind,level:ContrastLevel)=>kind==="nonText"?3:kind==="largeText"?(level==="AAA"?4.5:3):(level==="AAA"?7:4.5);
+export const threshold=(kind:ContrastKind,level:ContrastLevel)=>kind==="nonText"?3:kind==="largeText"?(level==="AAA"?4.5:3):(level==="AAA"?7:4.5);
 const surfaces=["canvas/background","page/background","sidebar/mode/default/background","view/primary/background","view/secondary/background","panel/background","panel/treatment/solid/background","panel/treatment/subtle/background","dialog/background","modal/background","popover/default/background",...(["neutral","accent","info"] as const).map(tone=>`card/${tone}/subtle/background`)];
 
 /** Relationships declared by Alma. Custom/product ownership requires explicit declarations. */
 export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
   const tokens=new Map(theme.map(token=>[appearancePath(token),token])),pairs:ContrastPair[]=[],backdrops:Record<string,string>={};
+  const card=contrastPath('card/neutral/subtle/background')
+  const parent=tokens.has(card)?card:cardPath(card)
   const add=(foreground:string,background:string,kind:ContrastKind,inactive=false)=>pairs.push({id:`${foreground}|${background}|${kind}`,foreground,background,kind,inactive});
   for(const path of tokens.keys())if(path.startsWith(root)||path.startsWith(SURFACE_MODEL_ROOT+'/')){
     const local=relationshipModelPath(path).slice(path.startsWith(SURFACE_MODEL_ROOT+'/')?'theme/default/models/'.length:root.length),owner=local.split("/")[0];
@@ -44,7 +47,7 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
       }
     }
     if(local.endsWith("/background")||local.includes("/background/")){
-      if(["page","sidebar","view","panel","card","modal","dialog","notification","handle","popover","tooltip","message","surface","track","thumb","indicator","highlight"].includes(owner))backdrops[path]=contrastPath(owner==="page"||owner==="sidebar"?"canvas/background":owner==="popover"?"card/neutral/subtle/background":"page/background");
+      if(["page","sidebar","view","panel","card","modal","dialog","notification","handle","popover","tooltip","message","surface","track","thumb","indicator","highlight"].includes(owner))backdrops[path]=owner==="popover"?parent:contrastPath(owner==="page"||owner==="sidebar"?"canvas/background":"page/background");
     }
     if ((owner === "text" || owner === "icon") && local.endsWith("/foreground")) {
       const backgrounds = local.includes("/inverse/") ? ["popover/inverse/background", "tooltip/background"] : surfaces;
@@ -151,11 +154,11 @@ function lightnessContrast(background:RGBA, ink:RGBA) {
   return contrastAPCA(rgb(background),rgb(ink))
 }
 
-export function evaluateContrast(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA"):ContrastResult[]{
-  return createContrastEvaluator(graph,contrastRegistry(graph.theme,custom),level, true)();
+export function evaluateContrast(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA",reportColors=false):ContrastResult[]{
+  return createContrastEvaluator(graph,contrastRegistry(graph.theme,custom),level, true,reportColors)();
 }
 
-export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<typeof contrastRegistry>,level:ContrastLevel="AA", includeRoot=false){
+export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<typeof contrastRegistry>,level:ContrastLevel="AA", includeRoot=false, reportColors=false){
   let replacement: {path:string;mode:ThemeMode;value:string}|undefined;
   let dependencies: ReadonlySet<string> | undefined;
   let affected = false;
@@ -208,7 +211,7 @@ export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<
     if(affected)matched.add(index);
     if(!background||!ink)return{...base,status:"unchecked" as const,reason:!background?"Background or its underlay is unresolved":"Foreground or opacity is unresolved"};
     const a=luminance(ink),b=luminance(background),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-    return{...base,ratio,...(graph.validator==="apca" && {apca:lightnessContrast(background,ink)}),status:ratio>=minimum?"pass" as const:"fail" as const};
+    return{...base,ratio,...(reportColors&&{effective:{background,ink}}),...(graph.validator==="apca" && {apca:lightnessContrast(background,ink)}),status:ratio>=minimum?"pass" as const:"fail" as const};
     });
     dependencies=undefined;
     return changedColors ? results.filter((_,i)=>matched.has(i)) : results;

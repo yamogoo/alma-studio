@@ -53,7 +53,8 @@ import {
   type ThemeBuilderConfig,
 } from '../domain';
 
-export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string) {
+export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string,
+  observe?: (appearance: string, checks: import('../contrast').ContrastResult[]) => void) {
   if (!config.axes || !Object.hasOwn(config.axes.appearance, previewAppearance)) {
     throw new Error('Unknown preview appearance.');
   }
@@ -181,7 +182,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     const checks=checkPaintContrast(evaluateContrast(
       { theme: source, colors: resolvedColors, foundations, opacity: config.opacity, validator:config.themes.validator },
       recipeContrast,
-      contrastLevel,
+      contrastLevel, Boolean(observe),
     ), sourceAppearance(config,mode));
     const project=config.settings?.interaction;
     if(!project||project.output==='Legacy')return checks;
@@ -219,6 +220,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
         typography:appearance.id===previewAppearance?typography:generateTypography(resolveAxes(appearance.id).typography),
         effects:effectCollection(config,colorsFor(appearance)),backgroundEffects:backgroundEffectTokens(appearance,config.themes.revision)
       }))
+      observe?.(appearance.id,checks.filter(check=>check.mode===appearance.colorMode))
       const problems = checks.filter(
         (check) =>
           check.mode === appearance.colorMode && (check.status === 'fail' || check.status === 'unchecked'),
