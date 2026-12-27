@@ -94,7 +94,30 @@ function verifyContext(prepared:PreparedPackage,context:Record<string,string>):n
   for(const [path,token]of source){if(stableJson(token.$value)!==stableJson(resolved.get(path)?.$value))fail('context-equivalence',String(token.$extensions?.[EXTENSION]&&isObject(token.$extensions[EXTENSION])?token.$extensions[EXTENSION].id:path),'Resolver result differs from the source context.','Repair modifier precedence.',path);comparisons++;}
  return comparisons;
 }
-export async function buildPackage(prepared:PreparedPackage,options:ExportOptions={prefix:'alma'},onProgress?:(done:number,total:number)=>void,signal?:AbortSignal) {
+export interface PackageSource {
+ scope:string
+ revision:string
+ coreRevision:string
+ modules:string[]
+ assets:{id:string;license?:string}[]
+ accessibility:{policy:string;failures:number;unchecked:number}
+}
+export type PackageOptions=ExportOptions & {source?:PackageSource}
+
+/** Single inventory for inspection and serialization. No ZIP or stringification on listing. */
+export function packageEntries(prepared:PreparedPackage,options:PackageOptions){
+ const entries=new Map<string,()=>string>()
+ for(const [path,document] of Object.entries(prepared.files))entries.set(path,()=>stableJson(document))
+ entries.set('theme.resolver.json',()=>stableJson(prepared.resolver))
+ if(prepared.registry.effects)entries.set('effects.json',()=>stableJson(prepared.registry.effects))
+ if(prepared.registry.backgrounds)entries.set('backgrounds.json',()=>stableJson(prepared.registry.backgrounds))
+ if(prepared.componentRecipes)entries.set(COMPONENT_RECIPES_FILE,()=>stableJson(prepared.componentRecipes))
+ if(options.source)entries.set('reports/preflight.json',()=>stableJson({accessibility:options.source!.accessibility,diagnostics:prepared.diagnostics}))
+ entries.set('naming-audit.json',()=>stableJson({schemaVersion:PUBLIC_NAMING_VERSION,diagnostics:prepared.diagnostics.map(d=>({...d,blocksExport:d.severity==='error'})),mappings:prepared.tokens.map(t=>({id:t.metadata.id,sourcePath:t.metadata.sourcePath,publicName:prepared.names.byId.get(t.metadata.id),layer:t.metadata.layer,category:t.metadata.category,severity:'info',problem:null,recommendedAction:'Keep the stable source identity; use this public translation.',blocksExport:false}))}))
+ return entries
+}
+
+export async function packageFiles(prepared:PreparedPackage,options:PackageOptions={prefix:'alma'},onProgress?:(done:number,total:number)=>void,signal?:AbortSignal) {
  const combinations=contextCombinations(prepared.registry.axes);let tokenComparisons=0;
  for(let index=0;index<combinations.length;index++){
   if(signal?.aborted)throw new Error('Export cancelled.');
@@ -102,17 +125,17 @@ export async function buildPackage(prepared:PreparedPackage,options:ExportOption
   // Give the plugin a chance to render progress and process cancellation between contexts.
   if(onProgress)await new Promise(resolve=>setTimeout(resolve,0));
  }
- const verification={combinations:combinations.length,tokenComparisons},files:Record<string,string>=Object.fromEntries(Object.entries(prepared.files).map(([p,d])=>[p,stableJson(d)]));
- files['theme.resolver.json']=stableJson(prepared.resolver);
- if(prepared.registry.effects)files['effects.json']=stableJson(prepared.registry.effects);
- if(prepared.registry.backgrounds)files['backgrounds.json']=stableJson(prepared.registry.backgrounds);
- if(prepared.componentRecipes)files[COMPONENT_RECIPES_FILE]=stableJson(prepared.componentRecipes);
- files['naming-audit.json']=stableJson({schemaVersion:PUBLIC_NAMING_VERSION,diagnostics:prepared.diagnostics.map(d=>({...d,blocksExport:d.severity==='error'})),mappings:prepared.tokens.map(t=>({id:t.metadata.id,sourcePath:t.metadata.sourcePath,publicName:prepared.names.byId.get(t.metadata.id),layer:t.metadata.layer,category:t.metadata.category,severity:'info',problem:null,recommendedAction:'Keep the stable source identity; use this public translation.',blocksExport:false}))});
+ const verification={combinations:combinations.length,tokenComparisons}
+ const files:Record<string,string>=Object.fromEntries(Array.from(packageEntries(prepared,options),([path,read])=>[path,read()]))
  const registryChecksum=await sha256(stableJson({tokens:prepared.tokens,effects:prepared.registry.effects,axes:prepared.registry.axes,profile:prepared.registry.profile,...(prepared.registry.backgrounds?{backgrounds:prepared.registry.backgrounds}:{}),appearanceContexts:prepared.registry.appearanceContexts,...prepared.componentRecipes?.shapes&&{shapes:prepared.componentRecipes.shapes},surfaceMaterials:prepared.componentRecipes?.surfaceMaterials,componentRecipes:prepared.componentRecipes?.recipes}));
  const checksums=Object.fromEntries(await Promise.all(Object.entries(files).map(async([p,s])=>[p,await sha256(s)])));
- const manifest={exportSchemaVersion:EXPORT_SCHEMA_VERSION,dtcgFormatVersion:'2025.10',generator:{name:packageInfo.name,version:packageInfo.version},almaContractVersion:prepared.registry.coreVersion,foundationProfile:prepared.registry.profile,exportProfile:{prefix:options.prefix,product:options.product??'all',layers:options.layers??LAYERS,excludedFacets:options.excludedFacets??{}},timestamp:options.timestamp??'1970-01-01T00:00:00.000Z',registryChecksum,namingSchemaVersion:PUBLIC_NAMING_VERSION,contexts:prepared.registry.axes,appearanceContexts:prepared.registry.appearanceContexts,breakpoints:prepared.registry.breakpoints,counts:prepared.counts,...prepared.componentRecipes?{componentRecipes:{file:COMPONENT_RECIPES_FILE,count:prepared.componentRecipes.recipes.length,schemaVersion:prepared.componentRecipes.schemaVersion}}:{},validation:{status:'passed',warnings:prepared.diagnostics.filter(d=>d.severity==='warning').length,...verification},checksums,reverseLookup:Object.fromEntries(prepared.names.byName),notes:['manifest.json is Alma metadata, not a DTCG standard document.','Desktop and Mobile use the source typography metrics; no responsive scaling is synthesized.','Dependencies of selected tokens and recipes are included.','Foundation profile belongs to this export; other profiles require their own package.']};
+ const manifest={...options.source?{source:options.source,artifacts:[...Object.keys(files),'manifest.json'].sort()}: {},exportSchemaVersion:EXPORT_SCHEMA_VERSION,dtcgFormatVersion:'2025.10',generator:{name:packageInfo.name,version:packageInfo.version},almaContractVersion:prepared.registry.coreVersion,foundationProfile:prepared.registry.profile,exportProfile:{prefix:options.prefix,product:options.product??'all',layers:options.layers??LAYERS,excludedFacets:options.excludedFacets??{}},timestamp:options.timestamp??'1970-01-01T00:00:00.000Z',registryChecksum,namingSchemaVersion:PUBLIC_NAMING_VERSION,contexts:prepared.registry.axes,appearanceContexts:prepared.registry.appearanceContexts,breakpoints:prepared.registry.breakpoints,counts:prepared.counts,...prepared.componentRecipes?{componentRecipes:{file:COMPONENT_RECIPES_FILE,count:prepared.componentRecipes.recipes.length,schemaVersion:prepared.componentRecipes.schemaVersion}}:{},validation:{status:'passed',warnings:prepared.diagnostics.filter(d=>d.severity==='warning').length,...verification},checksums,reverseLookup:Object.fromEntries(prepared.names.byName),notes:['manifest.json is Alma metadata, not a DTCG standard document.','Desktop and Mobile use the source typography metrics; no responsive scaling is synthesized.','Dependencies of selected tokens and recipes are included.','Foundation profile belongs to this export; other profiles require their own package.']};
  files['manifest.json']=stableJson(manifest);
  if(signal?.aborted)throw new Error('Export cancelled.');
+ return {files,manifest,verification}
+}
+export async function buildPackage(prepared:PreparedPackage,options:PackageOptions={prefix:'alma'},onProgress?:(done:number,total:number)=>void,signal?:AbortSignal) {
+ const {files,manifest,verification}=await packageFiles(prepared,options,onProgress,signal)
  return {files,manifest,verification,zip:zipFiles(Object.fromEntries(Object.entries(files).map(([p,s])=>['alma-dtcg/'+p,s])))};
 }
 /** Diff is an Alma feature. The payload is a partial DTCG document plus baseline metadata. */
