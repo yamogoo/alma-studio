@@ -1,3 +1,4 @@
+import {shapeCss} from '../shapeAssets'
 import { semanticAxes } from '../../semanticPath';
 import { gradientStates, type GradientState, backgroundCssName, backgroundDeclarations, parentSurface, type BackgroundTarget } from '@alma-tokens/tokens/backgrounds';
 import {propertyKind} from '@alma-tokens/tokens/recipe-token-kinds';
@@ -186,6 +187,10 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
 export function webFiles(registry: Registry, options: ExportOptions, selection: WebSelection = fullSystem, colors?: import('../domain').ThemeBuilderConfig['colors'], profile?:RecipeProfile) {
   const files: Record<string,string> = {};
   let combined = '';
+  if(registry.shapes&&selection.recipes){
+    files['shapes.json']=JSON.stringify(registry.shapes,null,2)
+    files['shapes.css']=shapeCss(registry.shapes,options.prefix)
+  }
   const filtered = selection.selected ? {...registry, componentRecipes:registry.componentRecipes?.filter(r=>selection.selected!.includes(r.id))} : registry;
   if (selection.foundations || selection.semantic || selection.themes) {
     const global = renderTokens(registry, selection.semantic || selection.themes ? options : {...options,layers:['primitive']},selection.colorMode);

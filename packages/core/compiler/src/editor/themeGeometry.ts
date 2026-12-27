@@ -5,6 +5,7 @@ type Foundation = ThemeBuilderConfig['typography']
 type Base = Partial<Pick<Foundation,'baseSize'|'scale'|'lineHeightMode'>> &
   Pick<TypographyCalibration,'fontFamily'|'fontWeight'|'letterSpacing'>
 export interface ThemeGeometry {
+  shapes?:Record<string,import('@alma-tokens/tokens/shapes').ShapeReference>
   typography?: {
     base?: Base
     roles?: Record<string,TypographyCalibration>

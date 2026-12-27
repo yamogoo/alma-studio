@@ -26,6 +26,7 @@ function serialize(prepared:ReturnType<typeof prepareRegistry>):string {
   ...(prepared.registry.channels?[`export const channels = ${stableJson(prepared.registry.channels).trim()} as const;`]:[]),
   ...(prepared.registry.effects?[`export const effects = ${stableJson(prepared.registry.effects).trim()} as const;`]:[]),
   ...(prepared.registry.backgrounds?[`export const backgrounds = ${stableJson(prepared.registry.backgrounds).trim()} as const;`]:[]),
+  ...(prepared.componentRecipes?.shapes?[`export const shapes = ${stableJson(prepared.componentRecipes.shapes).trim()} as const;`]:[]),
   ...(prepared.componentRecipes?.surfaceMaterials?[`export const surfaceMaterials = ${stableJson(prepared.componentRecipes.surfaceMaterials.config).trim()} as const;`]:[]),
   ...(prepared.componentRecipes?[`export const componentRecipes = ${stableJson(prepared.componentRecipes).trim()} as const;`]:[]),
   'export type TokenPath = keyof typeof tokenNames;',

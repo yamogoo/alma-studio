@@ -187,6 +187,7 @@ export { default as ColorPickerSlider } from './components/forms/color-picker/Co
 export * from './components/forms/color-picker/ColorPicker'
 export type { SelectOption, SelectRadiusStrategy } from './components/forms/select/Select.vue'
 
+export {default as Shape} from './components/surfaces/shape/Shape.vue'
 export {default as Surface} from './components/surfaces/surface/Surface.vue'
 export {default as Stack} from './components/layout/stack/Stack.vue'
 export {default as Link} from './components/data-display/link/Link.vue'

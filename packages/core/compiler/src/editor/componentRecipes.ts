@@ -42,6 +42,7 @@ export interface ComponentRecipeDocument {
  responsive?:Record<string,import('./dtcg/recipes').ResponsiveRecipe>
  surfaceContracts?:ReturnType<typeof import('./surfaceContract').surfaceContracts>;
  recipeOverrides?:import('./recipeStyles').RecipeOverrides;
+ shapes?:ReturnType<typeof import('./shapeAssets').shapeManifest>;
  surfaceMaterials?:ReturnType<typeof import('./materials').materialDocument>;
  backgrounds?:import('@alma-tokens/tokens/backgrounds').BackgroundCollection;
  schemaVersion:typeof COMPONENT_RECIPE_EXPORT_VERSION;

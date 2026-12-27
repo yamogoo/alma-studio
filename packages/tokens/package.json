@@ -31,6 +31,7 @@
     "./scss/*": "./scss/*",
     "./theme": "./theme.ts",
     "./appearance": "./themeAppearance.ts",
+    "./shapes": "./themeShapes.ts",
     "./materials": "./themeMaterials.ts",
     "./backgrounds": "./themeBackgrounds.ts",
     "./layout": "./recipeLayout.ts",

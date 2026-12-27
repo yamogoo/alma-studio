@@ -1,5 +1,6 @@
 import {dsPrefix} from '@alma-tokens/tokens/prefix'
 import {borderPattern} from './borderPattern';
+import {shapeBindings} from './shapeAssets'
 import {themeTypography} from './themeGeometry';
 import {almaCodeRoleSchema,moduleThemeAliases,resolveColorSteps,type ThemeBuilderConfig,type ThemeMode} from './domain';
 import {metaColors,validateKeyShifts,validateKeyBindings} from './metaColors';
@@ -65,7 +66,11 @@ export function uiThemeConfig(config:ThemeBuilderConfig,registry:ThemeRegistry,t
  const layers=[{id:'default',geometry:draft.themes.default?.geometry},...lineage];
  if(layers.some(layer=>layer.geometry)) {
   draft.typography=themeTypography(draft.typography,layers).effective;
-  if(draft.themes.default)delete draft.themes.default.geometry;
+  if(draft.themes.default){
+   const shapes=shapeBindings(layers)
+   if(Object.keys(shapes).length)draft.themes.default.geometry={shapes}
+   else delete draft.themes.default.geometry
+  }
  }
  if(draft.themes.default)delete draft.themes.default.scopes;
  draft.axes!.selection.appearance=mode;

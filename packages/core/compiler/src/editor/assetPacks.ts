@@ -1,3 +1,4 @@
+import {validateShape} from '@alma-tokens/tokens/shapes'
 import type { ImageAsset } from '@alma-tokens/tokens/backgrounds'
 import type { ThemeBuilderConfig } from './domain'
 import { moduleIds, type ModuleId, type ModuleSettings } from './moduleRegistry'
@@ -18,6 +19,7 @@ export interface MaterialAsset extends FileMetadata {
   appearances?: Partial<Record<'light'|'dark',import('@alma-tokens/tokens/materials').MaterialPatch>>
 }
 export interface AssetFiles {
+  shapes?:import('@alma-tokens/tokens/shapes').ShapeLibrary
   materials?: Record<string,MaterialAsset>
   folders:string[]
   images:Record<string,FileMetadata>
@@ -56,6 +58,7 @@ function pack(owner:ModuleId,images:PackFile[]):PackFile[] {
     content:JSON.stringify(images.map(({name,category,id})=>({name:name.slice(0,-4),category,imageSrc:id})),null,2)}]
 }
 export const assetPacks:Record<ModuleId,readonly PackFile[]>=/* @__PURE__ */ (()=>({
+  basicShapes:[],technicalShapes:[],expressiveShapes:[],pixelShapes:[],
   paperShaders:[],
   userAvatars:pack('userAvatars',[
     portrait('mira.svg','#ffcf93','#99533c','#321e37','#3946ae'),
@@ -102,6 +105,11 @@ export function validateAssetFiles(scope:AssetScope){
   for(const [id,meta] of Object.entries(files.images)){
     if(!Object.hasOwn(scope.assets??{},id)||!folders.has(meta.folder))throw Error('Invalid image location '+id)
     checkFile(scope.assets![id].name,meta)
+  }
+  for(const [id,shape] of Object.entries(files.shapes??{})){
+    if(!/^shape\.custom\.[a-zA-Z][\w-]*$/.test(id)||!folders.has(shape.folder))throw Error('Invalid shape asset '+id)
+    validateShape(shape)
+    checkFile(shape.name,shape)
   }
   for(const [id,asset] of Object.entries(files.materials??{})){
     if(!/^[a-zA-Z][\w-]*$/.test(id)||id in Object.prototype||id==='none'||asset.version!==1||

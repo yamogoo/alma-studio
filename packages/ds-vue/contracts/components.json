@@ -12018,6 +12018,114 @@
         "--alma-typography-body-md-lineheight"
       ]
     },
+    "Shape": {
+      "source": "src/components/surfaces/shape/Shape.vue",
+      "props": {
+        "shape": {
+          "type": "[String, Object]",
+          "required": false
+        },
+        "parameters": {
+          "type": "Object",
+          "required": false
+        },
+        "clipContent": {
+          "type": "Boolean",
+          "required": false
+        },
+        "safeContent": {
+          "type": "Boolean",
+          "required": false
+        },
+        "intent": {
+          "type": "String",
+          "required": false
+        },
+        "treatment": {
+          "type": "String",
+          "required": false
+        },
+        "material": {
+          "type": "String",
+          "required": false
+        },
+        "borderWidth": {
+          "type": "Number",
+          "required": false
+        },
+        "borderStyle": {
+          "type": "String",
+          "required": false
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "default"
+      ],
+      "dependencies": {
+        "components": [
+          "Surface"
+        ],
+        "modules": [
+          "src/composables/cardSurface",
+          "src/composables/useAlmaTheme"
+        ],
+        "packages": [
+          "@alma-tokens/tokens/materials",
+          "@alma-tokens/tokens/prefix",
+          "@alma-tokens/tokens/shapes",
+          "vue"
+        ]
+      },
+      "tokens": [
+        "--alma-color-card-accent-outline-border",
+        "--alma-color-card-neutral-outline-border",
+        "--alma-color-palette-deepblue-0",
+        "--alma-color-palette-deepblue-100",
+        "--alma-color-palette-deepblue-1000",
+        "--alma-color-palette-deepblue-200",
+        "--alma-color-palette-deepblue-250",
+        "--alma-color-palette-deepblue-400",
+        "--alma-color-palette-deepblue-500",
+        "--alma-color-palette-deepblue-700",
+        "--alma-color-palette-deepblue-900",
+        "--alma-color-palette-deepblue-950",
+        "--alma-color-palette-gray-100",
+        "--alma-color-palette-gray-150",
+        "--alma-color-palette-gray-25",
+        "--alma-color-palette-gray-350",
+        "--alma-color-palette-gray-400",
+        "--alma-color-palette-gray-450",
+        "--alma-color-palette-gray-50",
+        "--alma-color-palette-gray-550",
+        "--alma-color-palette-gray-600",
+        "--alma-color-palette-gray-650",
+        "--alma-color-palette-gray-850",
+        "--alma-color-palette-gray-925",
+        "--alma-color-role-neutral-975",
+        "--alma-color-surface-accent-solid-low-default-border",
+        "--alma-color-surface-accent-solid-low-disabled-border",
+        "--alma-color-surface-accent-solid-low-hover-border",
+        "--alma-color-surface-accent-solid-low-pressed-border",
+        "--alma-color-surface-accent-solid-low-selected-border",
+        "--alma-color-surface-accent-subtle-low-default-border",
+        "--alma-color-surface-accent-subtle-low-disabled-border",
+        "--alma-color-surface-accent-subtle-low-hover-border",
+        "--alma-color-surface-accent-subtle-low-pressed-border",
+        "--alma-color-surface-accent-subtle-low-selected-border",
+        "--alma-color-surface-neutral-solid-low-default-border",
+        "--alma-color-surface-neutral-solid-low-disabled-border",
+        "--alma-color-surface-neutral-solid-low-hover-border",
+        "--alma-color-surface-neutral-solid-low-pressed-border",
+        "--alma-color-surface-neutral-solid-low-selected-border",
+        "--alma-color-surface-neutral-subtle-low-default-border",
+        "--alma-color-surface-neutral-subtle-low-disabled-border",
+        "--alma-color-surface-neutral-subtle-low-hover-border",
+        "--alma-color-surface-neutral-subtle-low-pressed-border",
+        "--alma-color-surface-neutral-subtle-low-selected-border"
+      ]
+    },
     "Sheet": {
       "source": "src/components/overlays/sheet/Sheet.vue",
       "props": {

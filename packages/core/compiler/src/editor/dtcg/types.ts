@@ -27,6 +27,7 @@ export interface Registry {
  interaction?: import('../projectInteraction').Interaction;
  effects?: import('../metaEffects').EffectCollection;
     recipeOverrides?: import('../recipeStyles').RecipeOverrides;
+ shapes?:ReturnType<typeof import('../shapeAssets').shapeManifest>;
  surfaceMaterials?: import('@alma-tokens/tokens/materials').MaterialConfig;
  backgrounds?: import('@alma-tokens/tokens/backgrounds').BackgroundCollection;
  tokens: SourceToken[]; componentRecipes?:ComponentRecipeRecord[]; appearanceContexts?:Record<string,ReturnType<typeof generateTokenDocument>['appearanceContext'] & {sourceAppearance?:string;minimumContrast?:number}>; axes: Record<string,{default:string; contexts:string[]}>;

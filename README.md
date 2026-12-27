@@ -373,3 +373,11 @@ Measure the parent allocation before transforms. Keep per-host measurements sepa
 Store reusable custom materials in `assetFiles.materials` and assign their stable IDs through the existing `themes.surfaceMaterials.materialRecipes` bindings. Use `projectMaterials(config)` when passing a project to the Vue theme provider. A material can extend another preset and supply sparse light and dark patches. Moving or renaming its file preserves references.
 
 For Mesh Gradient, enable `modules.paperShaders` and use `module://paperShaders/meshGradient` or extend it in Assets. The WebGL2 adapter loads on demand and uses the nearest theme's CSS variables for bound inputs. Reduced motion keeps a static frame. Forced colors and reduced transparency use a standard surface. Disabling the module preserves authored references for recovery. Restore the module or replace those references before delivery.
+
+### Shape contours
+
+Use `Shape` for a noninteractive visual layer. Pass a definition or a stable reference such as `shape.technical.chevron`. The host owns focus, sizing and interaction. The paint layer delegates intent, treatment and materials to Surface. Use `clipContent` for decorative content and leave interactive descendants unclipped. The default layout keeps the host rectangular.
+
+The optional modules `basicShapes`, `technicalShapes`, `expressiveShapes` and `pixelShapes` enable system presets in the asset library. Store project contours under `assetFiles.shapes` with IDs starting with `shape.custom.`. Bind a role through `themes.default.geometry.shapes`. A radius accepts a number or a registered Foundation reference such as `sizing.radius.2`. Fixed dimensions use pixels and proportional dimensions use percentages of the shorter side.
+
+The vector importer accepts a single closed path or polygon in an SVG with a viewBox. It flattens curves to normalized points. It rejects open paths, intersections, scripts, external references and illustration layers. Shape data travels in the component recipe extension and the web shape manifest.

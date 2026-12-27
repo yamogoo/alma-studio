@@ -109,7 +109,7 @@ export function componentRegistry(catalog:Catalog,manifest:ComponentManifest){
       properties:entry?.props??impl?.props??{},events:impl?.events??[],slots,
       capabilities:contract?.capabilities??[],tokens:impl?.tokens??[],
       platform:hasRenderer?['web']:[],description:contract?.function??(impl?.composition?.parent?'Part of '+impl.composition.parent:name),
-      ...(id==='chart'&&{visualization:hasRenderer?visualization:{planned:visualization.planned}}),...(id==='shape'&&{forward:[43,58,61]})}
+      ...(id==='chart'&&{visualization:hasRenderer?visualization:{planned:visualization.planned}}),...(id==='shape'&&{forward:hasRenderer?[58,61]:[43,58,61]})}
   })
   validateComponentGraph(rows)
   return rows

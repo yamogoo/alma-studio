@@ -130,7 +130,7 @@ function overrides(registry:Registry,recipes:ComponentRecipeRecord[]) {
 
 function materials(registry:Registry,recipes:ComponentRecipeRecord[]){
  const owners=materialOwners.filter(owner=>recipes.some(r=>r.id===owner));
- return registry.surfaceMaterials && owners.length?{surfaceMaterials:materialDocument(registry.surfaceMaterials,owners)}:{};
+ return {...registry.shapes&&{shapes:registry.shapes},...registry.surfaceMaterials&&owners.length&&{surfaceMaterials:materialDocument(registry.surfaceMaterials,owners)}};
 }
 
 /** Translate only existing selected identities into the package's public vocabulary. */

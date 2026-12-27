@@ -19,7 +19,7 @@ export const functionalCategories = {
   Surfaces:'Card CardAction CardContent CardDescription CardFooter CardHeader CardTitle InteractiveCard PreviewArea Surface SurfaceHeader',
   Typography:'Text',
   Media:'AlmaBrand Image LogoThumbnail',
-  'Visual Primitives':'Icon ColorSwatch Swatch',
+  'Visual Primitives':'Shape Icon ColorSwatch Swatch',
   Visualization:'Chart PalettePreview PaletteStripItem PaletteSwatch RangeBar ScaleBar SwatchPreview',
   Editors:'ZoomCanvas',
   'AI & Conversation':'Bubble Message MessageScroller Trace TraceDescription TraceIcon TraceLine TraceTitle',
