@@ -102,9 +102,17 @@ function mergeBackgrounds(base: BackgroundBindings = {}, patch: BackgroundBindin
   return Object.freeze(result)
 }
 
+function mergePreset<T extends object>(base:T|undefined,local:T){
+  const inherited=base as import('@alma-tokens/tokens/materials').MaterialPatch|undefined
+  const patch=local as import('@alma-tokens/tokens/materials').MaterialPatch
+  if(!inherited?.procedure||!patch.procedure)return {...base,...local}
+  return {...base,...local,procedure:{...inherited.procedure,...patch.procedure,
+    values:{...inherited.procedure.values,...patch.procedure.values}}}
+}
+
 function mergePresets<T extends object>(base?: Record<string, T>, patch?: Record<string, T>) {
   return freezeCopy({ ...base, ...Object.fromEntries(Object.entries(patch ?? {}).map(([id, value]) =>
-    [id, { ...base?.[id], ...value }])) }) as Record<string, T>
+    [id, mergePreset(base?.[id],value)])) }) as Record<string, T>
 }
 
 function mergeFields<T extends object>(base: T | undefined, patch: T | undefined, path: string): T | undefined {

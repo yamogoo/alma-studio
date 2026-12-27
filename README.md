@@ -381,3 +381,9 @@ Use `Shape` for a noninteractive visual layer. Pass a definition or a stable ref
 The optional modules `basicShapes`, `technicalShapes`, `expressiveShapes` and `pixelShapes` enable system presets in the asset library. Store project contours under `assetFiles.shapes` with IDs starting with `shape.custom.`. Bind a role through `themes.default.geometry.shapes`. A radius accepts a number or a registered Foundation reference such as `sizing.radius.2`. Fixed dimensions use pixels and proportional dimensions use percentages of the shorter side.
 
 The vector importer accepts a single closed path or polygon in an SVG with a viewBox. It flattens curves to normalized points. It rejects open paths, intersections, scripts, external references and illustration layers. Shape data travels in the component recipe extension and the web shape manifest.
+
+### Procedural material pack
+
+Enable `modules.proceduralMaterials` and choose a system preset in Assets → Materials. Extend a preset for local edits. The same procedure controls the preview and the delivered material. Bind colors and scalar parameters through the material bindings. Static mode renders on changes, animated mode uses the shared scheduler, interactive mode follows the pointer. Reduced motion freezes playback. Reduced transparency keeps the underlying surface.
+
+Call `provideLightingScope('isolate')` in a Vue parent. In a descendant call `useLightEmitter(elementRef, () => ({color:'resolvedSurface.background', intensity:1, radius:160, falloff:2}))`. Use `merge` to admit parent lights. Reactive Glass uses the nearest sources within the selected quality budget. Its edge lighting approximates rounded bounds inside the actual clip. Low quality uses CSS. Neither path simulates physical ray tracing. Sample contrast checks the procedural layer against light and dark backdrops. Verify actual text on the final composite.

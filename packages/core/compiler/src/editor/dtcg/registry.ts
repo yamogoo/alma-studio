@@ -240,8 +240,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
     for(const preset of Object.values(items??{}))
       for(const path of Object.values(preset.bindings??{}))if(path)references.add(path)
   if(references.size)for(const {metadata} of tokens){
-    if(metadata.family==='role' || metadata.family==='foundation')
-      references.delete(materialPath(metadata,{prefix:'alma'}).slice(5))
+    references.delete(materialPath(metadata,{prefix:'alma'}).slice(5))
   }
   for(const path of references)diagnostics.push({code:'material-token',severity:'error',id:path,message:'Unresolved material token '+path,correction:'Select a compatible token.'})
  }

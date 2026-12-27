@@ -24,6 +24,8 @@ import { useAlmaTheme } from './useAlmaTheme'
 export interface MaterialScene {
   source: MaybeRefOrGetter<HTMLElement | null | undefined>
 
+  quality?:MaybeRefOrGetter<import('@alma-tokens/tokens/procedural').Quality>
+  resolution?:MaybeRefOrGetter<number>
   paused?: MaybeRefOrGetter<boolean>
   frame?: MaybeRefOrGetter<number>
   fallback?: MaybeRefOrGetter<boolean>
@@ -48,6 +50,8 @@ export function useMaterialScene() {
 
   return {
     source: computed(() => toValue(scene?.source)),
+    quality: computed(()=>toValue(scene?.quality)??'auto' as const),
+    resolution:computed(()=>toValue(scene?.resolution)??1),
     paused: computed(() => toValue(scene?.paused) ?? false),
     frame: computed(() => toValue(scene?.frame) ?? 0),
     fallback: computed(() => toValue(scene?.fallback) ?? false),

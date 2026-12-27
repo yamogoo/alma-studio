@@ -1,25 +1,30 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, watchEffect } from 'vue'
+import {useLightingScope} from '../../../composables/lighting'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import { glassOptions, useMaterialScene, type useMaterial } from '../../../composables/material'
 import { useAlmaTheme } from '../../../composables/useAlmaTheme'
 import { materialVariable } from '@alma-tokens/tokens/materials'
 import { attachGlass, reserveSurface } from '../../../composables/glassRenderer'
 
+declare const __ALMA_PROCEDURAL__:boolean
+const loadProcedure=typeof __ALMA_PROCEDURAL__==='undefined'||__ALMA_PROCEDURAL__?
+  ()=>import('../../../composables/proceduralRenderer'):undefined
 declare const __ALMA_PAPER__: boolean
 const loadMesh = typeof __ALMA_PAPER__==='undefined' || __ALMA_PAPER__
   ? ()=>import('../../../composables/paperRenderer') : undefined
 const props = defineProps<{ surface: NonNullable<ReturnType<typeof useMaterial>['value']> }>()
-const { source, reduced, revision, paused, frame, fallback: simulateFallback } = useMaterialScene()
+const lights=useLightingScope()
+const { quality,resolution,source, reduced, revision, paused, frame, fallback: simulateFallback } = useMaterialScene()
 const { theme, mode, density } = useAlmaTheme()
 const holder = ref<HTMLElement>()
-const renderer = ref<'standard' | 'frostedGlass' | 'webgl'>('standard')
+const renderer = ref<'standard' | 'frostedGlass' | 'webgl' | 'css'>('standard')
 const reason = ref('')
 const refreshTokens = ref(0)
 const resolved = computed(() => {
-  const { bindings, mesh, values } = props.surface
+  const { bindings, mesh, values,procedure } = props.surface
   const host = holder.value
-  if (!bindings || !host) return { mesh, values }
+  if (!bindings || !host) return { mesh, values,procedure }
   // Read the nearest theme scope, including nested overrides and density.
   void refreshTokens.value
   void theme.value
@@ -27,12 +32,19 @@ const resolved = computed(() => {
   void density.value
   const style = getComputedStyle(host)
   const optics={...values}
-  const palette=mesh && {...mesh,colors:[...mesh.colors]}
+  const effect=procedure&&{...procedure,values:{...procedure.values},colors:[...procedure.colors]}
+  const paper=mesh&&{...mesh,colors:[...mesh.colors]}
+  const palette=effect??paper
   for (const [key,path] of Object.entries(bindings)) {
     if (!path) continue
     const raw=style.getPropertyValue(materialVariable(dsPrefix+'.'+path)).trim()
     if (key==='blur' && /^\d+(\.\d+)?px$/.test(raw)) optics.blur={value:parseFloat(raw),unit:'px'}
     else if (key==='tintOpacity' && raw && Number(raw)>=0 && Number(raw)<=1) optics.tintOpacity=Number(raw)
+    else if(key.startsWith('procedure.')&&effect&&Number.isFinite(parseFloat(raw))){
+      const name=key.slice(10)
+      const numeric=parseFloat(raw)
+      effect.values[name]=name==='speed'?1/Math.max(.2,numeric*(raw.endsWith('ms')?.001:1)):numeric
+    }
     else if (key.startsWith('colors.') && palette && CSS.supports('color',raw)) {
       const ctx=document.createElement('canvas').getContext('2d')
       if (!ctx) return {mesh,values,missing:path}
@@ -42,11 +54,12 @@ const resolved = computed(() => {
         channel=>channel.toString(16).padStart(2,'0')).join('')
     } else return {mesh,values,missing:path}
   }
-  return {mesh:palette,values:optics}
+  return {mesh:paper,values:optics,procedure:effect}
 })
 const values = computed(() => resolved.value.values)
 const styles = computed(() => ({
   zIndex: -1,
+  '--material-blur':values.value.blur.value+'px',
   // Neutral protection is separate from tint so even a transparent state can keep text legible.
   [`--${dsPrefix}-material-protection`]: 'oklch(from currentColor clamp(0, (0.6 - l) * 100, 1) 0 0 / .56)',
   [`--${dsPrefix}-material-opacity`]: values.value.tintOpacity * 100 + '%',
@@ -84,7 +97,7 @@ onMounted(() => {
   })
   const blur = ['backdrop-filter', '-webkit-backdrop-filter'].some(key => window.CSS?.supports(key, 'blur(1px)'))
   watch([holder, source, disabled, reduced, hidden, () => props.surface.kind, () => props.surface.fallback,
-    () => props.surface.unavailable, simulateFallback, () => resolved.value.missing],
+    () => props.surface.unavailable, simulateFallback, () => resolved.value.missing,()=>!!props.surface.procedure],
     ([output, backdrop, preference, opaque, inactive, kind, fallback], _, cleanup) => {
       renderer.value = 'standard'
       reason.value = preference || (opaque ? 'reduced-transparency' : '')
@@ -98,7 +111,24 @@ onMounted(() => {
       if (simulateFallback.value) return status('fallback-preview')
       if (kind === 'frostedGlass') return status('')
       if (kind === 'procedural') {
-        if (!loadMesh || props.surface.unavailable) return status('module-disabled')
+        if(props.surface.unavailable)return status('module-disabled')
+        if(props.surface.procedure){
+          let ended=false
+          let stop:(()=>void)|undefined
+          if(!loadProcedure)return status('procedural-unavailable')
+          void loadProcedure().then(({mountProcedure})=>{
+            if(ended)return
+            const adapter=mountProcedure(output,lights,(type,detail)=>{renderer.value=type;reason.value=detail})
+            const cancel=watchEffect(()=>{
+              const p=resolved.value.procedure
+              if(p)adapter.set(p,{quality:quality.value,paused:paused.value,frame:frame.value,resolution:resolution.value})
+            })
+            stop=()=>{cancel();adapter.destroy()}
+          }).catch(()=>{if(!ended)status('procedural-unavailable')})
+          cleanup(()=>{ended=true;stop?.()})
+          return
+        }
+        if (!loadMesh) return status('module-disabled')
         if (!window.WebGL2RenderingContext) return status('webgl-unavailable')
         const release=reserveSurface(output)
         if(!release)return status('surface-budget')

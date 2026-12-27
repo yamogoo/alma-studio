@@ -1,3 +1,4 @@
+import {systemProcedures} from '@alma-tokens/tokens/procedural'
 import { materialOwners, paperMesh, standardMaterials, validateMaterials,
   type MaterialConfig, type MaterialPreset, type MaterialMode } from '@alma-tokens/tokens/materials'
 import {validateAssetFiles, type AssetFiles, type MaterialAsset, type AssetScope} from './assetPacks'
@@ -16,11 +17,13 @@ export function projectMaterials(scope:Scope):MaterialConfig|undefined {
   const legacy = scope.themes.surfaceMaterials
   const assets = scope.assetFiles?.materials
   const enabled = !!scope.modules?.paperShaders
-  if (!assets && !enabled) return legacy
+  const active=!!scope.modules?.proceduralMaterials
+  if (!assets && !enabled && !active && !JSON.stringify(legacy??{}).includes('module://proceduralMaterials/')) return legacy
   const result:MaterialConfig = {...legacy, materials:{...legacy?.materials}}
   const presets = result.materials!
   for (const [id,asset] of Object.entries(assets??{})) {
     const preset:MaterialPreset = {...asset.preset,label:asset.name}
+    if (preset.procedure && !active)preset.unavailable=true
     if (preset.provider && !enabled) preset.unavailable = true
     presets[id]=preset
     for (const mode of appearances) {
@@ -29,6 +32,10 @@ export function projectMaterials(scope:Scope):MaterialConfig|undefined {
       const current=result.modes?.[mode]
       result.modes={...result.modes,[mode]:{materials:{...current?.materials,[id]:patch}}}
     }
+  }
+  for(const [id,preset] of Object.entries(systemProcedures)){
+    if(active)presets[id]=preset
+    else if(materialUses(result,id).length)presets[id]={...preset,unavailable:true}
   }
   if (enabled || Object.values(presets).some(p=>p.extends===paperMesh.id) ||
       materialOwners.some(owner=>legacy?.components?.[owner]?.defaults?.material===paperMesh.id ||
@@ -53,7 +60,7 @@ export function materialDraft(scope:Scope) {
   if(!files.folders.includes(folder))files.folders.push(folder)
   for(const [id,preset] of Object.entries(bindings.materials??{})){
     if(Object.hasOwn(standardMaterials,id))continue
-    if(id===paperMesh.id){delete bindings.materials![id];continue}
+    if(id===paperMesh.id||Object.hasOwn(systemProcedures,id)){delete bindings.materials![id];continue}
     if(Object.hasOwn(assets,id))throw Error('Conflicting material '+id)
     const {label,unavailable,...definition}=preset
     const title=label?.trim().replace(/[\\/:\x00-\x1f]/g,'-')||id
@@ -96,12 +103,13 @@ export function materialGraph(config:MaterialConfig,graph:Record<string,string[]
   }
   function visit(owner:string,id:string){
     if(id==='none')return
-    const node=id===paperMesh.id?id:'material:'+id
+    const node=id.startsWith('module://')?id:'material:'+id
     link(owner,node)
     if(retained.has(id))return
     retained.add(id)
     const preset=config.materials?.[id]??standardMaterials[id]
     if(!preset||preset.unavailable){missing.push(owner+' → '+id);return}
+    if(preset.procedure)link(node,'module:proceduralMaterials')
     if(preset.provider)link(node,'module:paperShaders')
     const parent=preset.extends??standardMaterials[id]?.extends
     if(parent)visit(node,parent)

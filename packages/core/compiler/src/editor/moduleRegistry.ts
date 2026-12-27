@@ -23,6 +23,7 @@ export const moduleRegistry = {
   technicalShapes:{...assetPack,label:'Technical shapes',capabilities:['shape']},
   expressiveShapes:{...assetPack,label:'Expressive shapes',capabilities:['shape']},
   pixelShapes:{...assetPack,label:'Pixel shapes',capabilities:['shape']},
+  proceduralMaterials:{...assetPack,label:'Procedural Materials',capabilities:['material']},
   paperShaders: {...assetPack, label:'Paper Shaders', capabilities:['material']},
   userAvatars: {...assetPack, label:'User avatars'},
   cardImages: {...assetPack, label:'Card images'},

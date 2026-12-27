@@ -1,3 +1,4 @@
+import {procedure,procedureSchema,systemProcedures,type ProcedurePatch} from './themeProcedural.ts'
 export { publicCssName as materialVariable } from '@alma-tokens/core-tokens/public-naming'
 // Serializable surface contracts. The platform adapter owns capture and capabilities.
 export const materialParts = { Surface: 'root', Popover: 'Content', Sidebar: 'root', Button: 'root' } as const
@@ -45,8 +46,9 @@ export const meshDefaults: MeshParameters = {
   colors: ['#462681','#EB6699','#F3CC99','#436CBB'], distortion: .4, swirl: .3,
   grainMixer: 0, grainOverlay: 0, speed: .4, scale: 1,
 }
-export type MaterialBindings = Partial<Record<'blur'|'tintOpacity'|`colors.${number}`,string>>
+export type MaterialBindings = Partial<Record<`procedure.${string}`|'blur'|'tintOpacity'|`colors.${number}`,string>>
 export interface MaterialPatch extends Partial<MaterialValues> {
+  procedure?:ProcedurePatch
   mesh?: Partial<MeshParameters>
   bindings?: MaterialBindings
 }
@@ -99,7 +101,7 @@ export function resolveMaterial(config: MaterialConfig, owner: MaterialOwner, mo
   const id = selected ?? recipe?.material ?? inherited
   const source = selected !== undefined ? 'local' : recipe?.material !== undefined ? 'recipe' : inherited !== undefined ? 'theme' : 'standard'
   const part = materialParts[owner]
-  if (id === undefined || id === 'none') return { id, part, source, kind: 'none' as const, values: undefined, mesh: undefined, bindings: undefined, unavailable: undefined, provider: undefined, origins: undefined, chain: undefined, inactive: undefined, fallback: undefined }
+  if (id === undefined || id === 'none') return { id, part, source, kind: 'none' as const, values: undefined, procedure:undefined, mesh: undefined, bindings: undefined, unavailable: undefined, provider: undefined, origins: undefined, chain: undefined, inactive: undefined, fallback: undefined }
   const library = presets(config)
   const chain: string[] = []
   let cursor: string | undefined = id
@@ -114,9 +116,16 @@ export function resolveMaterial(config: MaterialConfig, owner: MaterialOwner, mo
   let fallback: MaterialPreset['fallback']
   let provider: MaterialPreset['provider']
   let unavailable = false
+  let effect:ProcedurePatch|undefined
   let mesh: MeshParameters | undefined
   const bindings: MaterialBindings = {}
   function apply(fields: MaterialPatch | undefined, path: string, instance = false) {
+    if(fields?.procedure){
+      const p=fields.procedure
+      effect={...effect,...p,values:{...effect?.values,...p.values}}
+      for(const key of Object.keys(p.values??{}))delete bindings[`procedure.${key}`]
+      if(p.colors)for(const key of Object.keys(bindings))if(key.startsWith('colors.'))delete bindings[key as keyof MaterialBindings]
+    }
     if (fields?.mesh) mesh = { ...meshDefaults, ...mesh, ...fields.mesh }
     if (fields?.mesh?.colors) for (const key of Object.keys(bindings)) {
       if (key.startsWith('colors.')) delete bindings[key as keyof MaterialBindings]
@@ -145,7 +154,7 @@ export function resolveMaterial(config: MaterialConfig, owner: MaterialOwner, mo
   apply(local.overrides, 'local.overrides', true)
   return { id, part, source, kind, chain, values, origins,
     ...(Object.keys(bindings).length > 0 && {bindings}),
-    ...(kind === 'procedural' && {provider, mesh: mesh ?? meshDefaults, unavailable}),
+    ...(kind === 'procedural' && {provider, ...effect?{procedure:procedure(effect)}:{mesh:mesh??meshDefaults}, unavailable}),
     inactive: kind === 'frostedGlass' ? ['refraction', 'dispersion'] : [],
     fallback: kind === 'frostedGlass' ? 'none' as const : fallback ?? (kind === 'procedural' ? 'none' as const : 'frostedGlass' as const) }
 }
@@ -160,12 +169,15 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
     return names
   }
   function fields(obj: MaterialPatch, path: string, extra: string[] = [], opticsOnly = false) {
-    keys(obj, path, [...materialFields, ...extra, ...opticsOnly ? [] : ['bindings', 'mesh']])
+    keys(obj, path, [...materialFields, ...extra, ...opticsOnly ? [] : ['bindings', 'mesh','procedure']])
+    keys(obj.procedure,path+'.procedure',['algorithm','colors','playback','paused','gradient','values'])
+    keys(obj.procedure?.values,path+'.procedure.values')
     for (const name of keys(obj.bindings, path + '.bindings')) {
       const ref = obj.bindings![name as keyof MaterialBindings]
       if (typeof ref !== 'string' || !/^[\w-]+(?:\.[\w-]+)+$/.test(ref) ||
           !(name === 'blur' ? ref.startsWith('effect.blur.') : name === 'tintOpacity' ? ref.startsWith('opacity.alpha.') :
-            /^colors\.\d$/.test(name) && ref.startsWith('color.role.'))) fail(path+'.bindings.'+name,'incompatible token')
+            name.startsWith('procedure.') ? /^(opacity\.alpha|sizing\.|motion\.duration|effect\.blur)/.test(ref) :
+            /^colors\.\d$/.test(name) && /^(color|theme)\./.test(ref))) fail(path+'.bindings.'+name,'incompatible token')
     }
     for (const key of keys(obj.mesh, path+'.mesh', Object.keys(paperMesh.parameters)) as (keyof MeshParameters)[]) {
       const value = obj.mesh![key]
@@ -196,7 +208,7 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
   }
   for (const id of keys(config.materials, '.materials')) {
     const path = '.materials.' + id
-    if (id !== paperMesh.id && !/^[a-zA-Z][\w-]*$/.test(id) || id in Object.prototype || id === 'none') fail(path, 'invalid ID')
+    if (!Object.hasOwn(systemProcedures,id) && id !== paperMesh.id && !/^[a-zA-Z][\w-]*$/.test(id) || id in Object.prototype || id === 'none') fail(path, 'invalid ID')
     const p = config.materials![id]
     fields(p, path, ['kind', 'extends', 'fallback', 'label', 'provider', 'unavailable'])
     if (p.provider !== undefined && p.provider !== paperMesh.id) fail(path+'.provider','unsupported shader')
@@ -222,7 +234,17 @@ export function validateMaterials(config: MaterialConfig, root = 'surfaceMateria
       key = next
     }
     const resolved = resolveMaterial({ materials: config.materials }, 'Surface', 'light', {material:id})
-    if (resolved.kind === 'procedural' && !resolved.provider) fail('.materials.'+id,'missing provider')
+    if(resolved.procedure)for(const mode of ['light','dark'] as const){
+      const value=resolveMaterial({...config,materialRecipes:undefined},'Surface',mode,{material:id})
+      const rules=procedureSchema(value.procedure!.algorithm)
+      for(const [key,ref] of Object.entries(value.bindings??{})){
+        if(key.startsWith('colors.')&&Number(key.slice(7))>=value.procedure!.colors.length)fail(id,'Missing palette index')
+        if(!key.startsWith('procedure.')||!ref)continue
+        const token=rules[key.slice(10)]?.token
+        if(!(token==='dimension'?/^(sizing\.|effect\.blur\.)/.test(ref):token==='duration'?ref.startsWith('motion.duration.'):token==='opacity'&&ref.startsWith('opacity.alpha.')))fail(id,'Incompatible binding '+key)
+      }
+    }
+    if (resolved.kind === 'procedural' && !resolved.provider&&!resolved.procedure) fail('.materials.'+id,'missing provider')
   }
   for (const mode of keys(config.modes, '.modes', ['light', 'dark']) as MaterialMode[]) {
     const patch = config.modes![mode]!

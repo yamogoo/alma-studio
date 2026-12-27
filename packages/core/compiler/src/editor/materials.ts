@@ -3,6 +3,7 @@ import {
   type MaterialConfig, type MaterialMode, type MaterialOwner,
 } from '@alma-tokens/tokens/materials';
 
+import {lightContract,procedureSchema} from '@alma-tokens/tokens/procedural'
 import {paperLicense} from './paperLicense'
 
 export function materialFacet(config: MaterialConfig, owner: MaterialOwner) {
@@ -26,6 +27,10 @@ export function materialDocument(config: MaterialConfig, owners = materialOwners
   }
   return {
     contract: materialContract, config,
+    ...(Object.values(library).some(p=>p.procedure)&&{
+      procedural:{version:1,renderer:'shared-webgl2',fallback:['css','surface'],lighting:lightContract,
+        definitions:Object.fromEntries(Object.values(library).flatMap(p=>p.procedure?.algorithm?[[p.procedure.algorithm,procedureSchema(p.procedure.algorithm)]]:[]))}
+    }),
     ...(Object.values(library).some(p=>p.provider&&!p.unavailable) && {
       providers: [{...paperMesh, runtime: '@paper-design/shaders@'+paperMesh.version, notices: paperLicense}],
     }),

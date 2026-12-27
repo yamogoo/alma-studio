@@ -59,7 +59,7 @@ function pack(owner:ModuleId,images:PackFile[]):PackFile[] {
 }
 export const assetPacks:Record<ModuleId,readonly PackFile[]>=/* @__PURE__ */ (()=>({
   basicShapes:[],technicalShapes:[],expressiveShapes:[],pixelShapes:[],
-  paperShaders:[],
+  proceduralMaterials:[],paperShaders:[],
   userAvatars:pack('userAvatars',[
     portrait('mira.svg','#ffcf93','#99533c','#321e37','#3946ae'),
     portrait('kai.svg','#adcde3','#f3b890','#653121','#087965'),

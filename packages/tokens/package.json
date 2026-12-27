@@ -32,6 +32,7 @@
     "./theme": "./theme.ts",
     "./appearance": "./themeAppearance.ts",
     "./shapes": "./themeShapes.ts",
+    "./procedural": "./themeProcedural.ts",
     "./materials": "./themeMaterials.ts",
     "./backgrounds": "./themeBackgrounds.ts",
     "./layout": "./recipeLayout.ts",
