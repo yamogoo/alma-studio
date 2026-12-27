@@ -546,7 +546,7 @@ export interface ForegroundResolutionOptions {strict?:boolean|ContrastLevel;stri
 // borders were derived. Reapply the same border rules for preview and export.
 export function resolveAppearanceContrast(graph: ContrastGraph, options: ForegroundResolutionOptions, config: ThemeBuilderConfig) {
   const theme = resolveSemanticForegrounds(graph, {...options, automatic: false});
-  const effective = options.strict && (options.strictContrastTarget === "background" || options.strictContrastTarget === "solid-white")
+  const effective = options.strict && (config.themes.statePattern.disabledSource || options.strictContrastTarget === "background" || options.strictContrastTarget === "solid-white")
     ? deriveSurfaceBorders(config, theme, graph.colors)
     : theme;
   return deriveBorderChannels(config,{...graph,theme:effective});

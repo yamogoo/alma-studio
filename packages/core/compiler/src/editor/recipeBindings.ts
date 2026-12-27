@@ -98,28 +98,4 @@ export function internalReference(path:string,component:string){
   return internalSlot('input',treatment,state,path.split('/').at(-1)!)
 }
 
-/** Project sparse state and pattern inputs once, before resolving any appearance. */
-export function extensionInputs(config:ThemeBuilderConfig):ThemeBuilderConfig['themes']&{inverseNames?:string[]}{
- const t=config.themes
- if(!t.extended?.archetypes?.controlSurface?.length)return t
- const definitions=intentDefinitions(config,'controlSurface')
- const children=definitions.filter(d=>d.operation==='add').map(d=>({
-   child:d,source:definitions.find(parent=>parent.id===d.sourceId)!
- }))
- function inherit<T>(input:Record<string,T>={}){
-   const entries={...input}
-   for(const {source,child} of children){
-     const segment='/intent/'+source.name+'/'
-     for(const [key,value] of Object.entries(input)){
-       if(!key.startsWith(SURFACE_MODEL_ROOT+'/')||!key.includes(segment))continue
-       const next=key.replace(segment,'/intent/'+child.name+'/')
-       if(!Object.hasOwn(entries,next))entries[next]=value
-     }
-   }
-   return entries
- }
- return {...t,stateOverrides:inherit(t.stateOverrides),stateApplications:inherit(t.stateApplications),
-   transparency:{...t.transparency,overrides:inherit(t.transparency.overrides)},
-   surfaceBases:t.surfaceBases&&{...t.surfaceBases,branches:inherit(t.surfaceBases.branches),offsets:inherit(t.surfaceBases.offsets)},
-   inverseNames:children.filter(({child})=>child.pattern==='inverse').map(({child})=>child.name)}
-}
+export {extensionInputs} from './intentPolicy'

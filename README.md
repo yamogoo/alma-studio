@@ -188,7 +188,9 @@ Vue Separator uses the independent semantic color by default. In a revisioned th
 
 ### Surface state tones
 
-Under **State pattern → Tone offsets**, edit **Foreground → Default** to shift the automatic text color by whole palette steps. The offset applies to the selected treatment across its intents and prominence levels. A positive step moves toward higher palette indices in Light and lower indices in Dark on the standard scale. Other states retain their own offsets. Authored color references take precedence and WCAG adjustment still runs. Check both appearances in **Resolved Values**.
+Under **Global State Patterns**, edit **Foreground → Default** to shift the automatic text color by whole palette steps. The offset applies to the selected treatment across its intents and prominence levels. A positive step moves toward higher palette indices in Light and lower indices in Dark on the standard scale. Other states retain their own offsets. Authored color references take precedence and WCAG adjustment still runs. Check both appearances in **Resolved Values**.
+
+New configurations use `themes.statePattern.disabledSource = "default"`. Each automatic Disabled channel starts at the resolved Default of the same variant. A zero tone shift preserves that color. The opacity role for the state still applies. Tokens shows the source and its resulting swatch. Resolved Values shows the output. Reset a manual Disabled binding to follow Default again. Older configurations without this setting retain their original anchors, including Default Background for explicit Border offsets.
 
 Use the channel’s **−1** or **+1** action to move the default and visible state offsets together. Inspect the resulting ratios in both modes. Select **APCA** for a signed lightness contrast reading alongside WCAG. WCAG still controls automatic adjustment. Images and gradients need separate visual verification.
 

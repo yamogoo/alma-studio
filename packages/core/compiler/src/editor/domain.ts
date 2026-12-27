@@ -379,6 +379,8 @@ export interface ResolvedAlias extends SemanticAlias {
   backgroundSource?:import('@alma-tokens/tokens/backgrounds').BackgroundSource;
   borderDerivation?:import('./borderPattern').BorderDerivation;
   prominenceDerivation?:SurfaceDerivation;
+  /** Per-mode source edge retained when a state shift materializes a palette stop. */
+  stateSource?:Partial<Record<ThemeMode,string>>;
   lightA11yAdjusted?: boolean;
   darkA11yAdjusted?: boolean;
   lightColorValue?: ThemeColorValue;
@@ -819,6 +821,8 @@ export interface ThemeBuilderConfig {
       focused: number;
       pressed: number;
       disabledOpacity: number;
+      /** Absent in pinned configurations with seed-relative state offsets. */
+      disabledSource?: 'default';
       /** Independent palette offsets from Default, shared by all Surface variants. */
       toneOffsets?: Partial<SurfaceStateToneOffsets>;
       /** Overrides of the shared state pattern for individual color channels. */
@@ -3278,7 +3282,7 @@ function resolveThemeModel(
                 }
               }
             }
-            const amount=effective && isMetaColor(effective.reference) && channel.role==='background'
+            const amount=!(state.id==='disabled'&&statePattern.disabledSource)&&effective && isMetaColor(effective.reference) && channel.role==='background'
               ? baseColors?.offsets?.[effective.source]?.[mode]?.[state.id] : undefined;
             const reverse=()=>{
               const anchor=resolve(seed)
@@ -4959,6 +4963,7 @@ const baseConfig = (): ThemeBuilderConfig => ({
       focused: 1,
       pressed: 1,
       disabledOpacity: 38,
+      disabledSource: 'default',
       toneOffsets: {...DEFAULT_SURFACE_STATE_TONES},
       treatmentPatterns: {subtle:defaultSurfaceTreatmentPattern('subtle')},
     },
@@ -5039,6 +5044,7 @@ function createSystemPresets() {
   almaDefaultPresetConfig.themes.aliases=almaDefaultPresetConfig.themes.aliases.map(alias=>alias.id.startsWith(ALMA_SURFACE_MODEL_ROOT+'/')?{...alias,id:lowPresetPath(alias.id),exportId:lowPresetPath(alias.exportId??alias.id),semantic:resolveSemanticIdentity(lowPresetPath(alias.id)),lightOrigin:'auto',darkOrigin:'auto'}:alias);
   almaDefaultPresetConfig.themes.stateOverrides=Object.fromEntries(Object.entries(almaDefaultPresetConfig.themes.stateOverrides??{}).map(([path,value])=>[lowPresetPath(path),path.startsWith(ALMA_SURFACE_MODEL_ROOT+'/')?{...value,lightOrigin:value.lightOrigin??'auto',darkOrigin:value.darkOrigin??'auto'}:value]));
   almaDefaultPresetConfig.themes.surfaceModel=defaultSurfaceModel();
+  almaDefaultPresetConfig.themes.statePattern.disabledSource='default';
   almaDefaultPresetConfig.themes.statePattern.toneOffsets={...DEFAULT_SURFACE_STATE_TONES};
   almaDefaultPresetConfig.themes.statePattern.treatmentPatterns = {
     ...almaDefaultPresetConfig.themes.statePattern.treatmentPatterns,

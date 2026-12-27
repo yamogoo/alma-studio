@@ -230,6 +230,7 @@ export function migrateSemanticGraph<T>(graph:T):T {
  return visit(graph) as T;
 }
 
+export const CARD_SURFACE_ROOT='theme/default/archetypes/cardSurface'
 export const CONTROL_SURFACE_ROOT='theme/default/archetypes/controlSurface'
 /** Translate the relationship engine's legacy storage key into the active contract. */
 export function controlPath(path:string,revision?:{prominence?:{enabled:boolean};intentReplacements?:Record<string,string>}){

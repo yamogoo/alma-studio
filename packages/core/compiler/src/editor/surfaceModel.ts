@@ -18,7 +18,7 @@ export interface LegacySurfaceModelConfig extends SurfaceModelPreservation {
 export type SurfaceStateToneOffsets = Record<Exclude<InteractionState, 'default'>, number>;
 export const colorChannels = ['background', 'foreground', 'border'] as const;
 export type SurfaceStateChannel = typeof colorChannels[number];
-/** Foreground states shift from Default Foreground; authored Border states shift from Default Background. */
+/** Foreground states shift from Default Foreground; authored Border states shift from Default Background except Default-based Disabled. */
 export type SurfaceChannelToneOffsets = Partial<Record<Exclude<SurfaceStateChannel, 'background'>, Partial<SurfaceStateToneOffsets>>>;
 export interface SurfaceTreatmentStatePattern {
  strategy: StateColorStrategy;
@@ -328,7 +328,7 @@ export function deriveSurfaceProminences(theme:ResolvedAlias[],aliases:SemanticA
        ? effectiveSurfaceStateTones(statePattern,transparency,'background',treatment)[state] : 0;
      const palette = resolve(base,mode)?.palette;
      const steps = palette ? palettes.get(palette.name.slice(0,palette.name.lastIndexOf('/'))) ?? [] : [];
-     const amount = bases?.offsets?.[branch[0]]?.[mode]?.[state];
+     const amount = state==='disabled'&&statePattern?.disabledSource?undefined:bases?.offsets?.[branch[0]]?.[mode]?.[state];
      const shifted = amount !== undefined && palette
        ? offsetStep(base,palette.name,[...new Set(steps.map(c=>c.step))].sort((a,b)=>a-b),amount,id)
        : offset && palette ? shiftSurfaceTone(steps,palette.name,offset,mode).reference : undefined;

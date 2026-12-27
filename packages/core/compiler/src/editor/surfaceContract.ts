@@ -4,9 +4,9 @@ import {materialOwners, materialParts, presets} from '@alma-tokens/tokens/materi
 import {borderContracts} from './borderPattern'
 import {surfaceAxes,intentDefinitions,type ThemeRevision} from './intentPolicy'
 import type {ThemeBuilderConfig} from './domain'
-import {CONTROL_SURFACE_ROOT,semanticAxes} from '../semanticPath'
+import {CARD_SURFACE_ROOT,CONTROL_SURFACE_ROOT,semanticAxes} from '../semanticPath'
 
-export const CARD_SURFACE_ROOT='theme/default/archetypes/cardSurface'
+export {CARD_SURFACE_ROOT}
 export const activeLevels=(revision:ThemeRevision)=>revision.prominence?.enabled?['low','high'] as const:[] as const
 export function surfaceContracts(config:ThemeBuilderConfig){
   const revision=config.themes.revision

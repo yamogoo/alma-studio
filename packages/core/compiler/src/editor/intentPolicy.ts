@@ -1,3 +1,4 @@
+import {SURFACE_MODEL_ROOT} from '../semanticPath'
 import {mergeIntents} from './archetypeExtensions'
 import {cleanRolePath} from './colorRole'
 import { moveScaleStep } from '@alma-tokens/colors'
@@ -125,4 +126,30 @@ export function inputIntents(config:ThemeBuilderConfig,product?:IntentSelection)
   const names=definitions.filter(row=>domain.values.includes(row.id)).map(row=>row.name)
   if(names.some(name=>name==='primary'||name==='plain'))throw Error('Input intent conflicts with a local presentation')
   return {...domain,names,defaultName:definitions.find(row=>row.id===domain.defaultIntent)?.name}
+}
+
+/** Project sparse state and pattern inputs once, before resolving any appearance. */
+export function extensionInputs(config:ThemeBuilderConfig):ThemeBuilderConfig['themes']&{inverseNames?:string[]}{
+ const t=config.themes
+ if(!t.extended?.archetypes?.controlSurface?.length)return t
+ const definitions=intentDefinitions(config,'controlSurface')
+ const children=definitions.filter(d=>d.operation==='add').map(d=>({
+   child:d,source:definitions.find(parent=>parent.id===d.sourceId)!
+ }))
+ function inherit<T>(input:Record<string,T>={}){
+   const entries={...input}
+   for(const {source,child} of children){
+     const segment='/intent/'+source.name+'/'
+     for(const [key,value] of Object.entries(input)){
+       if(!key.startsWith(SURFACE_MODEL_ROOT+'/')||!key.includes(segment))continue
+       const next=key.replace(segment,'/intent/'+child.name+'/')
+       if(!Object.hasOwn(entries,next))entries[next]=value
+     }
+   }
+   return entries
+ }
+ return {...t,stateOverrides:inherit(t.stateOverrides),stateApplications:inherit(t.stateApplications),
+   transparency:{...t.transparency,overrides:inherit(t.transparency.overrides)},
+   surfaceBases:t.surfaceBases&&{...t.surfaceBases,branches:inherit(t.surfaceBases.branches),offsets:inherit(t.surfaceBases.offsets)},
+   inverseNames:children.filter(({child})=>child.pattern==='inverse').map(({child})=>child.name)}
 }

@@ -9102,6 +9102,12 @@
         "disabledOpacity": {
           "type": "number"
         },
+        "disabledSource": {
+          "enum": [
+            "default"
+          ],
+          "description": "Absent in pinned configurations with seed-relative state offsets."
+        },
         "toneOffsets": {
           "$ref": "#/$defs/model181",
           "description": "Independent palette offsets from Default, shared by all Surface variants."
