@@ -43,3 +43,14 @@ it('projects pinned slots, multi-parent ownership, overrides, cardinality and in
  product.excluded=['button']
  expect(compositionIndex(rows,product).parents('button')).toEqual([])
 })
+
+it('only traverses linked roots on opted-in outlets and rejects mixed or cyclic wrappers',async()=>{
+ const {availableOutlets}=await import('../src/editor/workbench/product/contracts/resolve')
+ const layer=emptyProduct()
+ for(const [id,component] of [['base','button'],['linked','base'],['loop','loop'],['mixed','base']]){
+   layer.definitions[id]=definition(id,id,[{id:'root',component,name:'Root'}])
+ }
+ layer.definitions.mixed.parts.push({id:'extra',component:'icon',name:'Extra'})
+ expect(availableOutlets('container',layer,ctx).default).toEqual(['container','button','base'])
+ expect(availableOutlets('container',layer,ctx,true).default).toEqual(['container','button','base','linked'])
+})

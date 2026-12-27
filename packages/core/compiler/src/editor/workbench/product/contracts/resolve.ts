@@ -20,12 +20,23 @@ import { dependencies, choices, groups, matches, operands, test, validPair } fro
 
 type Report = (code: string, address: string, reason: string, fix?: string, chain?: string[], warning?: boolean) => void;
 
-export function availableOutlets(component: string, layer: Layer, ctx: Context) {
+// A forwarded outlet can opt into checking each structural root against
+// UIKit. Never infer the slot's contract from its current occupants.
+function everyRoot(id:string,layer:Layer,test:(component:string)=>boolean,path=new Set<string>()):boolean {
+  const d=get(layer.definitions,id);
+  if(!d)return test(id);
+  if(path.has(id))return false;
+  const nested=new Set(d.slots.flatMap(s=>[...s.fallback,...s.content??[]]));
+  const roots=d.parts.filter(p=>!nested.has(p.id));
+  return roots.length>0&&roots.every(p=>everyRoot(p.component,layer,test,new Set(path).add(id)));
+}
+export function availableOutlets(component: string, layer: Layer, ctx: Context, throughDefinitions=false) {
   const nested = get(layer.definitions, component);
   if (!nested) {
     const outlets = get(ctx.catalog, component)?.outlets ?? {};
     return Object.fromEntries(Object.entries(outlets).map(([key, allowed]) => [key, [...allowed,
       ...Object.values(layer.definitions).filter(d => {
+        if(throughDefinitions)return everyRoot(d.id,layer,key=>allowed.includes(key));
         const attached = new Set(d.slots.flatMap(s => [...s.fallback, ...s.content ?? []]));
         const roots = d.parts.filter(p => !attached.has(p.id));
         return roots.length > 0 && roots.every(p => allowed.includes(p.component));
@@ -52,7 +63,7 @@ export function effectiveSlot(d:Definition, slot:Slot, layer:Layer, ctx:Context,
   const max=field?.max ?? parent?.max ?? get(get(ctx.catalog,host)?.outletLimits,slot.outlet) ?? unlimitedItems;
   let accept=slot.accept;
   if(origin.accept==='inherited'){
-    accept=parent?.accept ?? (availableOutlets(host,layer,ctx)[slot.outlet]??[])
+    accept=parent?.accept ?? (availableOutlets(host,layer,ctx,slot.filter?.throughDefinitions===true)[slot.outlet]??[])
       .filter(component=>!recursive(layer,d.id,component) && (!field || field.accept==='outlet' || field.accept.some(id=>id===component)))
       .map(component=>({component,variants:'all' as const}));
   }
@@ -61,11 +72,15 @@ export function effectiveSlot(d:Definition, slot:Slot, layer:Layer, ctx:Context,
     const entry=get(ctx.catalog,component);
     if(filter.content && filter.content!==(entry?'UIKit':'ProductDS'))return false;
     if(!filter.category && !filter.archetype && !filter.capability)return true;
-    if(!entry?.structure)return false;
-    const contract=componentContract(component,entry);
-    return (!filter.category || filter.category===contract.category) &&
-      (!filter.capability || contract.capabilities.includes(filter.capability)) &&
-      (!filter.archetype || contract.archetype.some(type=>type===filter.archetype));
+    function compatibleRoot(id:string){
+      const source=get(ctx.catalog,id);
+      if(!source?.structure)return false;
+      const contract=componentContract(id,source);
+      return (!filter.category || filter.category===contract.category) &&
+        (!filter.capability || contract.capabilities.includes(filter.capability)) &&
+        (!filter.archetype || contract.archetype.some(type=>type===filter.archetype));
+    }
+    return filter.throughDefinitions===true?everyRoot(component,layer,compatibleRoot):compatibleRoot(component);
   });
   return {...slot,constraints:origin,accept,min:Math.max(min,slot.min),max:origin.max==='inherited'?max:slot.max,
     ...(parent?.locked && {locked:true}),...(parent?.reorder===false && {reorder:false})};
@@ -172,7 +187,7 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
     if (s.name !== undefined) unique(s.name);
     const outlet = address(s.owner, s.outlet);
     const host = parts.get(s.owner);
-    const allowed = host && get(availableOutlets(host.component, layer, ctx), s.outlet);
+    const allowed = host && get(availableOutlets(host.component, layer, ctx, s.filter?.throughDefinitions===true), s.outlet);
     if (!allowed || outlets.has(outlet) || !validId(s.id) || d.slots.filter(x => x.id === s.id).length !== 1)
       fail('outlet', key, 'Unknown, private or duplicated insertion point ' + outlet);
     outlets.add(outlet);

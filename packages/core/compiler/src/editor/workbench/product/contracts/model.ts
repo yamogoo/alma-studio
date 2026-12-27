@@ -91,7 +91,7 @@ export interface Slot {
   locked?: boolean;
   reorder?: boolean;
   provide?: Record<string, string>;
-  filter?: { category?: string; capability?: string; archetype?: string; content?: string };
+  filter?: { category?: string; capability?: string; archetype?: string; content?: string; throughDefinitions?: boolean };
 
   id: string;
   name?: string;
