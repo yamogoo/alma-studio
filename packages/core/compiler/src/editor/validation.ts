@@ -56,7 +56,7 @@ export function textContrastMinimum(px:number,weight:number,level:'AA'|'AAA'){
 }
 export function targetSizeStatus(width:number,height:number,policy:'AA'|'AAA',exception?:string):CheckStatus{
  if(![width,height].every(n=>Number.isFinite(n)&&n>0))return 'notChecked'
- if(Math.min(width,height)>=(policy==='AA'?24:44))return 'pass'
+ if(Math.min(width,height)>=targetMinimum[policy])return 'pass'
  return exception?.trim()?'needsReview':'fail'
 }
 export interface ValidationCache {key?:string;index?:DependencyIndex;styles?:ComponentCache}
@@ -226,7 +226,60 @@ export function compareValidation(before:SystemReport,after:SystemReport){
  const old=new Map(before.findings.map(f=>[f.id,f])),next=new Map(after.findings.map(f=>[f.id,f]))
  return {added:after.findings.filter(f=>!old.has(f.id)),existing:after.findings.filter(f=>old.has(f.id)),
   resolved:before.findings.filter(f=>!next.has(f.id)&&after.coverage[f.rule]?.status==='pass'),
-  changed:after.findings.filter(f=>{const prior=old.get(f.id);return prior&&(f.status!==prior.status||f.severity!==prior.severity)}),
+  changed:after.findings.filter(f=>{const prior=old.get(f.id);return prior&&(f.status!==prior.status||f.severity!==prior.severity||f.rule==='interaction'&&(f.actual!==prior.actual||f.expected!==prior.expected))}),
   blocked:after.findings.filter(f=>f.blocking&&!old.get(f.id)?.blocking),
   coverage:Object.keys(validationRules).filter(id=>JSON.stringify(before.coverage[id as Rule])!==JSON.stringify(after.coverage[id as Rule]))}
+}
+
+export interface HitBox {x:number;y:number;width:number;height:number}
+export interface RenderedTarget extends HitBox {
+ id:string;reason?:string;fontSize:number;weight:number;lineHeight:number
+}
+export interface RenderedContext {
+ project:string;revision:string;appearance:string;density:string;viewport:string
+}
+const targetMinimum={AA:24,AAA:44}
+export function evaluateRendered(target:RenderedTarget,others:HitBox[],policy:'AA'|'AAA'){
+ const {x,y,width,height,fontSize,weight,lineHeight}=target
+ const minimum=targetMinimum[policy]
+ const valid=[fontSize,weight,lineHeight].every(v=>Number.isFinite(v)&&v>0)
+ const textMinimum=valid?textContrastMinimum(fontSize,weight,policy):undefined
+ const reason=target.reason||(!valid?'Unresolved typography':undefined)
+ const status=targetSizeStatus(width,height,policy)
+ if(reason||status==='notChecked')return {status:'notChecked' as const,minimum,textMinimum,reason:reason||'Missing geometry'}
+ const overlap=others.some(r=>x<r.x+r.width&&x+width>r.x&&y<r.y+r.height&&y+height>r.y)
+ if(overlap)return {status:'needsReview' as const,minimum,textMinimum,reason:'Overlapping targets'}
+ if(policy==='AA'&&status==='fail'){
+  const cx=x+width/2,cy=y+height/2
+  // The 24px circle must clear every target and every other undersized circle.
+  const clear=others.every(r=>{
+   if(Math.min(r.width,r.height)<minimum&&Math.hypot(cx-r.x-r.width/2,cy-r.y-r.height/2)<minimum)return false
+   return Math.hypot(Math.max(0,r.x-cx,cx-r.x-r.width),Math.max(0,r.y-cy,cy-r.y-r.height))>=minimum/2
+  })
+  if(clear)return {status:targetSizeStatus(width,height,policy,'spacing'),minimum,textMinimum,reason:'Spacing exception · review'}
+ }
+ return {status,minimum,textMinimum,reason:undefined}
+}
+
+// Post-layout observations augment a single report. They never stand in for
+// keyboard evidence, complete coverage or signed release evidence.
+export function measureReport(report:SystemReport,context:RenderedContext,targets:RenderedTarget[],neighbors:HitBox[],policy:'AA'|'AAA'){
+ const findings=[...report.findings]
+ const identity=JSON.stringify([context.project,context.revision,context.appearance,context.density,context.viewport,policy])
+ const rows=targets.map(target=>{
+  const result=evaluateRendered(target,[...neighbors,...targets.filter(t=>t!==target&&t.width>0&&t.height>0)],policy)
+  const {status,minimum,textMinimum,reason}=result
+  const blocking=status==='fail'||report.profile==='release'&&status!=='pass'
+  const actual=[target.width+' × '+target.height+' px',target.fontSize+' px',target.weight,target.lineHeight+' px',reason].filter(Boolean).join(' · ')
+  findings.push({id:JSON.stringify(['interaction',target.id,identity]),rule:'interaction',path:target.id,actual,context:identity,
+   status,severity:status==='fail'?'error':'info',blocking,action:'Locate target',affected:[],
+   expected:policy+' · '+minimum+' px · text '+(textMinimum??'unmeasured')})
+  return {...target,...result}
+ })
+ const checked=rows.filter(row=>row.status!=='notChecked').length
+ const blockers=findings.filter(f=>f.blocking).length
+ const coverage={...report.coverage,interaction:{range:checked?'partial' as const:'none' as const,checked,
+  status:rows.some(r=>r.status==='fail')?'fail' as const:report.coverage.interaction?.status??'notChecked' as const}}
+ const updated:SystemReport={...report,findings,coverage,blockers,gate:report.gate==='pass'&&blockers?'blocked':report.gate}
+ return {report:updated,rows,context,policy}
 }
