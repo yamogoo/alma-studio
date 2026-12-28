@@ -1,3 +1,4 @@
+import {validateChoices, selectTone} from './decisions.js';
 import { generatedColorAtStep } from './engine.js';
 import type {ColorScaleDistribution} from '../../types.js';
 type ScaleProfile = typeof colorAlgorithms[number];
@@ -23,6 +24,9 @@ export interface ColorManifest {
   schemaVersion: 1;
   engineVersion: string;
   gamut: 'srgb';
+  /** Optional compiler decisions, absent for pinned references and older v1 exports. */
+  choices?: {variable:string; role:string; from:number; minimum:number; preflight?:number;
+    underlay:number; layers:[step:number,alpha:number][]}[];
   prefix: string;
   seeds: Record<string,ColorSeed>;
   roles: Record<string,{seedId: string; stops: ColorStop[]}>;
@@ -65,6 +69,7 @@ export function validateColorManifest(m: ColorManifest) {
       }
     }
   }
+  validateChoices(m,variables);
 }
 
 // DOM is optional. Each target owns only its inline delta and scope marker.
@@ -145,13 +150,26 @@ export function createColorRuntime(options: { manifest: ColorManifest; target?: 
       if (before?.alpha[step] !== after?.alpha[step]) patch.set(alphaVariable,after?.alpha[step]);
     }
   }
+  function decisions(id:string, next:ColorChange|undefined, prev:ColorChange|undefined, patch:Map<string,string|undefined>){
+    for(const choice of manifest.choices??[]){
+      if(choice.role!==id)continue;
+      const selected=(value:ColorChange|undefined)=>{
+        if(!value)return;
+        const step=selectTone(choice,scale(id,value).solid);
+        if(step===undefined)throw Error('No passing tone for '+choice.variable+' at '+choice.minimum+':1');
+        return 'var('+role(id).stops.find(stop=>stop.step===step)!.variable+')';
+      };
+      const value=selected(next);
+      if(value!==selected(prev))patch.set(choice.variable,value);
+    }
+  }
   function attach(target: ColorTarget) {
     check();
     if (targets.has(target)) return;
     const patch = new Map<string,string | undefined>();
     for (const id of Object.keys(manifest.roles)) {
       const value = effective(id);
-      if (value) delta(id,value,undefined,patch);
+      if (value) { delta(id,value,undefined,patch); decisions(id,value,undefined,patch); }
     }
     targets.set(target,{marked:target.hasAttribute(marker),original:new Map()});
     if (!target.hasAttribute(marker)) target.setAttribute(marker,'');
@@ -206,6 +224,7 @@ export function createColorRuntime(options: { manifest: ColorManifest; target?: 
       const next = effective(id,roles,overrides);
       if (prev?.hex === next?.hex && prev?.algorithm === next?.algorithm && prev?.seedId === next?.seedId) continue;
       delta(id,next,prev,patch);
+      decisions(id,next,prev,patch);
       batch.push(id);
     }
     for (const target of targets.keys()) write(target,patch);

@@ -1,4 +1,5 @@
-import { colorEngineVersion, foundationAlpha, validateColorManifest, type ColorManifest, type ColorChange } from '@alma-tokens/colors';
+import {runtimeDecisions} from './runtimeDecisions'
+import { resolveColorSteps,colorEngineVersion, foundationAlpha, validateColorManifest, type ColorManifest, type ColorChange } from '@alma-tokens/colors';
 import { colorPrimitiveName, generateColors, generateColorRoles, type ThemeBuilderConfig, type ThemeMode } from './domain';
 import type { Registry } from './dtcg/types';
 import { colorScaleTokens } from './dtcg/registry';
@@ -60,6 +61,12 @@ export function appearanceColors(colors: Colors, prefix: string, registry: Regis
   const axis = registry.axes.appearance;
   const mode = registry.appearanceContexts?.[axis.default]?.colorMode;
   const manifest = colorManifest(colors, prefix, selected, mode);
+  const choices=runtimeDecisions(registry,manifest.prefix,selected).map(row=>row.choice)
+    .filter(choice=>manifest.roles[choice.role]?.stops.length===resolveColorSteps(colors).length)
+  if(choices.length){
+    manifest.choices=choices
+    validateColorManifest(manifest)
+  }
   const base = alphaValues(manifest);
   const block = base.size ? declarationBlock(':root', base, manifest.prefix) + '\n' : '';
   let themes = '';

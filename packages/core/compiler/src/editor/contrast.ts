@@ -1,10 +1,11 @@
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath,applyChannelMappings} from './sparseAppearance'
+import {contrastMath} from '@alma-tokens/colors'
 import {cardPath} from './cardSurface'
 import {ColorSpace, contrastAPCA, sRGB} from 'colorjs.io/fn'
 import {deriveBorderChannels} from './borderChannels';
 import {deriveSurfaceBorders} from "./surfaceBorder";
-import {visualModules,ALMA_MODULES_ROOT,almaCodeRoleSchema,rgbToOklch} from "./domain";
+import {visualModules,ALMA_MODULES_ROOT,almaCodeRoleSchema} from "./domain";
 import {CONTROL_SURFACE_ROOT,appearanceReference,canonicalSemanticPath,relationshipModelPath,semanticAxes,SURFACE_MODEL_ROOT} from "../semanticPath";
 import type {ColorToken,FoundationToken,ResolvedAlias,ThemeBuilderConfig,ThemeMode,ValidationIssue} from "./domain";
 import {appearancePath,surfaceOpacityRoleId,canonicalTokenPath,CONCRETE_COMPONENTS,concreteAppearanceSlots} from "./tokenArchitecture";
@@ -155,10 +156,8 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
   return{version:CONTRAST_CONTRACT_VERSION,pairs,backdrops};
 }
 
-export type RGBA={r:number;g:number;b:number;a:number};
-export const parse=(hex:string):RGBA|undefined=>{if(!/^#[\da-f]{6}([\da-f]{2})?$/i.test(hex))return;return{r:parseInt(hex.slice(1,3),16)/255,g:parseInt(hex.slice(3,5),16)/255,b:parseInt(hex.slice(5,7),16)/255,a:hex.length===9?parseInt(hex.slice(7),16)/255:1}};
-export const over=(front:RGBA,back:RGBA):RGBA=>({r:front.r*front.a+back.r*(1-front.a),g:front.g*front.a+back.g*(1-front.a),b:front.b*front.a+back.b*(1-front.a),a:1});
-export const luminance=(color:RGBA)=>{const linear=(c:number)=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;return .2126*linear(color.r)+.7152*linear(color.g)+.0722*linear(color.b)};
+export type RGBA=ReturnType<typeof over>
+export const {parse,over,luminance}=contrastMath
 
 /** Choose the higher-contrast neutral endpoint for a raw, opaque color specimen. */
 export function seedForeground(hex: string): string {
@@ -231,7 +230,7 @@ export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<
     const {background,ink}=compositePair(pair,mode);
     if(affected)matched.add(index);
     if(!background||!ink)return{...base,status:"unchecked" as const,reason:!background?"Background or its underlay is unresolved":"Foreground or opacity is unresolved"};
-    const a=luminance(ink),b=luminance(background),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    const ratio=contrastMath.ratio(ink,background);
     return{...base,ratio,...(reportColors&&{effective:{background,ink}}),...(graph.validator==="apca" && {apca:lightnessContrast(background,ink)}),status:ratio>=minimum?"pass" as const:"fail" as const};
     });
     dependencies=undefined;
@@ -455,17 +454,15 @@ export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfi
             return parse(hex)?[{id:name,name,hex,step:color?.step??0}]:[];
           })
         : [...new Map(graph.colors.filter(color=>!color.supplemental&&Boolean("sourceRef" in color)===Boolean(sourceColor&&"sourceRef" in sourceColor)).map(color=>[color.name,color])).values()];
-      const perceptual=(color:RGBA)=>{const value=rgbToOklch({r:color.r*255,g:color.g*255,b:color.b*255});return [value.l,value.c*Math.cos(value.h),value.c*Math.sin(value.h)]};
+      const {perceptual}=contrastMath;
       const intendedLab=intendedColor?perceptual(intendedColor):undefined;
       const intendedStep=graph.colors.find(color=>color.name===intended)?.step;
       const tier=(candidate:ColorToken)=>{const candidateFamily=family(primitive(candidate.name,mode));return candidateFamily===preferredFamily?0:candidateFamily==="neutral"?1:2};
       const ranked=candidates.flatMap(candidate=>{
         if(strictTarget==="sameRoleBorder"&&tier(candidate)!==0)return [];
         const value=parse(candidate.hex);if(!value)return [];
-        const lab=perceptual(value);
-        const distance=intendedLab?Math.hypot(...lab.map((channel,index)=>channel-intendedLab[index])):0;
-        return {candidate,familyRank:tier(candidate),distance,stepDistance:intendedStep===undefined?0:Math.abs(candidate.step-intendedStep)};
-      }).sort((a,b)=>a.familyRank-b.familyRank||a.distance-b.distance||a.stepDistance-b.stepDistance||a.candidate.name.localeCompare(b.candidate.name));
+        return contrastMath.rank(candidate,value,intendedLab,intendedStep,tier(candidate));
+      }).sort(contrastMath.compare);
       const choose=()=>ranked.find(({candidate})=>evaluate(selection,{path,mode,value:candidate.name}).every(check=>check.status==="pass"))?.candidate;
       let chosen=choose();
       // A mid-tone can fail AAA even with pure black or white text. Move only

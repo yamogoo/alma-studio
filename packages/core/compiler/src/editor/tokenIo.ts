@@ -1,3 +1,4 @@
+import {captureDecisions} from './runtimeDecisions'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {shapeManifest} from './shapeAssets'
 import {projectMaterials} from './materialAssets'
@@ -58,7 +59,8 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  validateThemeColors(config,colorRoles,colors);
  const appearance=sourceAppearance(config,axes.appearance[axis.context.appearance]!),level=contrastLevelFor(strictMode);
  const pairing={strict,strictContrastTarget:config.themes.strictContrastTarget,contrast:config.themes.contrast};
- const base=resolveTheme(activeControlAliases(config,axis.aliases),resolved,inputs.statePattern,inputs.stateOverrides,inputs.states,inputs.transparency,config.foundations.alphaSteps,config.platform.controlsBorderContrast,inputs.stateApplications,config.opacity,{...pairing,foundations,baseColors:inputs.surfaceBases,surfaceModel:inputs.surfaceModel,inverseNames:inputs.inverseNames,revision:config.themes.revision}),brands=resolveBrandThemes(config.products,resolved,base,config.foundations.alphaSteps,config.opacity),theme=resolveAppearanceContrast({theme:applyBackgroundAppearance(generateConcreteTheme(config,[...base,...brands],resolved),appearance,foundations,resolved,config.opacity,config.themes.revision),colors:resolved,foundations,opacity:config.opacity},pairing,config),contract=densityContractTokens(generateThemeContract(config),axis.dimensions),components=generateComponentContracts(config,contract),alpha=generateAlphaColors([...base,...brands],resolved);
+ const activeAliases=activeControlAliases(config,axis.aliases);
+ const base=resolveTheme(activeAliases,resolved,inputs.statePattern,inputs.stateOverrides,inputs.states,inputs.transparency,config.foundations.alphaSteps,config.platform.controlsBorderContrast,inputs.stateApplications,config.opacity,{...pairing,foundations,baseColors:inputs.surfaceBases,surfaceModel:inputs.surfaceModel,inverseNames:inputs.inverseNames,revision:config.themes.revision}),brands=resolveBrandThemes(config.products,resolved,base,config.foundations.alphaSteps,config.opacity),theme=resolveAppearanceContrast({theme:applyBackgroundAppearance(generateConcreteTheme(config,[...base,...brands],resolved),appearance,foundations,resolved,config.opacity,config.themes.revision),colors:resolved,foundations,opacity:config.opacity},pairing,config),contract=densityContractTokens(generateThemeContract(config),axis.dimensions),components=generateComponentContracts(config,contract),alpha=generateAlphaColors([...base,...brands],resolved);
  const materializer=createColorMaterializer(theme.map(token=>({...token,id:appearancePath(token)})),resolved,foundations,config.opacity);
  for(const token of theme)for(const mode of ["light","dark"]as const)materializer.resolve(appearancePath(token),mode);
  assertFiniteData(config,"config");assertFiniteData(foundations,"foundations");
@@ -101,6 +103,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  if(hasRetiredNamespace({...document,config:semantic}))throw new Error("Retired layout namespace is migration input only; review unresolved migration mappings before exporting.");
  const includeAxis=config.settings?.includeSemanticAxis!==false;
  const source={...serializeTokenGraph({...document,config:undefined},includeAxis),config:editable};
+ captureDecisions(source,config,appearance.colorMode,appearance.id,activeAliases,theme,id=>materializer.resolveOpacityRatio(id));
  if(!includeContrast)return [source] as const;
  // Generated high-contrast appearances use only the solid colors certified below.
  const id=appearanceContext.id+'-contrast';

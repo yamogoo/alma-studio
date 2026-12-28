@@ -130,7 +130,8 @@ try{
   },{manifest,hex})
   console.log('shared seed',metrics)
   assert.deepEqual(metrics.events,[['action','neutral']])
-  assert.equal(metrics.writes,60)
+  assert.equal(manifest.choices.length,6)
+  assert.equal(metrics.writes,60+manifest.choices.length)
   assert.equal(metrics.repeated,0)
   assert.deepEqual(metrics.rebuilt,Array(2).fill(['var(--alma-color-palette-ocean-500)',hex]))
   for(const id of ['action','neutral']){
@@ -178,31 +179,21 @@ try{
   assert.deepEqual(await read(page,'light'),outer)
   await page.evaluate(()=>inner.destroy())
   assert.deepEqual(await read(page,'nested'),inherited)
-  // A changed contrast decision is not encoded in a v1 manifest. Characterize
-  // the pinned references separately from fresh, compiler-selected tones.
+  // Re-evaluate inherited choices, including Item over Panel.
   const alternate='#426781'
   const alternateBuild=compile(alternate)
   const recompiled=await open(alternateBuild)
-  const tone=step=>alternateBuild.manifest.roles.neutral.stops.find(s=>s.step===step).hex.toLowerCase()+'ff'
   await page.evaluate(hex=>live.setSeed('action',hex),alternate)
   for(const mode of ['light','dark']){
-    const base=await read(page,mode)
-    const compiled=await read(recompiled,mode)
-    const changed=mode==='light'?['card']:['panel','item']
-    for(const [id,row] of Object.entries(base)){
-      if(!changed.includes(id))assert.deepEqual(row,compiled[id])
-      else {
-        const [pinnedTone,newTone]=mode==='light'?[tone(975),tone(0)]:[tone(25),tone(50)]
-        assert.equal(row.fg,pinnedTone)
-        assert.deepEqual(compiled[id],{...row,fg:newTone})
-      }
-    }
-    const current=contrast(mode,{base})
-    const target=contrast(mode,{base:compiled})
-    console.warn(mode,'compiler-dependent foreground',changed,'pinned',current,'recompiled',target)
-    if(mode==='light'){
-      assert.equal(current['card.text'][0],'fail')
-      assert.equal(target['card.text'][0],'pass')
+    const updated=await states(page,mode)
+    const rebuilt=await states(recompiled,mode)
+    const current=contrast(mode,updated)
+    const target=contrast(mode,rebuilt)
+    console.log(alternate,mode,current,target)
+    assert.deepEqual(updated,rebuilt)
+    for(const id of ['card','item','panel']){
+      assert.equal(target[id+'.text'][0],'pass')
+      assert.equal(current[id+'.text'][0],'pass')
     }
   }
   await page.evaluate(()=>live.resetSeed('action'))

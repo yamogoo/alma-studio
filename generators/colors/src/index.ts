@@ -15,3 +15,5 @@ export function createColorConfig(overrides: Partial<ColorConfig> = {}): ColorCo
 
 export * from './runtime.js';
 export { foundationAlpha } from './alphaCurve.js';
+/** @internal Numerical primitives shared with the compiler. */
+export {contrastMath} from './contrast.js'

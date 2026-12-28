@@ -1,3 +1,4 @@
+import {runtimeDecisions} from '../runtimeDecisions'
 import {gradientId} from '../gradientRegistry'
 import {backgroundStyle,type BackgroundSource} from '@alma-tokens/tokens/backgrounds'
 import {effectDeclarations} from '../metaEffects';
@@ -103,6 +104,7 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
  // Only invariant roles inherit their runtime inputs across appearance boundaries.
  const inheritedRoles = tokens.filter(t => t.metadata.family === 'role' && !t.variants?.appearance).map(t => names.get(t.metadata.id)!);
  const staticColors = new Set(tokens.filter(t=>t.type==='color').map(t=>names.get(t.metadata.id)!));
+ const choices=mode==='runtime'||mode==='preview'?runtimeDecisions(registry,prefix,names):[];
  const definitions=(context:Record<string,string>):Declarations=>{
   const result=new Map<string,string>();
   for(const token of tokens){
@@ -115,6 +117,11 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
     if(!color||!opacity)throw Error('Missing opacity dependency for '+token.metadata.id);
     result.set(names.get(token.metadata.id)!,`oklch(from var(${color}) l c h / calc(alpha * var(${opacity})))`);
    }else result.set(names.get(token.metadata.id)!,cssValue(token,value,names));
+  }
+  for(const {id,mode:appearance,choice} of choices){
+   result.set(choice.variable,'initial');
+   const key=names.get(id)!;
+   if(context.appearance===appearance)result.set(key,'var('+choice.variable+', '+result.get(key)+')');
   }
   for(const [name,value] of compositeEffects.get(context.appearance)!)result.set(name,value);
   for(const [name,value] of paints)result.set(name,value);

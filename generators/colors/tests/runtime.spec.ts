@@ -166,3 +166,25 @@ it('keeps an unused seed for a later rebind and never fans out by matching hex',
   live.resetAll()
   expect(live.get('shared').seedId).toBe('a')
 })
+
+it('keeps v1 legacy updates and rejects malformed or impossible choices before publication',()=>{
+  const variable='--test-color-auto-example'
+  const choice={variable,role:'brand',from:25,minimum:4.5,underlay:0,layers:[[500,0.8] as [number,number]]}
+  const runtime=(row:typeof choice)=>createColorRuntime({manifest:{...manifest,choices:[row]}})
+  expect(()=>runtime({...choice,from:17})).toThrow(/choice/)
+  expect(()=>runtime({...choice,layers:[[500,2]]})).toThrow(/choice/)
+  expect(()=>runtime({...choice,variable:'--test-color-role-brand-0'})).toThrow(/choice/)
+  const legacy=createColorRuntime({manifest})
+  const failed=runtime({...choice,minimum:21})
+  const listener=vi.fn()
+  failed.subscribe(listener)
+  expect(()=>failed.setSeed('a','#426781')).toThrow(/No passing tone.*21/)
+  expect(listener).not.toHaveBeenCalled()
+  expect(failed.get('shared')).toEqual(legacy.get('shared'))
+  for(const algorithm of colorAlgorithms){
+    const next=runtime(choice)
+    legacy.set('brand','#716C80',{algorithm})
+    next.set('brand','#716C80',{algorithm})
+    expect(next.getScale('brand')).toEqual(legacy.getScale('brand'))
+  }
+})
