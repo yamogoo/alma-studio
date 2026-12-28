@@ -26,6 +26,11 @@ const runtime=createColorRuntime({manifest:{schemaVersion:1,engineVersion:colorE
   seeds:{source:{name:'source',hex:'#000000',algorithm:'oklch'}},
   roles:{brand:{seedId:'source',stops:[{step:500,hex:'#000000',sourceRef:'source/500',alphaByte:32,
     variable:'--test-color-role-brand-500',alphaVariable:'--test-color-alpha-brand-500'}]}}}});
+runtime.setSeed('source','#224466');
+assert.deepEqual(runtime.getSeedChanges(),{source:'#224466'});
+assert.equal(runtime.getScale('brand').solid[500],'#224466');
+runtime.resetSeed('source');
+assert.equal(runtime.getScale('brand').solid[500],'#000000');
 runtime.set('brand','#8B5CF6');
 assert.equal(runtime.getScale('brand').alpha[500],'#8B5CF620');
 runtime.destroy();

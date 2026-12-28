@@ -1,0 +1,59 @@
+import {expect,it} from 'vitest'
+import {initialize,generateTokenDocument,intentDefinitions,type IntentOwner} from '../src'
+import {metaColorPath,metaColors,saveKeyColors} from '../src/editor/metaColors'
+import {activeControlAliases} from '../src/editor/recipeBindings'
+import {resolveThemeAxes} from '../src/editor/themeAxes'
+import {allThemeAliases} from '../src/editor/domain'
+import {gradientRoot} from '../src/editor/gradientRegistry'
+import {defaultSurfaceTreatmentPattern} from '../src/editor/surfaceModel'
+
+const ref=metaColorPath('promo')
+const extension=(owner:IntentOwner)=>({
+  operation:'add' as const,id:'intent-promo-'+owner.toLowerCase(),name:'featured',
+  base:owner==='cardSurface'?'neutral':'action',roleRef:ref,
+})
+const path='theme/default/archetypes/controlSurface/intent/featured/treatment/'
+it('uses qualified keys only on opt-in revisions and keeps sparse treatment channels local',()=>{
+  const pinned=initialize({revision:47}).config
+  pinned.themes.extended.archetypes={controlSurface:[extension('controlSurface')]}
+  expect(()=>intentDefinitions(pinned,'controlSurface')).toThrow(/Invalid Meta Color Role/)
+  const {config}=initialize({revision:48})
+  saveKeyColors(config,[...metaColors(config),{name:'promo',light:'accent/300',dark:'warning/700'}])
+  config.themes.extended.archetypes={controlSurface:[extension('controlSurface')],cardSurface:[extension('cardSurface')]}
+  const axes=config.axes!
+  for(const mode of ['light','dark'] as const){
+    const scoped=resolveThemeAxes(config,{...axes,selection:{...axes.selection,appearance:mode}},allThemeAliases(config))
+    const aliases=activeControlAliases(config,scoped.aliases)
+    const light=mode==='light'
+    const palette=light?'accent/':'warning/'
+    for(const treatment of ['outline','transparent']){
+      const outline=treatment==='outline'
+      for(const prefix of ['card','theme/default/models/surface']){
+        const card=prefix==='card'
+        const channels=['background','foreground','border'].map(channel=>aliases.find(r=>
+          r.id.startsWith(prefix+'/intent/featured/treatment/'+treatment+'/')&&r.id.endsWith('/'+channel))![mode])
+        const foreground=card?(light?900:100):(light?800:200)
+        const border=card?(outline?(light?800:200):(light?100:800)):(outline?500:(light?300:700))
+        expect(channels).toEqual([light?300:700,foreground,border].map(step=>palette+step))
+      }
+    }
+  }
+  const pattern=defaultSurfaceTreatmentPattern('outline')
+  pattern.strategy='tone-shift'
+  pattern.toneOffsets.hover=3
+  config.themes.statePattern.treatmentPatterns!.outline=pattern
+  const paint={type:'gradient' as const,ref:gradientRoot+'meadow',opacityRef:'opacity/24'}
+  const key=path+'transparent/state/hover/background'
+  config.axes!.appearance.light.backgroundSources={[key]:paint}
+  const doc=generateTokenDocument(config)
+  expect(doc.theme.find(t=>t.id===key)?.backgroundSource).toEqual(paint)
+  for(const [state,light,dark] of [
+    ['default',300,700],['hover',600,400],['pressed',500,500],['focused',400,600],['selected',400,600],
+  ] as const){
+    const row=doc.theme.find(t=>t.id===path+'outline/state/'+state+'/background')!
+    expect([row.light.colorRef,row.dark.colorRef]).toEqual(['accent/'+light,'warning/'+dark])
+  }
+  expect(doc.contrast.some(r=>r.background===key&&r.mode==='light'&&r.status==='unchecked')).toBe(true)
+  const base=path.replace('/featured/','/neutral/')+'transparent/state/hover/background'
+  expect(doc.theme.find(t=>t.id===base)?.backgroundSource).toBeUndefined()
+},120000)

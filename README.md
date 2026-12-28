@@ -52,6 +52,32 @@ Use the UIKit Sidebar, Panel, List and Item families in the component browser. I
 
 ListItem uses Item and Inline. The leading and trailing slots set the logical side of ItemControl. ListContainer may inset either a ListStack or a row’s ItemContent. Add ListGroup to start a separate group. Joined rows derive their position from visible siblings between headers, separators and group boundaries. Use an explicit position only for standalone previews. Spaced rows retain independent corners. Surface material and treatment propagate only through explicit bindings.
 
+### Updating a shared color at runtime
+
+Use the CSS and `colors.manifest.json` from the same runtime-mode export. Attach to a theme boundary. Vue consumers using compiled ControlSurface channels can use `surfaceButtonRules` with the emitted custom property names, as in [the standalone consumer](packages/ds-vue/tests/seedRuntime.fixture.ts).
+
+```ts
+import { createColorRuntime } from '@alma-tokens/colors/runtime'
+
+const live = createColorRuntime({ manifest, target: document.documentElement })
+const seedId = manifest.roles.neutral.seedId
+live.setSeed(seedId, '#716C80') // all roles currently bound to this seed
+live.set('neutral', '#123456') // independent until reset
+const saved = { roles: live.getChanges(), seeds: live.getSeedChanges() }
+live.reset('neutral') // rejoin the current seed
+live.resetSeed(seedId)
+live.resetAll()
+
+// Restore into a clean runtime for this manifest.
+live.update(saved.roles)
+live.updateSeeds(saved.seeds)
+live.destroy() // restore previous inline values and priorities
+```
+
+`setRoleSeed(role, id)` follows the selected seed's distribution and keeps the original role algorithm unless explicitly overridden. Role patches keep their existing format and the authored seed hex. `get(role)` reads the live value. Seed patches are separate maps of seed IDs to six-digit hex colors. Use `null` in `updateSeeds` to clear individual entries. Each batch validates before writing and notifies subscribers once for the affected roles.
+
+`defineTheme` generates a new theme from authored settings. Live updates change the exported role and alpha stops on attached targets. They preserve the compiled channel references. They cannot repeat compiler contrast correction, so rebuild and validate before adopting a new palette. Version 1 manifests lack sample provenance. Matching-algorithm samples remain pinned, including recovered snapshots that can cover a whole scale. Use the authored project to regenerate such scales. Use the corresponding manifest for each scope with different role bindings.
+
 ## Development status
 
 Alma is under active development. Local checks cover Chromium and macOS desktop startup. Windows, Linux, iOS and Android are targets awaiting native verification. See [product scope and platform limits](docs/architecture/product-scope.md#compatibility-and-open-work).

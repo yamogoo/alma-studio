@@ -73,7 +73,9 @@ export function createColorRuntime(options: { manifest: ColorManifest; target?: 
   validateColorManifest(manifest);
   const marker = 'data-' + manifest.prefix + '-colors';
   const cache = new Map<string,ColorScale>();
-  const changes = new Map<string,ColorChange>();
+  // Role patches retain the authored seed hex for serialization and validation.
+  let changes = new Map<string,ColorChange>();
+  let seedChanges = new Map<string,string>();
   const listeners = new Set<(roles: readonly string[]) => void>();
   const targets = new Map<ColorTarget, { marked: boolean; original: Map<string,[string,string]> }>();
   let destroyed = false;
@@ -87,9 +89,16 @@ export function createColorRuntime(options: { manifest: ColorManifest; target?: 
     if (!Object.hasOwn(manifest.seeds,id)) throw Error('Unknown seed ' + id);
     return manifest.seeds[id]!;
   }
+  function effective(id: string, roles = changes, seeds = seedChanges): ColorChange | undefined {
+    const local = roles.get(id);
+    if (local && local.seedId === undefined) return local;
+    const seedId = local?.seedId ?? role(id).seedId;
+    const hex = seeds.get(seedId);
+    return hex ? { ...local, seedId, hex } : local;
+  }
   function get(id: string) {
     const {seedId} = role(id);
-    const value = changes.get(id) ?? { seedId, hex: seed(seedId).hex };
+    const value = effective(id) ?? { seedId, hex: seed(seedId).hex };
     return { ...value, algorithm: value.algorithm ?? seed(seedId).algorithm };
   }
   function scale(id: string, value?: ColorChange) {
@@ -140,7 +149,10 @@ export function createColorRuntime(options: { manifest: ColorManifest; target?: 
     check();
     if (targets.has(target)) return;
     const patch = new Map<string,string | undefined>();
-    changes.forEach((value,id) => delta(id,value,undefined,patch));
+    for (const id of Object.keys(manifest.roles)) {
+      const value = effective(id);
+      if (value) delta(id,value,undefined,patch);
+    }
     targets.set(target,{marked:target.hasAttribute(marker),original:new Map()});
     if (!target.hasAttribute(marker)) target.setAttribute(marker,'');
     write(target,patch);
@@ -152,9 +164,11 @@ export function createColorRuntime(options: { manifest: ColorManifest; target?: 
     if (!record.marked) target.removeAttribute(marker);
     targets.delete(target);
   }
-  function update(values: ColorPatch) {
+  function apply(values: ColorPatch, seeds: Record<string,string | null>) {
     check();
-    const batch = new Map<string,ColorChange | undefined>();
+    const roles = new Map(changes);
+    const overrides = new Map(seedChanges);
+    const candidates = new Set<string>();
     const patch = new Map<string,string | undefined>();
     for (const [id,input] of Object.entries(values)) {
       role(id);
@@ -167,26 +181,57 @@ export function createColorRuntime(options: { manifest: ColorManifest; target?: 
         if (value.seedId !== undefined && seed(value.seedId).hex.toUpperCase() !== hex) throw Error('Seed mismatch');
         next = {hex, ...value.seedId && {seedId:value.seedId}, ...value.algorithm && {algorithm:value.algorithm}};
       }
-      const prev = changes.get(id);
-      if (JSON.stringify(prev) === JSON.stringify(next)) continue;
-      delta(id,next,prev,patch);
-      batch.set(id,next);
+      if (next) roles.set(id,next);
+      else roles.delete(id);
+      candidates.add(id);
     }
-    if (!batch.size) return;
+    const touched = new Set<string>();
+    for (const [id,hex] of Object.entries(seeds)) {
+      const original = seed(id);
+      if (hex !== null && !validHex(hex)) throw Error('Invalid seed color for ' + id);
+      if (hex === null || hex.toUpperCase() === original.hex.toUpperCase()) overrides.delete(id);
+      else overrides.set(id,hex.toUpperCase());
+      if (overrides.get(id) !== seedChanges.get(id)) touched.add(id);
+    }
+    if (touched.size) {
+      for (const [id,entry] of Object.entries(manifest.roles)) {
+        const local = roles.get(id);
+        const binding = local ? local.seedId : entry.seedId;
+        if (binding !== undefined && touched.has(binding)) candidates.add(id);
+      }
+    }
+    const batch: string[] = [];
+    for (const id of candidates) {
+      const prev = effective(id);
+      const next = effective(id,roles,overrides);
+      if (prev?.hex === next?.hex && prev?.algorithm === next?.algorithm && prev?.seedId === next?.seedId) continue;
+      delta(id,next,prev,patch);
+      batch.push(id);
+    }
     for (const target of targets.keys()) write(target,patch);
-    batch.forEach((value,id) => value ? changes.set(id,value) : changes.delete(id));
-    for (const listener of listeners) listener([...batch.keys()]);
+    changes = roles;
+    seedChanges = overrides;
+    if (batch.length) for (const listener of listeners) listener([...batch]);
   }
+  const update = (values: ColorPatch) => apply(values,{});
+  const updateSeeds = (values: Record<string,string | null>) => apply({},values);
+  const clear = (map: ReadonlyMap<string,unknown>) => Object.fromEntries([...map.keys()].map(id => [id,null]));
   if (options.target) attach(options.target);
   return {
-    get, update, attach, detach,
-    getScale: (id: string) => structuredClone(scale(id,changes.get(id))),
+    get, update, attach, detach, updateSeeds,
+    getSeedChanges: (): Record<string,string> => Object.fromEntries(seedChanges),
+    setSeed(id: string, hex: string) {
+      if (!validHex(hex)) throw Error('Invalid seed color for ' + id);
+      updateSeeds({[id]:hex});
+    },
+    resetSeed: (id: string) => updateSeeds({[id]:null}),
+    getScale: (id: string) => structuredClone(scale(id,effective(id))),
     getChanges: (): Record<string,ColorChange> => structuredClone(Object.fromEntries(changes)),
     set: (id: string, hex: string, options?: {algorithm?: ScaleProfile}) => update({[id]:{hex,algorithm:options?.algorithm}}),
     setRoleSeed: (id: string, seedId: string, options?: {algorithm?: ScaleProfile}) =>
       update({[id]:{seedId,hex:seed(seedId).hex,algorithm:options?.algorithm}}),
     reset: (id: string) => update({[id]:null}),
-    resetAll: () => update(Object.fromEntries([...changes.keys()].map(id=>[id,null]))),
+    resetAll: () => apply(clear(changes),clear(seedChanges)),
     subscribe(listener: (roles: readonly string[]) => void) {
       check();
       listeners.add(listener);
@@ -194,7 +239,7 @@ export function createColorRuntime(options: { manifest: ColorManifest; target?: 
     },
     destroy() {
       for (const target of targets.keys()) detach(target);
-      cache.clear(); changes.clear(); listeners.clear(); destroyed = true;
+      cache.clear(); changes.clear(); seedChanges.clear(); listeners.clear(); destroyed = true;
     },
   };
 }
