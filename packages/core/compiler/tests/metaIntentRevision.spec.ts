@@ -2,7 +2,7 @@ import {expect,it} from 'vitest'
 import {flatten} from '../src/editor/dtcg/graph'
 import {resolveNames} from '../src/editor/dtcg/naming'
 import {exportAppearances} from '../src/editor/tokenIo'
-import {prepareRegistry,resolvePackage,registryStylesheet,initialize,intentDefinitions,intentRoleOptions,previewMetaIntentMigration,readRegistry,
+import {prepareRegistry,resolvePackage,registryStylesheet,initialize,buildTheme,intentDefinitions,intentRoleOptions,previewMetaIntentMigration,readRegistry,
   type IntentExtension,type IntentOwner} from '../src'
 import {metaColorPath,metaColors,saveKeyColors,renameKeyColor,replaceKeyColor} from '../src/editor/metaColors'
 import {activeControlAliases} from '../src/editor/recipeBindings'
@@ -109,4 +109,22 @@ it('uses scoped Meta backgrounds, keeps base tones and gives explicit channels p
       expect(css).toContain('--'+name.replaceAll('.','-')+':')
     }
   }
+},120000)
+
+it('keeps inherited tones eligible for strict contrast and reports explicit low contrast bindings',()=>{
+  const {config}=initialize({revision:48})
+  config.themes.strictContrast='AA'
+  saveKeyColors(config,[...metaColors(config),promo])
+  const card=added('cardSurface',ref)
+  config.themes.extended.archetypes={cardSurface:[card]}
+  const stored=()=>initialize({draft:{version:2,config:structuredClone(config)}}).config
+  const errors=()=>buildTheme(stored(),'light').validationErrors
+  expect(errors().map(row=>row.foreground)).toEqual([])
+  card.bindings={light:{'solid.foreground':ref}}
+  const failures=errors()
+  expect(failures.some(row=>row.appearance==='light'&&row.status==='fail'&&
+    row.foreground==='theme/default/archetypes/cardSurface/intent/featured/treatment/solid/state/default/foreground')).toBe(true)
+  expect(stored().themes.extended.archetypes!.cardSurface![0].bindings).toEqual(card.bindings)
+  delete card.bindings
+  expect(errors()).toEqual([])
 },120000)

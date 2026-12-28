@@ -92,8 +92,10 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
             const base=meta.get(seed[mode])?.[mode]??seed[mode]
             // A channel-specific binding wins. Otherwise only the background
             // takes the key's tone. The recipe still owns the other seed tones.
-            row[mode]=local||id.endsWith('/background')?key[mode]:roleId+'/'+roleStep(base).stepId
-            row[mode==='light'?'lightOrigin':'darkOrigin']='user'
+            const exact=!!local||id.endsWith('/background')
+            row[mode]=exact?key[mode]:roleId+'/'+roleStep(base).stepId
+            // Preserve the seed origin for inherited tones so contrast policy can adjust them.
+            if(exact)row[mode==='light'?'lightOrigin':'darkOrigin']='user'
             continue
           }
           const [role,tone]=seed[mode].split('/')
