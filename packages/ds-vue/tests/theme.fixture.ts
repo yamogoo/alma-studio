@@ -1,6 +1,6 @@
 import { createApp, h, ref } from 'vue'
 
-import { dsPrefix, Text, Button, Badge, IconButton, Input, AlmaThemeProvider, Dialog, applyTheme, defaultTheme, defineTheme } from '@alma-tokens/ds-vue'
+import { dsPrefix, Text, Button, Badge, MenuItem, IconButton, Input, AlmaThemeProvider, Dialog, applyTheme, defaultTheme, defineTheme } from '@alma-tokens/ds-vue'
 import { brandTheme, editorTheme } from '../src/storybook/theme/alma.theme'
 
 createApp({
@@ -10,6 +10,10 @@ createApp({
     h(Button, { id: 'modern', intent: 'accent' }, () => 'Modern'),
     h(IconButton, { id: 'icon', label: 'Settings' }),
     h(Input, { 'aria-label': 'Base' }),
+    h('div', { 'data-theme':'alma-frost-dark', style:{ '--alma-color-text-primary-fg':'var(--alma-color-ink-50)' } }, [
+      h(MenuItem, { id:'frostSelection', selected:true, label:'Export CSS' }),
+      h('div', { 'data-theme':'light' }, [h(MenuItem, { id:'nestedSelection', selected:true, label:'Export JSON' })]),
+    ]),
     h(Badge, { id: 'badge' }, () => 'Base'),
   ],
 }).mount('#base')

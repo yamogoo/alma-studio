@@ -10004,6 +10004,8 @@
       "tokens": [
         "--alma-color-accessibility-focusring-border",
         "--alma-color-control-secondary-bg",
+        "--alma-color-highlight-bg",
+        "--alma-color-highlight-fg",
         "--alma-color-text-disabled-fg",
         "--alma-color-text-primary-fg",
         "--alma-color-text-secondary-fg",

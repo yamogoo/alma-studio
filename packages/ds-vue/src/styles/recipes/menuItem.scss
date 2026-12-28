@@ -30,6 +30,15 @@
   background: var(--#{$prefix}-color-control-secondary-bg);
 }
 
+// Frost Dark may inherit a light control fill. Keep the selection's ink and
+// background on the same semantic pair, bounded by the nearest theme.
+@scope ([data-theme='alma-frost-dark']) to ([data-theme]) {
+  .#{$prefix}-menu-item:not(:disabled, [data-disabled]):is([data-intent='accent'], [data-intent='action']:hover) {
+    background: var(--#{$prefix}-color-highlight-bg);
+    color: var(--#{$prefix}-color-highlight-fg);
+  }
+}
+
 .#{$prefix}-menu-item:is(:disabled, [data-disabled]) {
   color: var(--#{$prefix}-color-text-disabled-fg);
   cursor: not-allowed;

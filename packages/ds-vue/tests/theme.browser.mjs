@@ -62,6 +62,10 @@ try {
     const fg = luminance(style.color)
     return (Math.max(bg, fg) + .05) / (Math.min(bg, fg) + .05)
   })
+  assert.ok(await contrast('#frostSelection') >= 4.5)
+  assert.ok(await contrast('#nestedSelection') >= 4.5)
+  assert.equal(await page.locator('#frostSelection').evaluate(el =>
+    getComputedStyle(el.querySelector('svg')).color === getComputedStyle(el).color), true)
   const brand = await inspect('#brand')
   await check('#brand', { buttonIntent: 'accent', buttonRadius: 'full', buttonProminence: 'high', buttonTreatment: 'solid', height: '32px' })
   const blue = 'rgb(145, 167, 255)'
