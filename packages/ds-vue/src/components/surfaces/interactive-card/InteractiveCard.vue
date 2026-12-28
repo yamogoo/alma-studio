@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
+
 import {cardSeparator,provideSurfaceSeparator} from '../../../composables/surfaceBorder'
 import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
@@ -38,7 +40,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const attrs = useAttrs()
 const surface=useMaterial('Surface',props)
 const fallback=useCardIntent(props,'item')
-const profile=computed(()=>props.intent??(revision.value===50?'neutral':fallback.value))
+const profile=computed(()=>props.intent??(isClassicVersion(revision.value)?'neutral':fallback.value))
 const channels=useCardSurface({get intent(){return profile.value},get treatment(){return props.treatment}},true)
 const destination = computed(() => safeLinkHref(props.href))
 const forwarded = () => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'rel'))
@@ -82,7 +84,7 @@ provideSurfaceSeparator(()=>cardSeparator(profile.value,props.treatment,
     :data-intent="intent"
     :data-treatment="treatment"
     :style="channels"
-    :data-card-surface="channels ? ((revision===49||revision===50) ? revision : '') : undefined"
+    :data-card-surface="channels ? ((revision===49||isClassicVersion(revision)) ? revision : '') : undefined"
     :data-state="visualState"
     :data-forced-state="state !== undefined ? '' : undefined"
     :data-disabled="isDisabled ? '' : undefined"

@@ -1,3 +1,4 @@
+import {canonicalTreatments,isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {mergeCorners} from "@alma-tokens/tokens/corners"
 import {compilePlatform,type PlatformContext} from '@alma-tokens/compiler'
 import { inputBindings } from './inputBindings.ts'
@@ -22,9 +23,11 @@ type Defaults<C extends keyof Visual> = C extends 'Button' | 'IconButton'
 type Components = { readonly [C in keyof Visual]?: { readonly defaults?: Defaults<C> } }
 export interface AlmaThemeOverrides extends PaintLibrary, ThemeSettings {
   readonly platform?:PlatformContext
-  readonly cardSurface?: {readonly revision?:47|49|50;readonly intents:readonly string[]}
+  readonly cardSurface?: {readonly treatments?:SurfaceTreatments;readonly itemTreatments?:SurfaceTreatments;readonly revision?:47|49|50|51;readonly intents:readonly string[]}
   readonly controlSurface?: {
-    readonly revision?:47|50
+    readonly treatments?:SurfaceTreatments
+    readonly inputTreatments?:SurfaceTreatments
+    readonly revision?:47|50|51
     readonly separator?: 'semantic'|'surface'
     readonly intents: readonly string[]
     readonly inputIntents?: readonly string[]
@@ -145,25 +148,29 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
   const base = parent?.overrides
   const authored=patch.platform===undefined?base?.platform:freezeCopy(patch.platform)
   const platform=patch.platform===undefined?parent?.platform:compilePlatform(authored!,dsPrefix)
-  check(patch.cardSurface,['intents','revision'],name+'.cardSurface')
+  check(patch.cardSurface,['intents','revision','treatments','itemTreatments'],name+'.cardSurface')
   const cardSurface=patch.cardSurface?freezeCopy({...base?.cardSurface,...patch.cardSurface}):base?.cardSurface
   if(cardSurface){
+    checkTreatments(cardSurface.treatments,cardSurface.revision,base?.cardSurface?.treatments,['solid'])
+    checkTreatments(cardSurface.itemTreatments,cardSurface.revision,base?.cardSurface?.itemTreatments,['solid','transparent'])
     const ids=cardSurface.intents
-    if(cardSurface.revision!==undefined&&cardSurface.revision!==47&&cardSurface.revision!==49&&cardSurface.revision!==50)throw Error('Unsupported CardSurface revision')
-    if((base?.cardSurface?.revision!==undefined||cardSurface.revision!==undefined)&&((cardSurface.revision!==50&&!ids.includes('item'))||!ids.includes('panel')))
+    if(cardSurface.revision!==undefined&&cardSurface.revision!==47&&cardSurface.revision!==49&&!isClassicVersion(cardSurface.revision))throw Error('Unsupported CardSurface revision')
+    if((base?.cardSurface?.revision!==undefined||cardSurface.revision!==undefined)&&((!isClassicVersion(cardSurface.revision)&&!ids.includes('item'))||!ids.includes('panel')))
       throw Error('Missing mandatory CardSurface profile')
     if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||
       ids.some(id=>typeof id!=='string'||!/^[a-z][a-z0-9-]*$/.test(id)||base?.cardSurface&&!base.cardSurface.intents.includes(id)))
       throw Error('Invalid CardSurface intents')
   }
-  check(patch.controlSurface, ['revision','intents', 'inputIntents', 'buttonIntents', 'prominence', 'separator'], name + '.controlSurface')
+  check(patch.controlSurface, ['revision','intents','treatments','inputTreatments', 'inputIntents', 'buttonIntents', 'prominence', 'separator'], name + '.controlSurface')
   const controlSurface = patch.controlSurface ? freezeCopy({ ...base?.controlSurface, ...patch.controlSurface }) : base?.controlSurface
   if (controlSurface) {
     if(controlSurface.separator!==undefined && !['semantic','surface'].includes(controlSurface.separator))
       throw Error('Invalid Separator source')
+    checkTreatments(controlSurface.treatments,controlSurface.revision,base?.controlSurface?.treatments,['solid'])
+    checkTreatments(controlSurface.inputTreatments,controlSurface.revision,base?.controlSurface?.inputTreatments,['solid','outline'])
     const ids = controlSurface.intents
-    if(controlSurface.revision!==undefined&&controlSurface.revision!==47&&controlSurface.revision!==50)throw Error('Unsupported ControlSurface revision')
-    if(controlSurface.revision!==undefined&&(ids.includes('action')||!ids.includes('neutral')||controlSurface.prominence!==undefined))
+    if(controlSurface.revision!==undefined&&controlSurface.revision!==47&&!isClassicVersion(controlSurface.revision))throw Error('Unsupported ControlSurface revision')
+    if(controlSurface.revision!==undefined&&((controlSurface.revision!==51&&ids.includes('action'))||!ids.includes('neutral')||controlSurface.prominence!==undefined))
       throw Error('Invalid Core 47 ControlSurface')
     if (!Array.isArray(ids) || !ids.length || ids.some(id => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length)
       throw Error(name + '.controlSurface.intents requires unique active intents')
@@ -171,7 +178,7 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
       throw Error('Invalid ControlSurface prominence')
     const inputs = controlSurface.inputIntents
     if (inputs && (!Array.isArray(inputs) || !inputs.length || new Set(inputs).size !== inputs.length ||
-      inputs.some(id => id === 'primary' || id === 'plain' || (controlSurface.revision===50?!/^[a-z][a-z0-9-]*$/.test(id):!ids.includes(id)) ||
+      inputs.some(id => id === 'primary' || id === 'plain' || (isClassicVersion(controlSurface.revision)?!/^[a-z][a-z0-9-]*$/.test(id):!ids.includes(id)) ||
         base?.controlSurface?.inputIntents && !base.controlSurface.inputIntents.includes(id))))
       throw Error('Invalid Input intent selection')
     const supported = controlSurface.buttonIntents
@@ -397,4 +404,12 @@ export function defineTheme<const T extends AlmaDefineTheme>(input: T & Checked<
 
 export function withOverrides(parent: AlmaTheme, patch: AlmaThemeOverrides) {
   return resolve(parent.name, parent, patch)
+}
+
+type SurfaceTreatments=readonly (typeof canonicalTreatments[number])[]
+function checkTreatments(values:SurfaceTreatments|undefined,revision:number|undefined,parent:SurfaceTreatments|undefined,required:SurfaceTreatments){
+  if(values===undefined)return
+  if(revision!==51||!Array.isArray(values)||new Set(values).size!==values.length||
+     values.some(value=>!canonicalTreatments.includes(value)||parent&&!parent.includes(value))||
+     required.some(value=>!values.includes(value)))throw Error('Invalid active Surface treatments')
 }

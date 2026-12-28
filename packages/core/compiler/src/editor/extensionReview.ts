@@ -1,5 +1,6 @@
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
-import {intentDefinitions,type IntentOwner} from './intentPolicy'
+import {readRegistry} from './dtcg/registry'
+import {availableSurface,validateSurfaces,type SurfaceOwner,type SurfaceSelection,intentDefinitions,type IntentOwner} from './intentPolicy'
 import {exportAppearances} from './tokenIo'
 import type {RoleScope} from './semanticReplacer'
 import type {IntentExtension} from './archetypeExtensions'
@@ -67,4 +68,71 @@ export function reviewExtensions(input:RoleScope,owner:IntentOwner,entries:Inten
  }catch(error){conflicts.add((error as Error).message)}
  const candidate:ThemeBuilderConfig|undefined=conflicts.size?undefined:config
  return {conflicts:[...conflicts],candidate}
+}
+
+
+/** Run only on an explicit review command, outside reactive rendering. Never mutate a pin. */
+export function reviewSurfaceSelection(input:RoleScope,owner:SurfaceOwner,selection:SurfaceSelection,replacement?:string){
+ const config=structuredClone(input.config)
+ const rev=config.themes.revision
+ if(rev?.version!==51)throw Error('Choose Core 51 before changing available surfaces')
+ const current=availableSurface(config,owner)
+ const layer=rev.surfaces??={}
+ const patch=layer[owner]??={}
+ for(const axis of ['intents','treatments'] as const){
+   if(selection[axis]===undefined)delete patch[axis]
+   else Object.assign(patch,{[axis]:[...selection[axis]!]})
+ }
+ const next=availableSurface(config,owner)
+ const removed=[
+   ...current.active.filter(id=>!next.active.includes(id)).map(id=>['intent',id]),
+   ...current.treatments.filter(id=>!next.treatments.includes(id)).map(id=>['treatment',id])
+ ]
+ const conflicts=new Set<string>(),affected=new Set<string>()
+ if(replacement){
+   if(owner!=='controlSurface'||!next.active.includes(replacement)||!removed.some(([axis,id])=>axis==='intent'&&id==='accent'))
+     conflicts.add('Invalid replacement for Menu and Select')
+   else (layer.controlSurface??={}).selectionIntent=replacement
+ }
+ for(const [axis,id] of removed){
+   const matches=(s:string)=>s.replaceAll('.','/').includes('/'+axis+'/'+id+'/')
+   const owns=(s:string)=>s.includes(owner)||owner==='controlSurface'&&s.includes('models/surface')
+   const inspect=(node:unknown,path:string,facet=false)=>{
+     if(typeof node==='string'){
+       if(facet&&node===id||matches(node)&&owns(node))conflicts.add(path+' uses '+id)
+     }else if(node&&typeof node==='object')for(const [key,child] of Object.entries(node)){
+       if(matches(key)&&owns(key))conflicts.add(path+' references '+key)
+       inspect(child,path+'.'+key,facet||key===axis||key===axis+'s')
+     }
+   }
+   const {themes}=config
+   inspect(themes.surfaceModel?.protectedSources,'Protected paint')
+   inspect(config.components.recipeOverrides,'Recipe overrides')
+   inspect(config.products,'Local products')
+   inspect(input.products,'ProductDS')
+   inspect(config.settings?.interaction?.targets,'Platform targets')
+   inspect(rev.generation?.components,'Component defaults')
+   for(const [key,value] of Object.entries(rev.relative??{})){
+     if(matches(key)&&owns(key))affected.add('Dormant · '+key)
+     else inspect(value,key)
+   }
+   if(axis==='intent'&&owner==='controlSurface'){
+     for(const [child,role] of Object.entries(rev.input?.intents??{}))
+       if(role===id)conflicts.add('inputSurface.'+child+' depends on '+id)
+   }
+   if(owner==='controlSurface'&&axis==='intent'&&id==='accent')
+     affected.add('Menu and Select selection · accent → '+(replacement??'replacement required'))
+   affected.add(owner+'.'+axis+'.'+id+' · remove from generated recipes and exports')
+ }
+ try{
+   validateSurfaces(config)
+   if(!conflicts.size){
+     const registry=readRegistry(config)
+     for(const issue of registry.diagnostics)if(issue.severity==='error')conflicts.add(issue.id+' · '+issue.message)
+     for(const recipe of registry.componentRecipes??[]){
+       for(const path of recipe.tokenRefs.appearance)if(path.includes('/'+owner+'/'))affected.add(recipe.id+' · '+owner)
+     }
+   }
+ }catch(e){conflicts.add((e as Error).message)}
+ return {conflicts:[...conflicts],changes:[...affected],candidate:conflicts.size?undefined:config}
 }

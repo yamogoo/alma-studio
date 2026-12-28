@@ -51,7 +51,7 @@ export {borderPattern,borderPath,borderContracts,derivedBorders,type BorderEmpha
 export {surfaceMaterialTarget,surfaceContracts,activeLevels,CARD_SURFACE_ROOT} from './editor/surfaceContract'
 export {reviewProminence} from './editor/prominenceTransition'
 export {validateThemeParity,type ThemeSchema,type SemanticField} from './editor/themeParity'
-export {reviewExtensions} from './editor/extensionReview'
+export {reviewSurfaceSelection,reviewExtensions} from './editor/extensionReview'
 export * from './editor/workbench/product/contracts/registry'
 export * from './editor/workbench/product/contracts/availability'
 export * from './editor/workbench/product/contracts/build'

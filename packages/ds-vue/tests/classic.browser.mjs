@@ -3,7 +3,11 @@ import {build} from 'vite'
 import {chromium} from 'playwright'
 import {initialize,readRegistry,webFiles} from '@alma-tokens/compiler'
 
-const {config}=initialize({revision:50})
+const {output}=await build({logLevel:'error',build:{write:false,cssCodeSplit:false,rollupOptions:{
+ input:'tests/classic.fixture.ts',preserveEntrySignatures:'strict',output:{format:'iife',name:'Classic',inlineDynamicImports:true}}}})
+for(const revision of [50,51]){
+ console.log('Classic revision',revision)
+const {config}=initialize({revision})
 const input=config.themes.revision.input
 const statuses=['error','warning','success','info']
 const local={light:'accent/800',dark:'accent/100'}
@@ -32,8 +36,6 @@ const registry=readRegistry(config)
 assert.equal(registry.tokens.filter(t=>t.metadata.owner==='feedback').length,28)
 const {controlSurface,inputSurface,cardSurface}=registry.surfaceContracts
 const files=webFiles(registry,{prefix:'alma'},{semantic:true,foundations:true,themes:true,recipes:true,components:true})
-const {output}=await build({logLevel:'error',build:{write:false,cssCodeSplit:false,rollupOptions:{
- input:'tests/classic.fixture.ts',preserveEntrySignatures:'strict',output:{format:'iife',name:'Classic',inlineDynamicImports:true}}}})
 const browser=await chromium.launch()
 try{
  const page=await browser.newPage({reducedMotion:'reduce'})
@@ -43,7 +45,7 @@ try{
  await page.addStyleTag({content:output.find(f=>f.fileName.endsWith('.css')).source})
  await page.addStyleTag({content:[files['tokens.css'],files['themes.css'],files['components/input.css'],'*{transition:none!important;animation:none!important}'].join('\n')})
  await page.addScriptTag({content:output.find(f=>f.type==='chunk').code})
- await page.evaluate(args=>window.Classic.mount(...args),[controlSurface.intents,inputSurface.intents,cardSurface.intents])
+ await page.evaluate(args=>window.Classic.mount(...args),[controlSurface.intents,inputSurface.intents,cardSurface.intents,revision])
  const field=(intent,treatment,status)=>page.locator('.alma-input[data-intent="'+intent+'"][data-treatment="'+treatment+'"][data-validation="'+status+'"]')
  const paint=el=>{
    const text=el.querySelector('input')
@@ -136,3 +138,4 @@ try{
  assert.ok(cards.some(([,title,description])=>title!==description))
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
+}

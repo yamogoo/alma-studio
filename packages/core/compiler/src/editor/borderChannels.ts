@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import type {ResolvedAlias,ThemeBuilderConfig,ThemeMode} from './domain'
 import {borderPattern,borderPath,borderContracts,type BorderDerivation} from './borderPattern'
 import {shiftSurfaceTone} from './surfaceModel'
@@ -24,7 +25,7 @@ export function deriveBorderChannels(config:ThemeBuilderConfig,graph:ContrastGra
   const result=[...graph.theme]
   for(const [source,base] of byId){
     if(!source.endsWith('/border')||!owner.test(source)||base.extension)continue
-    if(revision.version===50 && (source.includes('/controlSurface/')||source.startsWith('theme/default/control/')))continue
+    if(isClassicVersion(revision.version) && (source.includes('/controlSurface/')||source.startsWith('theme/default/control/')))continue
     const background=source.replace(/border$/,'background')
     if(!byId.has(background))continue
     const children=pattern.map(spec=>{

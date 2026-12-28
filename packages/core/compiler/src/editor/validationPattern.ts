@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import type {ThemeBuilderConfig,ThemeMode} from './domain'
 import {canonicalTreatments} from '@alma-tokens/tokens/recipe-facets'
 import {patternStep} from './intentPolicy'
@@ -69,7 +70,7 @@ export function createValidation(config:ThemeBuilderConfig) {
 }
 
 export function validatePattern(config:ThemeBuilderConfig){
-  if(config.themes.revision?.version!==50)return
+  if(!isClassicVersion(config.themes.revision?.version))return
   const inputs=config.themes.revision.input
   const pattern=validationPattern(config)
   const check=(path:string,data:object,allowed:readonly string[])=>{

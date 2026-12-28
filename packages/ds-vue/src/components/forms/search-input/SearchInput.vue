@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
+
 import type { RadiusStrategy } from '../../../contracts/control'
 import {useAlmaTheme} from '../../../composables/useAlmaTheme'
 import { ref } from 'vue'
@@ -30,7 +32,7 @@ defineExpose(inputHandle(field))
 <template>
   <TextInput
     ref="field"
-    :treatment="theme.overrides.controlSurface?.revision===50 ? 'outline' : intent === 'plain' ? 'transparent' : undefined"
+    :treatment="isClassicVersion(theme.overrides.controlSurface?.revision) ? 'outline' : intent === 'plain' ? 'transparent' : undefined"
     v-bind="$attrs"
     :class="`${dsPrefix}-search-input`"
     :as="trigger ? 'button' : 'input'"

@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {viewSizes,viewSpacing} from '@alma-tokens/core-tokens/product'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath} from './sparseAppearance'
@@ -44,7 +45,7 @@ export function compositionRecipes(config:ThemeBuilderConfig):CompositionRecipe[
  const recipes=recipeDefinitions(radius)
  if(isSparseVersion(config.themes.revision?.version))for(const recipe of recipes){
    if(recipe.owner==='card')recipe.mapping.surface='cardSurface/intent/neutral/treatment/solid/state/default'
-   if(recipe.owner==='item')recipe.mapping.surface=config.themes.revision?.version===50?'itemSurface/intent/item/treatment/transparent':'cardSurface/intent/item/treatment/transparent'
+   if(recipe.owner==='item')recipe.mapping.surface=isClassicVersion(config.themes.revision?.version)?'itemSurface/intent/item/treatment/transparent':'cardSurface/intent/item/treatment/transparent'
    if(recipe.owner==='control')recipe.mapping.surface='controlSurface/intent/neutral/treatment/solid'
  }
  return recipes;
@@ -102,7 +103,7 @@ export function mergeComposition(config:ThemeBuilderConfig,recipes:CompositionRe
  const merge=(value:CompositionMapping,patch?:CompositionOverride):CompositionMapping=>{const inherited=typeof value.inset==='string'?{inline:value.inset,block:value.inset}:value.inset,inset=typeof patch?.inset==='object'?{...inherited,...patch.inset}:patch?.inset??value.inset;return {...value,...patch,inset,geometry:{...value.geometry,...patch?.geometry}}};
  const mapping=merge(merge(base,defaults),override);
  if(isSparseVersion(config.themes.revision?.version)){
-   if(owner==='item'&&config.themes.revision?.version===50&&mapping.surface.startsWith('cardSurface/intent/item/'))
+   if(owner==='item'&&isClassicVersion(config.themes.revision?.version)&&mapping.surface.startsWith('cardSurface/intent/item/'))
      return {...mapping,surface:mapping.surface.replace('cardSurface/','itemSurface/')}
    if(owner==='card'&&mapping.surface==='card/intent/neutral/treatment/subtle')return {...mapping,surface:base.surface}
    if(owner==='control' && mapping.surface.startsWith('surface/intent/action/'))
@@ -144,7 +145,7 @@ export function compositionAppearance(config:ThemeBuilderConfig,archetypes:Resol
  for(const recipe of compositionRecipes(config))for(const slug of ["default",...config.products.map(product=>product.slug)]){
   const mapping=effectiveComposition(config,recipe.owner,slug),prefix=`${appearanceReference(mapping.surface)}/`;
   for(const source of archetypes){const raw=appearanceReference(source.exportId??source.id)
-   const path=config.themes.revision?.version===50?raw.replace('/cardSurface/intent/item/','/itemSurface/intent/item/'):raw;if(!path.startsWith(prefix))continue;
+   const path=isClassicVersion(config.themes.revision?.version)?raw.replace('/cardSurface/intent/item/','/itemSurface/intent/item/'):raw;if(!path.startsWith(prefix))continue;
    const id=`theme/${slug}/composed/${recipe.owner}/${path.slice(prefix.length)}`,ref=slug!=="default"&&mapping.surface===effectiveComposition(config,recipe.owner).surface?`theme/default/composed/${recipe.owner}/${path.slice(prefix.length)}`:path;
    output.push({...source,id,exportId:id,semantic:resolveSemanticIdentity(id),light:ref,dark:ref,lightColorValue:undefined,darkColorValue:undefined,lightOpacityRef:undefined,darkOpacityRef:undefined,lightAlphaRef:undefined,darkAlphaRef:undefined,lightMaterialized:undefined,darkMaterialized:undefined});
   }
@@ -170,7 +171,7 @@ export function validateCompositions(config:ThemeBuilderConfig,geometry:Componen
   const surfacePath=isSparseVersion(config.themes.revision?.version)?(recipe.owner==='panel'?'theme/default/archetypes/cardSurface/intent/panel/':sparsePath(canonical)):canonical
   if(!appearance.some(token=>(token.exportId??token.id).startsWith(surfacePath)))fail(`theme/${slug}/composed/${recipe.owner}`,`Unresolved semantic surface ${mapping.surface}.`);
   for(const ref of Object.values(mapping.geometry))if(!ref.startsWith("view/")&&!ref.startsWith("component/default/archetypes/")&&!foundations.has(ref))fail(`theme/${slug}/composed/${recipe.owner}`,"Recipe geometry must reference View, an intrinsic archetype or a Foundation.");
-  if(mapping.surface.split('/')[0]!== (isSparseVersion(config.themes.revision?.version)&&recipe.owner==='item'?(config.themes.revision?.version===50?'itemSurface':'cardSurface'):config.themes.revision && recipe.mapping.surface.startsWith('surface/')?'controlSurface':config.themes.revision&&recipe.mapping.surface.startsWith('card/intent/')?'cardSurface':recipe.mapping.surface.split('/')[0]))fail(`theme/${slug}/composed/${recipe.owner}/surface`,"Recipe presentation must preserve the archetype responsibility.");
+  if(mapping.surface.split('/')[0]!== (isSparseVersion(config.themes.revision?.version)&&recipe.owner==='item'?(isClassicVersion(config.themes.revision?.version)?'itemSurface':'cardSurface'):config.themes.revision && recipe.mapping.surface.startsWith('surface/')?'controlSurface':config.themes.revision&&recipe.mapping.surface.startsWith('card/intent/')?'cardSurface':recipe.mapping.surface.split('/')[0]))fail(`theme/${slug}/composed/${recipe.owner}/surface`,"Recipe presentation must preserve the archetype responsibility.");
   for(const [slot,reference]of Object.entries(mapping.geometry)){
    const target='theme/'+slug+'/composed/'+recipe.owner+'/'+slot;
    const problem=bindingProblem(tokenKind(target),reference);

@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {buttonIntents,inputIntents} from './intentPolicy'
 import {archetypePath,revisionGeometry,revisionAppearance} from './archetypeRevision'
@@ -523,7 +524,7 @@ export function generateConcreteTheme(
     if (!component) continue;
     const policy=config.components.materialization?.[id]??component.materialization;
     if(policy==="none")continue;
-    const inputDomain=config.themes.revision && id==='input'?(config.themes.revision.version===50?[]:inputIntents(config).names):undefined;
+    const inputDomain=config.themes.revision && id==='input'?(isClassicVersion(config.themes.revision.version)?[]:inputIntents(config).names):undefined;
     for(const binding of concreteAppearanceSlots(id,inputDomain).filter(binding=>isSparseVersion(config.themes.revision?.version)&&binding.slot.startsWith('treatment/subtle/')?false:policy==="slots"||(binding.slot.startsWith("intent/")||binding.slot.startsWith("treatment/")))){const raw=controlPath(appearanceReference(binding.source),config.themes.revision),path=isSparseVersion(config.themes.revision?.version)?raw.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/'):raw,source=archetypes.find(token=>legacyAppearancePath(token)===path);if(!source){
       const slot=canonicalSemanticPath('theme/default/'+component.category+'/'+id+'/'+binding.slot)
       if(config.themes.revision && semanticAxes(path).intent==='neutral' &&
@@ -538,7 +539,7 @@ export function generateConcreteTheme(
       if (path === suffix) continue;
       const owner = suffix.split("/")[0]!;
       if(owner==='controlSurface' && id==='button'){
-        if(config.themes.revision?.version===50)continue
+        if(isClassicVersion(config.themes.revision?.version))continue
         if(!allowed?.includes(semanticAxes(path).intent))continue;
         const name='theme/default/control/button/'+suffix;
         output.push({...alias,id:name,exportId:name,light:path,dark:path,lightColorValue:undefined,darkColorValue:undefined,lightOpacityRef:undefined,darkOpacityRef:undefined,lightAlphaRef:undefined,darkAlphaRef:undefined});
@@ -578,6 +579,7 @@ export function generateConcreteTheme(
   const publicNeutral=!isSparseVersion(config.themes.revision?.version) && archetypes.some(row=>row.id.startsWith(CONTROL_SURFACE_ROOT+'/intent/neutral/'));
   const bindings=(config.themes.default?.bindings??[]).filter(binding=>{
     if(!converted.has(binding.id))return true;
+    if(config.themes.revision?.version===51&&binding.id.startsWith('theme/default/control/button/controlSurface/'))return false;
     if(binding.id.startsWith('theme/default/control/input/'))return true;
     if(!binding.id.startsWith('theme/default/control/button/controlSurface/'))return !publicNeutral;
     if(config.themes.revision?.prominence?.enabled)return false;

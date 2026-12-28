@@ -1,4 +1,5 @@
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+import {controlPaintState} from './intentPolicy'
 import {sparsePath} from './sparseAppearance'
 import {controlPath} from '../semanticPath'
 import type {ThemeBuilderConfig} from './domain'
@@ -38,7 +39,9 @@ export function paintPalette(resolve:(id:string,mode:ThemeMode)=>FiniteRGBA,mode
  add('canvas-background','archetypes/canvas/background');
  add('canvas-foreground','archetypes/text/primary/foreground');
  for(const state of ALMA_INTERACTION_STATES)for(const channel of ['background','foreground','border']){
-   add(state+'-'+channel,'models/surface/intent/'+paintIntent(revision)+'/treatment/solid/prominence/low/state/'+state+'/'+channel);
+   const intent=paintIntent(revision)
+   const paint=revision?controlPaintState(revision,intent,'solid',state):state
+   add(state+'-'+channel,'models/surface/intent/'+intent+'/treatment/solid/prominence/low/state/'+paint+'/'+channel);
  }
  return output;
 }

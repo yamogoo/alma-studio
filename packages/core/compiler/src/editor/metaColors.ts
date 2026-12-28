@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isMetaColor,metaColorPath,metaColorRoot,validMetaName,keyColorReference,roleStep} from './keyColorReference';
 import {SURFACE_INTENTS,SURFACE_MODEL_ROOT,canonicalSemanticPath} from '../semanticPath';
@@ -7,7 +8,7 @@ import {moveScaleStep, resolveColorSteps} from './colorScales';
 import type {SemanticAlias, ThemeBuilderConfig} from './domain';
 
 export const requiredMetaColors=['action','neutral','accent','success','danger','warning','info',...actionVariants.map(key=>'action-'+key)]
-export const mandatoryColors=(config:ThemeBuilderConfig)=>config.themes.revision?.version===50
+export const mandatoryColors=(config:ThemeBuilderConfig)=>isClassicVersion(config.themes.revision?.version)
   ? requiredMetaColors.filter(name=>name!=='action-link') : requiredMetaColors
 export type MetaColor = {name: string; sourceName?:string; label?:string; description?:string; fromSurface?:Partial<Record<'light'|'dark',boolean>>; lightOpacityRef?:string; darkOpacityRef?:string; light: string; dark: string};
 export * from './keyColorReference';
@@ -80,7 +81,7 @@ export function inverseReference(config:ThemeBuilderConfig,ref:string) {
 
 export function metaColorEntries(config:ThemeBuilderConfig){
   return Object.entries(config.themes.default?.meta?.color??{}).filter(
-    (entry):entry is [string,Omit<MetaColor,'name'>]=>config.themes.revision?.version!==50||entry[0]!=='patterns'
+    (entry):entry is [string,Omit<MetaColor,'name'>]=>!isClassicVersion(config.themes.revision?.version)||entry[0]!=='patterns'
   )
 }
 
@@ -111,7 +112,7 @@ export function metaColors(config: ThemeBuilderConfig): MetaColor[] {
 export function saveKeyColors(config:ThemeBuilderConfig, rows:MetaColor[]) {
   const names = new Set<string>();
   for (const {name} of rows) {
-    if (config.themes.revision?.version===50&&name==='patterns'||!validMetaName(name) || names.has(name) || name in Object.prototype) throw Error('Invalid or duplicate Key Color '+name);
+    if (isClassicVersion(config.themes.revision?.version)&&name==='patterns'||!validMetaName(name) || names.has(name) || name in Object.prototype) throw Error('Invalid or duplicate Key Color '+name);
     names.add(name);
   }
   if(config.themes.revision){
@@ -125,7 +126,7 @@ export function saveKeyColors(config:ThemeBuilderConfig, rows:MetaColor[]) {
       roleStep(row.dark)
     }
     const meta=(config.themes.default??={}).meta??={}
-    const patterns=config.themes.revision.version===50&&meta.color?.patterns
+    const patterns=isClassicVersion(config.themes.revision.version)&&meta.color?.patterns
     meta.color=Object.fromEntries(rows.map(({name,...value})=>[name,value]))
     if(patterns)meta.color.patterns=patterns
     return
@@ -241,7 +242,7 @@ function moveKey(config:ThemeBuilderConfig,name:string,next:string){
 }
 
 export function renameKeyColor(config:ThemeBuilderConfig,name:string,next:string){
-  if(isSparseVersion(config.themes.revision?.version)&&(mandatoryColors(config).includes(name)||config.themes.revision?.version===50&&name==='patterns'))throw Error('Mandatory Meta Color '+name)
+  if(isSparseVersion(config.themes.revision?.version)&&(mandatoryColors(config).includes(name)||isClassicVersion(config.themes.revision?.version)&&name==='patterns'))throw Error('Mandatory Meta Color '+name)
   const rows=config.themes.default?.meta?.color
   if(!config.themes.revision||!rows||!Object.hasOwn(rows,name)||!validMetaName(next)||
     next==='prototype'||next in Object.prototype||Object.hasOwn(rows,next))throw Error('Invalid Key Color rename')
@@ -252,7 +253,7 @@ export function renameKeyColor(config:ThemeBuilderConfig,name:string,next:string
 }
 
 export function replaceKeyColor(config:ThemeBuilderConfig,name:string,replacement?:string) {
-  if(isSparseVersion(config.themes.revision?.version)&&(mandatoryColors(config).includes(name)||config.themes.revision?.version===50&&name==='patterns'))throw Error('Mandatory Meta Color '+name)
+  if(isSparseVersion(config.themes.revision?.version)&&(mandatoryColors(config).includes(name)||isClassicVersion(config.themes.revision?.version)&&name==='patterns'))throw Error('Mandatory Meta Color '+name)
   const rows=metaColors(config);
   const from=metaColorPath(name);
   if (replacement===name || (replacement && !rows.some(row=>row.name===replacement))) throw Error('Invalid replacement');
@@ -280,7 +281,7 @@ export function offsetStep(key:string, source:string, steps:readonly number[], o
 export function metaColorAliases(config: ThemeBuilderConfig): SemanticAlias[] {
   const names = new Set<string>();
   return metaColors(config).map(({name, label, light, dark, lightOpacityRef, darkOpacityRef, fromSurface}) => {
-    if (config.themes.revision?.version===50&&name==='patterns'||!validMetaName(name) || names.has(name)) throw new Error('Invalid or duplicate Key Color name '+name);
+    if (isClassicVersion(config.themes.revision?.version)&&name==='patterns'||!validMetaName(name) || names.has(name)) throw new Error('Invalid or duplicate Key Color name '+name);
     names.add(name);
     try { roleStep(light); roleStep(dark); } catch {
       throw new Error('Key Color '+name+' needs a palette tone in each mode.');

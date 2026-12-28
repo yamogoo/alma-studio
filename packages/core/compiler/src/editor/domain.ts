@@ -5,7 +5,7 @@ export type {CarrierId,HmiDeviceType,PlatformId,ViewingDistance} from '@alma-tok
 import {cleanRolePath} from './colorRole'
 import { canonicalTreatments, LEGACY_COLOR_TREATMENTS } from '@alma-tokens/tokens/recipe-facets'
 import { controlPath, CONTROL_SURFACE_ROOT } from '../semanticPath';
-import { patternStep, stateShift } from './intentPolicy';
+import { isFieldSeed,controlPaintState,patternStep, stateShift } from './intentPolicy';
 import { resolveAppearanceValues, validateRoleBindings } from '@alma-tokens/tokens/appearance';
 import { distanceFactor, hmiSize, minimum, activeTargets, type Interaction } from './projectInteraction';
 import type { AppearanceChannel, colorChannels } from './appearanceChannels';
@@ -3226,7 +3226,9 @@ function resolveThemeModel(
         const direction=pattern?.direction ?? (inverse?'reverse':'forward')
         const foregroundDefault = root === ALMA_SURFACE_MODEL_ROOT && channel.role === 'foreground'
           ? effectiveSurfaceForegroundToneOffset(statePattern,treatment as ColorTreatment) : 0;
-        const stateValues = configuredStates.map(id => ({
+        const field=revision&&isFieldSeed(revision,tone)
+        const stateValues = configuredStates.filter(id=>root!==ALMA_SURFACE_MODEL_ROOT||!revision||
+          (field?id!=='selected':controlPaintState(revision,tone,treatment,id)===id)).map(id => ({
           id, amount: id==='default' ? foregroundDefault : alphaStates ? 0 :
             stateShift(pattern,channel.role.split("-")[0] as SurfaceStateChannel,id,amounts[id]),
         }));

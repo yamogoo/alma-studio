@@ -1,3 +1,5 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
+import {availableSurface,controlPaintState,type SurfaceOwner} from './intentPolicy'
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
 import type {ResolvedAlias,ThemeBuilderConfig} from './domain'
 import {shiftSurfaceTone} from './surfaceModel'
@@ -79,7 +81,20 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
   const color=new Map(graph.colors.map(row=>[row.name,row]))
   const material=createColorMaterializer(graph.theme,graph.colors,graph.foundations,graph.opacity)
   const available=graph.foundations.filter(t=>t.kind==='opacity').sort((a,b)=>a.value-b.value)
-  const classic=config.themes.revision?.version===50
+  const classic=isClassicVersion(config.themes.revision?.version)
+  const rev=config.themes.revision
+  const domains=new Map<SurfaceOwner,ReturnType<typeof availableSurface>>()
+  function dormant(path:string){
+    if(rev?.version!==51||!path.startsWith(root))return false
+    const owner=path.split('/')[3] as SurfaceOwner
+    if(!['controlSurface','inputSurface','itemSurface','cardSurface'].includes(owner))return false
+    if(!domains.has(owner))domains.set(owner,availableSurface(config,owner))
+    const domain=domains.get(owner)!
+    const {intent,treatment,state}=semanticAxes(path)
+    return domain.supported.includes(intent)&&(!domain.active.includes(intent)||
+      ['solid','outline','transparent'].includes(treatment)&&!domain.treatments.some(t=>t===treatment)||
+      owner==='controlSurface'&&controlPaintState(rev,intent,treatment,state)!==state)
+  }
   const late=(path:string)=>classic&&(path.includes('/inputSurface/')||path.includes('/itemSurface/')||path.endsWith('/foregroundLow'))
   const compatible=(path:string)=>classic&&late(path)?
     /^theme\/default\/archetypes\/(inputSurface|itemSurface|cardSurface)\/.+\/(background|foreground|foregroundLow|foregroundSubtle|foregroundPlaceholder|border|borderContrast)$/.test(path):/^theme\/default\/archetypes\/(layout|controlSurface|cardSurface)\/.+\/(background|foreground|border)$/.test(path)
@@ -91,6 +106,7 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
       if(visiting.has(path))throw Error('Cyclic relative channel '+path)
       visiting.add(path)
       const row=byId.get(path)
+      if(!row&&dormant(path)){visiting.delete(path);return}
       if(!row||!compatible(path)||row.backgroundSource?.type==='gradient')throw Error('Invalid channel target '+path)
       const {ref}=mapping
       if(mapping.mode==='manual'){

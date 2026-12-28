@@ -7,7 +7,7 @@ import { canonicalTreatments, patternStep } from './intentPolicy'
 import type { SemanticAlias, ThemeBuilderConfig, ThemeMode } from './domain'
 import { semanticAxes, SURFACE_MODEL_ROOT } from '../semanticPath'
 import { interactiveForegroundSeed, interactiveBackgroundSeed } from './interactiveInheritance'
-import { intentDefinitions,systemIntents } from './intentPolicy'
+import { fieldSeeds,activeTreatments,validateSurfaces,intentDefinitions,systemIntents } from './intentPolicy'
 
 import {COLOR_TREATMENTS as treatments} from '@alma-tokens/tokens/recipe-facets'
 import {internalSlot} from './controlSlots'
@@ -21,15 +21,20 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   if(ALMA_INTERACTION_STATES.join()!==config.themes.states.join())throw Error('Closed Default state matrix')
   for(const field of ['archetypes','controlSurface','cardSurface','intents','states','channels','treatments'])
     if(Object.hasOwn(config.themes.default??{},field))throw Error('Closed Default structure '+field)
-  const definitions=systemIntents(config,'controlSurface')
+  validateSurfaces(config)
+  const rev=config.themes.revision
+  const definitions=rev.version===51?intentDefinitions(config,'controlSurface').filter(d=>d.operation!=='add'):systemIntents(config,'controlSurface')
+  const controlTreatments=activeTreatments(rev,'controlSurface')
+  const cardTreatment=(id:string)=>rev.version!==51||activeTreatments(rev,semanticAxes(id).intent==='item'?'itemSurface':'cardSurface').some(t=>t===semanticAxes(id).treatment)
   const active=new Set(definitions.filter(d=>d.active).map(d=>d.name))
-  const card=systemIntents(config,'cardSurface')
+  const card=rev.version===51?intentDefinitions(config,'cardSurface').filter(d=>d.operation!=='add'):systemIntents(config,'cardSurface')
   const cardNames=new Set(card.filter(row=>row.active).map(row=>row.name))
   const sparse=isSparseVersion(config.themes.revision.version)
   const result=aliases.filter(row=>{
     if(sparse && row.id.includes('/treatment/subtle/') && (row.id.startsWith('card/intent/')||row.id.startsWith(SURFACE_MODEL_ROOT+'/')))return false
-    if(row.id.startsWith('card/intent/'))return cardNames.has(semanticAxes(row.id).intent)
+    if(row.id.startsWith('card/intent/'))return cardNames.has(semanticAxes(row.id).intent)&&cardTreatment(row.id)
     if(!row.id.startsWith(SURFACE_MODEL_ROOT+'/'))return true
+    if(rev.version===51&&!controlTreatments.some(t=>t===semanticAxes(row.id).treatment))return false
     const name=semanticAxes(row.id).intent
     return name && active.has(name==='neutralInverse'?'neutral-inverse':name)
   })
@@ -39,7 +44,7 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
     if(!def.active)continue
     const role=sparse&&'roleName' in def?String(def.roleName):card.find(row=>row.roleRef===def.roleRef&&row.pattern==='default')!.name
     for(const row of cardAppearanceSeeds(role,def.name,config.themes.revision)){
-      if(ids.has(row.id))continue
+      if(ids.has(row.id)||!cardTreatment(row.id))continue
       for(const mode of ['light','dark'] as const){
         const step=moveScaleStep(Number(row[mode].split('/').at(-1)),0,steps)
         const direction=config.themes.revision.generation?.patterns?.[def.pattern]?.direction??(def.pattern==='inverse'?'reverse':'forward')
@@ -48,12 +53,24 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
       result.push({...row,lightOrigin:'auto',darkOrigin:'auto'})
     }
   }
-  for(const def of definitions) {
+  // The historic inverse field pattern uses the action-inverse Meta key.
+  // Generate this input only for active fields, independently of Button axes.
+  const seeds=[...definitions]
+  const fields=new Set<string>()
+  for(const {key,role} of fieldSeeds(config).values()){
+    const source=definitions.find(d=>d.name===role)
+    if(!source)throw Error('Missing InputSurface seed '+role)
+    fields.add(key)
+    seeds.push({...source,name:key,active:true})
+  }
+  for(const def of seeds) {
     if(!def.active)continue
     const role=sparse&&'roleName' in def?String(def.roleName):definitions.find(d=>d.roleRef===def.roleRef&&d.pattern==='default')!.name
     if(role.includes('/'))throw Error('Select a single-segment intent name for '+role)
     const name=def.name==='neutral-inverse' && result.some(a=>semanticAxes(a.id).intent==='neutralInverse')?'neutralInverse':def.name
-    for(const treatment of sparse?canonicalTreatments:treatments)for(const channel of ['foreground','background','border']) {
+    const styles=fields.has(def.name)?activeTreatments(rev,'inputSurface'):
+      sparse?controlTreatments:treatments
+    for(const treatment of styles)for(const channel of ['foreground','background','border']) {
       const id=SURFACE_MODEL_ROOT+'/intent/'+name+'/treatment/'+treatment+'/prominence/low/'+channel
       if(ids.has(id))continue
       const value=(mode:ThemeMode)=>channel==='foreground'?interactiveForegroundSeed(role,treatment,mode):interactiveBackgroundSeed(role,mode)
@@ -71,7 +88,7 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
     const system=owner==='controlSurface'?definitions:card
     const seeds=result.filter(a=>a.id.startsWith(prefix))
     for(const def of intentDefinitions(config,owner)){
-      if(!def.operation)continue
+      if(!def.operation||!def.active)continue
       const source=system.find(d=>d.id===def.sourceId)!
       const original=sparse&&'roleName' in source?source.roleName:system.find(d=>d.id===source.roleRef)!.name
       const template=source.name==='neutral-inverse'&&seeds.some(r=>r.id.startsWith(prefix+'neutralInverse/'))?'neutralInverse':source.name

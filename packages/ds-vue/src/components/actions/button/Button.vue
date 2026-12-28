@@ -41,6 +41,8 @@ function attributes() {
   const available = policy?.buttonIntents ?? policy?.intents
   if (available && intent && !available.includes(intent === 'neutralInverse' ? 'neutral-inverse' : intent))
     throw Error('Unavailable ControlSurface.' + intent)
+  if (!internal && policy?.treatments && !policy.treatments.some(value=>value===attributes['data-button-treatment']))
+    throw Error('Inactive ControlSurface treatment '+attributes['data-button-treatment'])
   if (policy?.revision!==undefined && attributes['data-button-treatment']==='subtle')throw Error('Unavailable ControlSurface treatment')
   if (policy && !internal) {
     const level = policy.prominence

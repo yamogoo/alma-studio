@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {classicAppearance} from './classicAppearance'
 import {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
 export {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
@@ -617,7 +618,7 @@ export function resolveAppearanceContrast(graph: ContrastGraph, options: Foregro
     }
   }
   const themeRows=deriveBorderChannels(config,{...graph,theme:resolved})
-  if(config.themes.revision?.version!==50)return themeRows
+  if(!isClassicVersion(config.themes.revision?.version))return themeRows
   const classic=classicAppearance(config,{...graph,theme:themeRows})
   if(config.themes.revision.origin!=='new')return classic
   // The final backdrop includes the appearance opacity ceiling. Only generated

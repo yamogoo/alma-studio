@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {gradientsOf} from './gradientRegistry'
 import { cleanRolePath, NO_COLOR_ROLE } from './colorRole'
@@ -155,7 +156,7 @@ export function reviewRoleChanges(input:RoleScope,operations:RoleChange[]):Repla
   }
   if(t.default?.meta?.color){
     const colors:Record<string,Omit<import('./metaColors').MetaColor,'name'>>=t.default.meta.color
-    t.default.meta.color=rekey(colors,key=>revision.version===50&&key==='patterns'?key:removedNames.has(key)?undefined:mapping.get(key)??key)
+    t.default.meta.color=rekey(colors,key=>isClassicVersion(revision.version)&&key==='patterns'?key:removedNames.has(key)?undefined:mapping.get(key)??key)
   }
   const slot=(id:string)=>{
     if(id.startsWith("theme/default/meta/color/"))return ref("meta",id)

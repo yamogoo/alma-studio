@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import type {ResolvedAlias,ThemeMode} from './domain'
 import type {ThemeRevision} from './intentPolicy'
 
@@ -47,7 +48,7 @@ export function borderPath(base:string,channel:BorderChannel){
 }
 export function borderContracts(revision:ThemeRevision) {
   const patch=revision.borderBindings??{}
-  const allowed=revision.version===50?['default']:['default','low','medium','high']
+  const allowed=isClassicVersion(revision.version)?['default']:['default','low','medium','high']
   for(const [owner,value] of Object.entries(patch)){
     const choices=owner==='separator'?['semantic','surface']:['input','button'].includes(owner)?allowed:[]
     if(!choices.includes(value))throw Error('Invalid border binding for '+owner)

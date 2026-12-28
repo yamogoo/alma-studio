@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {resolveColorSteps,type ColorManifest} from '@alma-tokens/colors'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {surfaceInput} from './domain'
@@ -22,7 +23,7 @@ export function captureDecisions(document:object,config:ThemeBuilderConfig,mode:
     ||config.colors.light||config.colors.dark||config.colors.recovery)return
   const steps=new Set(resolveColorSteps(config.colors))
   const byId=new Map(theme.map(row=>[appearancePath(row),row]))
-  const surface=(intent:string)=>themes.revision?.version===50&&intent==='item'
+  const surface=(intent:string)=>isClassicVersion(themes.revision?.version)&&intent==='item'
     ?card(intent).replace('cardSurface/','itemSurface/'):card(intent)
   const choices:Decision[]=[]
   const step=(ref:string)=>/^neutral\/\d+$/.test(ref)?Number(ref.split('/')[1]):undefined

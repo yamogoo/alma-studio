@@ -59,6 +59,7 @@ function icon(): RecipeStyles {
 
 import {appliedField,feedbackStatuses,inputSurfaceRoot,type FieldState} from './validationPattern'
 export interface ControlDomain {
+  treatments?:readonly import('./intentPolicy').SurfaceTreatment[]
   fieldConfig?:import('./domain').ThemeBuilderConfig
   version?:number
   intents:readonly string[]
@@ -85,7 +86,7 @@ function button(domain?: ControlDomain): RecipeStyles {
     };
   }), { ...buttonDefaults, density: 'default', motion: 'normal' }, {
     intent: choices(intents), prominence: choices(levels),
-    treatment: Object.fromEntries(surfaceTreatments(domain).map(t => [t, { root: { backdropBlur: blur(t) } }])),
+    treatment: Object.fromEntries((domain?.treatments??surfaceTreatments(domain)).map(t => [t, { root: { backdropBlur: blur(t) } }])),
     density: Object.fromEntries(['compact', 'default', 'comfortable'].map((d, i) => [d, { root: { strokeWidth: ref('strokeWidth/' + (i + 1)) } }])),
     radiusStrategy: radiusChoices('root'), motion: choices(['normal', 'reduced']),
     insetInlineStart: choices(insets), insetInlineEnd: choices(insets),
@@ -96,7 +97,7 @@ function button(domain?: ControlDomain): RecipeStyles {
       set: { root: { ['paddingInline' + edge]: control(size, 'paddingInline') } } });
   }
   if (domain?.defaultIntent) styles.defaults.intent=domain.defaultIntent;
-  for (const intent of intents) for (const treatment of surfaceTreatments(domain))
+  for (const intent of intents) for (const treatment of (domain?.treatments??surfaceTreatments(domain)))
     for (const prominence of levels.length?levels:['']) for (const state of styles.statePriority) {
       const path = SURFACE_MODEL_ROOT + surfacePath(intent, treatment, prominence, state);
       styles.compoundVariants.push({ when: { intent, treatment, prominence, state }, set: {
@@ -126,7 +127,7 @@ function field(domain?: ControlDomain): RecipeStyles {
     icon: square(geometry('icon/size/md/size')),
   })), { ...inputDefaults, validation: 'none', radiusStrategy: 'system', filled: 'false', density: 'default', type: 'text', as: 'input' }, {
     ...(domain && {presentation: choices(inputPresentations)}),
-    intent: choices(domain?.intents??inputAxes.intent), treatment: choices(surfaceTreatments(domain)), prominence: choices(levels),
+    intent: choices(domain?.intents??inputAxes.intent), treatment: choices((domain?.treatments??surfaceTreatments(domain))), prominence: choices(levels),
     density: choices(['default', 'compact', 'comfortable']),
     as: { input: {}, button: { input: { height: 'auto', textAlign: 'start', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } } },
     type: { text: {}, number: { root: { columnGap: space(2) }, input: { appearance: 'textfield', paddingInlineEnd: 0 } } },
@@ -152,7 +153,7 @@ function field(domain?: ControlDomain): RecipeStyles {
     styles.variants.validation.info={}
     styles.statePriority=['default','focused','hover','pressed','disabled']
     styles.defaults.intent=domain.defaultIntent??'neutral'
-    for(const intent of domain.intents)for(const treatment of surfaceTreatments(domain))for(const key of styles.statePriority){
+    for(const intent of domain.intents)for(const treatment of (domain?.treatments??surfaceTreatments(domain)))for(const key of styles.statePriority){
       const state=key as FieldState
       const fieldIntent=intent??'neutral'
       const root=inputSurfaceRoot+'intent/'+fieldIntent+'/treatment/'+treatment+'/state/'
@@ -186,7 +187,7 @@ function field(domain?: ControlDomain): RecipeStyles {
     {}, ...(domain?.intents??['accent']).map(intent=>({intent})),
     {validation:'success',intent:'success'}, {validation:'invalid',intent:'danger'}, {validation:'warning',intent:'warning'}
   ]
-  for (const treatment of surfaceTreatments(domain)) for (const prominence of levels.length?levels:['']) {
+  for (const treatment of (domain?.treatments??surfaceTreatments(domain))) for (const prominence of levels.length?levels:['']) {
     for (const state of styles.statePriority) {
       // Internal slot first, then the explicit semantic choice and finally validation.
       for (const {intent,validation} of modes) {

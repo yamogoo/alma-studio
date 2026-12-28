@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
 import {dsPrefix} from '@alma-tokens/tokens/prefix'
 import {computed} from 'vue'
@@ -8,7 +9,7 @@ export function useCardIntent(props:{intent?:string}, profile:'panel'|'item'){
   return computed(()=>props.intent??(theme.value.overrides.cardSurface?.revision!==undefined?profile:'neutral'))
 }
 
-export function cardState(revision:47|49|50|undefined,intent:string,state:string){
+export function cardState(revision:47|49|50|51|undefined,intent:string,state:string){
   return itemOnlyCardStates(revision) && intent!=='item' ? 'default' : state
 }
 
@@ -20,10 +21,13 @@ export function useCardSurface(props:{intent?:string;treatment?:CardTreatment},i
   return computed(()=>{
     if(!theme.value.overrides.controlSurface&&(theme.value.overrides.cardSurface?.revision??0)<49&&(!props.intent||interactive)&&props.treatment!=='transparent')return
     const intent=props.intent??'neutral',treatment=props.treatment??'solid'
-    const isItem=theme.value.overrides.cardSurface?.revision===50&&intent==='item'
+    const isItem=isClassicVersion(theme.value.overrides.cardSurface?.revision)&&intent==='item'
     if(!/^[a-z][a-z0-9-]*$/.test(intent)||!isItem&&theme.value.overrides.cardSurface&&!theme.value.overrides.cardSurface.intents.includes(intent))throw Error('Invalid CardSurface Intent')
     const revision=theme.value.overrides.cardSurface?.revision
     const sparse=revision!==undefined
+    const card=theme.value.overrides.cardSurface
+    const allowed=isItem?card?.itemTreatments:card?.treatments
+    if(allowed&&!allowed.some(value=>value===treatment))throw Error('Inactive '+(isItem?'Item':'Card')+'Surface treatment '+treatment)
     if(sparse&&treatment==='subtle')throw Error('Subtle requires a local recipe binding')
     const result:Record<string,string>={}
     for(const state of interactive?['default','hover','pressed','focused','selected','disabled']:['default']){
@@ -34,7 +38,7 @@ export function useCardSurface(props:{intent?:string;treatment?:CardTreatment},i
       const key='--_card-'+state+'-'
       result[key+'bg']='var('+root+'bg-paint-color, '+color('bg','transparent')+')'
       result[key+'fg']=color('fg','inherit')
-      if(revision===50&&!isItem)result[key+'description']=color('fg-low',result[key+'fg'])
+      if(isClassicVersion(revision)&&!isItem)result[key+'description']=color('fg-low',result[key+'fg'])
       result[key+'border']=color('border','transparent')
       for(const part of ['image','size','position','repeat','paint-opacity'])
         result[key+part]='var('+root+'bg-'+part+', '+(part==='image'?'none':part==='paint-opacity'?'1':'initial')+')'

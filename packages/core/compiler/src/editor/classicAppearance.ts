@@ -1,5 +1,5 @@
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
-import {canonicalTreatments,inputIntents} from './intentPolicy'
+import {fieldSeeds,activeTreatments,inputIntents} from './intentPolicy'
 import type {ThemeBuilderConfig,ResolvedAlias} from './domain'
 import {applyChannelMappings} from './sparseAppearance'
 import {createColorMaterializer} from '../colorMaterialization'
@@ -37,6 +37,7 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
     if(map.has(id))throw Error('Duplicate Classic source '+id)
     map.set(id,next)
   }
+  const fields=fieldSeeds(config)
   const validation=validationPattern(config)
   for(const status of feedbackStatuses){
     const group=validation[status]
@@ -49,7 +50,7 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
       map.set(id,alias(id,paint.light,paint.dark,paint.opacityRef))
     }
   }
-  for(const intent of inputIntents(config).names)for(const treatment of canonicalTreatments)for(const state of fieldStates){
+  for(const intent of inputIntents(config).names)for(const treatment of activeTreatments(config.themes.revision!,'inputSurface'))for(const state of fieldStates){
     const path=inputSurfaceRoot+'intent/'+intent+'/treatment/'+treatment+'/state/'+state+'/'
     const role=config.themes.revision!.input?.intents?.[intent]
     const inverse=intent==='inverse'
@@ -58,7 +59,10 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
       const id=path+channel
       const base=channel==='borderContrast'?'border':channel
       const slot=internalSlot('input',treatment,state,base)
-      const source=map.get(slot)
+      const field=fields.get(intent)
+      const source=map.get(field
+        ? 'theme/default/archetypes/controlSurface/intent/'+field.key+'/treatment/'+treatment+'/state/'+state+'/'+base
+        : slot)
 
       if(base==='foregroundPlaceholder'||base==='foregroundSubtle'){
         if(state==='disabled'){
@@ -72,7 +76,7 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
         const light=placeholder?'neutral/700':'neutral/800'
         const dark=placeholder?'neutral/200':'neutral/100'
         map.set(id,alias(id,reversed?dark:light,reversed?light:dark))
-      }else if(source&&!inverse&&!role){
+      }else if(source&&(field||!inverse&&!role)){
         const token=alias(id,source.light,source.dark)
         for(const mode of modes){
           token[`${mode}ColorValue`]=source[`${mode}ColorValue`]
@@ -91,6 +95,10 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
       const {id,paint}=binding
       if(!map.has(id))map.set(id,alias(id,paint.light,paint.dark,paint.opacityRef))
     }
+  }
+  for(const {key} of fields.values()){
+    const prefix='theme/default/archetypes/controlSurface/intent/'+key+'/'
+    for(const id of map.keys())if(id.startsWith(prefix))map.delete(id)
   }
   const context=contrastRegistry(graph.theme,config.themes.contrast)
   const measure=createContrastEvaluator(graph,context)

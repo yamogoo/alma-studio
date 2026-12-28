@@ -4146,6 +4146,7 @@
         ],
         "packages": [
           "@alma-tokens/tokens/prefix",
+          "@alma-tokens/tokens/recipe-facets",
           "@ark-ui/vue/factory"
         ]
       },
@@ -8234,6 +8235,7 @@
         ],
         "packages": [
           "@alma-tokens/tokens/prefix",
+          "@alma-tokens/tokens/recipe-facets",
           "@ark-ui/vue/factory",
           "vue"
         ]
@@ -12379,6 +12381,7 @@
         ],
         "packages": [
           "@alma-tokens/tokens/prefix",
+          "@alma-tokens/tokens/recipe-facets",
           "vue"
         ]
       },

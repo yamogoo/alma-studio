@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
+
 import { inputSelection } from '@alma-tokens/tokens/recipe-facets'
 import { inputIntentBindings } from '../../../inputBindings'
 import { ark } from '@ark-ui/vue/factory'
@@ -34,6 +36,8 @@ const selection = computed(() => {
 })
 const level = computed(() => {
   const policy = theme.value.overrides.controlSurface
+  if (policy?.inputTreatments&&!policy.inputTreatments.some(value=>value===(props.treatment??components.value.Input.treatment)))
+    throw Error('Inactive InputSurface treatment')
   if (policy?.revision!==undefined && (props.treatment ?? components.value.Input.treatment)==='subtle')
     throw Error('Unavailable ControlSurface treatment')
   if ((props.treatment ?? components.value.Input.treatment)==='outline' && props.prominence==='medium')
@@ -43,7 +47,7 @@ const level = computed(() => {
     throw Error('Unavailable ControlSurface prominence')
   return policy.prominence ? props.prominence ?? policy.prominence : undefined
 })
-const intentStyle = computed(() => policy.value && policy.value.revision!==50 && selection.value.intent
+const intentStyle = computed(() => policy.value && !isClassicVersion(policy.value.revision) && selection.value.intent
   ? inputIntentBindings(selection.value.intent, props.treatment ?? components.value.Input.treatment, level.value, policy.value.revision)
   : undefined)
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()

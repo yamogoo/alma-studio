@@ -1,9 +1,9 @@
 import {createApp,h} from 'vue'
 import {AlmaThemeProvider,Button,Input,SearchInput,InteractiveCard,CardTitle,CardDescription,defineTheme,ListItem} from '@alma-tokens/ds-vue'
 
-export function mount(intents:string[],fields:string[],cards:string[]){
+export function mount(intents:string[],fields:string[],cards:string[],revision:50|51=50){
  const theme=defineTheme({name:'Classic',components:{IconButton:{defaults:{intent:'neutral'}}},
-   controlSurface:{revision:50,intents,inputIntents:fields},cardSurface:{revision:50,intents:cards}})
+   controlSurface:{revision,intents,inputIntents:fields},cardSurface:{revision,intents:cards}})
  const statuses=['none','invalid','warning','success','info']
  createApp({render:()=>h(AlmaThemeProvider,{theme,mode:'light'},()=>[
    ...fields.flatMap(intent=>statuses.flatMap(status=>(['outline','solid'] as const).map(treatment=>

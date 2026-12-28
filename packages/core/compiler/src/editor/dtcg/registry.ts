@@ -1,3 +1,4 @@
+import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {carryDecisions} from '../runtimeDecisions'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {publicName as materialPath} from './naming'
@@ -181,7 +182,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
     return source?[[key,source]]:[]
   }))
   const rev=config.themes.revision
-  if(rev?.version===50&&rev.origin==='new'&&id.endsWith('/foregroundLow')&&!id.includes('/state/disabled/')){
+  if(isClassicVersion(rev?.version)&&rev.origin==='new'&&id.endsWith('/foregroundLow')&&!id.includes('/state/disabled/')){
     for(const [appearance,d] of documents){
       const primary=id.slice(0,-3)
       const mode=d.appearanceContext.colorMode
