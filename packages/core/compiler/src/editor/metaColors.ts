@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isMetaColor,metaColorPath,metaColorRoot,validMetaName,keyColorReference,roleStep} from './keyColorReference';
 import {SURFACE_INTENTS,SURFACE_MODEL_ROOT,canonicalSemanticPath} from '../semanticPath';
 import {resolveBaseColor} from './interactiveInheritance';
@@ -79,7 +80,7 @@ export function metaColors(config: ThemeBuilderConfig): MetaColor[] {
   const rows=config.themes.default?.meta?.color;
   if(!rows)return [];
   const defaults=new Map(surfaceColors(config).map(row=>[row.name,row]));
-  if(config.themes.revision?.version===47){
+  if(isSparseVersion(config.themes.revision?.version)){
     const action=rows.action
     for(const name of requiredMetaColors)
       if(!rows[name])throw Error('Missing mandatory Meta Color '+name)
@@ -106,7 +107,7 @@ export function saveKeyColors(config:ThemeBuilderConfig, rows:MetaColor[]) {
     names.add(name);
   }
   if(config.themes.revision){
-    if(config.themes.revision.version===47)for(const key of requiredMetaColors)
+    if(isSparseVersion(config.themes.revision.version))for(const key of requiredMetaColors)
       if(!names.has(key))throw Error('Missing mandatory Meta Color '+key)
     const used=metaColorUses(config)
     for(const name of Object.keys(config.themes.default?.meta?.color??{}))
@@ -229,7 +230,7 @@ function moveKey(config:ThemeBuilderConfig,name:string,next:string){
 }
 
 export function renameKeyColor(config:ThemeBuilderConfig,name:string,next:string){
-  if(config.themes.revision?.version===47&&requiredMetaColors.includes(name))throw Error('Mandatory Meta Color '+name)
+  if(isSparseVersion(config.themes.revision?.version)&&requiredMetaColors.includes(name))throw Error('Mandatory Meta Color '+name)
   const rows=config.themes.default?.meta?.color
   if(!config.themes.revision||!rows||!Object.hasOwn(rows,name)||!validMetaName(next)||
     next==='prototype'||next in Object.prototype||Object.hasOwn(rows,next))throw Error('Invalid Key Color rename')
@@ -240,7 +241,7 @@ export function renameKeyColor(config:ThemeBuilderConfig,name:string,next:string
 }
 
 export function replaceKeyColor(config:ThemeBuilderConfig,name:string,replacement?:string) {
-  if(config.themes.revision?.version===47&&requiredMetaColors.includes(name))throw Error('Mandatory Meta Color '+name)
+  if(isSparseVersion(config.themes.revision?.version)&&requiredMetaColors.includes(name))throw Error('Mandatory Meta Color '+name)
   const rows=metaColors(config);
   const from=metaColorPath(name);
   if (replacement===name || (replacement && !rows.some(row=>row.name===replacement))) throw Error('Invalid replacement');
@@ -309,7 +310,7 @@ export function metaColorUses(config: ThemeBuilderConfig): Map<string, Set<strin
   }
   if(config.themes.revision){
     visit(config.themes.revision.relative,'relative')
-    if(config.themes.revision.version===47&&(!config.themes.revision.manualInverse?.light||!config.themes.revision.manualInverse?.dark))
+    if(isSparseVersion(config.themes.revision.version)&&(!config.themes.revision.manualInverse?.light||!config.themes.revision.manualInverse?.dark))
       visit(metaColorPath('action'),metaColorPath('action-inverse'))
     visit(surfaceBases?.defaults,'defaults')
     visit(config.themes.revision.appearanceBindings,'appearanceBindings')

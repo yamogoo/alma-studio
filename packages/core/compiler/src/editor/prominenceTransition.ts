@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {CONTROL_SURFACE_ROOT,semanticAxes} from '../semanticPath'
 import type {ThemeBuilderConfig,SemanticAlias} from './domain'
 import {surfaceContracts} from './surfaceContract'
@@ -14,7 +15,7 @@ export function reviewProminence(input:ThemeBuilderConfig,enabled:boolean,choice
   const draft=structuredClone(input)
   const revision=draft.themes.revision
   if(!revision)throw Error('Review the Core migration before enabling Prominence')
-  if(revision.version===47)throw Error('Core 47 has no Surface Prominence')
+  if(isSparseVersion(revision.version))throw Error('Core '+revision.version+' has no Surface Prominence')
   if(choice!==undefined&&!levels.includes(choice))throw Error('Invalid Prominence choice')
   const active=!!revision.prominence?.enabled
   const conflicts=new Set<string>()

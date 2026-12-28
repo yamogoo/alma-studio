@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {backgroundSource} from './gradientRegistry'
 import {backgroundOwners, backgroundEffectId} from '@alma-tokens/tokens/backgrounds';
 import {generateFoundations} from './foundationGeneration';
@@ -22,7 +23,7 @@ export const backgroundEffectCssName = (owner: BackgroundEffectOwner, prefix = '
 
 /** Keep the effect inventory identical in every appearance, including those without blur. */
 export function backgroundEffectTokens(appearance: AppearanceMode,revision?:ThemeBuilderConfig['themes']['revision']) {
-  return BACKGROUND_EFFECT_OWNERS.filter(owner=>revision?.version===47?owner!=='surface/subtle':revision||owner!=='surface/outline').map(owner => {
+  return BACKGROUND_EFFECT_OWNERS.filter(owner=>isSparseVersion(revision?.version)?owner!=='surface/subtle':revision||owner!=='surface/outline').map(owner => {
     const id = backgroundEffectId(owner);
     const reference = appearance.backgrounds?.[id]?.blur;
     return reference === undefined ? {id, value: 0} : {id, reference};
@@ -89,7 +90,7 @@ export function applyBackgroundAppearance(theme: ResolvedAlias[], appearance: Ap
     const owner = path.endsWith('/background') ? backgroundEffectOwner(path) : undefined;
     if (!owner) return;
     const intent=semanticAxes(path).intent;
-    const action=revision && owner.startsWith('surface/') && intent===(revision.version===47?'neutral':'action');
+    const action=revision && owner.startsWith('surface/') && intent===(isSparseVersion(revision.version)?'neutral':'action');
     const local=appearance.backgrounds?.[backgroundEffectId(owner)]?.intentOpacity?.action;
     let opacityRef = backgroundOpacityReference(appearance,owner,foundations);
     if(action){

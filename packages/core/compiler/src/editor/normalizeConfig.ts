@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {channelInventory} from './namedChannels'
 import {intentDefinitions} from './intentPolicy'
 import {migrateTypography} from './typographyMigration'
@@ -126,7 +127,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  const defaultTheme=input.themes.default;
  // Like the default layer, these sparse records already use revision-owned
  // paths. The historical relationship grammar strips axes from slot IDs.
- const sparse=input.themes.revision?.version===47
+ const sparse=isSparseVersion(input.themes.revision?.version)
    ? {aliases:input.themes.aliases,revision:input.themes.revision} : undefined;
  delete input.themes.default;
  // Library names, embedded bytes and binding keys are not semantic color paths.
@@ -206,7 +207,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  }
  if(next.schemaVersion<34){next.foundations.alphaSteps.sort((a,b)=>a-b);next.systemPresetId="custom"}
  const sourceSchema=next.schemaVersion,legacyAdapter=next.platform.adapter,externalProfile=legacyAdapter==="material3"||legacyAdapter==="apple-hig"?{foundations:snapshot(next.foundations),platform:snapshot(next.platform),dimensions:snapshot(next.components.dimensions),axes:next.axes?snapshot(next.axes):undefined,aliases:snapshot(next.themes.aliases),colors:snapshot(next.colors),typography:snapshot(next.typography),statePattern:snapshot(next.themes.statePattern),transparency:snapshot(next.themes.transparency)}:undefined;
- if(next.themes.revision && (sourceSchema!==50 || ![45,46,47].includes(next.themes.revision.version) || !['new','migration'].includes(next.themes.revision.origin)))
+ if(next.themes.revision && (sourceSchema!==50 || ![45,46,47,48].includes(next.themes.revision.version) || !['new','migration'].includes(next.themes.revision.origin)))
    throw Error('Unsupported editable theme revision')
  // The legacy palette migration reserves "error" as an alias for "danger". Reviewed
  // revisions already own these IDs and may have explicitly changed the vocabulary.
@@ -293,7 +294,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  if(next.platform.adapter==="alma"){
   // Sparse projects already own their migrated aliases. Legacy defaults are
   // derived at compilation time and must not be persisted on each reload.
-  if(next.themes.revision?.version!==47)next.themes.aliases=canonicalThemeAliases(next.themes.aliases);
+  if(!isSparseVersion(next.themes.revision?.version))next.themes.aliases=canonicalThemeAliases(next.themes.aliases);
   if(sourceSchema<16){next.themes.statePattern.hover=1;next.themes.statePattern.focused=1;next.themes.statePattern.pressed=1;for(const role of ALMA_TREATMENT_ROLES){const roleId=`${ALMA_SURFACE_MODEL_ROOT}/${role}`;for(const mode of["light","dark"]as const){const current=next.themes.aliases.find(alias=>alias.id===`${roleId}/solid/background`)?.[mode]??`${role}/500`;applyInteractiveRoleBase(next.themes.aliases,roleId,mode,current)}}next.themes.stateOverrides=Object.fromEntries(Object.entries(next.themes.stateOverrides??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));next.themes.stateApplications=Object.fromEntries(Object.entries(next.themes.stateApplications??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));for(const appearance of Object.values(next.axes!.appearance))appearance.colorOverrides=Object.fromEntries(Object.entries(appearance.colorOverrides).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)))}
   // Opacity edits use public archetype paths. Preserve both those paths and older short IDs.
   const allowedAliases=new Set(allThemeAliases(next).flatMap(alias=>[alias.id,appearancePath(alias)]));

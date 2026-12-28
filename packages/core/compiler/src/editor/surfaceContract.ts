@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {projectMaterials} from './materialAssets'
 import {COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
 import {materialOwners, materialParts, presets} from '@alma-tokens/tokens/materials'
@@ -14,7 +15,7 @@ export function surfaceContracts(config:ThemeBuilderConfig){
   const capability=revision.prominence??{enabled:false}
   if(typeof capability.enabled!=='boolean'||!capability.enabled&&'defaultValue' in capability)
     throw Error('Inactive ControlSurface Prominence cannot have a value')
-  const sparse=revision.version===47
+  const sparse=isSparseVersion(revision.version)
   const shared={treatments:sparse?canonicalTreatments:COLOR_TREATMENTS,states:config.themes.states,
     backgroundSources:['color','gradient'],border:borderContracts(revision)}
   const intents=(owner:'cardSurface'|'controlSurface')=>intentDefinitions(config,owner).filter(row=>row.active).map(row=>row.name)
@@ -45,7 +46,7 @@ export function surfaceMaterialTarget(config:ThemeBuilderConfig, root:string, ch
   const recipe=root===CONTROL_SURFACE_ROOT?'Button':
     root===CARD_SURFACE_ROOT?surfaceContracts(config)?.cardSurface.recipes.Card.materialOwner:
     root==='theme/default/archetypes/popover'?'Popover':
-    root===(config.themes.revision.version===47?'theme/default/archetypes/layout/sidebar':'theme/default/archetypes/sidebar')?'Sidebar':undefined
+    root===(isSparseVersion(config.themes.revision.version)?'theme/default/archetypes/layout/sidebar':'theme/default/archetypes/sidebar')?'Sidebar':undefined
   const owner=materialOwners.find(name=>name===recipe)
   if(owner)return {owner,part:materialParts[owner]}
 }
@@ -54,7 +55,7 @@ export function validateSurfacePath(path:string,revision:ThemeRevision){
   const card=path.startsWith(CARD_SURFACE_ROOT+'/')
   if(!card&&!path.startsWith(CONTROL_SURFACE_ROOT+'/')&&!path.startsWith('theme/default/control/button/controlSurface/'))return
   const {prominence,state,treatment}=semanticAxes(path)
-  if(revision.version===47){
+  if(isSparseVersion(revision.version)){
     if(treatment&&!canonicalTreatments.some(key=>key===treatment))throw Error('Unavailable treatment '+path)
     if(card&&state&&state!=='default'&&semanticAxes(path).intent!=='item')throw Error('Unavailable CardSurface state '+path)
   }

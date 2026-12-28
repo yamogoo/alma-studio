@@ -10,7 +10,7 @@ import { internalSlot, inputRoot, controlRoot, treatments } from './controlSlots
 import {inputSelection} from '@alma-tokens/tokens/recipe-facets'
 import { archetypePath } from './archetypeRevision'
 import { concreteAppearanceSlots } from './tokenArchitecture'
-import { generateTokenDocument } from './tokenIo'
+import { exportAppearances, generateTokenDocument } from './tokenIo'
 import { defaultsByComponent, intentDefinitions } from './intentPolicy'
 
 const modes=['light','dark'] as const
@@ -82,10 +82,12 @@ export function migrateInternalSlots(legacy:ThemeBuilderConfig,buttonDifferences
 
 /** A new theme takes over compatible channel bindings from the original preset once.
  * A migrated project's authored intent availability stays on its own revision. */
-export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47=45){
-  if(version===47){
+export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47|48=45){
+  if(version===47||version===48){
     if(legacy.themes.revision)throw Error('Use previewSparseMigration for existing projects')
-    return upgradeSurfaces(convertTheme(legacy,'new',46),'new')
+    const result=upgradeSurfaces(convertTheme(legacy,'new',46),'new')
+    result.themes.revision!.version=version
+    return result
   }
   return convertTheme(legacy,'new',version)
 }
@@ -229,4 +231,20 @@ export function previewAccessibleMigration(source: ThemeBuilderConfig) {
   const document = generateTokenDocument(config)
   const conflicts = document.issues.filter(issue=>issue.severity==='error').map(issue=>issue.path+' — '+issue.message)
   return { candidate: conflicts.length ? undefined : config, conflicts, preserved }
+}
+
+
+/** The new pin adds explicit Meta references. Existing source IDs stay literal. */
+export function previewMetaIntentMigration(source:ThemeBuilderConfig) {
+  if(source.themes.revision?.version!==47)throw Error('Expected a Core 47 project')
+  const candidate=structuredClone(source)
+  const conflicts=new Set<string>()
+  try {
+    // Do not reinterpret an invalid historical reference as a newly allowed path.
+    for(const owner of ['cardSurface','controlSurface'] as const)intentDefinitions(source,owner)
+    Object.assign(candidate.themes.revision!,{version:48,origin:'migration'})
+    for(const {issues} of exportAppearances(candidate).documents.values())
+      for(const issue of issues)if(issue.severity==='error')conflicts.add(issue.path+' — '+issue.message)
+  }catch(error){conflicts.add((error as Error).message)}
+  return {candidate:conflicts.size?undefined:candidate,conflicts:[...conflicts]}
 }

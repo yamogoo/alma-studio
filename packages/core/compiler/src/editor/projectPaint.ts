@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath} from './sparseAppearance'
 import {controlPath} from '../semanticPath'
 import type {ThemeBuilderConfig} from './domain'
@@ -25,13 +26,13 @@ export function projectPalettes(config:Parameters<typeof exportAppearances>[0],a
  return palettes;
 }
 function paintIntent(revision?:Revision){
- return revision?.version===47?'neutral':'action'
+ return isSparseVersion(revision?.version)?'neutral':'action'
 }
 export function paintPalette(resolve:(id:string,mode:ThemeMode)=>FiniteRGBA,mode:ThemeMode,revision?:Revision){
  const output:Record<string,string>={};
  function add(key:string,id:string){
    const path=controlPath('theme/default/'+id,revision)
-   const {r,g,b,a}=resolve(revision?.version===47?sparsePath(path):path,mode);
+   const {r,g,b,a}=resolve(isSparseVersion(revision?.version)?sparsePath(path):path,mode);
    output[key]='rgb('+[r,g,b].map(v=>Math.round(v*255)).join(' ')+' / '+a+')';
  }
  add('canvas-background','archetypes/canvas/background');

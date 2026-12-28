@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath} from './sparseAppearance'
 import {projectMaterials} from './materialAssets'
 import {legacyTypographyBindings} from '@alma-tokens/typography'
@@ -134,7 +135,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
  const active=definitions.filter(d=>d.active);
  const button=revision?buttonIntents(config):undefined;
  const field=revision?inputIntents(config):undefined;
- const sparse=revision?.version===47
+ const sparse=isSparseVersion(revision?.version)
  const neutral=active.some(d=>d.name==='neutral');
  const recipes=RECIPES.map(recipe=>configuredRecipe(config,recipe));
  const card=surfaceContracts(config)?.cardSurface
@@ -256,7 +257,7 @@ export function configuredRecipe(config:ThemeBuilderConfig,recipe:RecipeDefiniti
    const levels=activeLevels(revision);
    const allowed=recipe.id==='Button'?buttonIntents(config):recipe.id==='Input'?inputIntents(config):undefined;
    const names=allowed?.names??intentDefinitions(config,'controlSurface').filter(d=>d.active).map(d=>d.name);
-   return logical({...recipe,styles:componentStyles(recipe.id,{...(revision.version===47?{version:47}:{}),intents:names,levels,
+   return logical({...recipe,styles:componentStyles(recipe.id,{...(isSparseVersion(revision.version)?{version:47}:{}),intents:names,levels,
      defaultProminence:revision.prominence?.enabled?revision.prominence.defaultValue:undefined,
      defaultIntent:allowed?allowed.defaultName:recipe.styles.defaults.intent})})
  }

@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {gradientsOf} from './gradientRegistry'
 import { cleanRolePath, NO_COLOR_ROLE } from './colorRole'
 import { systemIntents as intentDefinitions } from './intentPolicy'
@@ -44,7 +45,7 @@ export function reviewRoleChanges(input:RoleScope,operations:RoleChange[]):Repla
   for(const op of operations){
     const source=roles.get(op.id)
     if(!source || ids.has(op.id) || !!op.rename===!!op.remove){conflict('Invalid role change '+op.id);continue}
-    if(revision.version===47&&['action','neutral'].includes(prior.get(op.id)??'')){
+    if(isSparseVersion(revision.version)&&['action','neutral'].includes(prior.get(op.id)??'')){
       conflict('Mandatory Color Role '+prior.get(op.id))
       continue
     }

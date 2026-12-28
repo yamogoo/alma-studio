@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {buttonIntents,inputIntents} from './intentPolicy'
 import {archetypePath,revisionGeometry,revisionAppearance} from './archetypeRevision'
 import { assertBinding, bindingProblem, tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
@@ -523,7 +524,7 @@ export function generateConcreteTheme(
     const policy=config.components.materialization?.[id]??component.materialization;
     if(policy==="none")continue;
     const inputDomain=config.themes.revision && id==='input'?inputIntents(config).names:undefined;
-    for(const binding of concreteAppearanceSlots(id,inputDomain).filter(binding=>config.themes.revision?.version===47&&binding.slot.startsWith('treatment/subtle/')?false:policy==="slots"||(binding.slot.startsWith("intent/")||binding.slot.startsWith("treatment/")))){const raw=controlPath(appearanceReference(binding.source),config.themes.revision),path=config.themes.revision?.version===47?raw.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/'):raw,source=archetypes.find(token=>legacyAppearancePath(token)===path);if(!source){
+    for(const binding of concreteAppearanceSlots(id,inputDomain).filter(binding=>isSparseVersion(config.themes.revision?.version)&&binding.slot.startsWith('treatment/subtle/')?false:policy==="slots"||(binding.slot.startsWith("intent/")||binding.slot.startsWith("treatment/")))){const raw=controlPath(appearanceReference(binding.source),config.themes.revision),path=isSparseVersion(config.themes.revision?.version)?raw.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/'):raw,source=archetypes.find(token=>legacyAppearancePath(token)===path);if(!source){
       const slot=canonicalSemanticPath('theme/default/'+component.category+'/'+id+'/'+binding.slot)
       if(config.themes.revision && semanticAxes(path).intent==='neutral' &&
         config.themes.default?.bindings?.some(row=>row.id===slot))continue
@@ -573,7 +574,7 @@ export function generateConcreteTheme(
   const mode=appearance && config.axes?.appearance[appearance]?.colorMode;
   const patch=appearance && config.themes.revision?.appearanceBindings?.[appearance];
   const converted=new Set(config.themes.revision?.convertedSlots);
-  const publicNeutral=config.themes.revision?.version!==47 && archetypes.some(row=>row.id.startsWith(CONTROL_SURFACE_ROOT+'/intent/neutral/'));
+  const publicNeutral=!isSparseVersion(config.themes.revision?.version) && archetypes.some(row=>row.id.startsWith(CONTROL_SURFACE_ROOT+'/intent/neutral/'));
   const bindings=(config.themes.default?.bindings??[]).filter(binding=>{
     if(!converted.has(binding.id))return true;
     if(binding.id.startsWith('theme/default/control/input/'))return true;

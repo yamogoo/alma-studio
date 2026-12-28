@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {publicName as materialPath} from './naming'
 import {cornerGeometry} from '@alma-tokens/tokens/corners'
 import {shapeManifest} from '../shapeAssets'
@@ -179,12 +180,12 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
     return source?[[key,source]]:[]
   }))
   const rev=config.themes.revision
-  const relationship=rev?.version===47?rev.relative?.[id]:undefined
+  const relationship=isSparseVersion(rev?.version)?rev.relative?.[id]:undefined
   const textRole=id.match(/^theme\/default\/archetypes\/text\/(success|danger|warning|info|debug)\/foreground$/)?.[1]
   const extensions={
-    ...(rev?.version===47&&textRole?{'org.alma.derivedFrom':metaColorRoot+(textRole==='debug'?'neutral':textRole)}:{}),
+    ...(isSparseVersion(rev?.version)&&textRole?{'org.alma.derivedFrom':metaColorRoot+(textRole==='debug'?'neutral':textRole)}:{}),
     ...(relationship?{'org.alma.relative':relationship}:{}),
-    ...(rev?.version===47 && id===metaColorRoot+'action-inverse'&&(!rev.manualInverse?.light||!rev.manualInverse?.dark)?
+    ...(isSparseVersion(rev?.version) && id===metaColorRoot+'action-inverse'&&(!rev.manualInverse?.light||!rev.manualInverse?.dark)?
       {'org.alma.derivedFrom':metaColorRoot+'action'}:{}),
     ...(channels?.has(id)?{'org.alma.channel':channels.get(id)}:{}),
     ...(Object.keys(sources).length?{'org.alma.background':sources}:{}),

@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath,applyChannelMappings} from './sparseAppearance'
 import {cardPath} from './cardSurface'
 import {ColorSpace, contrastAPCA, sRGB} from 'colorjs.io/fn'
@@ -573,7 +574,7 @@ export interface ForegroundResolutionOptions {disabledSource?:"default";strict?:
 // Appearance opacity can force another background adjustment after concrete
 // borders were derived. Reapply the same border rules for preview and export.
 export function resolveAppearanceContrast(graph: ContrastGraph, options: ForegroundResolutionOptions, config: ThemeBuilderConfig) {
-  if(config.themes.revision?.version===47)applyChannelMappings(config,graph)
+  if(isSparseVersion(config.themes.revision?.version))applyChannelMappings(config,graph)
   const theme = resolveSemanticForegrounds(graph, {...options, automatic: false, disabledSource:config.themes.statePattern.disabledSource});
   const effective = options.strict && (config.themes.statePattern.disabledSource || options.strictContrastTarget === "background" || options.strictContrastTarget === "solid-white")
     ? deriveSurfaceBorders(config, theme, graph.colors)
@@ -604,7 +605,7 @@ export function resolveAppearanceContrast(graph: ContrastGraph, options: Foregro
     });
     if (updates.length) resolved = applyContrastUpdates(final,updates,graph.colors,true);
   }
-  if(config.themes.revision?.version===47){
+  if(isSparseVersion(config.themes.revision?.version)){
     const rows=new Map(resolved.map(row=>[row.id,row]))
     for(const [id,row] of rows)if(id.startsWith(root+'icon/')){
       const initial=graph.theme.find(source=>source.id===id)

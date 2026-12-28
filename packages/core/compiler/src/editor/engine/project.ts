@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {newThemeRevision} from '../themeMigration';
 import { initialInteraction } from '../projectInteraction';
 import {
@@ -65,7 +66,7 @@ function almaStarter(config: ThemeBuilderConfig) {
   return config;
 }
 
-export function initialize({ draft, revision }: { revision?:45|46|47; draft?: { version: 1 | 2; config: unknown } }) {
+export function initialize({ draft, revision }: { revision?:45|46|47|48; draft?: { version: 1 | 2; config: unknown } }) {
   const presets = systemPresets.map(({ id, name, description, typography, colors, foundations }) => ({
     id,
     name,
@@ -79,7 +80,7 @@ export function initialize({ draft, revision }: { revision?:45|46|47; draft?: { 
     applySystemPreset(initial, 'alma-default');
     initial.settings!.interaction=initialInteraction(initial);
     const preset = almaStarter(normalizeEditorConfig(initial));
-    return { config: revision === 45 || revision === 46 || revision === 47 ? newThemeRevision(preset,revision) : preset, presets, migrated: false };
+    return { config: revision === 45 || revision === 46 || isSparseVersion(revision) ? newThemeRevision(preset,revision) : preset, presets, migrated: false };
   }
   const savedConfig = draft.config as ThemeBuilderConfig;
   const restored = normalizeEditorConfig(savedConfig,false);

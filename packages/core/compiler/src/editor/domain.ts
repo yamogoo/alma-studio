@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {migrateTypography} from './typographyMigration'
 import type {CarrierId,HmiDeviceType,PlatformId,ViewingDistance} from '@alma-tokens/core-tokens/product'
 export type {CarrierId,HmiDeviceType,PlatformId,ViewingDistance} from '@alma-tokens/core-tokens/product'
@@ -861,7 +862,7 @@ export function canonicalScaleReference(reference: string, availableSteps?: read
 
 /** Minimum semantic surface inventory required by the Web theme contract. */
 export function cardAppearanceSeeds(tone:string,intent=tone,revision?:ThemeBuilderConfig['themes']['revision']):SemanticAlias[]{
-  const treatments=revision?.version===47?canonicalTreatments:revision?['subtle','solid','outline','transparent']:['subtle','solid']
+  const treatments=isSparseVersion(revision?.version)?canonicalTreatments:revision?['subtle','solid','outline','transparent']:['subtle','solid']
   return treatments.flatMap((treatment) => {
       const solid = treatment === "solid",
         foreground = tone === "neutral" ? "neutral" : tone;
@@ -3212,7 +3213,7 @@ function resolveThemeModel(
         const amounts = root === ALMA_SURFACE_MODEL_ROOT
           ? {default:0,...effectiveSurfaceStateTones(statePattern,transparency,channel.role as SurfaceStateChannel,treatment as ColorTreatment)}
           : legacyAmounts;
-        const inverse=!!revision && (revision.version!==47&&tone.endsWith('-inverse')||inverseNames?.includes(tone))
+        const inverse=!!revision && (!isSparseVersion(revision.version)&&tone.endsWith('-inverse')||inverseNames?.includes(tone))
         const pattern=revision?.generation?.patterns?.[inverse?'inverse':'default']
         const direction=pattern?.direction ?? (inverse?'reverse':'forward')
         const foregroundDefault = root === ALMA_SURFACE_MODEL_ROOT && channel.role === 'foreground'

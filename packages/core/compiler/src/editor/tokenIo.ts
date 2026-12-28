@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {shapeManifest} from './shapeAssets'
 import {projectMaterials} from './materialAssets'
 import {semanticFields,validateThemeOverrides,validateThemeParity,requireParity,type SemanticField} from './themeParity'
@@ -84,7 +85,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
   if(!config.themes.revision)return {...recipe,mapping};
   const owner=archetypeName(recipe.owner);
   const [name,...suffix]=mapping.surface.split('/');
-  const sparse=config.themes.revision.version===47
+  const sparse=isSparseVersion(config.themes.revision.version)
   const surface=sparse&&name==='panel'?'cardSurface/intent/panel/treatment/solid/state/default':
     sparse&&['page','view','canvas','sidebar'].includes(name)?'layout/'+mapping.surface:
     sparse&&name==='icon'?mapping.surface:name==='icon'?'text':mapping.surface==='panel'?'panel/treatment/solid':[archetypeName(name),...suffix].join('/');

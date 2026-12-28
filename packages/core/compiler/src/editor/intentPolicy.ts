@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {SURFACE_MODEL_ROOT} from '../semanticPath'
 import {mergeIntents,selectableMetaRoles} from './archetypeExtensions'
 import {cleanRolePath} from './colorRole'
@@ -31,7 +32,7 @@ export {actionVariants}
 export interface ThemeRevision {
   borderPattern?:import('./borderPattern').BorderPattern
   borderBindings?:import('./borderPattern').BorderBindings
-  version:45|46|47
+  version:45|46|47|48
   manualInverse?:Partial<Record<'light'|'dark',boolean>>
   content?:{base?:string;iconOpacity?:number;icons?:Record<string,number>}
   relative?:Record<string,Partial<Record<'light'|'dark',ChannelMapping>>>
@@ -46,8 +47,8 @@ export interface ThemeRevision {
 }
 export const defaultsByComponent={button:buttonDefaults.prominence,input:inputDefaults.prominence} as const
 export function surfaceAxes(owner:IntentOwner, revision:ThemeRevision) {
-  if(revision.version===47){
-    if(revision.prominence)throw Error('Core 47 has no Surface Prominence')
+  if(isSparseVersion(revision.version)){
+    if(revision.prominence)throw Error('Core '+revision.version+' has no Surface Prominence')
     return owner==='cardSurface'?['intent','treatment','material','state']:['intent','treatment','state']
   }
   if(owner==='cardSurface')return ['intent','treatment','material','state']
@@ -67,7 +68,7 @@ export function systemIntents(config:ThemeBuilderConfig,owner:IntentOwner, inher
   }
   // Frozen revisions also used palette mappings as generation inputs. Never infer
   // a semantic identity from a palette binding in the sparse contract.
-  if(revision?.version!==47){
+  if(!isSparseVersion(revision?.version)){
     for (const name of Object.keys(config.colors.roles??{})) if (!roles.has(name)) roles.set(name,name)
   }
   const known=new Set(roles.values())
@@ -76,7 +77,7 @@ export function systemIntents(config:ThemeBuilderConfig,owner:IntentOwner, inher
     if(!rule || Object.entries(rule).some(([k,v])=>!['enabled','generateInverse'].includes(k)||typeof v!=='boolean'))
       throw Error('Invalid generation rule '+id)
   }
-  if(revision?.version===47){
+  if(isSparseVersion(revision?.version)){
     for(const name of ['action','neutral'])if(!roles.has(name))throw Error('Missing mandatory role '+name)
     const make=(name:string,role:string,suffix='')=>{
       const roleRef=roles.get(role)!
@@ -110,7 +111,7 @@ export function systemIntents(config:ThemeBuilderConfig,owner:IntentOwner, inher
 
 // A generated intent ID (for example action:link) is not a role ID.
 export function intentRoleOptions(config:ThemeBuilderConfig,owner:IntentOwner){
-  if(config.themes.revision?.version!==47)
+  if(!isSparseVersion(config.themes.revision?.version))
     return systemIntents(config,owner).filter(row=>row.pattern==='default').map(({id,name})=>({id,name}))
   return selectableMetaRoles(config)
 }
@@ -155,7 +156,7 @@ export function buttonIntents(config:ThemeBuilderConfig,product?:IntentSelection
   const definitions=intentDefinitions(config,'controlSurface')
   const ui=config.themes.revision?.generation?.components?.button
   const domain=effectiveIntents(definitions,{
-    defaultIntent:definitions.find(row=>row.name===(config.themes.revision?.version===47?'neutral':buttonDefaults.intent))?.id,...ui,
+    defaultIntent:definitions.find(row=>row.name===(isSparseVersion(config.themes.revision?.version)?'neutral':buttonDefaults.intent))?.id,...ui,
   },product)
   const names=definitions.filter(row=>domain.values.includes(row.id)).map(row=>row.name)
   return {...domain,defaultIntent:domain.defaultIntent!,names,defaultName:definitions.find(row=>row.id===domain.defaultIntent)!.name}

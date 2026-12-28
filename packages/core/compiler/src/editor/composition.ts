@@ -1,3 +1,4 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath} from './sparseAppearance'
 import {archetypePath,revisionGeometry} from './archetypeRevision'
 import { bindingProblem, tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
@@ -40,7 +41,7 @@ export function compositionRecipes(config:ThemeBuilderConfig):CompositionRecipe[
  const radius=(target:number)=>radii.reduce((best,token)=>Math.abs(Number(token.value)-target*(["desktop-modern-ide","android-material3"].includes(c.profile??"")?1:c.radiusBase/8))<Math.abs(Number(best.value)-target*(["desktop-modern-ide","android-material3"].includes(c.profile??"")?1:c.radiusBase/8))?token:best,radii[0]).name;
 
  const recipes=recipeDefinitions(radius)
- if(config.themes.revision?.version===47)for(const recipe of recipes){
+ if(isSparseVersion(config.themes.revision?.version))for(const recipe of recipes){
    if(recipe.owner==='card')recipe.mapping.surface='cardSurface/intent/neutral/treatment/solid/state/default'
    if(recipe.owner==='item')recipe.mapping.surface='cardSurface/intent/item/treatment/transparent'
    if(recipe.owner==='control')recipe.mapping.surface='controlSurface/intent/neutral/treatment/solid'
@@ -100,7 +101,7 @@ export function mergeComposition(config:ThemeBuilderConfig,recipes:CompositionRe
  const base=recipe.mapping,defaults=config.composition?.mappings[owner],override=slug==="default"?undefined:config.composition?.themes[slug]?.[owner];
  const merge=(value:CompositionMapping,patch?:CompositionOverride):CompositionMapping=>{const inherited=typeof value.inset==='string'?{inline:value.inset,block:value.inset}:value.inset,inset=typeof patch?.inset==='object'?{...inherited,...patch.inset}:patch?.inset??value.inset;return {...value,...patch,inset,geometry:{...value.geometry,...patch?.geometry}}};
  const mapping=merge(merge(base,defaults),override);
- if(config.themes.revision?.version===47){
+ if(isSparseVersion(config.themes.revision?.version)){
    if(owner==='card'&&mapping.surface==='card/intent/neutral/treatment/subtle')return {...mapping,surface:base.surface}
    if(owner==='control' && mapping.surface.startsWith('surface/intent/action/'))
      mapping.surface=mapping.surface.replace('/intent/action/','/intent/neutral/')
@@ -163,10 +164,10 @@ export function validateCompositions(config:ThemeBuilderConfig,geometry:Componen
  for(const recipe of compositionRecipes(config))for(const slug of["default",...config.products.map(product=>product.slug)]){
   const mapping=effectiveComposition(config,recipe.owner,slug),prefix=`${appearanceReference(mapping.surface)}/`;
   const canonical=config.themes.revision?archetypePath(prefix).replace('/archetypes/icon/','/archetypes/text/'):prefix;
-  const surfacePath=config.themes.revision?.version===47?(recipe.owner==='panel'?'theme/default/archetypes/cardSurface/intent/panel/':sparsePath(canonical)):canonical
+  const surfacePath=isSparseVersion(config.themes.revision?.version)?(recipe.owner==='panel'?'theme/default/archetypes/cardSurface/intent/panel/':sparsePath(canonical)):canonical
   if(!appearance.some(token=>(token.exportId??token.id).startsWith(surfacePath)))fail(`theme/${slug}/composed/${recipe.owner}`,`Unresolved semantic surface ${mapping.surface}.`);
   for(const ref of Object.values(mapping.geometry))if(!ref.startsWith("view/")&&!ref.startsWith("component/default/archetypes/")&&!foundations.has(ref))fail(`theme/${slug}/composed/${recipe.owner}`,"Recipe geometry must reference View, an intrinsic archetype or a Foundation.");
-  if(mapping.surface.split('/')[0]!== (config.themes.revision?.version===47&&recipe.owner==='item'?'cardSurface':config.themes.revision && recipe.mapping.surface.startsWith('surface/')?'controlSurface':config.themes.revision&&recipe.mapping.surface.startsWith('card/intent/')?'cardSurface':recipe.mapping.surface.split('/')[0]))fail(`theme/${slug}/composed/${recipe.owner}/surface`,"Recipe presentation must preserve the archetype responsibility.");
+  if(mapping.surface.split('/')[0]!== (isSparseVersion(config.themes.revision?.version)&&recipe.owner==='item'?'cardSurface':config.themes.revision && recipe.mapping.surface.startsWith('surface/')?'controlSurface':config.themes.revision&&recipe.mapping.surface.startsWith('card/intent/')?'cardSurface':recipe.mapping.surface.split('/')[0]))fail(`theme/${slug}/composed/${recipe.owner}/surface`,"Recipe presentation must preserve the archetype responsibility.");
   for(const [slot,reference]of Object.entries(mapping.geometry)){
    const target='theme/'+slug+'/composed/'+recipe.owner+'/'+slot;
    const problem=bindingProblem(tokenKind(target),reference);

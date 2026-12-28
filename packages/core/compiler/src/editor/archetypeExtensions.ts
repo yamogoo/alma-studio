@@ -1,3 +1,5 @@
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+import {metaColorPath,validMetaName,isMetaColor} from './keyColorReference'
 import {cleanRolePath} from './colorRole'
 import {surfaceTreatments} from '@alma-tokens/tokens/recipe-facets'
 import type {ThemeBuilderConfig,ThemeMode} from './domain'
@@ -5,7 +7,7 @@ import type {IntentOwner,systemIntents} from './intentPolicy'
 
 export type IntentPatch={
   roleRef?:string
-  /** Per mode, then treatment.channel. Only role IDs may be bound here. */
+  /** Per mode, then treatment.channel. Core 48 also accepts explicit canonical Meta Color paths. */
   bindings?:Partial<Record<ThemeMode,Record<string,string>>>
 }
 export type IntentExtension=IntentPatch & (
@@ -29,10 +31,18 @@ function fields(value:unknown,allowed:readonly string[]){
 }
 export function selectableMetaRoles(config:ThemeBuilderConfig){
   const meta=config.themes.default?.meta?.color
-  return config.colors.sources.flatMap(({id,role})=>{
+  const palette=config.colors.sources.flatMap(({id,role})=>{
     const name=cleanRolePath(role)
     return name && name!=='none' && meta && Object.hasOwn(meta,name)?[{id,name}]:[]
   })
+  if(config.themes.revision?.version!==48)return palette
+  if(config.colors.sources.some(row=>isMetaColor(row.id)))throw Error('Palette ID conflicts with Meta Color path')
+  const keys=Object.keys(meta??{}).map(name=>{
+    if(!validMetaName(name)||name in Object.prototype)throw Error('Invalid Meta Color '+name)
+    const id=metaColorPath(name)
+    return {id,name:id}
+  })
+  return [...palette,...keys]
 }
 
 export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:System[]):EffectiveIntent[]{
@@ -49,14 +59,14 @@ export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:
      }
    }
  }
- const roles=config.themes.revision?.version===47
+ const roles=isSparseVersion(config.themes.revision?.version)
    ? new Map(config.colors.sources.map(row=>[row.id,cleanRolePath(row.role)]))
    : new Map(system.filter(d=>d.pattern==='default').map(d=>[d.id,d.name]))
- const selectable=config.themes.revision?.version===47
+ const selectable=isSparseVersion(config.themes.revision?.version)
    ? new Map(selectableMetaRoles(config).map(row=>[row.id,row.name])) : roles
  const defaults=new Map(system.map(d=>[d.id,d]))
  const names=new Set(system.map(d=>d.name))
- if(config.themes.revision?.version===47 && owner==='controlSurface')names.add('action')
+ if(isSparseVersion(config.themes.revision?.version) && owner==='controlSurface')names.add('action')
  const patches=new Map<string,IntentExtension>()
  const additions:string[]=[]
  for(const item of groups?.[owner]??[]){
@@ -85,7 +95,8 @@ export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:
    const source=parent??defaults.get(id)
    if(!source||parent&&!parent.active)throw Error('Missing or inactive base intent '+id)
    const roleRef=patch?.roleRef===undefined?source.roleRef:patch.roleRef
-   const roleName=(patch?.roleRef===undefined?roles:selectable).get(roleRef)
+   const roleName=patch?.roleRef===undefined && config.themes.revision?.version===48 && parent
+     ? parent.roleName : (patch?.roleRef===undefined?roles:selectable).get(roleRef)
    if(!roleName)throw Error('Invalid Meta Color Role '+roleRef)
    const bindings={...parent?.bindings}
    for(const mode of modes){

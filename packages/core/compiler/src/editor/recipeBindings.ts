@@ -1,3 +1,5 @@
+import {isMetaColor,roleStep} from './keyColorReference'
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {channelInventory} from './namedChannels'
 import { ALMA_INTERACTION_STATES,cardAppearanceSeeds } from './domain'
 import { moveScaleStep, resolveColorSteps } from './colorScales'
@@ -23,7 +25,7 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   const active=new Set(definitions.filter(d=>d.active).map(d=>d.name))
   const card=systemIntents(config,'cardSurface')
   const cardNames=new Set(card.filter(row=>row.active).map(row=>row.name))
-  const sparse=config.themes.revision.version===47
+  const sparse=isSparseVersion(config.themes.revision.version)
   const result=aliases.filter(row=>{
     if(sparse && row.id.includes('/treatment/subtle/') && (row.id.startsWith('card/intent/')||row.id.startsWith(SURFACE_MODEL_ROOT+'/')))return false
     if(row.id.startsWith('card/intent/'))return cardNames.has(semanticAxes(row.id).intent)
@@ -59,6 +61,10 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
     }
   }
   if(config.themes.extended.archetypes===undefined)return result
+  // These are already scoped by resolveThemeAxes. Do not look up the project
+  // default again when a nested appearance supplied a different binding.
+  const meta=config.themes.revision.version===48
+    ? new Map(aliases.filter(row=>isMetaColor(row.id)).map(row=>[row.id,row])) : undefined
   // Inherit configuration before the state resolver. Never alias a sibling's resolved color.
   for(const owner of ['controlSurface','cardSurface'] as const){
     const prefix=(owner==='controlSurface'?SURFACE_MODEL_ROOT:'card')+'/intent/'
@@ -78,6 +84,18 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
         const {treatment}=semanticAxes(id)
         for(const mode of ['light','dark'] as const){
           const local=def.bindings[[mode,treatment,id.split('/').at(-1)].join('.')]
+          const selected=local?.role??def.roleName
+          if(meta && isMetaColor(selected)){
+            const key=meta.get(selected)
+            if(!key)throw Error('Missing Meta Color '+selected)
+            const {roleId}=roleStep(key[mode])
+            const base=meta.get(seed[mode])?.[mode]??seed[mode]
+            // A channel-specific binding wins. Otherwise only the background
+            // takes the key's tone. The recipe still owns the other seed tones.
+            row[mode]=local||id.endsWith('/background')?key[mode]:roleId+'/'+roleStep(base).stepId
+            row[mode==='light'?'lightOrigin':'darkOrigin']='user'
+            continue
+          }
           const [role,tone]=seed[mode].split('/')
           if(local||role===original&&role!==def.roleName){
             if(!/^\d+$/.test(tone))throw Error('Select a compatible tone binding for '+id)
