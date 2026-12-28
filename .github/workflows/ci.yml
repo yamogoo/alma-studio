@@ -8,7 +8,6 @@ on:
 
 env:
   VITEST_MAX_WORKERS: 2
-  TURBO_CONCURRENCY: 1
 
 permissions:
   contents: read
@@ -35,11 +34,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-boundaries.mjs
       - run: node scripts/verify-headless.mjs
-      - run: pnpm build
+      - run: pnpm -r --workspace-concurrency=1 run build
       - name: Verify generated runtime is up to date
         run: git diff --exit-code -- packages/tokens/css/alma.css packages/tokens/scss/runtime/vueProfile.scss packages/tokens/prefix.ts
-      - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm -r --workspace-concurrency=1 run typecheck
+      - run: pnpm -r --workspace-concurrency=1 run test
       - run: pnpm verify:generators
       - run: pnpm storybook:build
       - run: pnpm --filter @alma-tokens/ds-vue exec playwright install --with-deps chromium
@@ -48,6 +47,8 @@ jobs:
         run: |
           pnpm --filter alma-tokens-builder exec node tests/backgroundLayers.browser.mjs
           pnpm --filter alma-tokens-builder exec node tests/batchA.browser.mjs
+      - name: Compare live seed updates with compiled themes in Chromium
+        run: pnpm --filter @alma-tokens/ds-vue exec node tests/seedRuntime.browser.mjs
       - run: pnpm --filter @alma-tokens/ds-vue test:runtime
       - run: pnpm --filter @alma-tokens/ds-vue exec node tests/readiness.browser.mjs
       - run: pnpm storybook:test
