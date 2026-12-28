@@ -207,4 +207,61 @@ try{
   }
   await page.evaluate(()=>live.resetSeed('action'))
   assert.deepEqual(await read(page,'light'),before)
+  const sequence=await page.evaluate(({manifest,hex})=>{
+    const independent=document.body.appendChild(document.createElement('div'))
+    independent.id='independent'
+    const original=JSON.stringify(manifest)
+    const key=manifest.roles.action.stops.find(s=>s.step===500).variable
+    independent.style.setProperty(key,'#123456','important')
+    const isolated=window.start(manifest,independent.id)
+    const root=document.querySelector('#light')
+    const unchanged=root.style.cssText
+    const b=manifest.roles.accent.seedId
+    const events=[]
+    isolated.subscribe(ids=>events.push(ids))
+    const state=()=>[isolated.get('action'),isolated.get('neutral'),isolated.get('accent')]
+    const baseline=state()
+    isolated.setSeed('action',hex)
+    const first=state()
+    isolated.set('neutral','#555555')
+    isolated.setRoleSeed('action',b)
+    const exceptions=state()
+    isolated.setSeed('action','#345678')
+    const preserved=state()
+    isolated.setSeed(b,'#224488')
+    const rebound=state()
+    isolated.reset('action')
+    const reset=state()
+    isolated.resetSeed('action')
+    const scoped=state()
+    const observer=new MutationObserver(()=>{})
+    observer.observe(independent,{attributeFilter:['style']})
+    let rejected=false
+    try{isolated.updateSeeds({action:'#887766',missing:'#000000'})}catch{rejected=true}
+    const writes=observer.takeRecords().length
+    observer.disconnect()
+    const afterError=state()
+    isolated.resetAll()
+    const restored=state()
+    const styles=[independent.style.getPropertyValue(key),independent.style.getPropertyPriority(key),independent.style.length]
+    isolated.destroy()
+    independent.remove()
+    return {baseline,first,exceptions,preserved,rebound,reset,scoped,afterError,restored,
+      styles,writes,rejected,events,outside:root.style.cssText===unchanged,intact:JSON.stringify(manifest)===original}
+  },{manifest,hex})
+  const {baseline,first,exceptions,preserved,rebound,reset,scoped}=sequence
+  assert.deepEqual(first.map(r=>r.hex),[hex,hex,baseline[2].hex])
+  assert.deepEqual(sequence.events[0],['action','neutral'])
+  assert.deepEqual(exceptions,preserved)
+  assert.equal(exceptions[0].seedId,manifest.roles.accent.seedId)
+  assert.deepEqual(rebound.map(r=>r.hex),['#224488','#555555','#224488'])
+  assert.equal(reset[0].hex,'#345678')
+  assert.deepEqual(scoped,[baseline[0],rebound[1],rebound[2]])
+  assert.ok(sequence.rejected && sequence.outside && sequence.intact)
+  assert.equal(sequence.writes,0)
+  assert.deepEqual(sequence.afterError,scoped)
+  assert.deepEqual(sequence.restored,baseline)
+  assert.deepEqual(sequence.styles,['#123456','important',1])
+  assert.deepEqual(await read(page,'light'),before)
+  console.log('Shared seed sequence',JSON.stringify(sequence))
 }finally{await browser.close()}
