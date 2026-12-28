@@ -55,7 +55,7 @@ export function applyConfiguration(core:ThemeBuilderConfig,patch:ConfigurationPa
   inherited?:ExistingExtensions): ThemeBuilderConfig {
   fields(patch,['cornerGeometry','modules','platform','typography','seeds','roles','light','dark','density','appearance',...Object.keys(foundationFields),'extends'],'config')
   const next=structuredClone(core)
-  if(patch.cornerGeometry){
+  if(patch.cornerGeometry!==undefined){
     if(patch.cornerGeometry.locked!==undefined)throw Error('Only Core may lock corner geometry')
     const geometry=((next.themes.default??={}).geometry??={})
     geometry.cornerGeometry=mergeCorners(geometry.cornerGeometry,patch.cornerGeometry)

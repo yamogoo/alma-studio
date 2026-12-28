@@ -1,7 +1,20 @@
 import {it,expect} from 'vitest'
 import {resolveCorner,cornerGeometry,mergeCorners,cornerCss} from '@alma-tokens/tokens/corners'
 import {initialize,normalizeEditorConfig,readRegistry} from '../src'
-import {applyConfiguration} from '../src/editor/configuration'
+import {applyConfiguration,type ConfigurationPatch} from '../src/editor/configuration'
+it('validates falsy corner patches in ProductDS and preview without changing the Core pin',()=>{
+ const {config}=initialize({revision:47})
+ config.foundations.cornerGeometry={enabled:true,curvature:2}
+ const before=structuredClone(config)
+ for(const value of [false,0,'']){
+   const patch={cornerGeometry:value} as unknown as ConfigurationPatch
+   expect(()=>applyConfiguration(config,patch)).toThrow('Invalid corner geometry')
+   expect(()=>applyConfiguration(config,{},patch)).toThrow('Invalid corner geometry')
+ }
+ expect(cornerGeometry(applyConfiguration(config,{}))).toEqual({enabled:true,curvature:2})
+ expect(cornerGeometry(applyConfiguration(config,{cornerGeometry:{enabled:false}}))).toEqual({enabled:false,curvature:2})
+ expect(config).toEqual(before)
+},60000)
 it('preserves disabled, unsupported, pill and concave recipes',()=>{
  const settings={enabled:true,normalizeRadius:true,curvature:2}
  expect(cornerCss(undefined,'alma')).toBe('')
