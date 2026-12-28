@@ -2848,6 +2848,12 @@ function closestPaletteColor(
     }, undefined);
 }
 
+// Keep the pre-correction sources private to this compilation. No token,
+// serialized config or consumer API gains an extra provenance field.
+const surfaceInputs=new WeakMap<ResolvedAlias[],ResolvedAlias[]>()
+/** @internal */
+export const surfaceInput=(result:ResolvedAlias[])=>surfaceInputs.get(result)
+
 /** Resolve an alias to the closest available primitive. This keeps themes valid when scale resolution changes. */
 export function resolveTheme(
   aliases: SemanticAlias[],
@@ -2961,7 +2967,7 @@ export function resolveTheme(
   const theme=revision&&!revision.prominence?.enabled?base:deriveSurfaceProminences(base,aliases,scaleColors,projectEntries(stateOverrides),opacity,foundations,pairing.baseColors?{...pairing.baseColors,branches:projectEntries(pairing.baseColors.branches)}:undefined,surfaceModel,prominenceOpacity,statePattern,transparency,pairing.revision);
   const resolved=lowBased?resolveSemanticForegrounds({theme,colors,foundations,opacity},{...pairing,disabledSource:statePattern?.disabledSource}):pairing.strict?resolveSemanticForegrounds({theme,colors,foundations,opacity},{...pairing,automatic:false}):theme;
   if(!revision)return resolved;
-  return resolved.map(row=>{
+  const projected=resolved.map(row=>{
     const id=controlPath(row.id,revision);
     const result={...row,id,exportId:row.exportId && controlPath(row.exportId,revision)};
     if(id!==row.id){
@@ -2977,6 +2983,8 @@ export function resolveTheme(
     }
     return result;
   });
+  if(lowBased&&isSparseVersion(revision.version))surfaceInputs.set(projected,theme);
+  return projected;
 }
 const interactiveShiftCaches=new WeakMap<ColorToken[],{signature:string;values:Map<string,ColorToken|undefined>}>();
 function resolveThemeModel(

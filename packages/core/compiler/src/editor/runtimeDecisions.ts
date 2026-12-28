@@ -1,4 +1,6 @@
 import {resolveColorSteps,type ColorManifest} from '@alma-tokens/colors'
+import {surfaceInput} from './domain'
+import {SURFACE_MODEL_ROOT} from '../semanticPath'
 import type {ResolvedAlias,ThemeBuilderConfig,ThemeMode} from './domain'
 import {appearancePath} from './tokenArchitecture'
 import {threshold,getStrictContrastMode} from './contrast'
@@ -12,7 +14,7 @@ const root='theme/default/archetypes/'
 const card=(intent:string)=>root+'cardSurface/intent/'+intent+'/treatment/solid/state/default/'
 
 export function captureDecisions(document:object,config:ThemeBuilderConfig,mode:ThemeMode,appearance:string,
-    aliases:ThemeBuilderConfig['themes']['aliases'],theme:ResolvedAlias[],opacity:(id:string)=>number){
+    aliases:ThemeBuilderConfig['themes']['aliases'],base:ResolvedAlias[],theme:ResolvedAlias[],opacity:(id:string)=>number){
   const {themes}=config
   if(![47,48].includes(themes.revision?.version??0)||appearance!==mode||getStrictContrastMode(themes)!=='AA'
     ||themes.contrast||themes.strictContrastTarget&&themes.strictContrastTarget!=='foreground'
@@ -52,6 +54,29 @@ export function captureDecisions(document:object,config:ThemeBuilderConfig,mode:
     if(![underlay,from,preflight??from,...layers.map(([step])=>step)].every(value=>steps.has(value)))continue
     choices.push({id,mode,role:'neutral',from,preflight,underlay,layers,minimum:threshold('text','AA')})
   }
+  // The neutral Solid Input uses ControlSurface directly. Its pressed
+  // foreground is paired against the opaque Low source before projection.
+  const model=SURFACE_MODEL_ROOT+'/intent/neutral/treatment/solid/prominence/low/state/pressed/'
+  const inputs=surfaceInput(base)
+  const source=inputs?.find(row=>appearancePath(row)===model+'foreground')
+  const fill=inputs?.find(row=>appearancePath(row)===model+'background')
+  const control=root+'controlSurface/intent/neutral/treatment/solid/state/pressed/'
+  const id=control+'foreground',fg=byId.get(id),bg=byId.get(control+'background')
+  const roleStep=(row:ResolvedAlias)=>{
+    const ref=row[`${mode}ColorValue`]?.colorRef??row[mode]
+    return /^action\/\d+$/.test(ref)?Number(ref.split('/')[1]):undefined
+  }
+  const alpha=(row:ResolvedAlias)=>{
+    const ref=row[`${mode}ColorValue`]?.opacityRef??row[`${mode}OpacityRef`]
+    return ref?opacity(ref):1
+  }
+  if(source&&fill&&fg&&bg&&source[`${mode}Origin`]==='auto'&&fg[`${mode}Origin`]==='auto'
+    &&!bg.backgroundSource&&!fill.backgroundSource&&roleStep(fg)!==undefined
+    &&alpha(source)===1&&alpha(fill)===1&&alpha(fg)===1){
+    const from=roleStep(source),preflight=roleStep(fill),tone=roleStep(bg),underlay=mode==='light'?0:1000
+    if(from!==undefined&&preflight!==undefined&&tone!==undefined&&[from,preflight,tone,underlay].every(n=>steps.has(n)))
+      choices.push({id,mode,role:'action',from,preflight,underlay,layers:[[tone,alpha(bg)]],minimum:threshold('text','AA')})
+  }
   decisions.set(document,choices)
 }
 export function carryDecisions(registry:object,documents:Iterable<object>){
@@ -60,7 +85,8 @@ export function carryDecisions(registry:object,documents:Iterable<object>){
 export function runtimeDecisions(registry:object,prefix:string,names?:Map<string,string>){
   return (decisions.get(registry)??[]).flatMap(({id,mode,...choice})=>{
     if(names&&!names.has(id))return []
-    const variable='--'+prefix+'-color-auto-'+mode+'-'+id.split('/')[5]
+    const part=id.startsWith(root+'controlSurface/')?'control-pressed':id.split('/')[5]
+    const variable='--'+prefix+'-color-auto-'+mode+'-'+part
     return [{id,mode,choice:{variable,...choice}}]
   })
 }

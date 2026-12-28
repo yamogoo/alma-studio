@@ -103,7 +103,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  if(hasRetiredNamespace({...document,config:semantic}))throw new Error("Retired layout namespace is migration input only; review unresolved migration mappings before exporting.");
  const includeAxis=config.settings?.includeSemanticAxis!==false;
  const source={...serializeTokenGraph({...document,config:undefined},includeAxis),config:editable};
- captureDecisions(source,config,appearance.colorMode,appearance.id,activeAliases,theme,id=>materializer.resolveOpacityRatio(id));
+ captureDecisions(source,config,appearance.colorMode,appearance.id,activeAliases,base,theme,id=>materializer.resolveOpacityRatio(id));
  if(!includeContrast)return [source] as const;
  // Generated high-contrast appearances use only the solid colors certified below.
  const id=appearanceContext.id+'-contrast';

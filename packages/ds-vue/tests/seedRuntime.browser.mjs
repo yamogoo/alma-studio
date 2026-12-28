@@ -75,6 +75,10 @@ async function states(page,mode){
   for(const [name,el] of [['button',button],['input',field]]){
     await el.hover()
     result[name+'Hover']=(await read(page,mode))[name]
+    await page.mouse.down()
+    result[name+'Pressed']=(await read(page,mode))[name]
+    await page.mouse.move(1099,1499)
+    await page.mouse.up()
     await idle()
     await page.keyboard.press('Tab')
     await el.focus()
@@ -130,7 +134,7 @@ try{
   },{manifest,hex})
   console.log('shared seed',metrics)
   assert.deepEqual(metrics.events,[['action','neutral']])
-  assert.equal(manifest.choices.length,6)
+  assert.equal(manifest.choices.length,8)
   assert.equal(metrics.writes,60+manifest.choices.length)
   assert.equal(metrics.repeated,0)
   assert.deepEqual(metrics.rebuilt,Array(2).fill(['var(--alma-color-palette-ocean-500)',hex]))
