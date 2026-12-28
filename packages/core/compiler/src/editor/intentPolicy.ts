@@ -43,6 +43,8 @@ export interface ThemeRevision {
   intentReplacements?:Record<string,string>
   /** Sparse, appearance-specific role bindings in the converted recipe. */
   convertedSlots?:string[]
+  /** Original provenance, independent of the user protection applied during 45 → 46. */
+  unknownOutlineOrigins?: string[]
   appearanceBindings?:Record<string,Record<string,{colorRef:string;opacityRef?:string}>>
   actionBackgroundLimit?:Partial<Record<'light'|'dark',string>>
   prominence?:{enabled:false}|{enabled:true;defaultValue:'low'|'high'}

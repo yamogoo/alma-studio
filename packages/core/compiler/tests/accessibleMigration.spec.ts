@@ -23,6 +23,8 @@ it('reviews Core 45 Outline provenance without changing pins or masking contrast
   expect(config.components).toEqual(source.components)
   const restored=initialize({draft:{version:2,config}}).config
   expect(restored.themes.revision?.version).toBe(46)
+  expect(restored.themes.revision?.unknownOutlineOrigins).toEqual(plan.preserved.map(key=>key.replaceAll('/','.')))
+  expect(plan.preserved).toHaveLength(9)
   const report=validateSystem({config:restored,profile:'live',scope:'core',revision:'46',coreRevision:'46'})
   expect(report.matrix.some(row=>row.foreground===manual.id&&row.status==='fail')).toBe(true)
   expect(()=>previewAccessibleMigration(restored)).toThrow('Core 45')

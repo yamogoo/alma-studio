@@ -228,6 +228,7 @@ export function previewAccessibleMigration(source: ThemeBuilderConfig) {
       }
     }
   }
+  if (preserved.length) revision.unknownOutlineOrigins = [...new Set([...revision.unknownOutlineOrigins ?? [], ...preserved.map(key => key.replaceAll('/','.'))])]
   const document = generateTokenDocument(config)
   const conflicts = document.issues.filter(issue=>issue.severity==='error').map(issue=>issue.path+' — '+issue.message)
   return { candidate: conflicts.length ? undefined : config, conflicts, preserved }
