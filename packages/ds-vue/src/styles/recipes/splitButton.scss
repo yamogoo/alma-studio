@@ -6,7 +6,8 @@
   // Cover both inset strokes with a single divider without blocking either target.
   flex: none;
   margin-inline: calc(-1 * var(--#{$prefix}-sizing-archetype-separator-default-borderwidth));
-  z-index: var(--#{$prefix}-zindex-raised);
+  // The trigger follows the separator in DOM order. Its focus paint must stay behind the seam.
+  z-index: calc(var(--#{$prefix}-zindex-raised) + 1);
   pointer-events: none;
 }
 .#{$prefix}-split-button > .#{$prefix}-split-button__main[data-button-radius] {

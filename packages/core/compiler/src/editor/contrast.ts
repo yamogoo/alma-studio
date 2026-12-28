@@ -1,3 +1,5 @@
+import {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
+export {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath,applyChannelMappings} from './sparseAppearance'
 import {contrastMath} from '@alma-tokens/colors'
@@ -12,10 +14,8 @@ import {appearancePath,surfaceOpacityRoleId,canonicalTokenPath,CONCRETE_COMPONEN
 
 export const CONTRAST_CONTRACT_VERSION=1;
 export const FOREGROUND_PAIRING_VERSION=2;
-export type ContrastLevel="AA"|"AAA";
 export type StrictContrastMode="off"|ContrastLevel;
 export type StrictContrastTarget="auto"|"foreground"|"background"|"solid-white";
-export type ContrastKind="text"|"largeText"|"nonText";
 export interface ContrastPair {id:string;foreground:string;background:string;backdrop?:string;kind:ContrastKind;inactive?:boolean;required?:boolean}
 export interface ContrastConfig {pairs:ContrastPair[];backdrops:Record<string,string>}
 export interface ContrastResult extends ContrastPair {effective?:{ink:RGBA;background:RGBA};apca?:number;mode:ThemeMode;minimum:number;ratio:number|null;status:"pass"|"fail"|"unchecked"|"exempt";reason?:string}
@@ -27,7 +27,6 @@ export function getStrictContrastMode(themes:Pick<ThemeBuilderConfig["themes"],"
   return themes.strictContrast??(themes.enforceWcagAA?"AA":"off");
 }
 export function contrastLevelFor(mode:StrictContrastMode):ContrastLevel {return mode==="AAA"?"AAA":"AA";}
-export const threshold=(kind:ContrastKind,level:ContrastLevel)=>kind==="nonText"?3:kind==="largeText"?(level==="AAA"?4.5:3):(level==="AAA"?7:4.5);
 const surfaces=["canvas/background","page/background","sidebar/mode/default/background","view/primary/background","view/secondary/background","panel/background","panel/treatment/solid/background","panel/treatment/subtle/background","dialog/background","modal/background","popover/default/background",...(["neutral","accent","info"] as const).map(tone=>`card/${tone}/subtle/background`)];
 
 /** Relationships declared by Alma. Custom/product ownership requires explicit declarations. */

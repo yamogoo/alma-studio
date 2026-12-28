@@ -7774,6 +7774,7 @@
         "--alma-sizing-spacing-7",
         "--alma-sizing-spacing-8",
         "--alma-sizing-spacing-control",
+        "--alma-sizing-strokewidth-2",
         "--alma-sizing-switch-height",
         "--alma-typography-body-md-fontsize",
         "--alma-typography-body-md-fontweight",
@@ -13860,6 +13861,7 @@
           "Separator"
         ],
         "modules": [
+          "src/components/actions/split-button/selection",
           "src/composables/useAlmaTheme"
         ],
         "packages": [
@@ -15910,6 +15912,7 @@
         "--alma-sizing-spacing-7",
         "--alma-sizing-spacing-8",
         "--alma-sizing-spacing-control",
+        "--alma-sizing-strokewidth-2",
         "--alma-sizing-switch-height",
         "--alma-typography-body-md-fontsize",
         "--alma-typography-body-md-fontweight",

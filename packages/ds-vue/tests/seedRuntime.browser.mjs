@@ -163,6 +163,26 @@ try{
       assert.equal(checks[id+'Focus.ring'][0],'pass')
     }
     console.log(mode,checks)
+    const empty = other.locator('#'+mode+' > .alma-input input').first()
+    await empty.fill('')
+    assert.equal(await empty.inputValue(),'')
+    assert.equal(await empty.getAttribute('placeholder'),null)
+    const sample = await states(other,mode)
+    const backdrop = mode==='light'?'#ffffff':'#000000'
+    for(const [state,row] of Object.entries({rest:sample.base.input,hover:sample.inputHover,pressed:sample.inputPressed,focused:sample.inputFocus})){
+      const cue = row.shadow.match(/^(#[0-9a-f]{8}) 0px 0px 0px [\d.]+px inset/)?.[1] ?? row.border
+      const pairs = [{id:'outside',kind:'nonText',foreground:cue,background:backdrop},
+        {id:'inside',kind:'nonText',foreground:cue,background:row.bg,backdrop},
+        {id:'adjacent',kind:'nonText',foreground:cue,background:row.border,backdrop}]
+      if(state==='focused'){
+        assert.ok(row.focus)
+        pairs.push({id:'focus',kind:'nonText',foreground:row.focus,background:backdrop})
+      }
+      const results=createContrastEvaluator({theme:[],colors:[],foundations:[],opacity:[]},{pairs,backdrops:{}},'AA')().filter(r=>r.mode===mode)
+      console.log('EMPTY',JSON.stringify({mode,state,row,results}))
+      assert.equal(results.length,pairs.length)
+      assert.ok(results.every(result=>result.status==='pass'),state+' empty Input '+mode)
+    }
   }
   await other.close()
   const outer=await read(page,'light')

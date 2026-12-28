@@ -20,7 +20,7 @@ function sidebar(){
 function scope(id:string, mode:'light'|'dark', nested=false): import('vue').VNode {
   return h(AlmaThemeProvider, { theme, mode, id, style:{backgroundColor:mode==='light'?'#ffffff':'#000000'} }, () => [
     h(Button, fields, () => 'Confirm'),
-    h(Input, { ...fields, 'aria-label':'Subject', modelValue:'Subject' }),
+    h(Input, { ...fields, 'aria-label':'Subject', defaultValue:'Subject' }),
     h(Card, fields, () => 'Details'),
     sidebar(),
     h(Button, { ...fields, disabled:true }, () => 'Busy'),
