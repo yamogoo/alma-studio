@@ -22,7 +22,7 @@ type Defaults<C extends keyof Visual> = C extends 'Button' | 'IconButton'
 type Components = { readonly [C in keyof Visual]?: { readonly defaults?: Defaults<C> } }
 export interface AlmaThemeOverrides extends PaintLibrary, ThemeSettings {
   readonly platform?:PlatformContext
-  readonly cardSurface?: {readonly revision?:47;readonly intents:readonly string[]}
+  readonly cardSurface?: {readonly revision?:47|49;readonly intents:readonly string[]}
   readonly controlSurface?: {
     readonly revision?:47
     readonly separator?: 'semantic'|'surface'
@@ -149,8 +149,8 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
   const cardSurface=patch.cardSurface?freezeCopy({...base?.cardSurface,...patch.cardSurface}):base?.cardSurface
   if(cardSurface){
     const ids=cardSurface.intents
-    if(cardSurface.revision!==undefined&&cardSurface.revision!==47)throw Error('Unsupported CardSurface revision')
-    if((base?.cardSurface?.revision===47||cardSurface.revision===47)&&(!ids.includes('item')||!ids.includes('panel')))
+    if(cardSurface.revision!==undefined&&cardSurface.revision!==47&&cardSurface.revision!==49)throw Error('Unsupported CardSurface revision')
+    if((base?.cardSurface?.revision!==undefined||cardSurface.revision!==undefined)&&(!ids.includes('item')||!ids.includes('panel')))
       throw Error('Missing mandatory CardSurface profile')
     if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||
       ids.some(id=>typeof id!=='string'||!/^[a-z][a-z0-9-]*$/.test(id)||base?.cardSurface&&!base.cardSurface.intents.includes(id)))

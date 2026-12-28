@@ -1,14 +1,15 @@
+import {itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
 import {dsPrefix} from '@alma-tokens/tokens/prefix'
 import {computed} from 'vue'
 import {useAlmaTheme} from './useAlmaTheme'
 
 export function useCardIntent(props:{intent?:string}, profile:'panel'|'item'){
   const {theme}=useAlmaTheme()
-  return computed(()=>props.intent??(theme.value.overrides.cardSurface?.revision===47?profile:'neutral'))
+  return computed(()=>props.intent??(theme.value.overrides.cardSurface?.revision!==undefined?profile:'neutral'))
 }
 
-export function cardState(sparse:boolean,intent:string,state:string){
-  return sparse && intent!=='item' ? 'default' : state
+export function cardState(revision:47|49|undefined,intent:string,state:string){
+  return itemOnlyCardStates(revision) && intent!=='item' ? 'default' : state
 }
 
 export type CardTreatment='solid'|'subtle'|'outline'|'transparent'
@@ -17,14 +18,15 @@ export type CardTreatment='solid'|'subtle'|'outline'|'transparent'
 export function useCardSurface(props:{intent?:string;treatment?:CardTreatment},interactive=false){
   const {theme}=useAlmaTheme()
   return computed(()=>{
-    if(!theme.value.overrides.controlSurface&&(!props.intent||interactive)&&props.treatment!=='transparent')return
+    if(!theme.value.overrides.controlSurface&&theme.value.overrides.cardSurface?.revision!==49&&(!props.intent||interactive)&&props.treatment!=='transparent')return
     const intent=props.intent??'neutral',treatment=props.treatment??'solid'
     if(!/^[a-z][a-z0-9-]*$/.test(intent)||theme.value.overrides.cardSurface&&!theme.value.overrides.cardSurface.intents.includes(intent))throw Error('Invalid CardSurface Intent')
-    const sparse=theme.value.overrides.cardSurface?.revision===47
+    const revision=theme.value.overrides.cardSurface?.revision
+    const sparse=revision!==undefined
     if(sparse&&treatment==='subtle')throw Error('Subtle requires a local recipe binding')
     const result:Record<string,string>={}
     for(const state of interactive?['default','hover','pressed','focused','selected','disabled']:['default']){
-      const coordinate=cardState(sparse,intent,state)
+      const coordinate=cardState(revision,intent,state)
       const root='--'+dsPrefix+'-color-cardsurface-'+intent+'-'+treatment+'-'+coordinate+'-'
       const legacy='--'+dsPrefix+'-color-card-'+intent+'-'+treatment+'-'
       const color=(suffix:string,fallback:string)=>sparse?'var('+root+suffix+', '+fallback+')':'var('+root+suffix+', var('+legacy+suffix+', '+fallback+'))'

@@ -56,8 +56,9 @@ function activate(event: MouseEvent) {
   if (!isDisabled.value) emit('click', event)
 }
 const {theme}=useAlmaTheme()
+const revision=computed(()=>theme.value.overrides.cardSurface?.revision)
 provideSurfaceSeparator(()=>cardSeparator(profile.value,props.treatment,
-  cardState(theme.value.overrides.cardSurface?.revision===47,profile.value,visualState.value)))
+  cardState(revision.value,profile.value,visualState.value)))
 </script>
 
 <template>
@@ -80,7 +81,7 @@ provideSurfaceSeparator(()=>cardSeparator(profile.value,props.treatment,
     :data-intent="intent"
     :data-treatment="treatment"
     :style="channels"
-    :data-card-surface="channels ? '' : undefined"
+    :data-card-surface="channels ? (revision===49 ? revision : '') : undefined"
     :data-state="visualState"
     :data-forced-state="state !== undefined ? '' : undefined"
     :data-disabled="isDisabled ? '' : undefined"
