@@ -52,7 +52,7 @@ function webParts(prefix: string): Record<string, WebOptions['parts']> {
 }
 
 export type ComponentCache = Map<string, { key: string; css: string; overrides:string }>;
-export function componentSheets(registry: Registry, options: ExportOptions, cache?: ComponentCache) {
+export function componentSheets(registry: Registry, options: ExportOptions, cache?: ComponentCache, target: 'export' | 'preview' = 'export') {
   if (registry.recipeOverrides && registry.recipeOverrides.version !== 1) throw Error('Unsupported component override version');
   validateRecipeBindings(registry.recipeOverrides);
   const tokens = selectTokens(registry, options);
@@ -178,7 +178,10 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
     if (recipe.id !== 'Button') return compiled;
     // A palette edit can change the divider even when the cached recipe is unchanged.
     const tones = registry.axes.appearance.contexts.map(appearance => {
-      const css = splitButtonTones(recipe.styles, byId, names, prefix, appearance);
+      // Preserve the historical CSS archives. The live adapter can render a
+      // revision without a prominence axis even on a historical pin.
+      const allowWithoutProminence = registry.coreVersion >= 47 || target === 'preview';
+      const css = splitButtonTones(recipe.styles, byId, names, prefix, appearance, allowWithoutProminence);
       return css ? scope('appearance', appearance, appearance === registry.axes.appearance.default, css) : '';
     }).join('');
     return { ...compiled, css: compiled.css + tones };

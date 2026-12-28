@@ -6,7 +6,7 @@ import { isAlias, isObject, type SourceToken } from './types';
 // Follow the resting fill to its role before resolving the role to a primitive.
 // The step order is absolute and must not reverse when the theme changes.
 export function splitButtonTones(styles: RecipeStyles, tokens: Map<string, SourceToken>,
-  names: Map<string, string>, prefix: string, appearance: string) {
+  names: Map<string, string>, prefix: string, appearance: string, allowWithoutProminence = false) {
   const scales = new Map<string, number[]>();
   function palette(id: string, seen = new Set<string>()): string | undefined {
     const token = tokens.get(id);
@@ -24,7 +24,7 @@ export function splitButtonTones(styles: RecipeStyles, tokens: Map<string, Sourc
   const groups = new Map<string, string[]>();
   for (const { when, set } of styles.compoundVariants) {
     const fill = set.root?.background;
-    if (when.state !== 'default' || !when.intent || !when.treatment || !when.prominence ||
+    if (when.state !== 'default' || !when.intent || !when.treatment || (!when.prominence && !allowWithoutProminence) ||
         !fill || typeof fill !== 'object' || !('token' in fill)) continue;
     const id = palette(fill.token);
     if (!id) continue;
@@ -41,7 +41,7 @@ export function splitButtonTones(styles: RecipeStyles, tokens: Map<string, Sourc
     if (!darker || !lighter) continue;
     const body = '--' + prefix + '-split-button-darker:var(' + darker + ');--' + prefix + '-split-button-lighter:var(' + lighter + ')';
     const selectors = groups.get(body) ?? [];
-    const attributes = ['intent', 'treatment', 'prominence'].map(axis =>
+    const attributes = ['intent', 'treatment', 'prominence'].filter(axis => when[axis]).map(axis =>
       '[data-' + axis + '="' + assertCssTokenName(when[axis]) + '"]').join('');
     selectors.push('.' + prefix + '-split-button__main' + attributes + '+.' + prefix + '-split-button__separator');
     groups.set(body, selectors);
