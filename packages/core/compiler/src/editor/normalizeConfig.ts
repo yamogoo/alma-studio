@@ -124,6 +124,10 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
   delete input.themes.extended.organization;
  }
  const defaultTheme=input.themes.default;
+ // Like the default layer, these sparse records already use revision-owned
+ // paths. The historical relationship grammar strips axes from slot IDs.
+ const sparse=input.themes.revision?.version===47
+   ? {aliases:input.themes.aliases,revision:input.themes.revision} : undefined;
  delete input.themes.default;
  // Library names, embedded bytes and binding keys are not semantic color paths.
  const {assets,modules,assetFiles}=input, {gradients,surfaceMaterials}=input.themes;
@@ -187,6 +191,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  const migrateObject=(object:unknown):unknown=>typeof object==="string"?canonicalTokenPath(object):Array.isArray(object)?object.map(migrateObject):object&&typeof object==="object"?Object.fromEntries(Object.entries(object).map(([key,nested])=>[key==="listItem"?"item":key==="media"?"thumbnail":canonicalTokenPath(key),migrateObject(nested)])):object;
  const migrated=migrateObject(input) as ThemeBuilderConfig;
  if(defaultTheme)migrated.themes.default=defaultTheme;
+ if(sparse)Object.assign(migrated.themes,sparse);
  migrated.components.dimensions.view??=defaultThemeDimensions(migrated.foundations.profile).view;if(migrated.axes)for(const density of Object.values(migrated.axes.density))density.view??=snapshot(migrated.components.dimensions.view);
  delete legacy.dimensions;delete legacy.axes;delete legacy.brands;delete legacy.relationships;
  const next=migrated,legacySheet=next.components.dimensions.sheet,legacySheetDensity=next.axes?Object.fromEntries(Object.entries(next.axes.density).map(([mode,dimensions])=>[mode,dimensions.sheet])):undefined;delete(next.themes as typeof legacy).dimensions;delete(next.themes as typeof legacy).axes;delete(next.themes as typeof legacy).brands;delete(next.themes as typeof legacy).relationships;
@@ -285,7 +290,11 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  for(const appearance of Object.values(next.axes!.appearance)){const overrides:Record<string,string>={};for(const[id,reference]of Object.entries(appearance.colorOverrides)){if(id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/card/`)||id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/card/`)||id.startsWith("card/action/")||id==="canvas/border"||id==="page/border"||id==="popover/foreground")continue;const migratedId=migrateTreatmentId(surfaceRename[id]??id);overrides[migratedId]=reference;if(id==="card/foreground")overrides["card/accent/subtle/foreground"]=reference}appearance.colorOverrides=overrides}
  if(next.platform.adapter==="alma"){const migratedTransparency:typeof next.themes.transparency.overrides={};for(const[id,value]of Object.entries(next.themes.transparency.overrides))if(!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/card/`)&&!id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/card/`))migratedTransparency[migrateTreatmentId(surfaceRename[id]??id)]=value;next.themes.transparency.overrides=migratedTransparency}
  for(const alias of next.themes.aliases){if(next.platform.adapter==="alma")alias.id=surfaceRename[alias.id]??alias.id}
- if(next.platform.adapter==="alma"){next.themes.aliases=canonicalThemeAliases(next.themes.aliases);if(sourceSchema<16){next.themes.statePattern.hover=1;next.themes.statePattern.focused=1;next.themes.statePattern.pressed=1;for(const role of ALMA_TREATMENT_ROLES){const roleId=`${ALMA_SURFACE_MODEL_ROOT}/${role}`;for(const mode of["light","dark"]as const){const current=next.themes.aliases.find(alias=>alias.id===`${roleId}/solid/background`)?.[mode]??`${role}/500`;applyInteractiveRoleBase(next.themes.aliases,roleId,mode,current)}}next.themes.stateOverrides=Object.fromEntries(Object.entries(next.themes.stateOverrides??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));next.themes.stateApplications=Object.fromEntries(Object.entries(next.themes.stateApplications??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));for(const appearance of Object.values(next.axes!.appearance))appearance.colorOverrides=Object.fromEntries(Object.entries(appearance.colorOverrides).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)))}
+ if(next.platform.adapter==="alma"){
+  // Sparse projects already own their migrated aliases. Legacy defaults are
+  // derived at compilation time and must not be persisted on each reload.
+  if(next.themes.revision?.version!==47)next.themes.aliases=canonicalThemeAliases(next.themes.aliases);
+  if(sourceSchema<16){next.themes.statePattern.hover=1;next.themes.statePattern.focused=1;next.themes.statePattern.pressed=1;for(const role of ALMA_TREATMENT_ROLES){const roleId=`${ALMA_SURFACE_MODEL_ROOT}/${role}`;for(const mode of["light","dark"]as const){const current=next.themes.aliases.find(alias=>alias.id===`${roleId}/solid/background`)?.[mode]??`${role}/500`;applyInteractiveRoleBase(next.themes.aliases,roleId,mode,current)}}next.themes.stateOverrides=Object.fromEntries(Object.entries(next.themes.stateOverrides??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));next.themes.stateApplications=Object.fromEntries(Object.entries(next.themes.stateApplications??{}).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)));for(const appearance of Object.values(next.axes!.appearance))appearance.colorOverrides=Object.fromEntries(Object.entries(appearance.colorOverrides).filter(([id])=>!id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)))}
   // Opacity edits use public archetype paths. Preserve both those paths and older short IDs.
   const allowedAliases=new Set(allThemeAliases(next).flatMap(alias=>[alias.id,appearancePath(alias)]));
   // A disabled module or removed token can be restored with its authored opacity.

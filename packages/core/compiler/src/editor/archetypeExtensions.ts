@@ -27,6 +27,14 @@ function fields(value:unknown,allowed:readonly string[]){
  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid extension record')
  for(const key of Object.keys(value))if(!allowed.includes(key))throw Error('Unsupported extension field '+key)
 }
+export function selectableMetaRoles(config:ThemeBuilderConfig){
+  const meta=config.themes.default?.meta?.color
+  return config.colors.sources.flatMap(({id,role})=>{
+    const name=cleanRolePath(role)
+    return name && name!=='none' && meta && Object.hasOwn(meta,name)?[{id,name}]:[]
+  })
+}
+
 export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:System[]):EffectiveIntent[]{
  const groups=config.themes.extended?.archetypes
  if(groups!==undefined){
@@ -44,6 +52,8 @@ export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:
  const roles=config.themes.revision?.version===47
    ? new Map(config.colors.sources.map(row=>[row.id,cleanRolePath(row.role)]))
    : new Map(system.filter(d=>d.pattern==='default').map(d=>[d.id,d.name]))
+ const selectable=config.themes.revision?.version===47
+   ? new Map(selectableMetaRoles(config).map(row=>[row.id,row.name])) : roles
  const defaults=new Map(system.map(d=>[d.id,d]))
  const names=new Set(system.map(d=>d.name))
  if(config.themes.revision?.version===47 && owner==='controlSurface')names.add('action')
@@ -75,7 +85,7 @@ export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:
    const source=parent??defaults.get(id)
    if(!source||parent&&!parent.active)throw Error('Missing or inactive base intent '+id)
    const roleRef=patch?.roleRef===undefined?source.roleRef:patch.roleRef
-   const roleName=roles.get(roleRef)
+   const roleName=(patch?.roleRef===undefined?roles:selectable).get(roleRef)
    if(!roleName)throw Error('Invalid Meta Color Role '+roleRef)
    const bindings={...parent?.bindings}
    for(const mode of modes){
@@ -83,7 +93,7 @@ export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:
      if(local===undefined)continue
      fields(local,surfaceTreatments(config.themes.revision).flatMap(t=>['background','border','foreground'].map(c=>t+'.'+c)))
      for(const [path,ref] of Object.entries(local)){
-       const role=roles.get(ref)
+       const role=selectable.get(ref)
        if(!role)throw Error('Invalid Meta Color Role '+ref)
        bindings[mode+'.'+path]={role,from:id}
      }

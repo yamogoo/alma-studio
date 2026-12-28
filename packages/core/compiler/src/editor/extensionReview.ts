@@ -40,7 +40,7 @@ export function reviewExtensions(input:RoleScope,owner:IntentOwner,entries:Inten
    // Store only differences from the live parent. No inherited rows enter project history.
    for(const item of groups[owner]??[]){
      const inherited=item.operation==='add'?definitions.find(d=>d.id===item.base)?.roleRef:item.id.replace(/:inverse$/,'')
-     if(item.roleRef===inherited)delete item.roleRef
+     if(item.roleRef===inherited && !(config.themes.revision.version===47 && item.operation==='add'))delete item.roleRef
      const parent=item.operation==='add'?definitions.find(d=>d.id===item.base):undefined
      for(const mode of ['light','dark'] as const){
        const bindings=item.bindings?.[mode]

@@ -1,5 +1,5 @@
 import {SURFACE_MODEL_ROOT} from '../semanticPath'
-import {mergeIntents} from './archetypeExtensions'
+import {mergeIntents,selectableMetaRoles} from './archetypeExtensions'
 import {cleanRolePath} from './colorRole'
 import { moveScaleStep } from '@alma-tokens/colors'
 import { actionVariants, buttonDefaults, inputDefaults } from '@alma-tokens/tokens/recipe-facets'
@@ -25,7 +25,7 @@ export type ChannelMapping =
   | {mode:'basedOn';ref:string;toneShift:number;opacityShift:number}
 export {canonicalTreatments} from '@alma-tokens/tokens/recipe-facets'
 // Core 46 Card identities are an explicit compatibility list, independent of Meta inventory.
-const cardRoles = new Set(['neutral','accent','action','success','danger','warning','info','custom'])
+const systemRoles = new Set(['neutral','accent','action','success','danger','warning','info','custom'])
 export const cardStates = (intent:string,states:InteractionState[]) => intent==='item'?states:['default' as const]
 export {actionVariants}
 export interface ThemeRevision {
@@ -65,7 +65,11 @@ export function systemIntents(config:ThemeBuilderConfig,owner:IntentOwner, inher
     if (roles.has(name))throw Error('Duplicate color role '+name)
     roles.set(name,id)
   }
-  for (const name of Object.keys(config.colors.roles??{})) if (!roles.has(name)) roles.set(name,name)
+  // Frozen revisions also used palette mappings as generation inputs. Never infer
+  // a semantic identity from a palette binding in the sparse contract.
+  if(revision?.version!==47){
+    for (const name of Object.keys(config.colors.roles??{})) if (!roles.has(name)) roles.set(name,name)
+  }
   const known=new Set(roles.values())
   for(const rules of [local,inherited?.[owner]])for(const [id,rule] of Object.entries(rules??{})) {
     if(!known.has(id))throw Error('Unknown color role reference '+id)
@@ -81,7 +85,7 @@ export function systemIntents(config:ThemeBuilderConfig,owner:IntentOwner, inher
       return {owner,roleRef,roleName:role,name,id:roleRef+suffix,active:true,pattern:'default' as const,
         rule:{enabled:true,generateInverse:false},provenance:{enabled:'schema',generateInverse:'meta'}}
     }
-    const list=[...roles.keys()].filter(name=>owner==='cardSurface'?cardRoles.has(name):!['neutral','action'].includes(name)).map(name=>make(name,name))
+    const list=[...roles.keys()].filter(name=>systemRoles.has(name) && (owner==='cardSurface'||!['neutral','action'].includes(name))).map(name=>make(name,name))
     if(owner==='controlSurface')list.unshift(make('neutral','action'),
       ...actionVariants.map(key=>make('action-'+key,'action',':'+key)))
     else list.push(make('panel','neutral',':panel'),make('item','neutral',':item'))
@@ -102,6 +106,13 @@ export function systemIntents(config:ThemeBuilderConfig,owner:IntentOwner, inher
       {...definition,id:roleRef+':inverse',name:inverseName,base:roleRef,active:rule.enabled && rule.generateInverse,pattern:'inverse' as const},
     ]
   })
+}
+
+// A generated intent ID (for example action:link) is not a role ID.
+export function intentRoleOptions(config:ThemeBuilderConfig,owner:IntentOwner){
+  if(config.themes.revision?.version!==47)
+    return systemIntents(config,owner).filter(row=>row.pattern==='default').map(({id,name})=>({id,name}))
+  return selectableMetaRoles(config)
 }
 
 export function intentDefinitions(config:ThemeBuilderConfig,owner:IntentOwner,inherited?:IntentPolicy){

@@ -1,0 +1,57 @@
+import {expect, it} from 'vitest'
+import {applyConfiguration,initialize,intentDefinitions,intentRoleOptions,reviewExtensions,
+  surfaceContracts,readRegistry,type IntentExtension} from '../src'
+import {colorPrimitiveName} from '../src/editor/domain'
+
+it.each([44,45,46,47] as const)('isolates Vue extension patches from Core %i surface contracts',revision=>{
+  const {config}=initialize(revision===44?{}:{revision})
+  const before=structuredClone(config)
+  const palette=colorPrimitiveName(config.colors.sources[0].name)
+  const effective=applyConfiguration(config,{extends:{roles:{promo:palette},tokens:{ink:{path:'color.role.promo.500'}}}})
+  expect(config).toEqual(before)
+  expect(effective.themes).toEqual(config.themes)
+  expect(surfaceContracts(effective)).toEqual(surfaceContracts(config))
+  if(revision!==44)expect(effective.colors).toEqual(config.colors)
+},90000)
+
+it('does not infer sparse intents from palette assignments, Vue names or additional sources',()=>{
+  const {config}=initialize({revision:47})
+  const before=surfaceContracts(config)
+  config.colors.roles={...config.colors.roles,promo:'lime'}
+  config.colors.sources.push({...config.colors.sources[0],role:'News',id:'news-id',name:'News'})
+  expect(surfaceContracts(config)).toEqual(before)
+  const owner='controlSurface'
+  const options=intentRoleOptions(config,owner)
+  expect(options).toContainEqual({id:'neutral',name:'neutral'})
+  for(const roleRef of ['promo','news-id','action:link','none','']){
+    expect(options.some(row=>row.id===roleRef)).toBe(false)
+    const add={operation:'add',id:'intent-featured',name:'featured',base:'action'} as const
+    for(const entry of [{...add,roleRef},{...add,bindings:{dark:{'solid.border':roleRef}}}]){
+      config.themes.extended.archetypes={controlSurface:[entry]}
+      expect(()=>intentDefinitions(config,owner)).toThrow(/Invalid Meta Color Role/)
+    }
+  }
+},60000)
+
+it.each(['controlSurface','cardSurface'] as const)('materializes only an explicitly selected %s extension',owner=>{
+  const {config}=initialize({revision:47})
+  const base=intentDefinitions(config,owner).find(row=>row.name==='neutral')!.id
+  const entry:IntentExtension={operation:'add',id:'intent-featured',name:'featured',base,roleRef:'accent'}
+  const {candidate,conflicts}=reviewExtensions({config},owner,[entry])
+  expect(conflicts).toEqual([])
+  expect(candidate!.themes.extended.archetypes?.[owner]).toEqual([entry])
+  expect(config.themes.extended.archetypes).toBeUndefined()
+  const registry=readRegistry(candidate!)
+  const added=registry.tokens.filter(row=>row.metadata.id.includes('/intent/featured/'))
+  expect(added).toHaveLength(owner==='controlSurface'?126:21)
+  expect(added.every(row=>row.metadata.owner===owner)).toBe(true)
+  expect(intentDefinitions(candidate!,owner).find(row=>row.name==='featured')).toMatchObject({roleRef:'accent',sourceId:base})
+},120000)
+
+it('reopens sparse bindings without seeding retired aliases or rewriting control slots',()=>{
+  const {config}=initialize({revision:47})
+  const reopen=(config:unknown)=>initialize({draft:{version:2,config:structuredClone(config)}}).config
+  const first=reopen(config)
+  expect(first.themes).toEqual(config.themes)
+  expect(reopen(first).themes).toEqual(config.themes)
+},60000)

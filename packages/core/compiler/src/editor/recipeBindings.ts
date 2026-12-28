@@ -67,7 +67,7 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
     for(const def of intentDefinitions(config,owner)){
       if(!def.operation)continue
       const source=system.find(d=>d.id===def.sourceId)!
-      const original=system.find(d=>d.id===source.roleRef)!.name
+      const original=sparse&&'roleName' in source?source.roleName:system.find(d=>d.id===source.roleRef)!.name
       const template=source.name==='neutral-inverse'&&seeds.some(r=>r.id.startsWith(prefix+'neutralInverse/'))?'neutralInverse':source.name
       const rows=seeds.filter(row=>row.id.startsWith(prefix+template+'/'))
       if(!rows.length)throw Error('Missing intent template '+def.name)
