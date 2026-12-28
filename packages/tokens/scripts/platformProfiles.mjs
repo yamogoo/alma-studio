@@ -61,7 +61,8 @@ export function buildPlatformProfiles(runtime) {
         for (const [field, reference] of Object.entries(fields)) {
           if (owner === 'item' && !['height','radius'].includes(field)) continue;
           const name = `--alma-sizing-archetype-${owner === 'item' ? 'listitem' : owner}-${size}-${field.toLowerCase()}`;
-          if (!base.has(name)) continue;
+          // XL is a Control calibration even when the standalone Vue sheet has only minWidth.
+          if (!base.has(name) && !(owner === 'control' && size === 'xl')) continue;
           const migrated = migrateAlmaSizingReference(reference, profile);
           const family = migrated.split('/')[0];
           const max = Math.max(...modules[family].map(path => Number(path.split('/')[1])).filter(Number.isFinite));

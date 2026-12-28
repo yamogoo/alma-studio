@@ -22,6 +22,9 @@ test('optional platform geometry is generated from the current Foundation Profil
   }
   assert.match(output,/\[data-alma-foundation-profile="web"\] \{[^}]*--alma-sizing-archetype-control-md-height: var\(--alma-sizing-size-7\)/);
   assert.match(output,/\[data-alma-foundation-profile="hmi"\] \{[^}]*--alma-sizing-archetype-control-md-height: var\(--alma-sizing-size-8\)/);
+  for(const field of ['height','minheight','gap','radius','paddinginline','paddingblock']){
+    assert.ok(output.includes('--alma-sizing-archetype-control-xl-'+field+': var('),field);
+  }
   assert.doesNotMatch(output, /--alma-color-/);
   assert.match(output, /@scope \(\[data-density="compact"\]\)/);
   const css = sass.compile(new URL('../scss/runtime/platformProfiles.scss', import.meta.url).pathname).css;
