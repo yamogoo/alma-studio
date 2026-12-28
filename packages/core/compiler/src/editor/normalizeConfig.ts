@@ -102,6 +102,9 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  assertSafeEditableConfig(value);
  if(value.schemaVersion>50)throw new Error('Project config is newer than this Theme Builder; original config is preserved.');
  const input=snapshot(value);
+ // Platform geometry is keyed by public dot paths, outside legacy semantic migration.
+ const geometry=input.platform?.context?.geometry;
+ if(geometry)delete input.platform.context!.geometry;
  // Target names and custom data must never pass through legacy semantic path rewrites.
  const interaction=input.settings?.interaction;
  if(interaction!==undefined){
@@ -315,6 +318,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  migrateLayoutGeometry(next);
  const archive={...preservedCompatibility,...next.compatibility};delete next.compatibility;
  const canonical=migrateSemanticGraph(next);canonical.compatibility=archive;
+ if(geometry && canonical.platform.context)canonical.platform.context.geometry=geometry;
  canonical.opacity=withSurfaceRootOpacity(canonical.opacity);
  normalizeAlmaPresetOrigins(canonical.themes);
  if(surfaceBases)canonical.themes.surfaceBases={...surfaceBases,branches:Object.fromEntries(Object.entries(surfaceBases.branches).map(([path,modes])=>[canonicalSemanticPath(path),modes]))};

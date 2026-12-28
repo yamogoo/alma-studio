@@ -54,3 +54,17 @@ it('pins an explicit build context independently of the recipe format',()=>{
   expect(Object.keys(rules.profiles)).toEqual(['hmi'])
   expect(()=>resolveProduct(rules,{viewport:500,platform:'mobile'})).toThrow(/separate build/)
 },60000)
+
+it('retains explicit desktop density paths and provenance after serialization',()=>{
+  const key='component.default.archetypes.icon.size.md.size'
+  const platform:PlatformContext={name:'desktop',geometry:{[key]:{density:{compact:'sizing.2'}}}}
+  const local=applyConfiguration(core,{},{platform})
+  const opened=normalizeEditorConfig(JSON.parse(JSON.stringify(local)))
+  expect(opened.platform.context?.geometry).toEqual(platform.geometry)
+  const {generated}=buildTheme(opened,'light')
+  const context=resolvedPlatform(opened,generated.components,generated.foundations)!
+  expect(context.geometry[key].compact).toMatchObject({reference:'sizing.2',value:8})
+  expect(context.provenance[key+'.compact']).toBe('product.density')
+  expect(context.provenance[key+'.default']).not.toBe('product.density')
+  expect(core.platform.context).toBeUndefined()
+},60000)
