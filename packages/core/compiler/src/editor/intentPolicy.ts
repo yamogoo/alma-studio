@@ -1,4 +1,4 @@
-import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+import {isSparseVersion,itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
 import {SURFACE_MODEL_ROOT} from '../semanticPath'
 import {mergeIntents,selectableMetaRoles} from './archetypeExtensions'
 import {cleanRolePath} from './colorRole'
@@ -27,12 +27,14 @@ export type ChannelMapping =
 export {canonicalTreatments} from '@alma-tokens/tokens/recipe-facets'
 // Core 46 Card identities are an explicit compatibility list, independent of Meta inventory.
 const systemRoles = new Set(['neutral','accent','action','success','danger','warning','info','custom'])
-export const cardStates = (intent:string,states:InteractionState[]) => intent==='item'?states:['default' as const]
+// Core 49 shares the configured state matrix across all CardSurface intents.
+export const cardStates = (intent:string,states:InteractionState[],version:ThemeRevision['version']) =>
+  !itemOnlyCardStates(version)||intent==='item'?states:['default' as const]
 export {actionVariants}
 export interface ThemeRevision {
   borderPattern?:import('./borderPattern').BorderPattern
   borderBindings?:import('./borderPattern').BorderBindings
-  version:45|46|47|48
+  version:45|46|47|48|49
   manualInverse?:Partial<Record<'light'|'dark',boolean>>
   content?:{base?:string;iconOpacity?:number;icons?:Record<string,number>}
   relative?:Record<string,Partial<Record<'light'|'dark',ChannelMapping>>>

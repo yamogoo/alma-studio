@@ -1,4 +1,4 @@
-import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+import {isSparseVersion,supportsMetaBindings} from '@alma-tokens/tokens/recipe-facets'
 import {metaColorPath,validMetaName,isMetaColor} from './keyColorReference'
 import {cleanRolePath} from './colorRole'
 import {surfaceTreatments} from '@alma-tokens/tokens/recipe-facets'
@@ -35,7 +35,7 @@ export function selectableMetaRoles(config:ThemeBuilderConfig){
     const name=cleanRolePath(role)
     return name && name!=='none' && meta && Object.hasOwn(meta,name)?[{id,name}]:[]
   })
-  if(config.themes.revision?.version!==48)return palette
+  if(!supportsMetaBindings(config.themes.revision?.version))return palette
   if(config.colors.sources.some(row=>isMetaColor(row.id)))throw Error('Palette ID conflicts with Meta Color path')
   const keys=Object.keys(meta??{}).map(name=>{
     if(!validMetaName(name)||name in Object.prototype)throw Error('Invalid Meta Color '+name)
@@ -95,7 +95,7 @@ export function mergeIntents(config:ThemeBuilderConfig,owner:IntentOwner,system:
    const source=parent??defaults.get(id)
    if(!source||parent&&!parent.active)throw Error('Missing or inactive base intent '+id)
    const roleRef=patch?.roleRef===undefined?source.roleRef:patch.roleRef
-   const roleName=patch?.roleRef===undefined && config.themes.revision?.version===48 && parent
+   const roleName=patch?.roleRef===undefined && supportsMetaBindings(config.themes.revision?.version) && parent
      ? parent.roleName : (patch?.roleRef===undefined?roles:selectable).get(roleRef)
    if(!roleName)throw Error('Invalid Meta Color Role '+roleRef)
    const bindings={...parent?.bindings}

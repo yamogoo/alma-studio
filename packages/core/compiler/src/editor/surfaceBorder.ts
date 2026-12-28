@@ -1,3 +1,4 @@
+import {supportsMetaBindings} from '@alma-tokens/tokens/recipe-facets'
 import {CARD_SURFACE_ROOT,controlPath,CONTROL_SURFACE_ROOT,canonicalSemanticPath,semanticAxes,SURFACE_MODEL_ROOT} from '../semanticPath';
 import {extensionInputs,stateShift,intentDefinitions} from './intentPolicy';
 import {offsetStep,isMetaColor} from './metaColors';
@@ -24,7 +25,7 @@ export function deriveSurfaceBorders(config:ThemeBuilderConfig,theme:ResolvedAli
   if(seen.has(token.id))return;seen.add(token.id);const source=byId.get(canonicalSemanticPath(token[mode]));return source?opacity(source,mode,seen):undefined;
  };
  const statePattern=config.themes.statePattern;
- const controls=new Map(revision&&(statePattern.disabledSource==='default'||revision.version===48)
+ const controls=new Map(revision&&(statePattern.disabledSource==='default'||supportsMetaBindings(revision.version))
    ?intentDefinitions(config,'controlSurface').map(d=>[d.name,d]):[]);
  const borders=output.filter(token=>{
   const id=canonicalSemanticPath(token.exportId??token.id);
@@ -47,7 +48,7 @@ export function deriveSurfaceBorders(config:ThemeBuilderConfig,theme:ResolvedAli
    if(token[`${mode}Origin`]==='user'||isExplicitValue(seed,mode)||isExplicitValue(state,mode))continue;
    // The state generator already shifted this channel from its own authored
    // seed. Only unbound borders should be derived again from the background.
-   if(revision?.version===48&&controls.get(axes.intent)?.bindings[mode+'.'+treatment+'.border'])continue;
+   if(supportsMetaBindings(revision?.version)&&controls.get(axes.intent)?.bindings[mode+'.'+treatment+'.border'])continue;
    const protection=config.themes.surfaceModel?.protectedSources;
    if(protection?.[id]?.[mode]||protection?.[background.id]?.[mode]||token.prominenceDerivation?.modes[mode]?.status==='unresolved'||background.prominenceDerivation?.modes[mode]?.status==='unresolved')continue;
    const defaultSource=defaultBackground?resolveColor(defaultBackground[`${mode}ColorValue`]?.colorRef??defaultBackground[mode],mode):undefined;

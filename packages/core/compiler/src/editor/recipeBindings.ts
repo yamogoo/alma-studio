@@ -1,5 +1,5 @@
 import {isMetaColor,roleStep} from './keyColorReference'
-import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+import {isSparseVersion,supportsMetaBindings} from '@alma-tokens/tokens/recipe-facets'
 import {channelInventory} from './namedChannels'
 import { ALMA_INTERACTION_STATES,cardAppearanceSeeds } from './domain'
 import { moveScaleStep, resolveColorSteps } from './colorScales'
@@ -63,7 +63,7 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   if(config.themes.extended.archetypes===undefined)return result
   // These are already scoped by resolveThemeAxes. Do not look up the project
   // default again when a nested appearance supplied a different binding.
-  const meta=config.themes.revision.version===48
+  const meta=supportsMetaBindings(config.themes.revision.version)
     ? new Map(aliases.filter(row=>isMetaColor(row.id)).map(row=>[row.id,row])) : undefined
   // Inherit configuration before the state resolver. Never alias a sibling's resolved color.
   for(const owner of ['controlSurface','cardSurface'] as const){

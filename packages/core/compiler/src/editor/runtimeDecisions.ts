@@ -1,4 +1,5 @@
 import {resolveColorSteps,type ColorManifest} from '@alma-tokens/colors'
+import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {surfaceInput} from './domain'
 import {SURFACE_MODEL_ROOT} from '../semanticPath'
 import type {ResolvedAlias,ThemeBuilderConfig,ThemeMode} from './domain'
@@ -16,7 +17,7 @@ const card=(intent:string)=>root+'cardSurface/intent/'+intent+'/treatment/solid/
 export function captureDecisions(document:object,config:ThemeBuilderConfig,mode:ThemeMode,appearance:string,
     aliases:ThemeBuilderConfig['themes']['aliases'],base:ResolvedAlias[],theme:ResolvedAlias[],opacity:(id:string)=>number){
   const {themes}=config
-  if(![47,48].includes(themes.revision?.version??0)||appearance!==mode||getStrictContrastMode(themes)!=='AA'
+  if(!isSparseVersion(themes.revision?.version)||appearance!==mode||getStrictContrastMode(themes)!=='AA'
     ||themes.contrast||themes.strictContrastTarget&&themes.strictContrastTarget!=='foreground'
     ||config.colors.light||config.colors.dark||config.colors.recovery)return
   const steps=new Set(resolveColorSteps(config.colors))

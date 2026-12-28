@@ -1,4 +1,4 @@
-import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+import {isSparseVersion,itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath} from './sparseAppearance'
 import {projectMaterials} from './materialAssets'
 import {legacyTypographyBindings} from '@alma-tokens/typography'
@@ -142,7 +142,8 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
  if(card)for(const [id,{states}] of Object.entries(card.recipes)){
   if(!card.intents.includes('neutral'))throw Error('Choose a replacement for the neutral CardSurface default')
   const interactive=sparse && id==='InteractiveCard'
-  const styles=cardStyles(interactive?['item']:card.intents,card.treatments,states,card.materials)
+  const intents=interactive&&itemOnlyCardStates(config.themes.revision?.version)?['item']:card.intents
+  const styles=cardStyles(intents,card.treatments,states,card.materials)
   if(interactive)styles.defaults.intent='item'
   recipes.push({id,geometry:['card'],appearance:['cardSurface'],slots:['root'],anatomy:['root'],
     behavior:[],stateModel:states,styles})

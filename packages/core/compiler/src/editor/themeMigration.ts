@@ -7,7 +7,7 @@ import type { SemanticAlias, ThemeBuilderConfig, ThemeMode } from './domain'
 import {migrateRecipePadding} from './recipeStyles'
 import { controlPath,appearanceReference, canonicalSemanticPath, semanticAxes, SURFACE_MODEL_ROOT } from '../semanticPath'
 import { internalSlot, inputRoot, controlRoot, treatments } from './controlSlots'
-import {inputSelection} from '@alma-tokens/tokens/recipe-facets'
+import {inputSelection,isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import { archetypePath } from './archetypeRevision'
 import { concreteAppearanceSlots } from './tokenArchitecture'
 import { exportAppearances, generateTokenDocument } from './tokenIo'
@@ -82,8 +82,8 @@ export function migrateInternalSlots(legacy:ThemeBuilderConfig,buttonDifferences
 
 /** A new theme takes over compatible channel bindings from the original preset once.
  * A migrated project's authored intent availability stays on its own revision. */
-export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47|48=45){
-  if(version===47||version===48){
+export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47|48|49=45){
+  if(isSparseVersion(version)){
     if(legacy.themes.revision)throw Error('Use previewSparseMigration for existing projects')
     const result=upgradeSurfaces(convertTheme(legacy,'new',46),'new')
     result.themes.revision!.version=version
@@ -237,12 +237,22 @@ export function previewAccessibleMigration(source: ThemeBuilderConfig) {
 /** The new pin adds explicit Meta references. Existing source IDs stay literal. */
 export function previewMetaIntentMigration(source:ThemeBuilderConfig) {
   if(source.themes.revision?.version!==47)throw Error('Expected a Core 47 project')
+  return reviewSparseRevision(source,48)
+}
+
+/** Opt in to a full CardSurface matrix without repinning an existing consumer. */
+export function previewCardStateMigration(source:ThemeBuilderConfig) {
+  if(source.themes.revision?.version!==48)throw Error('Expected a Core 48 project')
+  return reviewSparseRevision(source,49)
+}
+
+function reviewSparseRevision(source:ThemeBuilderConfig,version:48|49) {
   const candidate=structuredClone(source)
   const conflicts=new Set<string>()
   try {
     // Do not reinterpret an invalid historical reference as a newly allowed path.
     for(const owner of ['cardSurface','controlSurface'] as const)intentDefinitions(source,owner)
-    Object.assign(candidate.themes.revision!,{version:48,origin:'migration'})
+    Object.assign(candidate.themes.revision!,{version,origin:'migration'})
     for(const {issues} of exportAppearances(candidate).documents.values())
       for(const issue of issues)if(issue.severity==='error')conflicts.add(issue.path+' — '+issue.message)
   }catch(error){conflicts.add((error as Error).message)}

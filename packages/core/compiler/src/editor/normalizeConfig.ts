@@ -207,7 +207,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  }
  if(next.schemaVersion<34){next.foundations.alphaSteps.sort((a,b)=>a-b);next.systemPresetId="custom"}
  const sourceSchema=next.schemaVersion,legacyAdapter=next.platform.adapter,externalProfile=legacyAdapter==="material3"||legacyAdapter==="apple-hig"?{foundations:snapshot(next.foundations),platform:snapshot(next.platform),dimensions:snapshot(next.components.dimensions),axes:next.axes?snapshot(next.axes):undefined,aliases:snapshot(next.themes.aliases),colors:snapshot(next.colors),typography:snapshot(next.typography),statePattern:snapshot(next.themes.statePattern),transparency:snapshot(next.themes.transparency)}:undefined;
- if(next.themes.revision && (sourceSchema!==50 || ![45,46,47,48].includes(next.themes.revision.version) || !['new','migration'].includes(next.themes.revision.origin)))
+ if(next.themes.revision && (sourceSchema!==50 || ![45,46,47,48,49].includes(next.themes.revision.version) || !['new','migration'].includes(next.themes.revision.origin)))
    throw Error('Unsupported editable theme revision')
  // The legacy palette migration reserves "error" as an alias for "danger". Reviewed
  // revisions already own these IDs and may have explicitly changed the vocabulary.

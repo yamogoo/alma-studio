@@ -66,7 +66,7 @@ function almaStarter(config: ThemeBuilderConfig) {
   return config;
 }
 
-export function initialize({ draft, revision }: { revision?:45|46|47|48; draft?: { version: 1 | 2; config: unknown } }) {
+export function initialize({ draft, revision }: { revision?:45|46|47|48|49; draft?: { version: 1 | 2; config: unknown } }) {
   const presets = systemPresets.map(({ id, name, description, typography, colors, foundations }) => ({
     id,
     name,

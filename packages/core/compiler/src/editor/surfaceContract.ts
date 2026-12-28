@@ -1,4 +1,4 @@
-import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+import {isSparseVersion,itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
 import {projectMaterials} from './materialAssets'
 import {COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
 import {materialOwners, materialParts, presets} from '@alma-tokens/tokens/materials'
@@ -33,7 +33,7 @@ export function surfaceContracts(config:ThemeBuilderConfig){
         {prominence:{...capability,supported:true,values:activeLevels(revision),transition:'reviewProminence',requiresChangeSet:true}})},
     cardSurface:{...shared,...extensions('cardSurface'),root:CARD_SURFACE_ROOT,axes:surfaceAxes('cardSurface',revision),
       channels:sparse?['background','foreground','border','effect','material']:['background','foreground','border'],intents:intents('cardSurface'),
-      ...(sparse?{statesByIntent:Object.fromEntries(intents('cardSurface').map(name=>[name,cardStates(name,config.themes.states)]))}:{}),
+      ...(sparse?{statesByIntent:Object.fromEntries(intents('cardSurface').map(name=>[name,cardStates(name,config.themes.states,revision.version)]))}:{}),
       materials:['none',...Object.keys(presets(projectMaterials(config)??{}))],
       recipes:{Card:{states:['default'],materialOwner:'Surface'},InteractiveCard:{states:config.themes.states,materialOwner:'Surface'}}}
   }
@@ -57,7 +57,7 @@ export function validateSurfacePath(path:string,revision:ThemeRevision){
   const {prominence,state,treatment}=semanticAxes(path)
   if(isSparseVersion(revision.version)){
     if(treatment&&!canonicalTreatments.some(key=>key===treatment))throw Error('Unavailable treatment '+path)
-    if(card&&state&&state!=='default'&&semanticAxes(path).intent!=='item')throw Error('Unavailable CardSurface state '+path)
+    if(card&&state&&state!=='default'&&itemOnlyCardStates(revision.version)&&semanticAxes(path).intent!=='item')throw Error('Unavailable CardSurface state '+path)
   }
   const enabled=!card&&revision.prominence?.enabled
   if(prominence&&(!enabled||!['low','high'].includes(prominence))||enabled&&state&&treatment&&!prominence)
