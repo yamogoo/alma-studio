@@ -204,3 +204,29 @@ export function previewThemeMigration(config:ThemeBuilderConfig) {
   }
   return {candidate,conflicts:[...conflicts],defaults:defaultsByComponent}
 }
+
+/** Upgrade only a reviewed copy. Core 45 did not record the provenance of
+ * Outline seeds. Equality to today's preset is not evidence of authorship. */
+export function previewAccessibleMigration(source: ThemeBuilderConfig) {
+  if (source.themes.revision?.version !== 45) throw Error('Expected a Core 45 project')
+  const config = structuredClone(source)
+  const revision = config.themes.revision!
+  revision.version = 46
+  revision.origin = 'migration'
+  const preserved: string[] = []
+  const borders = new Set(config.themes.states.map(state => internalSlot('input','outline',state,'border')))
+  for (const rows of [config.themes.default?.bindings, config.themes.componentOverrides, config.themes.aliases]) {
+    for (const row of rows ?? []) {
+      if (!borders.has(row.exportId ?? row.id)) continue
+      for (const mode of ['light','dark'] as const) {
+        if (row[mode] && row[`${mode}Origin`] === undefined) {
+          row[`${mode}Origin`] = 'user'
+          preserved.push(row.id + '.' + mode)
+        }
+      }
+    }
+  }
+  const document = generateTokenDocument(config)
+  const conflicts = document.issues.filter(issue=>issue.severity==='error').map(issue=>issue.path+' — '+issue.message)
+  return { candidate: conflicts.length ? undefined : config, conflicts, preserved }
+}
