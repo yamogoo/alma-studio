@@ -23,6 +23,8 @@ export interface InputSurfaceProps {
   invalid?: boolean
   success?: boolean
   warning?: boolean
+  /** Informational feedback does not set aria-invalid. */
+  info?: boolean
 }
 
 export interface InputProps extends InputSurfaceProps {

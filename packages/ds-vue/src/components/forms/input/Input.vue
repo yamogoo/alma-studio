@@ -34,7 +34,7 @@ const selection = computed(() => {
 })
 const level = computed(() => {
   const policy = theme.value.overrides.controlSurface
-  if (policy?.revision===47 && (props.treatment ?? components.value.Input.treatment)==='subtle')
+  if (policy?.revision!==undefined && (props.treatment ?? components.value.Input.treatment)==='subtle')
     throw Error('Unavailable ControlSurface treatment')
   if ((props.treatment ?? components.value.Input.treatment)==='outline' && props.prominence==='medium')
     throw Error('Unavailable Outline prominence')
@@ -43,7 +43,7 @@ const level = computed(() => {
     throw Error('Unavailable ControlSurface prominence')
   return policy.prominence ? props.prominence ?? policy.prominence : undefined
 })
-const intentStyle = computed(() => policy.value && selection.value.intent
+const intentStyle = computed(() => policy.value && policy.value.revision!==50 && selection.value.intent
   ? inputIntentBindings(selection.value.intent, props.treatment ?? components.value.Input.treatment, level.value, policy.value.revision)
   : undefined)
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
@@ -154,7 +154,7 @@ defineExpose({
     :data-type="type"
     :data-as="as"
     :data-disabled="disabled || undefined"
-    :data-validation="invalid ? 'invalid' : success ? 'success' : warning ? 'warning' : 'none'"
+    :data-validation="invalid ? 'invalid' : success ? 'success' : warning ? 'warning' : info ? 'info' : 'none'"
     :data-intent="selection.intent ?? (policy ? undefined : selection.presentation)"
     :data-presentation="policy ? selection.presentation : undefined"
     :data-treatment="treatment ?? components.Input.treatment"

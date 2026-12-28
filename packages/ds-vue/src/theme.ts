@@ -22,9 +22,9 @@ type Defaults<C extends keyof Visual> = C extends 'Button' | 'IconButton'
 type Components = { readonly [C in keyof Visual]?: { readonly defaults?: Defaults<C> } }
 export interface AlmaThemeOverrides extends PaintLibrary, ThemeSettings {
   readonly platform?:PlatformContext
-  readonly cardSurface?: {readonly revision?:47|49;readonly intents:readonly string[]}
+  readonly cardSurface?: {readonly revision?:47|49|50;readonly intents:readonly string[]}
   readonly controlSurface?: {
-    readonly revision?:47
+    readonly revision?:47|50
     readonly separator?: 'semantic'|'surface'
     readonly intents: readonly string[]
     readonly inputIntents?: readonly string[]
@@ -149,8 +149,8 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
   const cardSurface=patch.cardSurface?freezeCopy({...base?.cardSurface,...patch.cardSurface}):base?.cardSurface
   if(cardSurface){
     const ids=cardSurface.intents
-    if(cardSurface.revision!==undefined&&cardSurface.revision!==47&&cardSurface.revision!==49)throw Error('Unsupported CardSurface revision')
-    if((base?.cardSurface?.revision!==undefined||cardSurface.revision!==undefined)&&(!ids.includes('item')||!ids.includes('panel')))
+    if(cardSurface.revision!==undefined&&cardSurface.revision!==47&&cardSurface.revision!==49&&cardSurface.revision!==50)throw Error('Unsupported CardSurface revision')
+    if((base?.cardSurface?.revision!==undefined||cardSurface.revision!==undefined)&&((cardSurface.revision!==50&&!ids.includes('item'))||!ids.includes('panel')))
       throw Error('Missing mandatory CardSurface profile')
     if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||
       ids.some(id=>typeof id!=='string'||!/^[a-z][a-z0-9-]*$/.test(id)||base?.cardSurface&&!base.cardSurface.intents.includes(id)))
@@ -162,8 +162,8 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     if(controlSurface.separator!==undefined && !['semantic','surface'].includes(controlSurface.separator))
       throw Error('Invalid Separator source')
     const ids = controlSurface.intents
-    if(controlSurface.revision!==undefined&&controlSurface.revision!==47)throw Error('Unsupported ControlSurface revision')
-    if(controlSurface.revision===47&&(ids.includes('action')||!ids.includes('neutral')||controlSurface.prominence!==undefined))
+    if(controlSurface.revision!==undefined&&controlSurface.revision!==47&&controlSurface.revision!==50)throw Error('Unsupported ControlSurface revision')
+    if(controlSurface.revision!==undefined&&(ids.includes('action')||!ids.includes('neutral')||controlSurface.prominence!==undefined))
       throw Error('Invalid Core 47 ControlSurface')
     if (!Array.isArray(ids) || !ids.length || ids.some(id => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length)
       throw Error(name + '.controlSurface.intents requires unique active intents')
@@ -171,7 +171,7 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
       throw Error('Invalid ControlSurface prominence')
     const inputs = controlSurface.inputIntents
     if (inputs && (!Array.isArray(inputs) || !inputs.length || new Set(inputs).size !== inputs.length ||
-      inputs.some(id => id === 'primary' || id === 'plain' || !ids.includes(id) ||
+      inputs.some(id => id === 'primary' || id === 'plain' || (controlSurface.revision===50?!/^[a-z][a-z0-9-]*$/.test(id):!ids.includes(id)) ||
         base?.controlSurface?.inputIntents && !base.controlSurface.inputIntents.includes(id))))
       throw Error('Invalid Input intent selection')
     const supported = controlSurface.buttonIntents
@@ -234,7 +234,7 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     const values = entry?.defaults
     const requested = patch.components?.[component as MaterialOwner]?.defaults?.material
     const material = requested === undefined ? base?.components?.[component as MaterialOwner]?.defaults?.material : requested
-    const sparse=controlSurface?.revision===47
+    const sparse=controlSurface?.revision!==undefined
     const active=sparse&&key==='Button'?controlSurface.buttonIntents??controlSurface.intents:
       sparse&&key==='IconButton'?controlSurface.intents:undefined
     const axesForRevision=active?{...contract,intent:active}:contract
@@ -308,7 +308,7 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     const bindings = mergeBackgrounds(backgrounds, modes[mode].backgrounds)
     const layers = backgroundDeclarations(paintLibrary, bindings, Object.keys(bindings) as BackgroundTarget[], dsPrefix)
     const slots:Record<string,string> = controlSurface ? {...inputBindings(mode)} : {}
-    if(controlSurface && controlSurface.revision!==47 && !controlSurface.prominence){
+    if(controlSurface && controlSurface.revision===undefined && !controlSurface.prominence){
       const prefix='--'+dsPrefix+'-color-'
       for(const intent of controlSurface.intents){
         const source=intent.replace('neutral-inverse','neutralinverse')

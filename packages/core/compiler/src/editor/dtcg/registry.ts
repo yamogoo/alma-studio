@@ -23,9 +23,9 @@ import {canonicalSemanticPath,SIZE_OWNERS} from '../../semanticPath';
 import {assertFiniteData,createColorMaterializer,finiteHexColor,type FiniteRGBA} from '../../colorMaterialization';
 import {alias,dimension,fail,type SourceToken,type TokenMetadata,type Registry,type TokenType} from './types';
 
-const knownOwners=new Set<string>(["layout","controlSurface","cardSurface","dialog","handle","notification",...SIZE_OWNERS,...THEME_ARCHETYPES,...COMPONENT_ARCHETYPES,...COLOR_MODELS]);
+const knownOwners=new Set<string>(["layout","inputSurface","itemSurface","feedback","controlSurface","cardSurface","dialog","handle","notification",...SIZE_OWNERS,...THEME_ARCHETYPES,...COMPONENT_ARCHETYPES,...COLOR_MODELS]);
 const axisWords=new Set(['intent','treatment','prominence','state','size','polarity','density','mode']);
-const colorChannels=new Set(['background','foreground','border','borderLow','borderMedium','borderHigh','borderSeparator','icon']);
+const colorChannels=new Set(['foregroundLow','foregroundPlaceholder','foregroundSubtle','borderContrast','background','foreground','border','borderLow','borderMedium','borderHigh','borderSeparator','icon']);
 const foundationKinds:Record<string,{category:TokenMetadata['category'];type:TokenType;role?:string}>={blur:{category:'effect',type:'dimension'},spacing:{category:'sizing',type:'dimension'},sizing:{category:'sizing',type:'dimension',role:'scale'},radius:{category:'sizing',type:'dimension'},strokeWidth:{category:'sizing',type:'dimension'},breakpoint:{category:'sizing',type:'dimension'},container:{category:'sizing',type:'dimension'},opacity:{category:'opacity',type:'number'},alpha:{category:'opacity',type:'number',role:'alpha'},zIndex:{category:'zindex',type:'number'},'z-index':{category:'zindex',type:'number'},elevation:{category:'sizing',type:'dimension'},motion:{category:'motion',type:'duration'}};
 
 export function foundationEditor(name:string,kind:string){
@@ -181,6 +181,15 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
     return source?[[key,source]]:[]
   }))
   const rev=config.themes.revision
+  if(rev?.version===50&&rev.origin==='new'&&id.endsWith('/foregroundLow')&&!id.includes('/state/disabled/')){
+    for(const [appearance,d] of documents){
+      const primary=id.slice(0,-3)
+      const mode=d.appearanceContext.colorMode
+      if(rows.get(appearance)!.get(id)?.[mode].colorRef===primary&&!rev.relative?.[id]?.[mode])
+        diagnostics.push({severity:'warning',code:'inherited-card-foreground',id,sourcePath:id,
+          message:appearance+' · No verified lower emphasis color. Inherited primary foreground.',correction:'Check the primary and description against their actual backdrop.'})
+    }
+  }
   const relationship=isSparseVersion(rev?.version)?rev.relative?.[id]:undefined
   const textRole=id.match(/^theme\/default\/archetypes\/text\/(success|danger|warning|info|debug)\/foreground$/)?.[1]
   const extensions={

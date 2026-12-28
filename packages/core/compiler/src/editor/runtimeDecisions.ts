@@ -22,10 +22,12 @@ export function captureDecisions(document:object,config:ThemeBuilderConfig,mode:
     ||config.colors.light||config.colors.dark||config.colors.recovery)return
   const steps=new Set(resolveColorSteps(config.colors))
   const byId=new Map(theme.map(row=>[appearancePath(row),row]))
+  const surface=(intent:string)=>themes.revision?.version===50&&intent==='item'
+    ?card(intent).replace('cardSurface/','itemSurface/'):card(intent)
   const choices:Decision[]=[]
   const step=(ref:string)=>/^neutral\/\d+$/.test(ref)?Number(ref.split('/')[1]):undefined
   for(const intent of ['neutral','panel','item']){
-    const id=card(intent)+'foreground'
+    const id=surface(intent)+'foreground'
     const fg=byId.get(id)
     const original=aliases.find(row=>row.id==='card/intent/'+intent+'/treatment/solid/foreground')
     if(!fg||!original||fg[`${mode}Origin`]==='user'
@@ -36,7 +38,7 @@ export function captureDecisions(document:object,config:ThemeBuilderConfig,mode:
     const layers:Choice['layers']=[]
     const stack=intent==='item'?['panel','item']:[intent]
     for(const owner of stack){
-      const bg=byId.get(card(owner)+'background')
+      const bg=byId.get(surface(owner)+'background')
       if(!bg||bg.backgroundSource?.type==='gradient')break
       const value=bg[`${mode}ColorValue`]
       const tone=step(value?.colorRef??bg[mode])

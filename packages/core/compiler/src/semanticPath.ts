@@ -7,7 +7,7 @@ export interface SemanticPath { owner: string; relationship?:string; axes: Array
 export const SEMANTIC_AXES: readonly SemanticAxis[] = ["size","mode","intent","density","treatment","prominence","state","polarity"];
 export const SIZE_OWNERS = ["control","item","card","panel","modal","popover","stack","inline","icon","indicator","thumb","thumbnail","field","track"];
 
-const knownArchetypes = new Set([...SIZE_OWNERS,"layout","controlSurface","cardSurface","dialog","handle","notification","sidebar","view","canvas","page","text","message","inlineLabel","tooltip","separator","scrollbar","caret","highlight","accessibility","elevation","interactive","overlay"]);
+const knownArchetypes = new Set([...SIZE_OWNERS,"layout","controlSurface","cardSurface","inputSurface","itemSurface","feedback","dialog","handle","notification","sidebar","view","canvas","page","text","message","inlineLabel","tooltip","separator","scrollbar","caret","highlight","accessibility","elevation","interactive","overlay"]);
 export function isArchetypeRoot(path:string){
  const parts=path.split('/')
  return parts.length===4&&parts[0]==='theme'&&parts[1]==='default'&&

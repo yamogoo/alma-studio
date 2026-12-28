@@ -3,7 +3,7 @@ import { channelDefaults, roleProblem, transferRoleOverrides } from './appearanc
 import { libraryId } from './backgroundLayers';
 import { extendedRoleTokenPath, type ColorRoleToken, type ExtendedSemanticRole, type ExtensionGroup, type ThemeBuilderConfig } from './domain';
 import { makeLayer } from './gradientSurface';
-import { metaColorPath, metaColors, saveKeyColors, validMetaName } from './metaColors';
+import { metaColorEntries, metaColorPath, metaColors, saveKeyColors, validMetaName } from './metaColors';
 import { createEffect, effectRoot, metaEffects, saveEffect, type EffectType } from './metaEffects';
 import { validateThemeColors } from './scopeColors';
 
@@ -138,7 +138,7 @@ export function prepareColorCopy(config:ThemeBuilderConfig,kind:'color'|'semanti
    }else if(key){
      const rows=target.themes.default!.meta!.color!
      if(!Object.hasOwn(rows,id)||Object.hasOwn(rows,name))throw Error('Color definitions changed')
-     const entries=Object.entries(rows).map(([name,value])=>({...value,name}))
+     const entries=metaColorEntries(target).map(([name,value])=>({...value,name}))
      entries.splice(entries.findIndex(r=>r.name===id)+1,0,{
       ...clone(key),name,label:(key.label||id)+' copy'+name.slice(stem.length),
       ...(key.fromSurface?{sourceName:key.sourceName??id}:{})

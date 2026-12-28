@@ -1,3 +1,4 @@
+import {classicAppearance} from './classicAppearance'
 import {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
 export {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
@@ -56,11 +57,14 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
     }
     if(owner==='layout'&&path.endsWith('/background')&&!local.startsWith('layout/canvas/'))
       backdrops[path]=contrastPath(local.startsWith('layout/view/')?'page/background':'canvas/background')
-    if(owner==='controlSurface'||owner==='cardSurface'){
+    if(owner==='controlSurface'||owner==='cardSurface'||owner==='itemSurface'||owner==='inputSurface'){
       if(path.endsWith('/background')){
         const panel=contrastPath('panel/background');
-        backdrops[path]=sparse&&path===root+'cardSurface/intent/item/treatment/solid/state/default/background'&&tokens.has(panel)
+        backdrops[path]=sparse&&(owner==='itemSurface'||path===root+'cardSurface/intent/item/treatment/solid/state/default/background')&&tokens.has(panel)
           ?panel:contrastPath('page/background');
+      }
+      if(path.endsWith('/foregroundLow')||path.endsWith('/foregroundPlaceholder')||path.endsWith('/foregroundSubtle')){
+        add(path,path.slice(0,path.lastIndexOf('/'))+'/background','text',semanticAxes(path).state==='disabled')
       }
       if(path.endsWith('/foreground')){
         const background=path.replace(/foreground$/,'background');
@@ -612,7 +616,19 @@ export function resolveAppearanceContrast(graph: ContrastGraph, options: Foregro
       if(initial)Object.assign(row,initial)
     }
   }
-  return deriveBorderChannels(config,{...graph,theme:resolved});
+  const themeRows=deriveBorderChannels(config,{...graph,theme:resolved})
+  if(config.themes.revision?.version!==50)return themeRows
+  const classic=classicAppearance(config,{...graph,theme:themeRows})
+  if(config.themes.revision.origin!=='new')return classic
+  // The final backdrop includes the appearance opacity ceiling. Only generated
+  // field content and Item foregrounds are eligible for correction.
+  const editable=classic.filter(({id})=>!id.includes('/state/disabled/')&&(
+    id.startsWith(root+'inputSurface/')&&/foreground(Placeholder|Subtle)$/.test(id)
+    ||id.startsWith(root+'itemSurface/')&&id.endsWith('/foreground')
+  )&&!config.themes.revision?.relative?.[id]).map(row=>row.id)
+  const fixes=findContrastCorrections({...graph,theme:classic},options.contrast,editable,
+    ['light','dark'],options.strict==='AAA'?'AAA':'AA','foreground')
+  return fixes.length?applyContrastUpdates(classic,fixes,graph.colors,true):classic
 }
 
 // Independent contrast repairs can land several roles on the same passing

@@ -150,9 +150,13 @@ export function reviewRoleChanges(input:RoleScope,operations:RoleChange[]):Repla
     for(const mode of ['light','dark'] as const)value[mode]=ref(custom.id,value[mode])
   }
   for(const role of Object.values(t.default?.meta?.color??{})){
+    if(!('light' in role))continue
     role.light=ref('theme.meta.light',role.light);role.dark=ref('theme.meta.dark',role.dark)
   }
-  if(t.default?.meta?.color)t.default.meta.color=rekey(t.default.meta.color,key=>removedNames.has(key)?undefined:mapping.get(key)??key)
+  if(t.default?.meta?.color){
+    const colors:Record<string,Omit<import('./metaColors').MetaColor,'name'>>=t.default.meta.color
+    t.default.meta.color=rekey(colors,key=>revision.version===50&&key==='patterns'?key:removedNames.has(key)?undefined:mapping.get(key)??key)
+  }
   const slot=(id:string)=>{
     if(id.startsWith("theme/default/meta/color/"))return ref("meta",id)
     const old=id.match(/\/intent\/([^/]+)/)?.[1]

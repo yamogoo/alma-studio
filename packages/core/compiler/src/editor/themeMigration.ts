@@ -1,3 +1,4 @@
+import {createValidation} from './validationPattern'
 import {upgradeSurfaces} from './sparseMigration'
 import {migrateTypography} from './typographyMigration'
 import {initializeControlGeometry} from './domain'
@@ -82,11 +83,19 @@ export function migrateInternalSlots(legacy:ThemeBuilderConfig,buttonDifferences
 
 /** A new theme takes over compatible channel bindings from the original preset once.
  * A migrated project's authored intent availability stays on its own revision. */
-export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47|48|49=45){
+export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47|48|49|50=45){
   if(isSparseVersion(version)){
     if(legacy.themes.revision)throw Error('Use previewSparseMigration for existing projects')
     const result=upgradeSurfaces(convertTheme(legacy,'new',46),'new')
     result.themes.revision!.version=version
+    if(version===50){
+      const colors=result.themes.default!.meta!.color!
+      if(!legacy.themes.default?.meta?.color?.['action-link']){
+        delete colors['action-link']
+        result.themes.surfaceBases!.defaults!['theme/default/models/surface/intent/action-link']='theme/default/meta/color/action'
+      }
+      createValidation(result)
+    }
     return result
   }
   return convertTheme(legacy,'new',version)
@@ -258,4 +267,56 @@ function reviewSparseRevision(source:ThemeBuilderConfig,version:48|49) {
       for(const issue of issues)if(issue.severity==='error')conflicts.add(issue.path+' — '+issue.message)
   }catch(error){conflicts.add((error as Error).message)}
   return {candidate:conflicts.size?undefined:candidate,conflicts:[...conflicts]}
+}
+
+/** Project review only. Keep every unknown Meta origin and its existing consumers. */
+export function previewClassicMigration(source:ThemeBuilderConfig) {
+  if(source.themes.revision?.version!==49)throw Error('Expected a Core 49 project')
+  const candidate=structuredClone(source)
+  const rev=candidate.themes.revision!
+  const changes:string[]=[]
+  const conflicts=new Set<string>()
+  const intent=rev.generation?.components?.input
+  if(intent?.supported||intent?.defaultIntent)conflicts.add('Input intent selection needs explicit mapping '+JSON.stringify(intent))
+  for(const [key,value] of Object.entries(rev.borderBindings??{}))
+    if(key!=='separator'&&value!=='default')conflicts.add(key+' border.'+value+' has no equivalent single border')
+  // A changed named field slot or tuned control derivative needs explicit
+  // destination selection. Copying the color alone cannot preserve provenance.
+  for(const binding of [...source.themes.default?.bindings??[],...source.themes.componentOverrides??[]]){
+    if(!binding.id.startsWith('theme/default/control/input/'))continue
+    if(binding.lightOrigin==='user'||binding.darkOrigin==='user'||source.themes.componentOverrides?.includes(binding))
+      conflicts.add(binding.id+' · authored field binding requires an InputSurface destination')
+  }
+  for(const rule of source.components.recipeOverrides?.appearances?Object.values(source.components.recipeOverrides.appearances):[]){
+    for(const override of rule.Input??[]){
+      const intent=override.when.intent
+      if(intent!==undefined&&intent!=='neutral')conflicts.add('Input instance requires intent mapping '+intent)
+    }
+  }
+  for(const path of rev.unknownOutlineOrigins??[])conflicts.add(path+' · unknown Input Outline ownership')
+  for(const id of Object.keys(rev.relative??{}))
+    if(id.includes('/cardSurface/intent/item/'))conflicts.add(id+' · review ItemSurface ownership')
+  const link=candidate.themes.default?.meta?.color?.['action-link']
+  if(link)changes.push('ControlSurface.action-link · preserved explicit or unknown Meta source · '+link.light+' / '+link.dark)
+  changes.push('Card descriptions · inherit primary foreground. The new Low default requires a separate choice.')
+  try{
+    rev.version=50
+    rev.origin='migration'
+    createValidation(candidate)
+    const before=exportAppearances(source).documents
+    for(const [appearance,document] of exportAppearances(candidate).documents){
+      for(const issue of document.issues)if(issue.severity==='error')conflicts.add(issue.path+' — '+issue.message)
+      const rows=new Map(document.theme.map(t=>[t.id,t]))
+      const mode=document.appearanceContext.colorMode
+      for(const t of before.get(appearance)!.theme){
+        if(!t.id.includes('/cardSurface/intent/item/'))continue
+        const id=t.id.replace('/cardSurface/','/itemSurface/')
+        const next=rows.get(id)?.[mode]
+        if(!next||next.colorRef!==t[mode].colorRef.replace('/cardSurface/','/itemSurface/')||next.opacityRef!==t[mode].opacityRef)
+          conflicts.add(appearance+' '+t.id+' · lossy ItemSurface mapping')
+        changes.push([appearance,t.id,t[mode].colorRef,'→',id,next?.colorRef,next?.opacityRef??''].join(' '))
+      }
+    }
+  }catch(error){conflicts.add((error as Error).message)}
+  return {candidate:conflicts.size?undefined:candidate,changes,conflicts:[...conflicts]}
 }

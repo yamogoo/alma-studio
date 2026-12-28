@@ -1,3 +1,4 @@
+import {inputIntents} from './intentPolicy'
 import {isSparseVersion,itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
 import {projectMaterials} from './materialAssets'
 import {COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
@@ -15,6 +16,7 @@ export function surfaceContracts(config:ThemeBuilderConfig){
   const capability=revision.prominence??{enabled:false}
   if(typeof capability.enabled!=='boolean'||!capability.enabled&&'defaultValue' in capability)
     throw Error('Inactive ControlSurface Prominence cannot have a value')
+  const classic=revision.version===50
   const sparse=isSparseVersion(revision.version)
   const shared={treatments:sparse?canonicalTreatments:COLOR_TREATMENTS,states:config.themes.states,
     backgroundSources:['color','gradient'],border:borderContracts(revision)}
@@ -25,15 +27,20 @@ export function surfaceContracts(config:ThemeBuilderConfig){
       ({name,id,operation:operation??'system',sourceId,roleRef,chain,bindings,pattern}))
   }:{}
   return {
+    ...(classic?{
+      inputSurface:{root:'theme/default/archetypes/inputSurface',intents:inputIntents(config).names,treatments:canonicalTreatments,
+        states:config.themes.states.filter(s=>s!=='selected'),channels:['background','border','border.contrast','foreground','foreground.placeholder','foreground.subtle']},
+      itemSurface:{...shared,root:'theme/default/archetypes/itemSurface',intents:['item'],channels:['background','foreground','border']},
+    }:{}),
     tooltip:{root:'theme/default/archetypes/tooltip',intents:['inverse'] as const,defaultIntent:'inverse' as const,
       channels:['background','foreground','border']},
     controlSurface:{...shared,...extensions('controlSurface'),root:CONTROL_SURFACE_ROOT,axes:surfaceAxes('controlSurface',revision),
-      channels:['background','foreground','border','effect'],intents:intents('controlSurface'),
+      channels:classic?['background','foreground','border']:['background','foreground','border','effect'],intents:intents('controlSurface'),
       ...(sparse?{defaultIntent:'neutral',sources:Object.fromEntries(intentDefinitions(config,'controlSurface').map(d=>[d.name,d.roleRef]))}:
         {prominence:{...capability,supported:true,values:activeLevels(revision),transition:'reviewProminence',requiresChangeSet:true}})},
     cardSurface:{...shared,...extensions('cardSurface'),root:CARD_SURFACE_ROOT,axes:surfaceAxes('cardSurface',revision),
-      channels:sparse?['background','foreground','border','effect','material']:['background','foreground','border'],intents:intents('cardSurface'),
-      ...(sparse?{statesByIntent:Object.fromEntries(intents('cardSurface').map(name=>[name,cardStates(name,config.themes.states,revision.version)]))}:{}),
+      channels:classic?['background','foreground','foreground.low','border','effect','material']:sparse?['background','foreground','border','effect','material']:['background','foreground','border'],intents:intents('cardSurface').filter(name=>!classic||name!=='item'),
+      ...(sparse?{statesByIntent:Object.fromEntries(intents('cardSurface').filter(name=>!classic||name!=='item').map(name=>[name,cardStates(name,config.themes.states,revision.version)]))}:{}),
       materials:['none',...Object.keys(presets(projectMaterials(config)??{}))],
       recipes:{Card:{states:['default'],materialOwner:'Surface'},InteractiveCard:{states:config.themes.states,materialOwner:'Surface'}}}
   }
@@ -55,6 +62,11 @@ export function validateSurfacePath(path:string,revision:ThemeRevision){
   const card=path.startsWith(CARD_SURFACE_ROOT+'/')
   if(!card&&!path.startsWith(CONTROL_SURFACE_ROOT+'/')&&!path.startsWith('theme/default/control/button/controlSurface/'))return
   const {prominence,state,treatment}=semanticAxes(path)
+  if(revision.version===50){
+    if(!card&&/\/(foregroundLow|borderLow|borderMedium|borderHigh|borderSeparator|borderContrast|foregroundSubtle|foregroundPlaceholder)$/.test(path))
+      throw Error('Unsupported ControlSurface channel '+path)
+    if(card&&semanticAxes(path).intent==='item')throw Error('Use ItemSurface '+path)
+  }
   if(isSparseVersion(revision.version)){
     if(treatment&&!canonicalTreatments.some(key=>key===treatment))throw Error('Unavailable treatment '+path)
     if(card&&state&&state!=='default'&&itemOnlyCardStates(revision.version)&&semanticAxes(path).intent!=='item')throw Error('Unavailable CardSurface state '+path)

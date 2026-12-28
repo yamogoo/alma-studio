@@ -24,6 +24,7 @@ export function deriveBorderChannels(config:ThemeBuilderConfig,graph:ContrastGra
   const result=[...graph.theme]
   for(const [source,base] of byId){
     if(!source.endsWith('/border')||!owner.test(source)||base.extension)continue
+    if(revision.version===50 && (source.includes('/controlSurface/')||source.startsWith('theme/default/control/')))continue
     const background=source.replace(/border$/,'background')
     if(!byId.has(background))continue
     const children=pattern.map(spec=>{

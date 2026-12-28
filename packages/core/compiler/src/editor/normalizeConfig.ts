@@ -23,6 +23,7 @@ import { migrateSurfaceConfig } from './surfaceMigration';
 import { migrateLayoutGeometry } from './layoutMigration';
 import { defaultCompositionConfig } from './composition';
 import { migrateSidebar, migrateSidebarPath } from './sidebarMigration';
+import {validatePattern} from './validationPattern'
 import { canonicalSemanticPath, relationshipModelPath, migrateSemanticGraph, COLOR_TREATMENTS } from '../semanticPath';
 import { getStrictContrastMode } from './contrast';
 import { CONCRETE_COMPONENTS, appearancePath, canonicalTokenPath, createSemanticOpacity, withSurfaceRootOpacity, productAppearancePath } from './tokenArchitecture';
@@ -210,7 +211,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  }
  if(next.schemaVersion<34){next.foundations.alphaSteps.sort((a,b)=>a-b);next.systemPresetId="custom"}
  const sourceSchema=next.schemaVersion,legacyAdapter=next.platform.adapter,externalProfile=legacyAdapter==="material3"||legacyAdapter==="apple-hig"?{foundations:snapshot(next.foundations),platform:snapshot(next.platform),dimensions:snapshot(next.components.dimensions),axes:next.axes?snapshot(next.axes):undefined,aliases:snapshot(next.themes.aliases),colors:snapshot(next.colors),typography:snapshot(next.typography),statePattern:snapshot(next.themes.statePattern),transparency:snapshot(next.themes.transparency)}:undefined;
- if(next.themes.revision && (sourceSchema!==50 || ![45,46,47,48,49].includes(next.themes.revision.version) || !['new','migration'].includes(next.themes.revision.origin)))
+ if(next.themes.revision && (sourceSchema!==50 || ![45,46,47,48,49,50].includes(next.themes.revision.version) || !['new','migration'].includes(next.themes.revision.origin)))
    throw Error('Unsupported editable theme revision')
  // The legacy palette migration reserves "error" as an alias for "danger". Reviewed
  // revisions already own these IDs and may have explicitly changed the vocabulary.
@@ -362,6 +363,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
 /** The editor generates Default only. Document namespaces remain opaque Figma data. */
 export function normalizeEditorConfig(value:ThemeBuilderConfig,seedDefaults=true):ThemeBuilderConfig {
  const config=normalizeConfig(value);
+ validatePattern(config);
  if(seedDefaults && config.platform.adapter==='alma' && !config.themes.surfaceBases?.defaults) {
   if(!value.themes.default?.meta?.color || Object.keys(value.themes.default.meta.color).length)seedSurfaceColors(config);
   linkSurfaceDefaults(config);

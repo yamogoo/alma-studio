@@ -7,6 +7,8 @@ import {moveScaleStep, resolveColorSteps} from './colorScales';
 import type {SemanticAlias, ThemeBuilderConfig} from './domain';
 
 export const requiredMetaColors=['action','neutral','accent','success','danger','warning','info',...actionVariants.map(key=>'action-'+key)]
+export const mandatoryColors=(config:ThemeBuilderConfig)=>config.themes.revision?.version===50
+  ? requiredMetaColors.filter(name=>name!=='action-link') : requiredMetaColors
 export type MetaColor = {name: string; sourceName?:string; label?:string; description?:string; fromSurface?:Partial<Record<'light'|'dark',boolean>>; lightOpacityRef?:string; darkOpacityRef?:string; light: string; dark: string};
 export * from './keyColorReference';
 const keyName=(role:string)=>role.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase());
@@ -76,15 +78,21 @@ export function inverseReference(config:ThemeBuilderConfig,ref:string) {
   return roleId+'/'+patternStep(resolveColorSteps(config.colors),Number(stepId),0,'reverse')
 }
 
+export function metaColorEntries(config:ThemeBuilderConfig){
+  return Object.entries(config.themes.default?.meta?.color??{}).filter(
+    (entry):entry is [string,Omit<MetaColor,'name'>]=>config.themes.revision?.version!==50||entry[0]!=='patterns'
+  )
+}
+
 export function metaColors(config: ThemeBuilderConfig): MetaColor[] {
   const rows=config.themes.default?.meta?.color;
   if(!rows)return [];
   const defaults=new Map(surfaceColors(config).map(row=>[row.name,row]));
   if(isSparseVersion(config.themes.revision?.version)){
     const action=rows.action
-    for(const name of requiredMetaColors)
+    for(const name of mandatoryColors(config))
       if(!rows[name])throw Error('Missing mandatory Meta Color '+name)
-    return Object.entries(rows).map(([name,value])=>{
+    return metaColorEntries(config).map(([name,value])=>{
       const row={...value,name}
       if(name==='action-inverse')for(const mode of ['light','dark'] as const){
         if(config.themes.revision?.manualInverse?.[mode])continue
@@ -93,7 +101,7 @@ export function metaColors(config: ThemeBuilderConfig): MetaColor[] {
       return row
     })
   }
-  return Object.entries(rows).map(([name,value])=>{
+  return metaColorEntries(config).map(([name,value])=>{
     const row={...value,name}, source=defaults.get(value.sourceName??name);
     for(const mode of ['light','dark'] as const) if(source && row.fromSurface?.[mode])row[mode]=source[mode];
     return row;
@@ -103,11 +111,11 @@ export function metaColors(config: ThemeBuilderConfig): MetaColor[] {
 export function saveKeyColors(config:ThemeBuilderConfig, rows:MetaColor[]) {
   const names = new Set<string>();
   for (const {name} of rows) {
-    if (!validMetaName(name) || names.has(name) || name in Object.prototype) throw Error('Invalid or duplicate Key Color '+name);
+    if (config.themes.revision?.version===50&&name==='patterns'||!validMetaName(name) || names.has(name) || name in Object.prototype) throw Error('Invalid or duplicate Key Color '+name);
     names.add(name);
   }
   if(config.themes.revision){
-    if(isSparseVersion(config.themes.revision.version))for(const key of requiredMetaColors)
+    if(isSparseVersion(config.themes.revision.version))for(const key of mandatoryColors(config))
       if(!names.has(key))throw Error('Missing mandatory Meta Color '+key)
     const used=metaColorUses(config)
     for(const name of Object.keys(config.themes.default?.meta?.color??{}))
@@ -116,7 +124,10 @@ export function saveKeyColors(config:ThemeBuilderConfig, rows:MetaColor[]) {
       roleStep(row.light)
       roleStep(row.dark)
     }
-    ((config.themes.default ??= {}).meta ??= {}).color = Object.fromEntries(rows.map(({name,...value})=>[name,value]))
+    const meta=(config.themes.default??={}).meta??={}
+    const patterns=config.themes.revision.version===50&&meta.color?.patterns
+    meta.color=Object.fromEntries(rows.map(({name,...value})=>[name,value]))
+    if(patterns)meta.color.patterns=patterns
     return
   }
   // Bulk replacement can remove a key without using the interactive replacement dialog.
@@ -230,7 +241,7 @@ function moveKey(config:ThemeBuilderConfig,name:string,next:string){
 }
 
 export function renameKeyColor(config:ThemeBuilderConfig,name:string,next:string){
-  if(isSparseVersion(config.themes.revision?.version)&&requiredMetaColors.includes(name))throw Error('Mandatory Meta Color '+name)
+  if(isSparseVersion(config.themes.revision?.version)&&(mandatoryColors(config).includes(name)||config.themes.revision?.version===50&&name==='patterns'))throw Error('Mandatory Meta Color '+name)
   const rows=config.themes.default?.meta?.color
   if(!config.themes.revision||!rows||!Object.hasOwn(rows,name)||!validMetaName(next)||
     next==='prototype'||next in Object.prototype||Object.hasOwn(rows,next))throw Error('Invalid Key Color rename')
@@ -241,7 +252,7 @@ export function renameKeyColor(config:ThemeBuilderConfig,name:string,next:string
 }
 
 export function replaceKeyColor(config:ThemeBuilderConfig,name:string,replacement?:string) {
-  if(isSparseVersion(config.themes.revision?.version)&&requiredMetaColors.includes(name))throw Error('Mandatory Meta Color '+name)
+  if(isSparseVersion(config.themes.revision?.version)&&(mandatoryColors(config).includes(name)||config.themes.revision?.version===50&&name==='patterns'))throw Error('Mandatory Meta Color '+name)
   const rows=metaColors(config);
   const from=metaColorPath(name);
   if (replacement===name || (replacement && !rows.some(row=>row.name===replacement))) throw Error('Invalid replacement');
@@ -269,7 +280,7 @@ export function offsetStep(key:string, source:string, steps:readonly number[], o
 export function metaColorAliases(config: ThemeBuilderConfig): SemanticAlias[] {
   const names = new Set<string>();
   return metaColors(config).map(({name, label, light, dark, lightOpacityRef, darkOpacityRef, fromSurface}) => {
-    if (!validMetaName(name) || names.has(name)) throw new Error('Invalid or duplicate Key Color name '+name);
+    if (config.themes.revision?.version===50&&name==='patterns'||!validMetaName(name) || names.has(name)) throw new Error('Invalid or duplicate Key Color name '+name);
     names.add(name);
     try { roleStep(light); roleStep(dark); } catch {
       throw new Error('Key Color '+name+' needs a palette tone in each mode.');

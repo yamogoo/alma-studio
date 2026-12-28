@@ -1,6 +1,7 @@
 @use '../../../../tokens/scss/prefix' as *;
 @mixin channels($state) {
   --_card-background: var(--_card-#{$state}-bg, transparent);
+  --_card-description: var(--_card-#{$state}-description, initial);
   --_card-border: var(--_card-#{$state}-border, transparent);
   --_card-image: var(--_card-#{$state}-image, none);
   --_card-size: var(--_card-#{$state}-size, auto);

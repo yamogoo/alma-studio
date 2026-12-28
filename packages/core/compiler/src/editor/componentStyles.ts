@@ -57,7 +57,9 @@ function icon(): RecipeStyles {
     { ...iconDefaults }, {}, { default: {} });
 }
 
+import {appliedField,feedbackStatuses,inputSurfaceRoot,type FieldState} from './validationPattern'
 export interface ControlDomain {
+  fieldConfig?:import('./domain').ThemeBuilderConfig
   version?:number
   intents:readonly string[]
   levels:readonly string[]
@@ -144,6 +146,41 @@ function field(domain?: ControlDomain): RecipeStyles {
     styles.defaults.presentation='primary'
     delete styles.defaults.intent
     if(domain.defaultIntent)styles.defaults.intent=domain.defaultIntent
+  }
+  if(domain?.fieldConfig){
+    const config=domain.fieldConfig
+    styles.variants.validation.info={}
+    styles.statePriority=['default','focused','hover','pressed','disabled']
+    styles.defaults.intent=domain.defaultIntent??'neutral'
+    for(const intent of domain.intents)for(const treatment of surfaceTreatments(domain))for(const key of styles.statePriority){
+      const state=key as FieldState
+      const fieldIntent=intent??'neutral'
+      const root=inputSurfaceRoot+'intent/'+fieldIntent+'/treatment/'+treatment+'/state/'
+      const content=root+(state==='disabled'?state:'default')+'/'
+      const when={treatment,state,...(intent?{intent}:{})}
+      const foreground=ref(content+'foreground')
+      styles.compoundVariants.push({when,set:{
+        root:{background:ref(root+state+'/background'),borderColor:ref(root+state+'/border'),color:foreground,backdropBlur:blur(treatment)},
+        input:{color:foreground,caretColor:foreground},icon:{color:foreground},placeholder:{color:ref(content+'foregroundPlaceholder')},
+        message:{color:ref(content+'foregroundSubtle')},
+      }})
+      for(const status of feedbackStatuses){
+        const set:SlotStyles={}
+        for(const part of ['fill','boundary','value','message'] as const){
+          const {id,origin}=appliedField(config,fieldIntent,treatment,status,part,state)
+          if(!id)continue
+          if(part==='fill'||part==='boundary'){
+            const root=set.root??={}
+            Object.assign(root,{[part==='fill'?'background':'borderColor']:ref(id)})
+            // A translucent edge sharing the fill must paint over the backdrop once.
+            if(origin==='fill')root.backgroundClip='padding-box'
+          }else set[part==='value'?'input':'message']={color:ref(id)}
+        }
+        if(Object.keys(set).length)styles.compoundVariants.push({when:{...when,validation:status==='error'?'invalid':status},set})
+      }
+    }
+    styles.compoundVariants.push({when:{state:'focused',filled:'true'},set:{clear:{display:'inline-flex'}}})
+    return styles
   }
   const modes: {intent?:string;validation?:string}[] = [
     {}, ...(domain?.intents??['accent']).map(intent=>({intent})),

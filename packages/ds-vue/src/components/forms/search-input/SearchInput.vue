@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RadiusStrategy } from '../../../contracts/control'
+import {useAlmaTheme} from '../../../composables/useAlmaTheme'
 import { ref } from 'vue'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import TextInput from '../text-input/TextInput.vue'
@@ -21,6 +22,7 @@ withDefaults(defineProps<{
   shortcut?: string
 }>(), { intent: 'plain', placeholder: 'Search' })
 const emit = defineEmits<{ 'update:modelValue': [value: string]; clear: [] }>()
+const {theme}=useAlmaTheme()
 const field = ref<InputHandle>()
 defineExpose(inputHandle(field))
 </script>
@@ -28,7 +30,7 @@ defineExpose(inputHandle(field))
 <template>
   <TextInput
     ref="field"
-    :treatment="intent === 'plain' ? 'transparent' : undefined"
+    :treatment="theme.overrides.controlSurface?.revision===50 ? 'outline' : intent === 'plain' ? 'transparent' : undefined"
     v-bind="$attrs"
     :class="`${dsPrefix}-search-input`"
     :as="trigger ? 'button' : 'input'"

@@ -34,7 +34,8 @@ export {actionVariants}
 export interface ThemeRevision {
   borderPattern?:import('./borderPattern').BorderPattern
   borderBindings?:import('./borderPattern').BorderBindings
-  version:45|46|47|48|49
+  input?: import('./validationPattern').InputPattern
+  version:45|46|47|48|49|50
   manualInverse?:Partial<Record<'light'|'dark',boolean>>
   content?:{base?:string;iconOpacity?:number;icons?:Record<string,number>}
   relative?:Record<string,Partial<Record<'light'|'dark',ChannelMapping>>>
@@ -168,6 +169,14 @@ export function buttonIntents(config:ThemeBuilderConfig,product?:IntentSelection
 
 /** Input exposes a semantic choice only when requested. Presentation stays local. */
 export function inputIntents(config:ThemeBuilderConfig,product?:IntentSelection) {
+  if(config.themes.revision?.version===50){
+    const fields=['neutral','inverse',...Object.keys(config.themes.revision.input?.intents??{})]
+    if(new Set(fields).size!==fields.length || fields.some(k=>!/^[-a-z0-9]+$/.test(k)||['primary','plain'].includes(k)))throw Error('Invalid InputSurface intent')
+    const requested=product?.supported??fields
+    if(!requested.length||requested.some(id=>!fields.includes(id))||product?.defaultIntent&&!requested.includes(product.defaultIntent))throw Error('Unavailable InputSurface intent')
+    return {names:requested,values:requested,defaultName:product?.defaultIntent,defaultIntent:product?.defaultIntent,
+      excluded:fields.filter(id=>!requested.includes(id)).map(id=>({id,reason:'product'}))}
+  }
   const definitions=intentDefinitions(config,'controlSurface')
   const ui=config.themes.revision?.generation?.components?.input??{}
   const domain=effectiveIntents(definitions,ui,product,true)

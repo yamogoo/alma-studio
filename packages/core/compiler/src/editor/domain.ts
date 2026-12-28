@@ -805,7 +805,7 @@ export interface ThemeBuilderConfig {
       geometry?: import('./themeGeometry').ThemeGeometry;
       surfaceEffects?: Record<string, EffectBindings>;
       elevationEffects?: Record<string, EffectBindings>;
-      meta?: { gradient?: Record<string,import('@alma-tokens/tokens/backgrounds').ThemeGradient>; effects?: Record<string, MetaEffect>; color?: Record<string, Omit<MetaColor,'name'>> };
+      meta?: { gradient?: Record<string,import('@alma-tokens/tokens/backgrounds').ThemeGradient>; effects?: Record<string, MetaEffect>; color?: Record<string, Omit<MetaColor,'name'>> & {patterns?:{validation:import('./validationPattern').Validation}} };
       bindings?: SemanticAlias[];
       scopes?: import('./themeScopes').ThemeScopes;
     };

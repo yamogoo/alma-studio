@@ -10,7 +10,7 @@ export interface PublicTokenMetadata {
 export interface PublicNamingOptions { prefix:string; productPrefixes?:Record<string,string> }
 type NamingFailure=(code:string,id:string,message:string,correction:string)=>never;
 const defaultFailure:NamingFailure=(code,id,message,correction)=>{throw new Error(`${code}: ${id}: ${message} ${correction}`);};
-const channels:Record<string,string>={background:'bg',foreground:'fg',border:'border',borderLow:'border-low',borderMedium:'border-medium',borderHigh:'border-high',borderSeparator:'border-separator',icon:'icon'};
+const channels:Record<string,string>={foregroundLow:'fg-low',foregroundPlaceholder:'fg-placeholder',foregroundSubtle:'fg-subtle',borderContrast:'border-contrast',background:'bg',foreground:'fg',border:'border',borderLow:'border-low',borderMedium:'border-medium',borderHigh:'border-high',borderSeparator:'border-separator',icon:'icon'};
 export function publicColorChannel(property:string):string|undefined { return Object.hasOwn(channels,property)?channels[property]:undefined; }
 /** Terms are whole identifiers: paddingInline and paddingLeft remain distinct. */
 export function segment(value:string,id:string,fail: NamingFailure):string {
@@ -43,6 +43,7 @@ export function publicName(m:PublicTokenMetadata,options:PublicNamingOptions,fai
   local=['color','composition',m.owner,...(m.semanticRole??[]),...variants,publicColorChannel(m.property)??m.property];break;
  case 'appearance':{
   const channel=publicColorChannel(m.property);if(!channel)fail('unknown-channel',m.id,`Unknown appearance channel ${m.property}.`,'Declare a supported semantic color channel.');
+  if(m.owner==='feedback'){local=['color','feedback',...(m.semanticRole??[]),m.property,...variants];break;}
   local=['color',m.component??m.archetype??m.owner,...(m.semanticRole??[]),...variants,channel];break;
  }
  default: return fail('unknown-family',m.id,'Unknown naming family.','Classify the token with the source registry reader.');

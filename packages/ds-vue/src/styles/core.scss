@@ -64,7 +64,7 @@
   line-height: var(--#{$prefix}-typography-title-sm-lineheight);
 }
 
-.#{$prefix}-card-description { color: var(--#{$prefix}-color-text-secondary-fg); }
+.#{$prefix}-card-description { color: var(--_card-description, var(--#{$prefix}-color-text-secondary-fg)); }
 .#{$prefix}-card-action { grid-area: 1 / 2 / span 2; justify-self: end; }
 
 .#{$prefix}-card-footer {

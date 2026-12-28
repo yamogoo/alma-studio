@@ -37,7 +37,8 @@ defineSlots<{ default(): unknown }>()
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const attrs = useAttrs()
 const surface=useMaterial('Surface',props)
-const profile=useCardIntent(props,'item')
+const fallback=useCardIntent(props,'item')
+const profile=computed(()=>props.intent??(revision.value===50?'neutral':fallback.value))
 const channels=useCardSurface({get intent(){return profile.value},get treatment(){return props.treatment}},true)
 const destination = computed(() => safeLinkHref(props.href))
 const forwarded = () => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'rel'))
@@ -81,7 +82,7 @@ provideSurfaceSeparator(()=>cardSeparator(profile.value,props.treatment,
     :data-intent="intent"
     :data-treatment="treatment"
     :style="channels"
-    :data-card-surface="channels ? (revision===49 ? revision : '') : undefined"
+    :data-card-surface="channels ? ((revision===49||revision===50) ? revision : '') : undefined"
     :data-state="visualState"
     :data-forced-state="state !== undefined ? '' : undefined"
     :data-disabled="isDisabled ? '' : undefined"

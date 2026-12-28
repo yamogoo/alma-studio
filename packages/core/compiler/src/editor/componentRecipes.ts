@@ -1,3 +1,4 @@
+import {classicPath} from './classicAppearance'
 import {isSparseVersion,itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath} from './sparseAppearance'
 import {projectMaterials} from './materialAssets'
@@ -144,7 +145,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
   const interactive=sparse && id==='InteractiveCard'
   const intents=interactive&&itemOnlyCardStates(config.themes.revision?.version)?['item']:card.intents
   const styles=cardStyles(intents,card.treatments,states,card.materials)
-  if(interactive)styles.defaults.intent='item'
+  if(interactive&&revision?.version!==50)styles.defaults.intent='item'
   recipes.push({id,geometry:['card'],appearance:['cardSurface'],slots:['root'],anatomy:['root'],
     behavior:[],stateModel:states,styles})
  }
@@ -153,7 +154,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
  }
  return recipes.map(recipe=>{
   const component=CONCRETE_COMPONENTS.find(definition=>definition.recipe===recipe.id);
-  const appearanceBindings=component?concreteAppearanceSlots(component.id,field?.names).filter(binding=>!sparse||!binding.slot.startsWith('treatment/subtle/')).map(binding=>{
+  const appearanceBindings=component&&!(revision?.version===50&&component.id==='input')?concreteAppearanceSlots(component.id,revision?.version===50?[]:field?.names).filter(binding=>!sparse||!binding.slot.startsWith('treatment/subtle/')).map(binding=>{
    const path=controlPath(appearanceReference(binding.source),revision);
    const source=revision?archetypePath(sparse?path.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/'):path):path;
    if(revision && semanticAxes(source).intent==='neutral' && (!neutral || component.id==='input'&&!binding.slot.includes('intent/'))){
@@ -211,7 +212,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
      if(['Menu','Select','Tree'].includes(recipe.id)&&token.startsWith(CONTROL_SURFACE_ROOT+'/intent/neutral/'))
        token=token.replace('controlSurface/intent/neutral','cardSurface/intent/item')
      if(recipe.id==='Tree'&&token.includes('/treatment/subtle/'))token='theme/default/composed/tree/selected/'+token.split('/').at(-1)
-     ref={...ref,token:sparsePath(token)}
+     ref={...ref,token:revision?.version===50?classicPath(sparsePath(token)):sparsePath(token)}
    }
    const group=groups.get(ref.token);
    // Optional typography roles may be disabled by the author.
@@ -258,7 +259,7 @@ export function configuredRecipe(config:ThemeBuilderConfig,recipe:RecipeDefiniti
    const levels=activeLevels(revision);
    const allowed=recipe.id==='Button'?buttonIntents(config):recipe.id==='Input'?inputIntents(config):undefined;
    const names=allowed?.names??intentDefinitions(config,'controlSurface').filter(d=>d.active).map(d=>d.name);
-   return logical({...recipe,styles:componentStyles(recipe.id,{...(isSparseVersion(revision.version)?{version:47}:{}),intents:names,levels,
+   return logical({...recipe,...(revision.version===50&&recipe.id==='Input'?{appearance:['inputSurface']}:{}),styles:componentStyles(recipe.id,{...(isSparseVersion(revision.version)?{version:revision.version}:{}),...(revision.version===50&&recipe.id==='Input'?{fieldConfig:config}:{}),intents:names,levels,
      defaultProminence:revision.prominence?.enabled?revision.prominence.defaultValue:undefined,
      defaultIntent:allowed?allowed.defaultName:recipe.styles.defaults.intent})})
  }

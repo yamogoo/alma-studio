@@ -26,7 +26,7 @@ const properties = new Set(`display alignItems justifyContent boxSizing cursor b
  caretColor flexShrink margin marginTop backgroundSize animationDuration animationTimingFunction animationDirection
  animationIterationCount animation backgroundPosition position flexWrap isolation zIndex pointerEvents padding
  flexDirection maxHeight overflowWrap clipPath rotate gridTemplateColumns boxShadow maxWidth marginBottom
- background backgroundColor backgroundImage backgroundRepeat paddingInlineStart paddingInlineEnd insetInlineStart
+ background backgroundColor backgroundClip backgroundImage backgroundRepeat paddingInlineStart paddingInlineEnd insetInlineStart
  insetInlineEnd paddingBlockStart paddingBlockEnd transform border inset alignSelf rowGap transition visibility
  userSelect objectFit gridTemplateRows backdropFilter`.split(/\s+/))
 export const supportsRecipeProperty = (property: string) => properties.has(property)

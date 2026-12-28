@@ -136,7 +136,7 @@ export function changeColorScale(config: ThemeBuilderConfig, steps: readonly num
  for (const gradient of Object.values(gradientsOf(themes) ?? {}))
   for (const layer of gradientLayers(gradient)) for (const stop of layer.stops) stop.color = reference(stop.color);
  for (const alias of [...themes.aliases,...(themes.default?.bindings??[]),...(themes.componentOverrides ?? [])]) modes(alias);
- for (const color of Object.values(themes.default?.meta?.color ?? {})) modes(color);
+ for (const color of Object.values(themes.default?.meta?.color ?? {})) if('light' in color)modes(color);
  for (const theme of themes.default?.scopes?.definitions ?? []) {
   for(const [key,ref] of Object.entries(theme.values)) theme.values[key]=reference(ref);
  }

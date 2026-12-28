@@ -137,7 +137,9 @@ export function productArtifact(registry:Registry,usage:ProductUsage,previous?:D
   // Unbounded runtime inputs (CSS variables, overrides, density, typography,
   // custom extensions and external palettes) must remain available. Only
   // closed recipe namespaces and unused palette stops are candidates.
-  const closed=m.family==='appearance'&&['surface','controlSurface','cardSurface'].includes(m.archetype??'')
+  const closed=registry.coreVersion===50
+    ? m.category==='color' && !m.product && m.family!=='role'
+    : m.family==='appearance'&&['surface','controlSurface','cardSurface'].includes(m.archetype??'')
   const dynamic=usage.dynamic?.some(ns=>ns==='*'||path===ns||path.startsWith(ns+'.'))
   if(dynamic||(!closed&&m.family!=='palette'))add(m.id,'runtime',m.owner)
  }

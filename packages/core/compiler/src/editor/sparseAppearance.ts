@@ -72,30 +72,38 @@ export function sparseAppearance(config:ThemeBuilderConfig,rows:ResolvedAlias[])
 
 /** Apply only declared relationships on the existing, appearance-specific graph.
  * The materializer owns alias traversal and effective opacity. */
-export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGraph){
+export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGraph, generated=false){
   const mappings=config.themes.revision?.relative
   if(!mappings)return
   const byId=new Map(graph.theme.map(row=>[row.id,row]))
   const color=new Map(graph.colors.map(row=>[row.name,row]))
   const material=createColorMaterializer(graph.theme,graph.colors,graph.foundations,graph.opacity)
   const available=graph.foundations.filter(t=>t.kind==='opacity').sort((a,b)=>a.value-b.value)
-  const compatible=(path:string)=>/^theme\/default\/archetypes\/(layout|controlSurface|cardSurface)\/.+\/(background|foreground|border)$/.test(path)
+  const classic=config.themes.revision?.version===50
+  const late=(path:string)=>classic&&(path.includes('/inputSurface/')||path.includes('/itemSurface/')||path.endsWith('/foregroundLow'))
+  const compatible=(path:string)=>classic&&late(path)?
+    /^theme\/default\/archetypes\/(inputSurface|itemSurface|cardSurface)\/.+\/(background|foreground|foregroundLow|foregroundSubtle|foregroundPlaceholder|border|borderContrast)$/.test(path):/^theme\/default\/archetypes\/(layout|controlSurface|cardSurface)\/.+\/(background|foreground|border)$/.test(path)
   for(const mode of modes){
     const visiting=new Set<string>(),done=new Set<string>()
     function apply(path:string){
       const mapping=mappings![path]?.[mode]
-      if(!mapping||done.has(path))return
+      if(!mapping||done.has(path)||late(path)!==generated)return
       if(visiting.has(path))throw Error('Cyclic relative channel '+path)
       visiting.add(path)
       const row=byId.get(path)
       if(!row||!compatible(path)||row.backgroundSource?.type==='gradient')throw Error('Invalid channel target '+path)
       const {ref}=mapping
       if(mapping.mode==='manual'){
-        if(!color.has(ref)&&!(ref.startsWith(metaColorPath(''))&&byId.has(ref)))throw Error('Invalid manual reference '+ref)
+        if(!color.has(ref)&&!(classic&&/^#[a-f0-9]{6}$/i.test(ref))&&!(ref.startsWith(metaColorPath(''))&&byId.has(ref)))throw Error('Invalid manual reference '+ref)
         bind(row,mode,ref,mapping.opacityRef)
       }else{
         const {toneShift,opacityShift}=mapping
         if(mapping.mode!=='basedOn'||!compatible(ref)||!byId.has(ref)||!Number.isSafeInteger(toneShift)||!Number.isSafeInteger(opacityShift))throw Error('Invalid channel reference '+ref)
+        if(classic){
+          const family=(path:string)=>path.split('/').at(-1)!.replace(/(Contrast|Low|Subtle|Placeholder)$/,'')
+          if(family(path)!==family(ref)||ref.endsWith('/foregroundLow')&&!path.endsWith('/foregroundLow'))
+            throw Error('Incompatible channel reference '+path+' → '+ref)
+        }
         apply(ref)
         if(byId.get(ref)?.backgroundSource?.type==='gradient')throw Error('Cannot shift gradient '+ref)
         if(!toneShift&&!opacityShift)bind(row,mode,ref)

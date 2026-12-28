@@ -4141,7 +4141,8 @@
           "Surface"
         ],
         "modules": [
-          "src/composables/surfaceBorder"
+          "src/composables/surfaceBorder",
+          "src/composables/useAlmaTheme"
         ],
         "packages": [
           "@alma-tokens/tokens/prefix",
@@ -6922,6 +6923,10 @@
         "warning": {
           "type": "Boolean",
           "required": false
+        },
+        "info": {
+          "type": "Boolean",
+          "required": false
         }
       },
       "events": [
@@ -7836,6 +7841,10 @@
           "type": "Boolean",
           "required": false
         },
+        "info": {
+          "type": "Boolean",
+          "required": false
+        },
         "type": {
           "type": "String",
           "required": false
@@ -7916,6 +7925,10 @@
           "required": false
         },
         "warning": {
+          "type": "Boolean",
+          "required": false
+        },
+        "info": {
           "type": "Boolean",
           "required": false
         },
@@ -12361,6 +12374,7 @@
         ],
         "modules": [
           "src/composables/input",
+          "src/composables/useAlmaTheme",
           "src/icons/glyphs/SearchIcon.vue"
         ],
         "packages": [

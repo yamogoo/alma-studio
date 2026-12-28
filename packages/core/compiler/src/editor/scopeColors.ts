@@ -3,7 +3,7 @@ import {borderPattern} from './borderPattern';
 import {shapeBindings} from './shapeAssets'
 import {themeTypography} from './themeGeometry';
 import {visualModules,visualModuleRoles,almaCodeRoleSchema,moduleThemeAliases,resolveColorSteps,type ThemeBuilderConfig,type ThemeMode} from './domain';
-import {metaColors,validateKeyShifts,validateKeyBindings} from './metaColors';
+import {metaColors,metaColorEntries,validateKeyShifts,validateKeyBindings} from './metaColors';
 import {emptyScopes,themeRegistry,type ThemeDefinition,type ThemeRegistry,type ThemeScopes} from './themeScopes';
 import {luminance,parse} from './contrast';
 
@@ -59,7 +59,7 @@ export function uiThemeConfig(config:ThemeBuilderConfig,registry:ThemeRegistry,t
  const mode=uiMode(registry,theme);
  const {color:values}=registry.authoring(theme.id);
  const draft=JSON.parse(JSON.stringify(config)) as ThemeBuilderConfig;
- for(const [name,color] of Object.entries(draft.themes.default?.meta?.color??{})) {
+ for(const [name,color] of metaColorEntries(draft)) {
   color[mode]=values[name].ref;
   if(color.fromSurface && values[name].from!==mode)delete color.fromSurface[mode];
  }
