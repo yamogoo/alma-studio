@@ -57,7 +57,11 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
     if(owner==='layout'&&path.endsWith('/background')&&!local.startsWith('layout/canvas/'))
       backdrops[path]=contrastPath(local.startsWith('layout/view/')?'page/background':'canvas/background')
     if(owner==='controlSurface'||owner==='cardSurface'){
-      if(path.endsWith('/background'))backdrops[path]=contrastPath('page/background');
+      if(path.endsWith('/background')){
+        const panel=contrastPath('panel/background');
+        backdrops[path]=sparse&&path===root+'cardSurface/intent/item/treatment/solid/state/default/background'&&tokens.has(panel)
+          ?panel:contrastPath('page/background');
+      }
       if(path.endsWith('/foreground')){
         const background=path.replace(/foreground$/,'background');
         if(tokens.has(background))add(path,background,'text',semanticAxes(path).state==='disabled');
