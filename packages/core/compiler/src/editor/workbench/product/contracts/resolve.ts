@@ -188,13 +188,24 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
     if (!validId(name) || names.has(name)) fail('name', name, 'Invalid or duplicate public name');
     names.add(name);
   };
+  // Index in declaration order. A repeated id must still fail at every declaration.
+  const slotsByOwner = new Map<string, Slot[]>();
+  const slotIds = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const slot of d.slots) {
+    if (slotIds.has(slot.id)) duplicates.add(slot.id);
+    slotIds.add(slot.id);
+    const list = slotsByOwner.get(slot.owner);
+    if (list) list.push(slot);
+    else slotsByOwner.set(slot.owner, [slot]);
+  }
   for (const s of d.slots) {
     const key = 'slot.' + s.id;
     if (s.name !== undefined) unique(s.name);
     const outlet = address(s.owner, s.outlet);
     const host = parts.get(s.owner);
     const allowed = host && get(availableOutlets(host.component, layer, ctx, s.filter?.throughDefinitions===true), s.outlet);
-    if (!allowed || outlets.has(outlet) || !validId(s.id) || d.slots.filter(x => x.id === s.id).length !== 1)
+    if (!allowed || outlets.has(outlet) || !validId(s.id) || duplicates.has(s.id))
       fail('outlet', key, 'Unknown, private or duplicated insertion point ' + outlet);
     outlets.add(outlet);
     const hostDef=host&&get(layer.definitions,host.component);
@@ -368,7 +379,33 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
     done.add(id);
   }
   for (const id of edges.keys()) visit(id, []);
-  return parents;
+  return { parts, parents, slotsByOwner };
+}
+
+// Only definition-relative information survives preparation. No caller values,
+// paths, scope assignments or environment frames belong to this plan.
+function prepareDefinition(saved: Definition, layer: Layer, ctx: Context) {
+  const d = { ...saved, slots: saved.slots.map(slot => effectiveSlot(saved, slot, layer, ctx)) };
+  const domains = sources(d, layer, ctx);
+  const findings: Parameters<Report>[] = [];
+  const indexes = graph(d, layer, ctx, domains, (...issue) => findings.push(issue));
+  const malformed = findings.some(([code]) => ['cycle', 'tree', 'parts', 'outlet', 'component'].includes(code));
+  const routes = malformed ? [] : routesFor(d, domains);
+  const blocked = malformed || (routes.length > 0 && findings.some(issue => !issue[5]));
+  return { d, domains, ...indexes, routes, findings, blocked } as const;
+}
+
+function acceptedChildren(slot: Slot, nodes: Node[], ctx: Context, read: (key: string) => Value | undefined, fail: Report) {
+  if (nodes.length < slot.min || nodes.length > slot.max)
+    fail('count', slot.id, 'Expected ' + slot.min + '–' + slot.max + ' items, got ' + nodes.length);
+  const accepted = nodes.filter(node => {
+    const policy = slot.accept.find(rule => rule.component === node.component);
+    if (policy && (!policy.when || test(policy.when, read)) && groups(policy, ctx).some(group => matches(group, node.props)))
+      return true;
+    fail('policy', slot.id + '/' + node.id, 'Disallowed ' + node.component + ' in this context', 'Replace, edit Show when or restore layout', [slot.id, node.id]);
+    return false;
+  });
+  return accepted;
 }
 
 function ancestry(id:string,parts:Map<string,Part>,parents:Map<string,Slot>,prefix:string,read:(key:string)=>Value|undefined){
@@ -390,10 +427,35 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
     ctx = { ...ctx, catalog: { ...ctx.catalog, container: { ...entry, axes: { ...entry.axes, preset } } } };
   }
   const layer = mergeLayer(p);
+  // The merged layer and effective catalog are fixed only for this resolution.
+  const plans = new Map<Definition, ReturnType<typeof prepareDefinition>>();
   const cache = new Map<Definition, Definition>();
   function apiOf(d: Definition) {
     if (!cache.has(d)) cache.set(d, componentApi(d, ctx));
     return cache.get(d)!;
+  }
+  function inherited(part: Part, axis: string): { value?: Assignment; chain: string[] } {
+    const component = part.component;
+    const nested = get(layer.definitions, component);
+    if (nested) {
+      const f = get(apiOf(nested).facets, axis);
+      if (f?.target) {
+        const local = get(layer.overrides[component], f.target);
+        const [pid, prop] = f.target.split('.');
+        const child = nested.parts.find(p => p.id === pid);
+        if (local !== undefined || !child || recursive(layer, component, child.component))
+          return { value: local, chain: [component + '/' + f.target] };
+        const configured = get(child.settings, prop);
+        if (configured !== undefined) return { value: configured, chain: [component + '/settings/' + f.target] };
+        const base = inherited(child, prop);
+        return { value: base.value, chain: [component + '/' + f.target, ...base.chain] };
+      }
+      return { value: f?.initial, chain: [address(component, axis)] };
+    }
+    const patch = get(get(layer.defaults, component), axis);
+    const builtin = get(get(ctx.catalog, component)?.axes, axis)?.initial;
+    return { value: patch ?? builtin, chain: [(patch === undefined ? 'UIKit' : get(p.defaults[component], axis) !== undefined ? 'ProductDS' : p.base.id)
+      + '/' + address(component, axis)] };
   }
   const issues: Diagnostic[] = availabilityIssues(p,ctx,id,id,call);
   function report(path: string): Report {
@@ -451,19 +513,20 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
     const values: Values = {}, traces: Record<string, Trace> = {}, active: Record<string, boolean> = {};
     const instance: Instance = { id: key, path, values, traces, active, roots: [], children: {}, issues: [] };
     const fail = report(path);
-    const saved = get(layer.definitions, key)!;
-    const d = saved && {...saved,slots:saved.slots.map(slot=>effectiveSlot(saved,slot,layer,ctx))};
-    if (!d) { fail('reference', key, 'Unknown definition'); return instance; }
-    if(d.timeline?.length||d.navigation||d.parts.some(p=>p.component==='spatialLayer'))instance.motionLibrary=motionLibrary(p)
+    const saved = get(layer.definitions, key);
+    if (!saved) { fail('reference', key, 'Unknown definition'); return instance; }
+    if(saved.timeline?.length||saved.navigation||saved.parts.some(p=>p.component==='spatialLayer'))instance.motionLibrary=motionLibrary(p)
     if (stack.includes(key)) return instance;
-    const api = apiOf(d);
-    const domains = sources(d, layer, ctx);
-    const before = issues.length;
-    const parents = graph(d, layer, ctx, domains, fail);
-    if (issues.slice(before).some(i => ['cycle', 'tree', 'parts', 'outlet', 'component'].includes(i.code))) return instance;
-    const routes = routesFor(d, domains);
-    if (routes.length && issues.slice(before).some(issue => !issue.warning)) return instance;
-    const parts = new Map(d.parts.map(part => [part.id, part]));
+    const api = apiOf(saved);
+    let plan = plans.get(saved);
+    if (!plan) {
+      plan = prepareDefinition(saved, layer, ctx);
+      plans.set(saved, plan);
+    }
+    for (const [code, location, reason, fix, chain, warning] of plan.findings)
+      fail(code, location, reason, fix, chain?.slice(), warning);
+    if (plan.blocked) return instance;
+    const { d, domains, parts, parents, slotsByOwner, routes } = plan;
     for(const id of Object.keys(input.interactions??{}))if(!parts.has(id))
       fail('INVALID_INTERACTION_TARGET',id,'Unknown interaction owner','Reset the instance override');
     for(const part of p.extends?.definitions[key]?.parts??[])if(part.interaction?.locked&&
@@ -485,29 +548,6 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
     const locals = get(layer.overrides, key);
     const resolveAssignment = (v?: Assignment) => typeof v === 'object' && v ? get(ctx.dimensions, v.token) : v;
     const token = (v?: Assignment) => v && typeof v === 'object' ? [v.token] : [];
-    function inherited(part: Part, axis: string): { value?: Assignment; chain: string[] } {
-      const component = part.component;
-      const nested = get(layer.definitions, component);
-      if (nested) {
-        const f = get(apiOf(nested).facets, axis);
-        if (f?.target) {
-          const local = get(layer.overrides[component], f.target);
-          const [pid, prop] = f.target.split('.');
-          const child = nested.parts.find(p => p.id === pid);
-          if (local !== undefined || !child || recursive(layer, component, child.component))
-            return { value: local, chain: [component + '/' + f.target] };
-          const configured = get(child.settings, prop);
-          if (configured !== undefined) return { value: configured, chain: [component + '/settings/' + f.target] };
-          const base = inherited(child, prop);
-          return { value: base.value, chain: [component + '/' + f.target, ...base.chain] };
-        }
-        return { value: f?.initial, chain: [address(component, axis)] };
-      }
-      const patch = get(get(layer.defaults, component), axis);
-      const builtin = get(get(ctx.catalog, component)?.axes, axis)?.initial;
-      return { value: patch ?? builtin, chain: [(patch === undefined ? 'UIKit' : get(p.defaults[component], axis) !== undefined ? 'ProductDS' : p.base.id)
-        + '/' + address(component, axis)] };
-    }
     function put(name: string, value: Value | undefined, source: Trace['source'], chain: string[], extra: Partial<Trace> = {}) {
       if (value === undefined) return;
       if (!accepts(get(domains, name), value)) {
@@ -774,7 +814,7 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
           inputs[axis] = trace;
         }
       }
-      for (const slot of d.slots.filter(s => s.owner === part.id)) {
+      for (const slot of slotsByOwner.get(part.id) ?? []) {
         const on = slotActive(slot);
         const suppliedItems = get(input.slots, slot.id);
         const items = [...slot.fallback, ...slot.content ?? []].flatMap(id => build(parts.get(id)!));
@@ -790,15 +830,7 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
         }) : get(supplied, slot.id) ?? items;
         if (on) {
           if(scopes && nodes===get(supplied,slot.id))rebaseSlot(nodes,scopes,contexts.get(part.id)!,ctx.catalog);
-          if (nodes.length < slot.min || nodes.length > slot.max)
-            fail('count', slot.id, 'Expected ' + slot.min + '–' + slot.max + ' items, got ' + nodes.length);
-          const accepted: Node[] = [];
-          for (const node of nodes) {
-            const policy = slot.accept.find(rule => rule.component === node.component);
-            if (!policy || (policy.when && !test(policy.when, readActive)) || !groups(policy, ctx).some(group => matches(group, node.props)))
-              fail('policy', slot.id + '/' + node.id, 'Disallowed ' + node.component + ' in this context', 'Replace, edit Show when or restore layout', [slot.id, node.id]);
-            else accepted.push(node);
-          }
+          const accepted = acceptedChildren(slot, nodes, ctx, readActive, fail);
           if (accepted.length || content(slot) !== undefined || slot.content !== undefined)
             outlets[slot.outlet] = accepted.length <= slot.max ? accepted : [];
         }
