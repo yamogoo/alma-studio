@@ -155,6 +155,18 @@
   --#{$prefix}-typography-title-sm-fontweight: 400;
   --#{$prefix}-typography-title-sm-letterspacing: 0px;
   --#{$prefix}-typography-title-sm-lineheight: 28px;
+  --#{$prefix}-sizing-archetype-card-lg-paddingblock: var(--#{$prefix}-sizing-spacing-8);
+  --#{$prefix}-sizing-archetype-card-lg-paddinginline: var(--#{$prefix}-sizing-spacing-9);
+  --#{$prefix}-sizing-archetype-card-sm-paddingblock: var(--#{$prefix}-sizing-spacing-7);
+  --#{$prefix}-sizing-archetype-card-sm-paddinginline: var(--#{$prefix}-sizing-spacing-8);
+  --#{$prefix}-sizing-archetype-view-lg-inset: var(--#{$prefix}-sizing-spacing-8);
+  --#{$prefix}-sizing-archetype-view-md-inset: var(--#{$prefix}-sizing-spacing-7);
+  --#{$prefix}-sizing-archetype-view-none-inset: var(--#{$prefix}-sizing-spacing-0);
+  --#{$prefix}-sizing-archetype-view-sm-inset: var(--#{$prefix}-sizing-spacing-6);
+  --#{$prefix}-sizing-archetype-view-xl-gap: var(--#{$prefix}-sizing-spacing-9);
+  --#{$prefix}-sizing-archetype-view-xl-inset: var(--#{$prefix}-sizing-spacing-9);
+  --#{$prefix}-sizing-archetype-view-xs-gap: var(--#{$prefix}-sizing-spacing-4);
+  --#{$prefix}-sizing-archetype-view-xs-inset: var(--#{$prefix}-sizing-spacing-4);
 }
 
 [data-alma-foundation-profile="desktop"] {
@@ -310,6 +322,18 @@
   --#{$prefix}-typography-title-sm-fontweight: 400;
   --#{$prefix}-typography-title-sm-letterspacing: 0px;
   --#{$prefix}-typography-title-sm-lineheight: 28px;
+  --#{$prefix}-sizing-archetype-card-lg-paddingblock: var(--#{$prefix}-sizing-spacing-8);
+  --#{$prefix}-sizing-archetype-card-lg-paddinginline: var(--#{$prefix}-sizing-spacing-9);
+  --#{$prefix}-sizing-archetype-card-sm-paddingblock: var(--#{$prefix}-sizing-spacing-7);
+  --#{$prefix}-sizing-archetype-card-sm-paddinginline: var(--#{$prefix}-sizing-spacing-8);
+  --#{$prefix}-sizing-archetype-view-lg-inset: var(--#{$prefix}-sizing-spacing-8);
+  --#{$prefix}-sizing-archetype-view-md-inset: var(--#{$prefix}-sizing-spacing-7);
+  --#{$prefix}-sizing-archetype-view-none-inset: var(--#{$prefix}-sizing-spacing-0);
+  --#{$prefix}-sizing-archetype-view-sm-inset: var(--#{$prefix}-sizing-spacing-6);
+  --#{$prefix}-sizing-archetype-view-xl-gap: var(--#{$prefix}-sizing-spacing-9);
+  --#{$prefix}-sizing-archetype-view-xl-inset: var(--#{$prefix}-sizing-spacing-9);
+  --#{$prefix}-sizing-archetype-view-xs-gap: var(--#{$prefix}-sizing-spacing-4);
+  --#{$prefix}-sizing-archetype-view-xs-inset: var(--#{$prefix}-sizing-spacing-4);
 }
 
 [data-alma-foundation-profile="mobile"] {
@@ -465,6 +489,14 @@
   --#{$prefix}-typography-title-sm-fontweight: 400;
   --#{$prefix}-typography-title-sm-letterspacing: 0px;
   --#{$prefix}-typography-title-sm-lineheight: 32px;
+  --#{$prefix}-sizing-archetype-view-lg-inset: var(--#{$prefix}-sizing-spacing-8);
+  --#{$prefix}-sizing-archetype-view-md-inset: var(--#{$prefix}-sizing-spacing-7);
+  --#{$prefix}-sizing-archetype-view-none-inset: var(--#{$prefix}-sizing-spacing-0);
+  --#{$prefix}-sizing-archetype-view-sm-inset: var(--#{$prefix}-sizing-spacing-6);
+  --#{$prefix}-sizing-archetype-view-xl-gap: var(--#{$prefix}-sizing-spacing-9);
+  --#{$prefix}-sizing-archetype-view-xl-inset: var(--#{$prefix}-sizing-spacing-9);
+  --#{$prefix}-sizing-archetype-view-xs-gap: var(--#{$prefix}-sizing-spacing-4);
+  --#{$prefix}-sizing-archetype-view-xs-inset: var(--#{$prefix}-sizing-spacing-4);
 }
 
 [data-alma-foundation-profile="hmi"] {
@@ -621,6 +653,14 @@
   --#{$prefix}-typography-title-sm-fontweight: 400;
   --#{$prefix}-typography-title-sm-letterspacing: 0px;
   --#{$prefix}-typography-title-sm-lineheight: 36px;
+  --#{$prefix}-sizing-archetype-view-lg-inset: var(--#{$prefix}-sizing-spacing-7);
+  --#{$prefix}-sizing-archetype-view-md-inset: var(--#{$prefix}-sizing-spacing-6);
+  --#{$prefix}-sizing-archetype-view-none-inset: var(--#{$prefix}-sizing-spacing-0);
+  --#{$prefix}-sizing-archetype-view-sm-inset: var(--#{$prefix}-sizing-spacing-5);
+  --#{$prefix}-sizing-archetype-view-xl-gap: var(--#{$prefix}-sizing-spacing-8);
+  --#{$prefix}-sizing-archetype-view-xl-inset: var(--#{$prefix}-sizing-spacing-8);
+  --#{$prefix}-sizing-archetype-view-xs-gap: var(--#{$prefix}-sizing-spacing-3);
+  --#{$prefix}-sizing-archetype-view-xs-inset: var(--#{$prefix}-sizing-spacing-3);
 }
 
 [data-alma-foundation-profile="desktop-modern-ide"] {

@@ -1,6 +1,7 @@
 import { mapValue, test, type Condition } from './binding.ts';
 
 export * from './platform.ts'
+export { cardPadding, viewSizes, viewSpacing } from './layoutCalibration.ts';
 export { controlCalibration, densityReference } from './controlCalibration.ts';
 
 export type Platform = 'desktop' | 'mobile' | 'web' | 'hmi';

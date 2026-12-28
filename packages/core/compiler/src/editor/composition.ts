@@ -1,3 +1,4 @@
+import {viewSizes,viewSpacing} from '@alma-tokens/core-tokens/product'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {sparsePath} from './sparseAppearance'
 import {archetypePath,revisionGeometry} from './archetypeRevision'
@@ -7,7 +8,7 @@ import type {ThemeBuilderConfig,ResolvedAlias,ValidationIssue} from "./domain";
 import {generateAlmaFoundations} from '@alma-tokens/foundations';
 import type {ComponentToken} from "./tokenArchitecture";
 
-export const VIEW_SIZES=["none","xs","sm","md","lg","xl"] as const;
+export const VIEW_SIZES=viewSizes;
 export type ViewSize=typeof VIEW_SIZES[number];
 export const LOGICAL_DIRECTIONS=["inline","block","inlineStart","inlineEnd","blockStart","blockEnd"] as const;
 export type LogicalDirection=typeof LOGICAL_DIRECTIONS[number];
@@ -85,10 +86,9 @@ function recipeDefinitions(radius:(target:number)=>string):CompositionRecipe[]{
 export function defaultCompositionConfig(config:ThemeBuilderConfig):CompositionConfig{
  const c=config.foundations;
  const spacing=generateAlmaFoundations({...c,platform:c.profile==="ios"?"mobile":c.profile??"web"}).filter(token=>token.name.startsWith("spacing/")).map(token=>({name:token.name,value:Number(token.value)}));
- const targets:Record<ViewSize,number>={none:0,xs:4,sm:8,md:12,lg:16,xl:24};
  // Targets scale with the profile's base calibration, not with authored primitive overrides.
  const factor=["desktop-modern-ide","android-material3"].includes(config.foundations.profile??"")?1:config.foundations.spacingBase;
- const scale=Object.fromEntries(VIEW_SIZES.map(size=>[size,spacing.reduce((best,token)=>Math.abs(token.value-targets[size]*factor)<Math.abs(best.value-targets[size]*factor)?token:best,spacing[0]).name])) as Record<ViewSize,string>;
+ const scale=viewSpacing(spacing,factor);
  return{profile:config.foundations.profile??"web",view:{inset:{...scale},gap:{...scale}},mappings:{},themes:{}};
 }
 

@@ -30,3 +30,17 @@ test('optional platform geometry is generated from the current Foundation Profil
   const css = sass.compile(new URL('../scss/runtime/platformProfiles.scss', import.meta.url).pathname).css;
   assert.match(css, /--alma-sizing-size-6:/);
 });
+
+test('explicit desktop profiles project logical Card padding and the full View scale', () => {
+  const output = buildPlatformProfiles(buildProfile('alma'));
+  for (const [size, inline, block] of [['sm',8,7],['lg',9,8]]) {
+    for (const [axis,step] of [['inline',inline],['block',block]]) {
+      assert.ok(output.includes(`--alma-sizing-archetype-card-${size}-padding${axis}: var(--alma-sizing-spacing-${step})`));
+    }
+  }
+  for (const [size,step] of Object.entries({none:0,xs:4,sm:6,md:7,lg:8,xl:9})) {
+    for (const kind of ['inset','gap']) {
+      assert.ok(output.includes(`--alma-sizing-archetype-view-${size}-${kind}: var(--alma-sizing-spacing-${step})`));
+    }
+  }
+});

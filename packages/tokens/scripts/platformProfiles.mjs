@@ -1,5 +1,5 @@
 import { createTypographyConfig, generateTypography } from '@alma-tokens/typography';
-import { controlProfile, controlCalibration, densityReference } from '@alma-tokens/core-tokens/product';
+import { cardPadding, viewSpacing, controlProfile, controlCalibration, densityReference } from '@alma-tokens/core-tokens/product';
 import { getAlmaFoundationProfile, generateAlmaFoundations, migrateAlmaSizingReference } from '@alma-tokens/foundations';
 import { declarationBlock, scopeDeclarations } from '@alma-tokens/core-tokens/css-scopes';
 import { readProfile } from './runtimeProfile.mjs';
@@ -18,6 +18,23 @@ export function buildPlatformProfiles(runtime) {
       if (!['sizing', 'spacing', 'container', 'breakpoint', 'radius', 'strokeWidth'].includes(module)) continue;
       const name = `--alma-sizing-${module === 'sizing' ? 'size' : module.toLowerCase()}-${parts.join('-').toLowerCase()}`;
       if (base.has(name) || module === 'sizing') declarations.set(name, `${token.value}px`);
+    }
+    // Add missing logical slots only to opted-in profiles. Never reinterpret
+    // the legacy uniform padding or override an authored alias.
+    const bindSpacing = (slot, reference) => {
+      const name = '--alma-sizing-archetype-' + slot;
+      const source = '--alma-sizing-' + reference.replace('/', '-');
+      if (!base.has(name) && declarations.has(source)) declarations.set(name, `var(${source})`);
+    };
+    if (platform === 'desktop' || platform === 'web') {
+      for (const [size, fields] of Object.entries(cardPadding)) {
+        for (const [field, ref] of Object.entries(fields)) bindSpacing(`card-${size}-${field.toLowerCase()}`, ref);
+      }
+    }
+    const spacing = foundations.filter(row => row.name.startsWith('spacing/'))
+      .map(row => ({name: row.name, value: Number(row.value)}));
+    for (const [size, ref] of Object.entries(viewSpacing(spacing, 1))) {
+      for (const field of ['inset', 'gap']) bindSpacing(`view-${size}-${field}`, ref);
     }
     // The unscoped Vue theme keeps its historical typography. Explicit profiles
     // opt in to the same Alma calibration as a new project.

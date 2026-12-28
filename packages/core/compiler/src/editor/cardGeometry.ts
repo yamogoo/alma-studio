@@ -1,3 +1,4 @@
+import {cardPadding} from '@alma-tokens/core-tokens/product';
 import {generateAlmaFoundations} from '@alma-tokens/foundations';
 import {createThemeAxes} from './themeAxes';
 import type {GeometryReference,ThemeBuilderConfig,ThemeDimensionConfig} from './domain';
@@ -23,7 +24,7 @@ export function defaultCardGeometry(config:ThemeBuilderConfig):CardGeometryConfi
  if(['web','desktop','desktop-modern-ide'].includes(profile))for(const mode of CARD_DENSITIES){
   const middle=mode==='compact'?['spacing/2','spacing/2']:mode==='comfortable'?['spacing/4','spacing/4']:['spacing/9','spacing/8'];
   const radius=mode==='compact'?['radius/2','radius/3','radius/4']:mode==='comfortable'?['radius/4','radius/6','radius/0']:['radius/3','radius/4','radius/6'];
-  density[mode]={sm:{paddingInline:'spacing/8',paddingBlock:'spacing/7',radius:radius[0] as GeometryReference},md:{paddingInline:middle[0] as GeometryReference,paddingBlock:middle[1] as GeometryReference,radius:radius[1] as GeometryReference},lg:{paddingInline:'spacing/9',paddingBlock:'spacing/8',radius:radius[2] as GeometryReference}};
+  density[mode]={sm:{...cardPadding.sm,radius:radius[0] as GeometryReference},md:{paddingInline:middle[0] as GeometryReference,paddingBlock:middle[1] as GeometryReference,radius:radius[1] as GeometryReference},lg:{...cardPadding.lg,radius:radius[2] as GeometryReference}};
  }
  // Profile-local vocabulary is authoritative; fallback stays within that profile's legacy calibration.
  const names=new Set(generateAlmaFoundations({...config.foundations,platform:profile==='ios'?'mobile':profile}).map(t=>t.name));
