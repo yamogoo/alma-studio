@@ -24,6 +24,8 @@ export function deriveSurfaceBorders(config:ThemeBuilderConfig,theme:ResolvedAli
   if(seen.has(token.id))return;seen.add(token.id);const source=byId.get(canonicalSemanticPath(token[mode]));return source?opacity(source,mode,seen):undefined;
  };
  const statePattern=config.themes.statePattern;
+ const controls=new Map(revision&&(statePattern.disabledSource==='default'||revision.version===48)
+   ?intentDefinitions(config,'controlSurface').map(d=>[d.name,d]):[]);
  const borders=output.filter(token=>{
   const id=canonicalSemanticPath(token.exportId??token.id);
   return id.endsWith('/border')&&token.extension!=='custom'&&id.startsWith((revision?CONTROL_SURFACE_ROOT:SURFACE_MODEL_ROOT)+'/');
@@ -43,6 +45,9 @@ export function deriveSurfaceBorders(config:ThemeBuilderConfig,theme:ResolvedAli
   const defaultBackground=stateOffset!==undefined?byId.get(backgroundId.replace(/\/state\/[^/]+\//,'/state/default/')):undefined;
   for(const mode of ['light','dark']as const){
    if(token[`${mode}Origin`]==='user'||isExplicitValue(seed,mode)||isExplicitValue(state,mode))continue;
+   // The state generator already shifted this channel from its own authored
+   // seed. Only unbound borders should be derived again from the background.
+   if(revision?.version===48&&controls.get(axes.intent)?.bindings[mode+'.'+treatment+'.border'])continue;
    const protection=config.themes.surfaceModel?.protectedSources;
    if(protection?.[id]?.[mode]||protection?.[background.id]?.[mode]||token.prominenceDerivation?.modes[mode]?.status==='unresolved'||background.prominenceDerivation?.modes[mode]?.status==='unresolved')continue;
    const defaultSource=defaultBackground?resolveColor(defaultBackground[`${mode}ColorValue`]?.colorRef??defaultBackground[mode],mode):undefined;
@@ -63,7 +68,6 @@ export function deriveSurfaceBorders(config:ThemeBuilderConfig,theme:ResolvedAli
  // Work on the same post-override graph as Border, after every Default has
  // its own palette, prominence and contrast adjustments. Never shift a sibling.
  const roots=revision?[CONTROL_SURFACE_ROOT,CARD_SURFACE_ROOT]:[SURFACE_MODEL_ROOT];
- const patterns=new Map(revision?intentDefinitions(config,'controlSurface').map(d=>[d.name,d.pattern]):[]);
  const bases=inputs.surfaceBases;
  const project=<T>(entries:Record<string,T>)=>Object.fromEntries(Object.entries(entries).map(([path,value])=>[controlPath(path,revision),value]));
  const branches=revision&&bases?{...bases,branches:project(bases.branches),defaults:project(bases.defaults??{}),offsets:project(bases.offsets??{})}:bases;
@@ -81,7 +85,7 @@ export function deriveSurfaceBorders(config:ThemeBuilderConfig,theme:ResolvedAli
   if(!source||!channel)continue;
   const axes=semanticAxes(id),treatment=axes.treatment as ColorTreatment;
   const card=id.startsWith(CARD_SURFACE_ROOT+'/');
-  const policy=card?undefined:patterns.get(axes.intent);
+  const policy=card?undefined:controls.get(axes.intent)?.pattern;
   const pattern=policy&&revision?.generation?.patterns?.[policy];
   const reverse=pattern?.direction?pattern.direction==='reverse':policy==='inverse';
   const alpha=usesOpacityStateGeneration(statePattern,inputs.transparency,treatment);

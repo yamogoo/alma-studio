@@ -57,3 +57,20 @@ it('uses qualified keys only on opt-in revisions and keeps sparse treatment chan
   const base=path.replace('/featured/','/neutral/')+'transparent/state/hover/background'
   expect(doc.theme.find(t=>t.id===base)?.backgroundSource).toBeUndefined()
 },120000)
+
+it('keeps a qualified ControlSurface border binding independent of background derivation',()=>{
+  const {config}=initialize({revision:48})
+  saveKeyColors(config,[...metaColors(config),{name:'promo',light:'accent/300',dark:'warning/700'}])
+  const bindings:Record<string,string>={'solid.border':metaColorPath('success')}
+  const control={...extension('controlSurface'),bindings:{light:bindings}}
+  config.themes.extended.archetypes={controlSurface:[control]}
+  const borders=()=>generateTokenDocument(config).theme.filter(t=>t.id.startsWith(path+'solid/state/')&&t.id.endsWith('/border'))
+  const bound=borders()
+  expect(bound).toHaveLength(6)
+  expect(bound.find(t=>t.id.includes('/state/default/'))!.light.colorRef).toBe(metaColors(config).find(r=>r.name==='success')!.light)
+  for(const token of bound)expect(token.light.colorRef).toMatch(/^success\//)
+  delete control.bindings.light['solid.border']
+  const reset=borders()
+  expect(reset.map(t=>t.dark)).toEqual(bound.map(t=>t.dark))
+  for(const token of reset)expect(token.light.colorRef).toMatch(/^accent\//)
+},90000)
