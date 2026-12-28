@@ -181,7 +181,7 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
       // Preserve the historical CSS archives. The live adapter can render a
       // revision without a prominence axis even on a historical pin.
       const allowWithoutProminence = registry.coreVersion >= 47 || target === 'preview';
-      const css = splitButtonTones(recipe.styles, byId, names, prefix, appearance, allowWithoutProminence);
+      const css = splitButtonTones(recipe.styles, byId, names, prefix, appearance, allowWithoutProminence, registry.coreVersion);
       return css ? scope('appearance', appearance, appearance === registry.axes.appearance.default, css) : '';
     }).join('');
     return { ...compiled, css: compiled.css + tones };

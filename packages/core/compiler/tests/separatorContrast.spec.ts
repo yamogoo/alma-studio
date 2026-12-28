@@ -25,3 +25,28 @@ it('does not round a borderline press into a passing divider', () => {
   expect(result.choices[0].ratios[0]).toBeCloseTo(2.98994, 4)
   expect(result.status).toBe('no-passing-anchor')
 })
+
+it('consults the outward scale only after both neighbors fail and never for authored choices', () => {
+  const dim = { darker:color('#aaaaaa'), lighter:color('#bbbbbb') }
+  const fills = [white, color('#fafafa')] as const
+  let reads = 0
+  function* further() {
+    reads++
+    yield {name:'darker' as const, ref:'--role-700', ink:black}
+    throw Error('search continued beyond the nearest passing stop')
+  }
+  expect(splitSeparatorContrast(dim,fills,[white],undefined,[],further)).toMatchObject({
+    status:'pass',ref:'--role-700',
+  })
+  expect(splitSeparatorContrast(dim,fills,[white],'lighter',[],further).status).toBe('authored-failure')
+  expect(splitSeparatorContrast(tones,fills,[white],undefined,[],further).tone).toBe('darker')
+  expect(reads).toBe(1)
+})
+
+it('reports best minimum, failing action and tile on a finite scale with no passing stop', () => {
+  const result=splitSeparatorContrast({darker:color('#eeeeee'),lighter:white}, [black,clear], [black], undefined, [white],
+    function*(){yield {name:'darker',ref:'--role-700',ink:color('#cccccc')}})
+  expect(result.status).toBe('no-passing-anchor')
+  expect(result.failure).toMatchObject({ref:'--role-700',side:'trigger',backdrop:0,tile:0})
+  expect(result.failure!.minimum).toBeCloseTo(1.6059,3)
+})

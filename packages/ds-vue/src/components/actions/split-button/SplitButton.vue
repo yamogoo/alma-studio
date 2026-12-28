@@ -29,7 +29,7 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
 }>(), { size: 'md', intent: 'action', treatment: 'solid', separatorTone: 'darker', radiusStrategy: 'system' })
 const emit = defineEmits<{ click: [event: MouseEvent]; select: [item: MenuItem] }>()
-const {selected: dividerTone, status: dividerStatus} = useSplitSeparator(() => props.separatorTone)
+const {selected: dividerTone, status: dividerStatus, paint: dividerPaint, failure: dividerFailure} = useSplitSeparator(() => props.separatorTone)
 const { components } = useAlmaTheme()
 const actionProminence = computed(() => props.prominence ?? components.value.Button.prominence)
 const selected = computed(() => props.items.find(item => !item.hidden && item.value === selectedValue.value))
@@ -56,7 +56,8 @@ function select(item: MenuItem) {
       <template v-if="$slots.icon" #leading-slot><slot name="icon" /></template>
       <slot>{{ selected?.label ?? label }}</slot>
     </Button>
-    <Separator :class="`${dsPrefix}-split-button__separator`" orientation="vertical" :intent="intent" :data-tone="dividerTone ?? separatorTone" :data-contrast="dividerStatus" aria-hidden="true" />
+    <Separator :class="`${dsPrefix}-split-button__separator`" orientation="vertical" :intent="intent" :data-tone="dividerTone ?? separatorTone" :data-contrast="dividerStatus"
+      :data-contrast-failure="dividerFailure" :style="{backgroundColor:dividerPaint}" aria-hidden="true" />
     <Menu
       :items="items"
       :selected-value="selectedValue"
