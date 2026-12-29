@@ -23,6 +23,23 @@ export function editDefinition(config:ThemeBuilderConfig,id:string){
   if(config.themes.revision?.version!==51)throw Error('Editable definitions require Core 51')
   return (config.themes.extended.tables??={})[id]??={}
 }
+// Follow the same element suffix as the linked paint coordinates. Omitting
+// the local name gives Reset its current fallback without copying a parent.
+export function authoredChannelName(config:ThemeBuilderConfig,id:string,channel:string,inheritedOnly=false){
+  const {tables,facets}=config.themes.extended
+  const seen=new Set<string>()
+  while(!seen.has(id)){
+    seen.add(id)
+    const names=tables?.[id]?.names
+    if(!inheritedOnly&&names&&Object.hasOwn(names,channel))return names[channel]
+    const owner=facetOwner(config,id)
+    const parent=facets?.[owner]?.parent
+    if(!parent)return
+    id=parent+id.slice(owner.length)
+    inheritedOnly=false
+  }
+  throw Error('Cyclic archetype inheritance '+id)
+}
 export function renameChannel(table:ThemeTable,channel:string,label:string|undefined,defaults:Record<string,string>){
   if(!Object.hasOwn(defaults,channel))throw Error('Missing channel '+channel)
   const next=label??defaults[channel]

@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest'
 import {initialize,generateTokenDocument,readRegistry} from '../src'
 import {createArchetype,addElement} from '../src/editor/themeDefinitions'
-import {updateVisualPolicy,setVariantValue,visualId,assertFacetOwners} from '../src/editor/visualStates'
+import {authoredChannelName,editDefinition,renameChannel,updateVisualPolicy,setVariantValue,visualId,assertFacetOwners} from '../src/editor/visualStates'
 import {reuseTheme} from '../src/editor/themeReuse'
 import {reviewThemeRemoval} from '../src/editor/themeRemoval'
 import {resetAppearanceReference} from '../src/editor/tokenAuthoringMutations'
@@ -72,3 +72,28 @@ it('inherits live parent colors and states, resets local exceptions and detaches
  expect(detached.get(child(hover))?.dark.colorRef).toBe('accent/200')
  expect(split.candidate.themes.extended.facets![id].parent).toBeUndefined()
 },100000)
+
+it('inherits live labels until overridden, detached or duplicated',()=>{
+ const {config,directory,rail,thumb}=fixture()
+ const defaults={background:'Background',border:'Border'}
+ const rename=(cfg:typeof config,key:string,label?:string)=>renameChannel(editDefinition(cfg,key),'background',label,defaults)
+ rename(config,thumb,'Fill')
+ const {candidate,id}=reuseTheme({config,directory,action:'extend',id:rail,label:'Child'})
+ const part=thumb.replace(rail,id)
+ const label=(cfg:typeof config,key=part)=>authoredChannelName(cfg,key,'background')
+ expect(label(candidate)).toBe('Fill')
+ rename(candidate,thumb,'Paper')
+ expect(label(candidate)).toBe('Paper')
+ rename(candidate,part,'Text')
+ rename(candidate,thumb,'media')
+ expect(label(candidate)).toBe('Text')
+ expect(authoredChannelName(candidate,part,'background',true)).toBe('media')
+ rename(candidate,part)
+ const loaded=initialize({draft:{version:2,config:JSON.parse(JSON.stringify(candidate))}}).config
+ expect(label(loaded)).toBe('media')
+ for(const action of ['duplicate','detach'] as const){
+   const result=reuseTheme({action,id,label:'Copy',config:loaded,directory:loaded.themes.extended.organization!.archetypes!})
+   rename(result.candidate,thumb,'Page')
+   expect(label(result.candidate,part.replace(id,result.id))).toBe('media')
+ }
+},90000)

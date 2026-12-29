@@ -137,6 +137,15 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
   }
   delete input.themes.extended.organization;
  }
+ // Core 51 table names and facet labels are authored text, even when they
+ // match a legacy path. Their keys already use the revision's own grammar.
+ const definitions=input.themes.revision?.version===51&&input.themes.extended
+   ? {tables:input.themes.extended.tables,facets:input.themes.extended.facets,
+      labels:new Map(input.themes.extended.roles?.map(role=>[role.id,role.label]))} : undefined;
+ if(definitions){
+   delete input.themes.extended.tables;
+   delete input.themes.extended.facets;
+ }
  const defaultTheme=input.themes.default;
  // Like the default layer, these sparse records already use revision-owned
  // paths. The historical relationship grammar strips axes from slot IDs.
@@ -270,7 +279,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  next.platform.interaction??={minTargetSize:legacyFoundations.minimumControlSize??(next.platform.carrier==="mobile"?44:next.platform.carrier==="hmi"?48:32)};
  delete legacyFoundations.minimumControlSize;delete legacyFoundations.iconBaseSize;delete legacyFoundations.readabilityScale;
  next.themes.extended??={roles:[]};next.themes.extended.roles??=[];next.themes.extended.roles=next.themes.extended.roles.filter(role=>!(role.interactive&&role.path.trim().toLowerCase().replace(/\.+/g,"/").split("/")[0]==="card"));for(const role of next.themes.extended.roles){if(role.channels.includes("stroke" as never)){role.channels=role.channels.map(channel=>channel===("stroke" as never)?"border":channel);if((role.values as Record<string,unknown>).stroke&&!role.values.border)role.values.border=(role.values as Record<string,typeof role.values.border>).stroke;delete (role.values as Record<string,unknown>).stroke}}
- if(organization)next.themes.extended.organization=organization;
+ if(organization&&!definitions)next.themes.extended.organization=organization;
  next.typography.sansFont??=next.typography.font??next.typography.headingFont??"Inter";next.typography.displayFont??=next.typography.headingFont??next.typography.sansFont;next.typography.headingFont??=next.typography.sansFont;next.typography.monoFont??="IBM Plex Mono";next.typography.presetId??="alma";next.typography.calibration??={};const hadStateApplications=Boolean(next.themes.stateApplications);next.themes.stateOverrides??={};next.themes.stateApplications??={};next.themes.strictContrast=getStrictContrastMode(next.themes);delete next.themes.enforceWcagAA;next.themes.states=[...ALMA_INTERACTION_STATES];
  const legacyPattern=next.themes.statePattern as ThemeBuilderConfig["themes"]["statePattern"]&{focus?:number};legacyPattern.strategy??="auto";legacyPattern.focused??=legacyPattern.focus??8;const isCurrentInteractiveId=(id:string)=>id.startsWith(`${ALMA_SURFACE_MODEL_ROOT}/`)||id.startsWith(`${ALMA_EXTENDED_SURFACE_ROOT}/`),currentOverrides:Record<string,{light:string;dark:string}>={};for(const[id,override]of Object.entries(next.themes.stateOverrides??{}))if(isCurrentInteractiveId(id)){const currentId=id.replace(/\/focus$/,"/focused");currentOverrides[currentId]=override;if(!hadStateApplications&&!currentId.endsWith("/default"))next.themes.stateApplications[currentId.slice(0,currentId.lastIndexOf("/"))]="custom"}next.themes.stateOverrides=currentOverrides;next.themes.stateApplications=Object.fromEntries(Object.entries(next.themes.stateApplications??{}).filter(([id])=>isCurrentInteractiveId(id)));next.platform.carrier??=next.platform.target==="desktop"?"desktop":["android","ios"].includes(next.platform.target)?"mobile":"desktop";next.platform.deviceType??="kiosk";next.platform.viewingDistance??="30-50cm";next.platform.customViewingDistanceCm??=100;next.platform.target=next.platform.carrier==="desktop"?"desktop":"web";next.platform.adapter="alma";next.platform.widthClass??="expanded";next.platform.heightClass??="expanded";next.platform.contrast??="standard";next.platform.dynamicType??="large";next.platform.controlsBorderContrast??=0;next.platform.layoutBorderContrast??=next.platform.useBorderStyles===false?0:1;
  if(sourceSchema<44&&!options.preserveFoundationProfile)next.foundations.profile=next.foundations.profile==="desktop-modern-ide"&&next.platform.carrier==="desktop"?"desktop-modern-ide":next.platform.carrier==="hmi"?"hmi":next.platform.carrier==="mobile"?"ios":"desktop";next.foundations.alphaPreset??="full";next.foundations.alphaSteps??=[0,4,8,12,16,24,32,40,48,64,72,80,88,92,96,100];next.themes.transparency??={preset:"opaque",categoryRules:{},overrides:{}};next.themes.transparency.categoryRules??={};const rules=next.themes.transparency.categoryRules;if(rules.interactive){if(rules.surface&&!sameValue(rules.surface,rules.interactive))throw new Error('Conflicting Surface transparency settings during migration');rules.surface??=rules.interactive;delete rules.interactive;}next.themes.transparency.overrides??={};next.typography.model="advanced-ds";if(next.platform.starter==="shadcn"&&next.typography.sansFont==="Geist")next.typography.sansFont="Inter";
@@ -328,6 +337,16 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  migrateLayoutGeometry(next);
  const archive={...preservedCompatibility,...next.compatibility};delete next.compatibility;
  const canonical=migrateSemanticGraph(next);canonical.compatibility=archive;
+ if(definitions){
+   const extended=canonical.themes.extended;
+   if(organization)extended.organization=organization;
+   if(definitions.tables!==undefined)extended.tables=definitions.tables;
+   if(definitions.facets!==undefined)extended.facets=definitions.facets;
+   for(const role of extended.roles){
+     const label=definitions.labels.get(role.id);
+     if(label!==undefined)role.label=label;
+   }
+ }
  if(geometry && canonical.platform.context)canonical.platform.context.geometry=geometry;
  canonical.opacity=withSurfaceRootOpacity(canonical.opacity,canonical.themes.revision?.version);
  normalizeAlmaPresetOrigins(canonical.themes);

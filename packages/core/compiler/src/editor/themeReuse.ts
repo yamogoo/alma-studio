@@ -3,7 +3,7 @@ import {authoredParts} from './themeFacets'
 import {createArchetype,customRoot,publicKey} from './themeDefinitions'
 import {channelInventory} from './namedChannels'
 import {type ThemeDirectory,validateDirectory,treeRoot} from './themeTree'
-import {assertFacetOwners} from './visualStates'
+import {assertFacetOwners,authoredChannelName} from './visualStates'
 import {generateTokenDocument} from './tokenIo'
 
 interface ReuseRequest {
@@ -85,6 +85,13 @@ function detach(config:ThemeBuilderConfig,id:string){
    }
  }
  inheritSettings(source,config,parent,id,ids)
+ for(const part of authoredParts(config,id)!){
+   const table=ext.tables![part]
+   for(const channel of Object.keys(table.channels??{})){
+     const name=authoredChannelName(config,part,channel)
+     if(name!==undefined)(table.names??={})[channel]=name
+   }
+ }
  delete schema.parent
 }
 
@@ -147,7 +154,9 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
      for(const part of authoredParts(snapshot,old)!){
        const table=source.tables![part]
        const key=rebase(part,ids)
-       ;(ext.tables??={})[key]={...structuredClone(table),channels:rebase(table.channels,ids)}
+       const definition={...structuredClone(table),channels:rebase(table.channels,ids)}
+       if(linked)delete definition.names
+       ;(ext.tables??={})[key]=definition
        const role=source.roles.find(r=>customRoot+r.path===part)
        if(!role)throw Error('Missing channel definitions '+part)
        const copy=structuredClone(role)
