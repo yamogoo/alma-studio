@@ -313,11 +313,13 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
     const target = get(domains, key);
     const source = ref(key, b.source);
     if (b.context !== undefined) {
-      if (b.context !== 'compositionIntent' || !key.endsWith('.compositionIntent') || b.mode === 'twoWay'
+      const invalid = b.context === 'compositionIntent'
+        ? target?.choices.some(value => value !== 'primary' && value !== 'inverse')
+        : target?.paintContext !== b.context
+      if (invalid || !key.endsWith('.' + b.context) || b.mode === 'twoWay'
         || b.map || b.write || b.fallback !== undefined || d.variantOverrides?.[key]
-        || !get(d.facets, b.source) || target?.recipeLocked
-        || target?.choices.some(value => value !== 'primary' && value !== 'inverse'))
-        fail('binding', key, 'Invalid composition intent binding')
+        || !get(d.facets, b.source) || target?.recipeLocked)
+        fail('binding', key, 'Invalid composition ' + (b.context === 'compositionIntent' ? 'intent' : 'paint') + ' binding')
       const provider = slotSource(d, key, parents)
       if (provider) {
         const domain = ref(key, provider)

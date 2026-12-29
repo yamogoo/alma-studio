@@ -1,3 +1,5 @@
+import { publicCssName } from '@alma-tokens/core-tokens/public-naming'
+
 // Small, SSR-safe subset used by the Vue adapter as well as the recipe definitions.
 export const CONTROL_SIZES = ['sm','md','lg','xl'] as const
 export const ICON_SIZES = ['sm','md','lg'] as const
@@ -55,4 +57,37 @@ export function compositionVariable(prefix: string, name: string, intent?: Compo
   const root = '--' + prefix + '-'
   if (!name.startsWith(root)) throw Error('Unknown composition variable ' + name)
   return root + 'recipe-inverse-' + name.slice(root.length)
+}
+
+/** Explicit color and alpha inputs to a surface recipe. Use the same public
+ * names as the compiler. Alpha replaces the source alpha, not content opacity. */
+export interface SurfacePaintTokens {
+  backgroundToken?: string
+  foregroundToken?: string
+  opacityToken?: string
+}
+export function surfacePaintTokens(prefix:string, owner:'itemsurface.item'|'cardsurface.panel'|'controlsurface.neutral',
+  intent:CompositionIntent|undefined, tokens:SurfacePaintTokens, base:string) {
+  function color(path:string, channel:'bg'|'fg') {
+    const start = prefix+'.color.'+owner+'.'
+    const [treatment,state,role,...extra] = path.slice(start.length).split('.')
+    if (!path.startsWith(start) || !canonicalTreatments.some(t=>t===treatment) ||
+        !(state==='default' || (owner==='itemsurface.item' && state==='selected')) || role!==channel || extra.length)
+      throw Error('Invalid '+channel+' binding for '+owner+' · '+path)
+    return recipeColor(prefix,path,intent)
+  }
+  let backgroundColor = tokens.backgroundToken === undefined ? undefined : color(tokens.backgroundToken,'bg')
+  const foreground = tokens.foregroundToken === undefined ? undefined : color(tokens.foregroundToken,'fg')
+  if (tokens.opacityToken !== undefined) {
+    const path = tokens.opacityToken
+    const start = prefix+'.opacity.alpha.'
+    if (!path.startsWith(start) || !/^(?:100|[1-9]?[0-9])$/.test(path.slice(start.length)))
+      throw Error('Invalid opacity binding · '+path)
+    backgroundColor = 'oklch(from '+(backgroundColor ?? base)+' l c h / var('+publicCssName(path)+'))'
+  }
+  return { backgroundColor, color:foreground }
+}
+
+export function recipeColor(prefix:string, path:string, intent?:CompositionIntent) {
+  return 'var('+compositionVariable(prefix,publicCssName(path),intent)+')'
 }

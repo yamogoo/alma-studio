@@ -36,7 +36,18 @@ try {
         const style = getComputedStyle(el)
         return [style.backgroundColor, style.color, style.getPropertyValue('--_card-border').trim()]
       }
+      const rail = document.getElementById('rail-' + id)
+      const connected = (el,owner) => {
+        for (const role of ['bg','fg']) {
+          if (!getComputedStyle(el).getPropertyValue('--_'+owner+'-'+role).trim())
+            throw Error('Missing Classic binding for '+owner+' '+role+' in '+mode)
+        }
+        return paint(el).slice(0,2)
+      }
       return {
+        rail: connected(rail,'sidebar'),
+        error: connected(rail.querySelector('[data-count]'),'tag'),
+        avatar: connected(rail.querySelector('.alma-avatar__fallback'),'avatar'),
         panel: paint(root), row: paint(row), sibling: paint(sibling), unbound: paint(unbound),
         action: paint(row.querySelector('button')).slice(0, 2),
         separator: getComputedStyle(row.querySelector('[role=separator]')).backgroundColor,
@@ -49,10 +60,10 @@ try {
     const opposite = (await read(partner)).primary
     const base = await read(mode)
     assert.equal(base.mode, mode)
-    for (const key of ['panel', 'row', 'sibling', 'separator']) assert.deepEqual(base.inverse[key], opposite[key], key)
+    for (const key of ['panel', 'row', 'sibling', 'separator', 'rail']) assert.deepEqual(base.inverse[key], opposite[key], key)
     assert.notEqual(base.primary.panel[0], base.inverse.panel[0])
     assert.notEqual(base.inverse.row[0], 'rgba(0, 0, 0, 0)')
-    assert.deepEqual(base.inverse.action, base.primary.action)
+    for (const key of ['action','avatar','error']) assert.deepEqual(base.inverse[key], base.primary[key],key)
     assert.deepEqual(base.inverse.unbound, base.primary.row)
     const mixed = await read(mode, 'inverse')
     assert.deepEqual(mixed.primary, { ...base.primary, row: opposite.row, separator: opposite.separator })

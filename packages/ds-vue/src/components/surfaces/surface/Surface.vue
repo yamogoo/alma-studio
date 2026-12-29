@@ -7,7 +7,7 @@ import { useMaterial } from '../../../composables/material'
 import type { MaterialValues } from '@alma-tokens/tokens/materials'
 import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
-const props = withDefaults(defineProps<{ intent?:string; paintState?:ItemPaintState; compositionIntent?:CompositionIntent; fillOpacity?:number; treatment?:CardTreatment; material?: string; materialOverrides?: Partial<MaterialValues>; as?:string;disabled?:boolean}>(),{as:'div'})
+const props = withDefaults(defineProps<{ intent?:string; paintState?:ItemPaintState; compositionIntent?:CompositionIntent; fillOpacity?:number; backgroundToken?:string; foregroundToken?:string; opacityToken?:string; treatment?:CardTreatment; material?: string; materialOverrides?: Partial<MaterialValues>; as?:string;disabled?:boolean}>(),{as:'div'})
 const surface = useMaterial('Surface', props)
 const channels=useCardSurface(props)
 provideSurfaceSeparator(()=>cardSeparator(props.intent??'neutral',props.treatment??'solid',props.paintState,props.compositionIntent))

@@ -18,6 +18,12 @@ const props = withDefaults(defineProps<{
   value?: MenuValue
   description?: string
   compositionIntent?: CompositionIntent
+  backgroundToken?: string
+  foregroundToken?: string
+  opacityToken?: string
+  selectedBackground?: string
+  selectedForeground?: string
+  selectedOpacity?: string
   fillOpacity?: number
   treatment?: 'solid' | 'transparent' | 'outline'
   size?: 'sm' | 'md' | 'lg'
@@ -66,6 +72,9 @@ defineSlots<{
     v-bind="$slots.children ? { open, disabled, 'onUpdate:open': toggle } : {}">
     <Item data-menu-visual :data-row-state="row.state.value" :data-contains-selection="row.contains.value"
       :size="size ?? 'md'" :composition-intent="compositionIntent" :fill-opacity="fillOpacity" :treatment="treatment ?? 'solid'"
+      :background-token="row.state.value === 'selected' ? selectedBackground ?? backgroundToken : backgroundToken"
+      :foreground-token="row.state.value === 'selected' ? selectedForeground ?? foregroundToken : foregroundToken"
+      :opacity-token="row.state.value === 'selected' ? selectedOpacity ?? opacityToken : opacityToken"
       :paint-state="row.state.value">
       <Inline gap="spacing/5" align="center" inline-size="fill">
         <ItemControl v-if="$slots.leading" side="leading" inset-inline="none"><slot name="leading" /></ItemControl>

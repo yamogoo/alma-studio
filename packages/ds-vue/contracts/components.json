@@ -3149,7 +3149,9 @@
         "components": [
           "Text"
         ],
-        "modules": [],
+        "modules": [
+          "src/composables/cardSurface"
+        ],
         "packages": [
           "@alma-tokens/tokens/prefix",
           "@ark-ui/vue/avatar"
@@ -8374,6 +8376,18 @@
           "type": "String",
           "required": false
         },
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
+          "type": "String",
+          "required": false
+        },
         "fillOpacity": {
           "type": "Number",
           "required": false
@@ -9234,6 +9248,18 @@
           "type": "String",
           "required": false
         },
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
+          "type": "String",
+          "required": false
+        },
         "fillOpacity": {
           "type": "Number",
           "required": false
@@ -9320,6 +9346,18 @@
           "type": "unknown",
           "required": false
         },
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
+          "type": "String",
+          "required": false
+        },
         "compositionIntent": {
           "type": "String",
           "required": false
@@ -9341,10 +9379,11 @@
           "SectionHeader",
           "Text"
         ],
-        "modules": [],
+        "modules": [
+          "src/composables/cardSurface"
+        ],
         "packages": [
-          "@alma-tokens/tokens/prefix",
-          "@alma-tokens/tokens/recipe-facets"
+          "vue"
         ]
       },
       "tokens": [
@@ -10215,6 +10254,30 @@
           "type": "String",
           "required": false
         },
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
+          "type": "String",
+          "required": false
+        },
+        "selectedBackground": {
+          "type": "String",
+          "required": false
+        },
+        "selectedForeground": {
+          "type": "String",
+          "required": false
+        },
+        "selectedOpacity": {
+          "type": "String",
+          "required": false
+        },
         "fillOpacity": {
           "type": "Number",
           "required": false
@@ -10404,6 +10467,18 @@
     "MenuSectionHeader": {
       "source": "src/components/overlays/menu/MenuSectionHeader.vue",
       "props": {
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
+          "type": "String",
+          "required": false
+        },
         "compositionIntent": {
           "type": "String",
           "required": false
@@ -10435,11 +10510,11 @@
           "Text"
         ],
         "modules": [
-          "src/components/layout/layout/layoutSpacing"
+          "src/components/layout/layout/layoutSpacing",
+          "src/composables/cardSurface"
         ],
         "packages": [
-          "@alma-tokens/tokens/prefix",
-          "@alma-tokens/tokens/recipe-facets"
+          "vue"
         ]
       },
       "tokens": [
@@ -11550,6 +11625,18 @@
           "required": false
         },
         "compositionIntent": {
+          "type": "String",
+          "required": false
+        },
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
           "type": "String",
           "required": false
         },
@@ -13893,6 +13980,7 @@
         "components": [],
         "modules": [
           "src/components/surfaces/surface/MaterialLayer.vue",
+          "src/composables/cardSurface",
           "src/composables/material"
         ],
         "packages": [
@@ -14877,6 +14965,18 @@
           "type": "Number",
           "required": false
         },
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
+          "type": "String",
+          "required": false
+        },
         "treatment": {
           "type": "String",
           "required": false
@@ -15685,6 +15785,18 @@
         "status": {
           "type": "String",
           "required": false
+        },
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
+          "type": "String",
+          "required": false
         }
       },
       "events": [],
@@ -15694,10 +15806,14 @@
       ],
       "dependencies": {
         "components": [],
-        "modules": [],
+        "modules": [
+          "src/composables/cardSurface"
+        ],
         "packages": [
           "@alma-tokens/tokens/prefix",
-          "@ark-ui/vue/factory"
+          "@alma-tokens/tokens/recipe-facets",
+          "@ark-ui/vue/factory",
+          "vue"
         ]
       },
       "tokens": [

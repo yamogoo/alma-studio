@@ -24,6 +24,6 @@
 img { inline-size: 100%; block-size: 100%; object-fit: cover; }
 
 .#{$prefix}-avatar[data-tone='accent'] .#{$prefix}-avatar__fallback {
-  background: var(--#{$prefix}-color-controlsurface-accent-solid-default-bg, var(--#{$prefix}-color-surface-accent-solid-high-default-bg));
-  color: var(--#{$prefix}-color-controlsurface-accent-solid-default-fg, var(--#{$prefix}-color-surface-accent-solid-high-default-fg));
+  background: var(--_avatar-bg, var(--#{$prefix}-color-surface-accent-solid-high-default-bg));
+  color: var(--_avatar-fg, var(--#{$prefix}-color-surface-accent-solid-high-default-fg));
 }

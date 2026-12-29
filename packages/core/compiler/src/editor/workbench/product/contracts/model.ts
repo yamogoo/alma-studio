@@ -20,6 +20,8 @@ export interface Axis extends Domain {
   capability?: { id: string; property: string; value: Value };
   /** Treatment domain when a list row switches between Item and Card paint. */
   treatmentsByIntent?: Record<string, readonly string[]>;
+  /** Only explicitly declared paint inputs may inherit a token binding. */
+  paintContext?: Binding['context'];
   recipeLocked?: boolean; initial?: Assignment; display?: string }
 export interface CatalogEntry {
   nonInteractiveHost?:boolean;
@@ -73,7 +75,8 @@ export interface Facet extends Axis {
 }
 export interface Binding {
   /** Explicit slot context. The source remains the fallback outside a provider. */
-  context?: 'compositionIntent';
+  context?: 'compositionIntent' | 'selectedBackground' | 'selectedForeground' | 'selectedOpacity'
+    | 'backgroundToken' | 'foregroundToken' | 'opacityToken';
   mode?:'oneWay'|'twoWay';
   write?:{from:Value;to:Value}[];
   source: string;

@@ -19,6 +19,9 @@ defineProps<{
   treatment?: 'solid' | 'transparent' | 'outline'
   intent?: string
   compositionIntent?: CompositionIntent
+  backgroundToken?: string
+  foregroundToken?: string
+  opacityToken?: string
   fillOpacity?: number
   gap?: Space
 }>()
@@ -26,7 +29,8 @@ defineProps<{
 
 <template>
   <Item v-list-position="position" data-list-row role="listitem" :class="dsPrefix + '-list-item'"
-    :intent="intent" :composition-intent="compositionIntent" :fill-opacity="fillOpacity" :treatment="treatment" :data-orientation="orientation" :data-divider="divider" :size="size" :data-rule="rowRule"
+    :intent="intent" :composition-intent="compositionIntent" :fill-opacity="fillOpacity"
+    :background-token="backgroundToken" :foreground-token="foregroundToken" :opacity-token="opacityToken" :treatment="treatment" :data-orientation="orientation" :data-divider="divider" :size="size" :data-rule="rowRule"
     :data-arrangement="arrangement" :style="{ justifyContent }">
     <Inline v-if="arrangement || $slots.leading || $slots.trailing || gap !== undefined"
       :gap="gap ?? 'none'" align="stretch" data-list-inline>

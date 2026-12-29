@@ -1,5 +1,5 @@
 import { createApp, h, ref } from 'vue'
-import { AlmaThemeProvider, Button, Item, ListItem, Panel, Separator, defineTheme } from '@alma-tokens/ds-vue'
+import { AlmaThemeProvider, Avatar, Sidebar, SidebarContainer, Tag, Button, Item, ListItem, Panel, Separator, defineTheme } from '@alma-tokens/ds-vue'
 import type { CompositionIntent } from '@alma-tokens/tokens/recipe-facets'
 
 export const local = ref<CompositionIntent>()
@@ -19,6 +19,13 @@ export function mount(intents: string[], cards: string[]) {
       h(Item, { treatment: 'solid' }, () => 'Unbound'),
     ])
   }
+  function sidebar(intent: CompositionIntent) {
+    return h(Sidebar, { compositionIntent: intent, id: 'rail-' + intent }, () =>
+      h(SidebarContainer, {}, () => [
+        h(Tag, { count: 19, status: 'error' }),
+        h(Avatar, { label: 'Profile', tone: 'accent', initials: 'P' }),
+      ]))
+  }
   createApp({ render: () => h(AlmaThemeProvider, { theme, mode: 'light' },
-    () => [panel('primary'), panel('inverse')]) }).mount('#app')
+    () => [panel('primary'), panel('inverse'), sidebar('primary'), sidebar('inverse')]) }).mount('#app')
 }

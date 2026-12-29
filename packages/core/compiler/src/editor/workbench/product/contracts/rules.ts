@@ -82,7 +82,7 @@ export function combinations(keys: string[], domains: Record<string, Domain>, li
 // skip its visual Item while still seeing the containing menu's provider.
 export function slotSource(def: Definition, target: string, parents?: ReadonlyMap<string, Slot>) {
   const binding = get(def.bindings, target)
-  if (binding?.context !== 'compositionIntent') return
+  if (!binding?.context) return
   const seen = new Set<string>()
   let id = target.split('.')[0]
   while (!seen.has(id)) {

@@ -11,6 +11,9 @@ const props = withDefaults(defineProps<{
   paintState?: ItemPaintState
   intent?: string
   compositionIntent?: CompositionIntent
+  backgroundToken?: string
+  foregroundToken?: string
+  opacityToken?: string
   fillOpacity?: number
   material?: string
   disabled?: boolean

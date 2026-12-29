@@ -7,6 +7,9 @@ const props = withDefaults(defineProps<{
   treatment?: CardTreatment
   intent?: string
   compositionIntent?: CompositionIntent
+  backgroundToken?: string
+  foregroundToken?: string
+  opacityToken?: string
   fillOpacity?: number
   edge?: 'none' | 'fine'
   material?: string
@@ -16,7 +19,8 @@ const profile=useCardIntent(props,'panel')
 
 <template>
   <Surface :material="material" :treatment="treatment" :composition-intent="compositionIntent"
-    :data-edge="edge" :fill-opacity="fillOpacity" :intent="profile" data-region="Panel" :data-panel-intent="profile"><slot /></Surface>
+    :data-edge="edge" :fill-opacity="fillOpacity"
+    :background-token="backgroundToken" :foreground-token="foregroundToken" :opacity-token="opacityToken" :intent="profile" data-region="Panel" :data-panel-intent="profile"><slot /></Surface>
 </template>
 
 <style scoped lang="scss">

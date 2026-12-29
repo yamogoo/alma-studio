@@ -1,4 +1,4 @@
-import {compositionVariable,isClassicVersion,type CompositionIntent} from '@alma-tokens/tokens/recipe-facets'
+import {recipeColor,surfacePaintTokens,type SurfacePaintTokens,compositionVariable,isClassicVersion,type CompositionIntent} from '@alma-tokens/tokens/recipe-facets'
 import {itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
 import {dsPrefix} from '@alma-tokens/tokens/prefix'
 import {computed} from 'vue'
@@ -17,7 +17,7 @@ export type ItemPaintState='default'|'hover'|'pressed'|'focused'|'selected'|'dis
 export type CardTreatment='solid'|'subtle'|'outline'|'transparent'
 
 /** CSS consumes the compiler's resolved channels. Material and geometry stay independent. */
-export function useCardSurface(props:{intent?:string;treatment?:CardTreatment;compositionIntent?:CompositionIntent;fillOpacity?:number;paintState?:ItemPaintState},interactive=false){
+export function useCardSurface(props:SurfacePaintTokens & {intent?:string;treatment?:CardTreatment;compositionIntent?:CompositionIntent;fillOpacity?:number;paintState?:ItemPaintState},interactive=false){
   const {theme}=useAlmaTheme()
   return computed(()=>{
     if(!theme.value.overrides.controlSurface&&(theme.value.overrides.cardSurface?.revision??0)<49&&(!props.intent||interactive)&&props.treatment!=='transparent')return
@@ -43,11 +43,41 @@ export function useCardSurface(props:{intent?:string;treatment?:CardTreatment;co
       const key='--_card-'+state+'-'
       result[key+'bg']='var('+root+'bg-paint-color, '+color('bg','transparent')+')'
       result[key+'fg']=color('fg','inherit')
+      if (props.backgroundToken !== undefined || props.foregroundToken !== undefined || props.opacityToken !== undefined) {
+        const paint = surfacePaintTokens(dsPrefix, isItem ? 'itemsurface.item' : 'cardsurface.panel',
+          props.compositionIntent, props, result[key+'bg'])
+        if (paint.backgroundColor) result[key+'bg']=paint.backgroundColor
+        if (paint.color) result[key+'fg']=paint.color
+      }
       if(isClassicVersion(revision)&&!isItem)result[key+'description']=color('fg-low',result[key+'fg'])
       result[key+'border']=color('border','transparent')
       for(const part of ['image','size','position','repeat','paint-opacity'])
         result[key+part]='var('+root+'bg-'+part+', '+(part==='image'?'none':part==='paint-opacity'?'1':'initial')+')'
     }
     return result
+  })
+}
+
+export function sectionPaint(props:SurfacePaintTokens & {compositionIntent?:CompositionIntent}) {
+  const variable = (channel:string) => 'var('+compositionVariable(dsPrefix,
+    '--'+dsPrefix+'-color-cardsurface-panel-solid-default-'+channel,props.compositionIntent)+')'
+  const paint = surfacePaintTokens(dsPrefix,'cardsurface.panel',props.compositionIntent,props,variable('bg'))
+  return { backgroundColor:paint.backgroundColor, color:paint.color ?? (props.compositionIntent ? variable('fg-low') : undefined) }
+}
+
+// The standalone Sass profile provides its own semantic defaults. Only a
+// connected Classic profile supplies these additional public token channels.
+export function useClassicPaint(owner:'sidebar'|'avatar'|'tag', background:string, foreground:string,
+  intent?:()=>CompositionIntent|undefined) {
+  const {theme} = useAlmaTheme()
+  return computed(()=>{
+    const {cardSurface,controlSurface} = theme.value.overrides
+    const revision = owner === 'sidebar' ? cardSurface?.revision : controlSurface?.revision
+    if (!isClassicVersion(revision)) return
+    const channel = (path:string) => recipeColor(dsPrefix,dsPrefix+'.color.'+path,intent?.())
+    return {
+      ['--_'+owner+'-bg']:channel(background),
+      ['--_'+owner+'-fg']:channel(foreground),
+    }
   })
 }

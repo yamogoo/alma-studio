@@ -1,20 +1,22 @@
 <script setup lang="ts">
-import { compositionVariable, type CompositionIntent } from '@alma-tokens/tokens/recipe-facets'
-import { dsPrefix } from '@alma-tokens/tokens/prefix'
+import type { CompositionIntent } from '@alma-tokens/tokens/recipe-facets'
+import { computed } from 'vue'
+import { sectionPaint } from '../../../composables/cardSurface'
 import type { Space } from '@alma-tokens/tokens/layout'
 import { layoutSpacing } from '../../layout/layout/layoutSpacing'
 import SectionHeader from '../../layout/section-header/SectionHeader.vue'
 import Text from '../../data-display/text/Text.vue'
 
-withDefaults(defineProps<{ compositionIntent?: CompositionIntent; title?: string; insetInline?: Space; insetBlock?: Space }>(), {
+const props = withDefaults(defineProps<{ backgroundToken?: string; foregroundToken?: string; opacityToken?: string; compositionIntent?: CompositionIntent; title?: string; insetInline?: Space; insetBlock?: Space }>(), {
   insetInline: 'md', insetBlock: 'spacing/5',
 })
+const paint = computed(() => sectionPaint(props))
 </script>
 
 <template>
-  <SectionHeader data-menu-header :style="{ paddingInline: layoutSpacing(insetInline), paddingBlock: layoutSpacing(insetBlock) }">
-    <template #title><Text as="h3" :color="compositionIntent ? undefined : 'secondary'"
-        :style="compositionIntent ? { color: 'var(' + compositionVariable(dsPrefix, '--' + dsPrefix + '-color-cardsurface-panel-solid-default-fg-low',compositionIntent) + ')' } : undefined" variant="label-sm"><slot>{{ title }}</slot></Text></template>
+  <SectionHeader data-menu-header :style="{ backgroundColor:paint.backgroundColor, paddingInline: layoutSpacing(insetInline), paddingBlock: layoutSpacing(insetBlock) }">
+    <template #title><Text as="h3" :color="paint.color ? undefined : 'secondary'"
+        :style="{color:paint.color}" variant="label-sm"><slot>{{ title }}</slot></Text></template>
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>
   </SectionHeader>
 </template>
