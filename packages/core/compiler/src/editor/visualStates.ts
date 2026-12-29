@@ -1,4 +1,4 @@
-import {authoredParts,facetOwner,scrollRoot,assertMatrix,inactivePart,matrixChannels,type ThemeMatrix} from './themeFacets'
+import {authoredParts,ownsFacetPath,baseElement,facetOwner,scrollRoot,assertMatrix,inactivePart,matrixChannels,type ThemeMatrix} from './themeFacets'
 import type {ControlState, PaintRow} from './intentPolicy'
 import type {ThemeBuilderConfig,ThemeMode,ResolvedAlias} from './domain'
 import type {ContrastGraph} from './contrast'
@@ -26,16 +26,16 @@ export function editDefinition(config:ThemeBuilderConfig,id:string){
 // Follow the same element suffix as the linked paint coordinates. Omitting
 // the local name gives Reset its current fallback without copying a parent.
 export function authoredChannelName(config:ThemeBuilderConfig,id:string,channel:string,inheritedOnly=false){
-  const {tables,facets}=config.themes.extended
+  const {tables}=config.themes.extended
   const seen=new Set<string>()
   while(!seen.has(id)){
     seen.add(id)
     const names=tables?.[id]?.names
     if(!inheritedOnly&&names&&Object.hasOwn(names,channel))return names[channel]
     const owner=facetOwner(config,id)
-    const parent=facets?.[owner]?.parent
+    const parent=baseElement(config,owner,id)
     if(!parent)return
-    id=parent+id.slice(owner.length)
+    id=parent
     inheritedOnly=false
   }
   throw Error('Cyclic archetype inheritance '+id)
@@ -117,7 +117,7 @@ export function visualRow(config:ThemeBuilderConfig,path:string){
   const {tables,facets}=config.themes.extended
   if(!facets)return
   const part=Object.keys(tables??{}).find(id=>Object.values(tables![id].channels??{}).includes(base))??visualPart(base)
-  const owner=Object.keys(facets).find(id=>part===id||part.startsWith(id+'/')||facets[id].elements?.includes(part))
+  const owner=Object.keys(facets).find(id=>part===id||ownsFacetPath(config,id,part)||facets[id].elements?.includes(part))
   return owner?facets[owner].states?.rows?.[part]?.[state]:undefined
 }
 export function visualPart(path:string){
@@ -160,7 +160,7 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
     const extra=new Map<string,string>()
     for(const element of facet.elements??definitionPaths(owner,[...byId.keys()]))
       for(const id of Object.values(tables?.[element]?.channels??{}))extra.set(id,element)
-    const bases=graph.theme.filter(({id})=>id===owner||id.startsWith(owner+'/')||extra.has(id))
+    const bases=graph.theme.filter(({id})=>id===owner||ownsFacetPath(config,owner,id)||extra.has(id))
     if((!bases.length&&!facet.elements)||bases.some(base=>semanticAxes(base.id).state))
       throw Error('Missing or stateful visual owner '+owner)
     const partOf=(base:string)=>extra.get(base)??visualPart(base)
@@ -219,8 +219,11 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
   for(const [owner,facet] of Object.entries(facets)){
     if(!facet.parent)continue
     for(const row of graph.theme){
-      if(!row.id.startsWith(owner+'/')||!row.id.match(/\/(state|intent|treatment)\//))continue
-      const source=facet.parent+row.id.slice(owner.length)
+      if(!ownsFacetPath(config,owner,row.id)||!row.id.match(/\/(state|intent|treatment)\//))continue
+      const element=facet.elements?.find(part=>row.id.startsWith(part+'/'))??owner
+      const origin=baseElement(config,owner,element)
+      if(!origin)continue
+      const source=origin+row.id.slice(element.length)
       if(!byId.has(source))continue
       const local=visualRow(config,row.id)?.values?.[visualBase(row.id)]
       for(const mode of ['light','dark'] as const){

@@ -1,4 +1,4 @@
-import {activeContext,contextOf,withoutContext} from './themeFacets'
+import {ownsFacetPath,activeContext,contextOf,withoutContext} from './themeFacets'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {availableSurface,controlPaintState,type SurfaceOwner} from './intentPolicy'
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
@@ -93,8 +93,8 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
       const key=contextOf(matrix,path)
       if(!key||activeContext(matrix,key))continue
       const base=withoutContext(path,key)
-      if(byId.has(base)&&(base.startsWith(owner+'/')||Object.entries(config.themes.extended.tables??{}).some(
-        ([id,table])=>(id===owner||id.startsWith(owner+'/'))&&Object.values(table.channels??{}).includes(base))))return true
+      if(byId.has(base)&&(ownsFacetPath(config,owner,base)||Object.entries(config.themes.extended.tables??{}).some(
+        ([id,table])=>(id===owner||ownsFacetPath(config,owner,id))&&Object.values(table.channels??{}).includes(base))))return true
     }
     if(!path.startsWith(root))return false
     const owner=path.split('/')[3] as SurfaceOwner

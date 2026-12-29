@@ -5,7 +5,24 @@ export const scrollRoot='theme/default/archetypes/scrollbar'
 export function facetOwner(config:ThemeBuilderConfig,id:string){
   if(id===scrollRoot+'/track'||id===scrollRoot+'/thumb')return scrollRoot
   const facets=config.themes.extended.facets??{}
-  return Object.keys(facets).find(key=>facets[key].elements?.includes(id))??id
+  // A moved element retains its original storage address, including its
+  // former owner's prefix. Explicit membership also owns its coordinates.
+  const part=id.startsWith('themes/extends/')?id.split('/').slice(0,4).join('/'):id
+  return Object.keys(facets).find(key=>facets[key].elements?.includes(part))??id
+}
+export function ownsFacetPath(config:ThemeBuilderConfig,owner:string,path:string){
+  const elements=owner.startsWith('themes/extends/')&&config.themes.extended.facets?.[owner]?.elements
+  if(elements)return elements.some(id=>path===id||path.startsWith(id+'/'))
+  return path.startsWith(owner+'/')
+}
+// Inherited parts match by key within the declared parent, including parts
+// whose technical addresses remain in a previously occupied namespace.
+export function baseElement(config:ThemeBuilderConfig,owner:string,id:string){
+ const parent=config.themes.extended.facets?.[owner]?.parent
+ if(!parent)return
+ if(id===owner)return parent
+ const key=id.split('/').at(-1)
+ return authoredParts(config,parent)?.find(part=>part.split('/').at(-1)===key)
 }
 // A standalone definition owns its own table. Only multipart owners list children.
 export function authoredParts(config:ThemeBuilderConfig,owner:string){

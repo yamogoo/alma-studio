@@ -1,5 +1,5 @@
 import {type ThemeBuilderConfig,extendedRoleTokenPath} from './domain'
-import {authoredParts,facetOwner,scrollRoot} from './themeFacets'
+import {authoredParts,facetOwner,scrollRoot,baseElement,facetCoordinates,activeContext,ownsFacetPath} from './themeFacets'
 import {createArchetype,customRoot,publicKey,elementName,addElement} from './themeDefinitions'
 import {channelInventory} from './namedChannels'
 import {type ThemeDirectory,validateDirectory,treeRoot} from './themeTree'
@@ -60,11 +60,16 @@ function detach(config:ThemeBuilderConfig,id:string){
  if(facets[parent].parent)detach(source,parent)
  const base=source.themes.extended
  const original=base.facets![parent]
- const ids=new Map([[parent,id]])
+ const ids=new Map<string,string>()
+ for(const part of authoredParts(config,id)!){
+   const originalPart=baseElement(config,id,part)
+   if(originalPart)ids.set(originalPart,part)
+ }
  for(const role of ext.roles){
-   if(customRoot+role.path!==id&&!role.path.startsWith(id.slice(customRoot.length)+'/'))continue
-   const path=parent.slice(customRoot.length)+role.path.slice(id.length-customRoot.length)
-   const prior=base.roles.find(r=>r.path===path)
+   const key=customRoot+role.path
+   if(!authoredParts(config,id)!.includes(key))continue
+   const path=baseElement(config,id,key)
+   const prior=base.roles.find(r=>customRoot+r.path===path)
    if(!prior)continue
    for(const key of role.channels){
      if(prior.values[key])role.values[key]=rebase(prior.values[key],ids)
@@ -84,7 +89,7 @@ function detach(config:ThemeBuilderConfig,id:string){
      }
    }
  }
- inheritSettings(source,config,parent,id,ids)
+ for(const [from,to] of ids)inheritSettings(source,config,from,to,ids)
  for(const part of authoredParts(config,id)!){
    const table=ext.tables![part]
    for(const channel of Object.keys(table.channels??{})){
@@ -130,6 +135,16 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
      }
    }
    allocate(id)
+   // Only rebase the copied members. A former prefix may now contain
+   // independently owned elements in other archetypes.
+   const parts=new Map<string,string>()
+   for(const [old,target] of ids){
+     for(const part of authoredParts(config,old)??[]){
+       const key=part===old?target:target+'/'+part.split('/').at(-1)
+       if(ext.tables?.[key])throw Error('Element path reserved · '+key)
+       parts.set(part,key)
+     }
+   }
    for(const [old,target] of ids){
      const group=groups.get(old)
      if(group){
@@ -141,10 +156,10 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
      const source=snapshot.themes.extended
      const original=source.facets![old]
      const schema=facets[target]
-     if(original.elements)schema.elements=rebase(original.elements,ids)
+     if(original.elements)schema.elements=rebase(original.elements,parts)
      else delete schema.elements
-     if(original.matrix)schema.matrix={axes:structuredClone(original.matrix.axes),pairs:rebase(original.matrix.pairs,ids)}
-     if(original.states)schema.states=rebase(original.states,ids)
+     if(original.matrix)schema.matrix={axes:structuredClone(original.matrix.axes),pairs:rebase(original.matrix.pairs,parts)}
+     if(original.states)schema.states=rebase(original.states,parts)
      if(linked){
        schema.parent=old
        for(const pair of Object.values(schema.matrix?.pairs??{}))delete pair.copy
@@ -153,8 +168,8 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
      }
      for(const part of authoredParts(snapshot,old)!){
        const table=source.tables![part]
-       const key=rebase(part,ids)
-       const definition={...structuredClone(table),channels:rebase(table.channels,ids)}
+       const key=parts.get(part)!
+       const definition={...structuredClone(table),channels:rebase(table.channels,parts)}
        if(linked)delete definition.names
        ;(ext.tables??={})[key]=definition
        const role=source.roles.find(r=>customRoot+r.path===part)
@@ -163,14 +178,14 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
        copy.path=key.slice(customRoot.length)
        copy.id='role-'+crypto.randomUUID()
        copy.channelIds=Object.fromEntries(role.channels.map(k=>[k,crypto.randomUUID()]))
-       copy.values=rebase(role.values,ids)
+       copy.values=rebase(role.values,parts)
        if(linked)for(const k of role.channels){
           const ref=extendedRoleTokenPath(role,k)
           copy.values[k]={light:ref,dark:ref}
        }
        ext.roles.push(copy)
      }
-     if(!linked)inheritSettings(snapshot,candidate,old,target,ids)
+     if(!linked)for(const part of authoredParts(snapshot,old)!)inheritSettings(snapshot,candidate,part,parts.get(part)!,parts)
    }
    container.tokens.splice(container.tokens.indexOf(id)+1,0,ids.get(id)!)
  }
@@ -181,8 +196,8 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
  const output=generateTokenDocument(candidate,false)
  const errors=output.issues.filter(issue=>issue.severity==='error')
  if(errors.length)throw Error(errors.map(issue=>issue.path+' · '+issue.message).join('\n'))
- const created=new Set(ids.values())
- const owned=(path:string)=>created.has(path.split('/').slice(0,3).join('/'))
+ const created=[...ids.values()].filter(id=>id.startsWith(customRoot))
+ const owned=(path:string)=>created.some(id=>ownsFacetPath(candidate,id,path))
  const shared=new Set<string>()
  for(const token of output.theme)if(owned(token.id))
    for(const ref of [token.light.colorRef,token.dark.colorRef])
@@ -283,4 +298,66 @@ function duplicateElement(config:ThemeBuilderConfig,owner:string,schema:Archetyp
  ordered.splice(ordered.indexOf(target),1)
  ordered.splice(index+1,0,target)
  return target
+}
+
+/** Prepare an identity-preserving transfer. Only the two membership lists
+ * and the element's authored state rows and snapshots may change. */
+export function moveElement(input:ThemeBuilderConfig,id:string,destination:string){
+ assertFacetOwners(input)
+ const owner=facetOwner(input,id)
+ const config=structuredClone(input)
+ const {facets,tables}=config.themes.extended
+ const from=facets?.[owner],to=facets?.[destination]
+ if(config.themes.revision?.version!==51||owner===destination||
+    !owner.startsWith(customRoot)||!destination.startsWith(customRoot)||
+    !from?.elements?.includes(id)||!to?.elements||!tables?.[id]?.channels)
+   throw Error('Choose a different editable multipart archetype')
+ if(from.parent||to.parent||Object.values(facets!).some(f=>f.parent===owner||f.parent===destination))
+   throw Error('Detach linked archetypes before moving '+id)
+ const key=id.split('/').at(-1)
+ const title=elementName(config,id)
+ if(to.elements.some(part=>part.split('/').at(-1)===key||elementName(config,part).trim().toLowerCase()===title.trim().toLowerCase()))
+   throw Error('Element name or key already used · '+title)
+ const channels=Object.values(tables[id].channels!)
+ const prior=facetCoordinates(config,id)
+ const empty=!to.elements.length&&!to.matrix&&!to.states
+ if(empty){
+   if(from.matrix){
+     to.matrix=structuredClone(from.matrix)
+     for(const pair of Object.values(to.matrix.pairs))delete pair.copy
+   }
+   if(from.states)to.states={enabled:from.states.enabled,active:[...from.states.active]}
+ }
+ const mismatch=(tuple:string)=>new Error('Incompatible destination for '+id+' · '+tuple+' · '+channels.join(', '))
+ for(const state of from.states?.active??[]){
+   if(!to.states?.active.includes(state)||from.states?.enabled!==to.states.enabled)throw mismatch(state)
+ }
+ for(const [context,pair] of Object.entries(from.matrix?.pairs??{})){
+   const target=to.matrix?.pairs[context]
+   if(!target||target.parent!==pair.parent||activeContext(from.matrix!,context)!==activeContext(to.matrix!,context))
+     throw mismatch(context||'Default')
+   for(const base of channels){
+     if(!pair.copy?.[base])continue
+     ;(target.copy??={})[base]=pair.copy[base]
+     delete pair.copy[base]
+   }
+ }
+ let rows=0
+ for(const [part,values] of Object.entries(from.states?.rows??{})){
+   if(part!==id&&!part.startsWith(id+'/'))continue
+   if(!to.states||to.states.rows?.[part])throw mismatch(part)
+   ;(to.states.rows??={})[part]=values
+   delete from.states!.rows![part]
+   rows++
+ }
+ from.elements.splice(from.elements.indexOf(id),1)
+ to.elements.push(id)
+ assertFacetOwners(config)
+ const next=facetCoordinates(config,id)
+ const diff=[(from.label??owner)+' → '+(to.label??destination),
+   prior.length+' → '+next.length+' coordinates · '+rows+' state records',
+   ...next.map(({key,state})=>(key||'Default')+' / '+state+
+     (prior.some(old=>old.key===key&&old.state===state)?' · retained':' · destination inheritance')),
+   ...channels.map(path=>'Reserved · '+path)]
+ return {config,id,diff}
 }

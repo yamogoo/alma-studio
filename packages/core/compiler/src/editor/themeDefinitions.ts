@@ -17,11 +17,13 @@ export function createArchetype(config:ThemeBuilderConfig,label:string,key=publi
  const id=customRoot+publicKey(key)
  const facets=config.themes.extended.facets??={}
  if(!label.trim()||facets[id]||Object.values(facets).some(item=>item.label?.toLowerCase()===label.trim().toLowerCase())||
-  config.themes.extended.roles.some(role=>role.path===key||role.path.startsWith(key+'/')))throw Error('Empty or duplicate archetype name or key')
+  config.themes.extended.roles.some(role=>role.path===key||role.path.startsWith(key+'/')&&facetOwner(config,customRoot+role.path)===customRoot+role.path))throw Error('Empty or duplicate archetype name or key')
  facets[id]={label:label.trim(),elements:[]}
  return id
 }
 export function createColorToken(config:ThemeBuilderConfig,label:string,reference:string){
+ if(config.themes.extended.roles.some(role=>role.path.startsWith(publicKey(label)+'/')))
+   throw Error('A moved element reserves a path under this key')
  const owner=createArchetype(config,label)
  delete config.themes.extended.facets![owner].elements
  addColorChannel(config,owner,'value',reference)
@@ -36,8 +38,10 @@ export function addElement(config:ThemeBuilderConfig,owner:string,label:string,c
  const extension=config.themes.extended
  const schema:ArchetypeFacets=(extension.facets??={})[owner]??={}
  const id=owner+'/'+key
+ if(extension.tables?.[id]?.channels&&!schema.elements?.includes(id))
+   throw Error('Element path reserved by '+facetOwner(config,id)+' · '+id)
  const members=schema.elements??(owner===scrollRoot?[owner+'/track',owner+'/thumb']:[])
- if(members.includes(id)||members.some(member=>elementName(config,member).toLowerCase()===label.trim().toLowerCase()))
+ if(members.some(member=>member.split('/').at(-1)===key)||members.some(member=>elementName(config,member).toLowerCase()===label.trim().toLowerCase()))
    throw Error('Duplicate element '+label)
  if(!channels.length||new Set(channels).size!==channels.length)throw Error('Choose distinct channels')
  const table=editDefinition(config,id)

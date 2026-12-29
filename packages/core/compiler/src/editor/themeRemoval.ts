@@ -4,7 +4,7 @@ import {archetypeColorPath} from './keyColorReference'
 import {readRegistry} from './dtcg/registry'
 import {dependencyIndex} from './dtcg/tokenClosure'
 import {recipeDependencyIds} from './dtcg/recipes'
-import {assertMatrix,authoredParts,contextOf,contextPath,type PaintAxis} from './themeFacets'
+import {ownsFacetPath,assertMatrix,authoredParts,contextOf,contextPath,type PaintAxis} from './themeFacets'
 import {checkConsumers,transferChannelReferences} from './namedChannels'
 import {visualId,visualOrder} from './visualStates'
 import {removeElement,customRoot} from './themeDefinitions'
@@ -32,7 +32,7 @@ export function reviewThemeRemoval({config,directory,id,consumers,replace={}}:Re
  const names=directory.filter(g=>remove.has(g.id)).map(g=>g.label)
  const conflicts=new Set<string>()
  const paths=new Set<string>()
- const inside=(path:string)=>roots.some(root=>path.startsWith(root+'/'))
+ const inside=(path:string)=>roots.some(root=>ownsFacetPath(config,root,path))
  const next=structuredClone(config)
  const extended=next.themes.extended
  const organization=extended.organization??={version:1,sections:[]}
@@ -239,10 +239,10 @@ export function reviewFacetOption({config,owner,axis,key,action,consumers}:Facet
     if(!Object.keys(domain.inactive).length)delete domain.inactive
   }else{
     const before=readRegistry(config)
-    const extras=new Set(Object.entries(tables??{}).filter(([id])=>id===owner||id.startsWith(owner+'/'))
+    const extras=new Set(Object.entries(tables??{}).filter(([id])=>id===owner||ownsFacetPath(config,owner,id))
       .flatMap(([,t])=>Object.values(t.channels??{})))
     for(const {metadata:{id},type} of before.tokens){
-      if(type!=='color'||!(id.startsWith(owner+'/')||extras.has(id))||contextOf(matrix,id)||id.includes('/state/'))continue
+      if(type!=='color'||!(ownsFacetPath(config,owner,id)||extras.has(id))||contextOf(matrix,id)||id.includes('/state/'))continue
       for(const context of pairs)for(const state of visualOrder)paths.add(visualId(contextPath(id,context),state))
     }
     count=before.tokens.filter(t=>paths.has(t.metadata.id)).length
