@@ -80,6 +80,8 @@ live.destroy() // restore previous inline values and priorities
 
 ## Development status
 
+Use [the product branch](docs/development/workspace.md#development-branch) for active development in Core and Studio.
+
 Alma is under active development. Local checks cover Chromium and macOS desktop startup. Windows, Linux, iOS and Android are targets awaiting native verification. See [product scope and platform limits](docs/architecture/product-scope.md#compatibility-and-open-work).
 
 ## Validation

@@ -2,6 +2,10 @@
 
 Alma combines platform-independent Core and token generators with a Vue 3 reference runtime for Tauri 2 and Web. Follow [product scope](docs/architecture/product-scope.md). Figma plugins, their APIs, manifests and build pipelines do not belong here.
 
+## Development branch
+
+Use the long-lived `product` branch tracking `origin/product` for ongoing development. Verify the current branch and working tree in each affected checkout before editing. Commit changes separately in each repository. Keep private Studio files and local execution evidence out of public history. Preserve `main` as the GitHub default. Push only when explicitly authorized. Publishing packages and creating releases require separate approval.
+
 ## Architecture
 
 - Keep Tauri optional for Web. Reuse the existing runtime adapters and shared responsive resolver. Platform profiles describe constraints. Report tested hosts separately.

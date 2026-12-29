@@ -1,5 +1,11 @@
 # Development workspace
 
+## Development branch
+
+Active development takes place on `product`. GitHub opens `main` by default. For a fresh Core checkout use `git clone --branch product https://github.com/yamogoo/alma-studio.git`. In an existing checkout, check `git status --short --branch` before switching. Use `git switch product` when the local branch already tracks `origin/product`. To set up the branch in a clone that only has `main`, run `git fetch origin product` and `git switch --track origin/product`.
+
+Studio uses its own Git history under `apps/`. If installed, check `git -C apps status --short --branch` separately. Both checkouts should report `product...origin/product`. Each repository has its own commit IDs. Keep staged files and commits within their owning repository.
+
 ## Quick start
 
 Requires Node.js 22.18+ and pnpm 10.34.10.
