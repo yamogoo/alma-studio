@@ -1,0 +1,88 @@
+import {ALMA_EXTENDED_ROOT,extendedRoleTokenPath,type ThemeBuilderConfig,type ExtendedSemanticRole} from './domain'
+import {newRole} from './themeTokens'
+import {channelKey,channelInventory,changeCustomRole,type ChannelKey} from './namedChannels'
+import {validMetaName} from './keyColorReference'
+import {assertFacetOwners,editDefinition,facetOwner,scrollRoot,type ArchetypeFacets} from './visualStates'
+
+export function publicKey(value:string){
+ const key=value.trim().toLowerCase().replace(/\s+/g,'-')
+ if(!validMetaName(key)||key in Object.prototype||['state','intent','treatment','prototype','surface'].includes(key))
+   throw Error('Choose a key starting with a letter, using lowercase letters, digits and hyphens')
+ return key
+}
+export const customRoot=ALMA_EXTENDED_ROOT+'/'
+export function createArchetype(config:ThemeBuilderConfig,label:string,key=publicKey(label)){
+ if(config.themes.revision?.version!==51)throw Error('Editable archetypes require Core 51')
+ const id=customRoot+publicKey(key)
+ const facets=config.themes.extended.facets??={}
+ if(!label.trim()||facets[id]||Object.values(facets).some(item=>item.label?.toLowerCase()===label.trim().toLowerCase())||
+  config.themes.extended.roles.some(role=>role.path===key||role.path.startsWith(key+'/')))throw Error('Empty or duplicate archetype name or key')
+ facets[id]={label:label.trim(),elements:[]}
+ return id
+}
+export function elementName(config:ThemeBuilderConfig,id:string){
+ const name=id.split('/').at(-1)!
+ return config.themes.extended.tables?.[id]?.label??(name==='handle'?'Thumb':name[0].toUpperCase()+name.slice(1))
+}
+export function addElement(config:ThemeBuilderConfig,owner:string,label:string,channels:string[],reference:string){
+ const key=publicKey(label)
+ const extension=config.themes.extended
+ const schema:ArchetypeFacets=(extension.facets??={})[owner]??={}
+ const id=owner+'/'+key
+ const members=schema.elements??(owner===scrollRoot?[owner+'/track',owner+'/thumb']:[])
+ if(members.includes(id)||members.some(member=>elementName(config,member).toLowerCase()===label.trim().toLowerCase()))
+   throw Error('Duplicate element '+label)
+ if(!channels.length||new Set(channels).size!==channels.length)throw Error('Choose distinct channels')
+ const table=editDefinition(config,id)
+ table.label=label.trim()
+ schema.elements=[...members,id]
+ for(const channel of channels)addColorChannel(config,id,channel,reference)
+ assertFacetOwners(config)
+ return id
+}
+function storageKey(channel:string):ChannelKey{
+ if(channel==='background'||channel==='foreground'||channel==='border')return channel
+ return channelKey('foreground',channel)
+}
+function pathFor(id:string){
+ return id.startsWith(customRoot)?id.slice(customRoot.length):'local/'+id.replace(/^theme\/default\/archetypes\//,'').toLowerCase()
+}
+/** A named color extension has no implicit component property. Only explicit mappings bind it. */
+export function addColorChannel(config:ThemeBuilderConfig,id:string,label:string,reference:string){
+ const table=editDefinition(config,id)
+ const channel=publicKey(label)
+ if(!reference||table.channels?.[channel]||Object.values(table.names??{}).some(name=>name.toLowerCase()===label.trim().toLowerCase()))throw Error('Missing source or duplicate channel '+label)
+ const key=storageKey(channel)
+ const path=pathFor(id)
+ const roles=config.themes.extended.roles
+ let role:ExtendedSemanticRole|undefined=roles.find(item=>item.path===path)
+ if(!role){
+   role=newRole(path,elementName(config,id))
+   role.channels=[]
+   role.values={}
+   roles.push(role)
+ }
+ if(role.interactive||role.channels.includes(key))throw Error('Incompatible or duplicate channel '+key)
+ role.channels.push(key)
+ ;(role.channelIds??={})[key]=crypto.randomUUID()
+ role.values[key]={light:reference,dark:reference}
+ const token=extendedRoleTokenPath(role,key)
+ ;(table.channels??={})[channel]=token
+ if(!['background','foreground','border','value'].includes(channel))(table.names??={})[channel]=label.trim()
+ channelInventory(config)
+ return token
+}
+export function removeElement(input:ThemeBuilderConfig,id:string,consumers?:unknown){
+ const owner=facetOwner(input,id)
+ const schema=input.themes.extended.facets?.[owner]
+ if(!schema?.elements?.includes(id))throw Error('Review required bindings for '+id)
+ const role=input.themes.extended.roles.find(row=>row.path===pathFor(id))
+ if(!role)throw Error('Missing authoring source for '+id)
+ const config=changeCustomRole(input,role.id,null,consumers)
+ const facets=config.themes.extended.facets![owner]
+ facets.elements=facets.elements!.filter(item=>item!==id)
+ if(facets.states?.rows)delete facets.states.rows[id]
+ delete config.themes.extended.tables![id]
+ assertFacetOwners(config)
+ return config
+}

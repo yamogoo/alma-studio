@@ -759,7 +759,7 @@ export function validateArchitecture(
         ref = token?.[mode];
       if (ref?.startsWith("component/"))
         fail(id, "Theme cannot reference geometry.");
-      if (ref?.startsWith("theme/")) {
+      if (ref?.startsWith("theme/") || ref?.startsWith("themes/extends/")) {
         ownership(id, ref);
         if (!appearance.has(ref)) fail(id, `Unresolved appearance ${ref}.`);
         else walk(ref);

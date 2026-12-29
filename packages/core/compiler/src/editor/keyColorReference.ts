@@ -18,3 +18,8 @@ export function roleStep(reference:string) {
   if(!match || isMetaColor(reference)) throw Error('Expected a palette role and step · '+reference);
   return {kind:'roleStep' as const, roleId:match[1], stepId:match[2]};
 }
+
+/** Namespace eligibility only. The generated graph must also contain a color at this path. */
+export function archetypeColorPath(path:string){
+  return path.startsWith('theme/default/archetypes/')||path.startsWith('themes/extends/')
+}

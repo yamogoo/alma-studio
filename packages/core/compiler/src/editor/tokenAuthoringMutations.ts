@@ -1,11 +1,14 @@
-import {keyColorReference} from './keyColorReference';
+import {visualRow,visualBase,setVariantValue} from './visualStates'
+import {archetypeColorPath,keyColorReference} from './keyColorReference';
 import { assertBinding, tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
 /** UI commands write existing configuration records, never resolved values. */
 import type {ResolvedAlias,ThemeBuilderConfig,ThemeMode} from './domain';
 import {appearanceMapping,isExplicitValue,configuredForegroundOverride,setInteractiveValue,resetInteractiveValue,resetAppearanceMapping} from './interactiveInheritance';
 import {appearancePath} from './tokenArchitecture';
-import {SURFACE_MODEL_ROOT} from '../semanticPath';
+import {semanticAxes,SURFACE_MODEL_ROOT} from '../semanticPath';
 export function appearanceColorIsOverridden(config:ThemeBuilderConfig,path:string,mode:ThemeMode):boolean {
+ if(config.themes.revision?.version===51&&config.themes.revision.relative?.[path]?.[mode])return true
+ if(visualRow(config,path)?.values?.[visualBase(path)]?.[mode])return true
  const override=appearanceMapping(config,path,mode)??config.themes.stateOverrides?.[path];
  return isExplicitValue(override,mode)||Boolean(configuredForegroundOverride(config,path,mode));
 }
@@ -16,6 +19,17 @@ export function writeAppearanceReference(config:ThemeBuilderConfig,token:Resolve
  reference=keyColorReference(reference);
  if(token.borderDerivation)throw Error('Edit the base Border or its pattern')
  const identity=appearancePath(token);
+ if(visualRow(config,identity))return setVariantValue(config,identity,mode,reference)
+ const revision=config.themes.revision
+ if(revision?.version===51&&archetypeColorPath(identity)&&
+   (archetypeColorPath(reference)||archetypeColorPath(token[mode])||reference.startsWith('#')||
+     identity.startsWith('themes/extends/')||revision.relative?.[identity]?.[mode]||(!semanticAxes(identity).state&&!appearanceMapping(config,identity)))){
+   const mappings=revision.relative??={}
+   const prior=mappings[identity]?.[mode]
+   const opacityRef=prior?.mode==='manual'?prior.opacityRef:undefined
+   ;(mappings[identity]??={})[mode]={mode:'manual',ref:reference,...opacityRef?{opacityRef}:{}}
+   return
+ }
  // Local palette names are resolved by the color catalog.
  if(tokenKind(reference))assertBinding(identity,reference,'color');
  if(identity.startsWith(SURFACE_MODEL_ROOT+'/')){setInteractiveValue(config,identity,mode,reference,token);return}
@@ -26,7 +40,14 @@ export function writeAppearanceReference(config:ThemeBuilderConfig,token:Resolve
  record[mode]=reference;record[`${mode}Origin`]='user';
 }
 export function resetAppearanceReference(config:ThemeBuilderConfig,path:string,mode:ThemeMode,resetOpacity=true){
- if(path.startsWith(SURFACE_MODEL_ROOT+'/')){resetInteractiveValue(config,path,mode,resetOpacity);return}
- resetAppearanceMapping(config,path,mode);
+ if(visualRow(config,path))return setVariantValue(config,path,mode)
+ const revision=config.themes.revision
+ const mappings=revision?.relative
+ if(revision?.version===51&&mappings?.[path]?.[mode]){
+   delete mappings[path][mode]
+   if(!Object.keys(mappings[path]).length)delete mappings[path]
+   if(!Object.keys(mappings).length)delete revision.relative
+ }else if(path.startsWith(SURFACE_MODEL_ROOT+'/')){resetInteractiveValue(config,path,mode,resetOpacity);return}
+ else resetAppearanceMapping(config,path,mode);
  const opacity=config.themes.transparency.overrides[path];if(resetOpacity&&opacity){delete opacity[mode];if(!Object.keys(opacity).length)delete config.themes.transparency.overrides[path]}
 }

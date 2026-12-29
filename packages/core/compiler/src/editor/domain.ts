@@ -471,6 +471,9 @@ export interface ExtensionSection {
   groups: ExtensionGroup[];
 }
 export interface ThemeExtensions {
+  /** Sparse authoring metadata, scoped to a stable definition, never a display label. */
+  facets?: Record<string,import('./visualStates').ArchetypeFacets>
+  tables?: Record<string,import('./visualStates').ThemeTable>
   archetypes?:import('./archetypeExtensions').ArchetypeExtensions;
   /** Editor organization only. Membership never changes a token's exported identity. */
   organization?: { version: 1; sections: ExtensionSection[] };

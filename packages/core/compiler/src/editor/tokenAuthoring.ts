@@ -49,6 +49,7 @@ export function referenceProblem(index:ReadonlyMap<string,InspectedToken>,target
    const problem=bindingProblem(tokenKind(target),path);
    if(problem)return problem;
   }
+  if(targetToken?.type==='color'&&/^#[a-f0-9]{6}([a-f0-9]{2})?$/i.test(path))break;
   const token=index.get(path);if(!token)return `Unresolved target: ${formatTokenPath(path)}`;path=token.references?.[mode]??token.references?.reference??'';}
 }
 export function inspectToken(index:ReadonlyMap<string,InspectedToken>,path:string,mode:string):TokenInspection {

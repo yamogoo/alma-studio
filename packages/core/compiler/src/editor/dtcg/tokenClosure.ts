@@ -12,7 +12,7 @@ export function tokenDependencies(token:SourceToken):string[]{
  if(typeof derived==='string')targets.push(derived)
  const relative=token.extensions?.['org.alma.relative']
  if(isObject(relative))for(const mapping of Object.values(relative))
-   if(isObject(mapping)&&typeof mapping.ref==='string'&&mapping.ref.startsWith('theme/'))targets.push(mapping.ref)
+   if(isObject(mapping)&&typeof mapping.ref==='string'&&(mapping.ref.startsWith('theme/')||mapping.ref.startsWith('themes/extends/')))targets.push(mapping.ref)
  const sources=token.extensions?.['org.alma.background']
  if(isObject(sources))for(const source of Object.values(sources)){
   if(isObject(source)&&typeof source.opacityRef==='string')targets.push(source.opacityRef)

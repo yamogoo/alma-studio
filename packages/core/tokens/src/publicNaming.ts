@@ -25,7 +25,7 @@ export function publicName(m:PublicTokenMetadata,options:PublicNamingOptions,fai
  let local:string[];
  switch(m.family){
  case 'palette':local=['color','palette',...(m.semanticRole??[]).map(role=>role==='violete'?'violet':role),m.property];break;
- case 'metaColor':local=['color','meta',m.property];break;
+ case 'metaColor':local=['color','meta',...variants,m.property];break;
  case 'role':local=['color','role',...(m.semanticRole??[]),m.property];break;
  case 'foundation':{const roles=m.semanticRole??[];local=m.category==='opacity'?['opacity','alpha',...(roles[0]==='alpha'?roles.slice(1):roles)]:m.category==='sizing'?['sizing',...roles.map(role=>role==='scale'||role==='sizing'?'size':role)]:[m.category,...(roles[0]?.toLowerCase()===m.category?roles.slice(1):roles)];break;}
  case 'weight':local=['typography','weight',m.property];break;

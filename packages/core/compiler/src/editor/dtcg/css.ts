@@ -2,6 +2,7 @@ import {runtimeDecisions} from '../runtimeDecisions'
 import {gradientId} from '../gradientRegistry'
 import {backgroundStyle,type BackgroundSource} from '@alma-tokens/tokens/backgrounds'
 import {effectDeclarations} from '../metaEffects';
+import {archetypeColorPath} from '../keyColorReference'
 import {isMetaColor} from '../metaColors';
 import {backgroundDeclarations,libraryDeclarations,type BackgroundTarget} from '@alma-tokens/tokens/backgrounds';
 import {publicCssName} from '@alma-tokens/core-tokens/public-naming';
@@ -111,11 +112,12 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
    const value=contextValue(token,context);
    const products=token.extensions?.['org.alma.colorCompositions'];
    const inputs=isObject(products)?products[context.appearance]:undefined;
-   if(isObject(inputs)&&typeof inputs.colorRef==='string'&&isMetaColor(inputs.colorRef)&&typeof inputs.opacityRef==='string'
+   if(isObject(inputs)&&typeof inputs.colorRef==='string'&&(isMetaColor(inputs.colorRef)||archetypeColorPath(inputs.colorRef)||inputs.colorRef.startsWith('#'))&&typeof inputs.opacityRef==='string'
      && isObject(value) && value.colorSpace==='oklch' && typeof value.alpha==='number'){
-    const color=names.get(inputs.colorRef), opacity=names.get(inputs.opacityRef);
+    const literal=inputs.colorRef.startsWith('#')
+    const color=literal?inputs.colorRef:names.get(inputs.colorRef), opacity=names.get(inputs.opacityRef);
     if(!color||!opacity)throw Error('Missing opacity dependency for '+token.metadata.id);
-    result.set(names.get(token.metadata.id)!,`oklch(from var(${color}) l c h / calc(alpha * var(${opacity})))`);
+    result.set(names.get(token.metadata.id)!,`oklch(from ${literal?color:`var(${color})`} l c h / calc(alpha * var(${opacity})))`);
    }else result.set(names.get(token.metadata.id)!,cssValue(token,value,names));
   }
   for(const {id,mode:appearance,choice} of choices){

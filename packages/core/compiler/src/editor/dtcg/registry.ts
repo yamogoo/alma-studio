@@ -12,6 +12,7 @@ import {borderContracts} from '../borderPattern'
 import { ownedType } from './typeOwnership';
 import { projectContext } from '../projectInteraction';
 import {hasAuthoredEffects} from '../metaEffects';
+import {archetypeColorPath} from '../keyColorReference'
 import {isMetaColor,metaColorRoot,validMetaName} from '../metaColors';
 import {backgroundCollection} from '../backgroundLayers';
 import {hexToOklchColor, type OklchColorValue} from '@alma-tokens/colors';
@@ -50,6 +51,8 @@ export function contractMetadata(id:string,category:'color'|'sizing',config:Pick
  if (category === 'color' && id.startsWith(ALMA_MODULES_ROOT+'/'))
   return {...extensionMetadata(id), provenance:'themes.modules.'+id.split('/')[2]};
  if (id.startsWith(ALMA_EXTENDED_ROOT+'/'))return extensionMetadata(id);
+ const variant=category==='color'&&id.match(/^theme\/default\/meta\/color\/state\/(hover|pressed|selected|focused|disabled)\/([^/]+)$/)
+ if(variant&&validMetaName(variant[2]))return {...contractMetadata(metaColorRoot+variant[2],category,config),id,sourcePath:id,state:variant[1]}
  if (category === 'color' && isMetaColor(id) && validMetaName(id.slice(metaColorRoot.length))) {
   return {id, sourcePath:id, owner:'meta', family:'metaColor', category, layer:'semantic',
    property:id.slice(metaColorRoot.length), provenance:'themes.default.meta.color'};
@@ -145,6 +148,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  const colorIds=new Map(first.colors.map(t=>[t.name,`colors/primitive/${t.name}`]));for(const t of first.colorRoles)colorIds.set(t.name,`colors/roles/${t.name}`);
  const materials=new Map([...documents].map(([a,d])=>[a,createColorMaterializer(d.theme.map(t=>({id:t.id,light:t.light.colorRef,dark:t.dark.colorRef,lightColorValue:t.light,darkColorValue:t.dark})),[...d.colors,...d.colorRoles],d.foundations,d.opacity)]));
  if(options.onMaterial)for(const [id,material] of materials)options.onMaterial(id,material,documents.get(id)!.appearanceContext.colorMode);
+ const linkedAlpha=(ref:string)=>isMetaColor(ref)||config.themes.revision?.version===51&&(archetypeColorPath(ref)||ref.startsWith('#'))
  const colorValue=(v:{colorRef:string;opacityRef?:string},appearance:string,id:string)=>{
   const target=colorIds.get(v.colorRef)??v.colorRef;
   if(!v.opacityRef)return v.colorRef.startsWith('#')?colorLiteral(v.colorRef):alias(target);
@@ -154,11 +158,12 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
    return srgbColor(material.resolve(id,documents.get(appearance)!.appearanceContext.colorMode));
   }
   const sourceAlpha=materials.get(appearance)!.resolve(v.colorRef,documents.get(appearance)!.appearanceContext.colorMode).a;
-  if(sourceAlpha!==1 && isMetaColor(v.colorRef)){
+  if(sourceAlpha!==1 && linkedAlpha(v.colorRef)){
    const factor=materials.get(appearance)!.resolveOpacityRatio(v.opacityRef);
+   if(v.colorRef.startsWith('#'))return {...colorLiteral(v.colorRef),alpha:sourceAlpha*factor}
    if(factor===1)return alias(target);
    // DTCG carries the effective numeric alpha. The source extension retains both inputs.
-   return {colorSpace:'oklch',components:[0,1,2].map(i=>alias(target,['components',String(i)])),alpha:sourceAlpha*factor};
+   return {colorSpace:colorSpace==='oklch'?'oklch':'srgb',components:[0,1,2].map(i=>alias(target,['components',String(i)])),alpha:sourceAlpha*factor};
   }
   if(sourceAlpha!==1)fail('unrepresentable-alpha-product',id,'Source multiplies an already translucent color by another opacity reference. DTCG has no multiplication expression.','Use the legacy editable graph to retain this expression; a standard alias-preserving package cannot represent it losslessly.');
   const literal=v.colorRef.startsWith('#')?colorLiteral(v.colorRef):undefined;
@@ -174,7 +179,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
    const row=rows.get(appearance)!.get(id);if(!row)fail('context-membership',id,`Missing in ${appearance}.`,'Keep source context membership consistent.');
    const value=row[d.appearanceContext.colorMode];
    variants[appearance]=colorValue(value,appearance,id);
-   if((colorSpace==='srgb'||isMetaColor(value.colorRef))&&value.opacityRef)compositions[appearance]={colorRef:colorIds.get(value.colorRef)??value.colorRef,opacityRef:value.opacityRef};
+   if(value.opacityRef&&(colorSpace==='srgb'||isMetaColor(value.colorRef)||linkedAlpha(value.colorRef)&&materials.get(appearance)!.resolve(value.colorRef,d.appearanceContext.colorMode).a!==1))compositions[appearance]={colorRef:colorIds.get(value.colorRef)??value.colorRef,opacityRef:value.opacityRef};
   }
   const derivation=rows.get(selected.appearance)!.get(id)?.borderDerivation
   const sources=Object.fromEntries([...rows].flatMap(([key,theme])=>{

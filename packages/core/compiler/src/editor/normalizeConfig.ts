@@ -1,3 +1,4 @@
+import {assertFacetOwners} from './visualStates'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {channelInventory} from './namedChannels'
 import {intentDefinitions} from './intentPolicy'
@@ -355,6 +356,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
    intentDefinitions(canonical,'controlSurface')
    intentDefinitions(canonical,'cardSurface')
  }
+ assertFacetOwners(canonical)
  if(canonical.themes.revision)channelInventory(canonical)
  validateTokenBindings(canonical);
  return canonical;

@@ -3,7 +3,7 @@ import {availableSurface,controlPaintState,type SurfaceOwner} from './intentPoli
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
 import type {ResolvedAlias,ThemeBuilderConfig} from './domain'
 import {shiftSurfaceTone} from './surfaceModel'
-import {metaColorPath} from './keyColorReference'
+import {archetypeColorPath,metaColorPath} from './keyColorReference'
 import {createColorMaterializer} from '../colorMaterialization'
 import type {ContrastGraph} from './contrast'
 
@@ -74,7 +74,7 @@ export function sparseAppearance(config:ThemeBuilderConfig,rows:ResolvedAlias[])
 
 /** Apply only declared relationships on the existing, appearance-specific graph.
  * The materializer owns alias traversal and effective opacity. */
-export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGraph, generated=false){
+export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGraph, stage:'base'|'classic'|'links'='base'){
   const mappings=config.themes.revision?.relative
   if(!mappings)return
   const byId=new Map(graph.theme.map(row=>[row.id,row]))
@@ -102,16 +102,29 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
     const visiting=new Set<string>(),done=new Set<string>()
     function apply(path:string){
       const mapping=mappings![path]?.[mode]
-      if(!mapping||done.has(path)||late(path)!==generated)return
+      if(!mapping||done.has(path))return
+      // An authored edge may point at a channel created later in the same graph.
+      const link=rev?.version===51&&mapping.mode==='manual'&&archetypeColorPath(path)&&
+        (!compatible(path)||archetypeColorPath(mapping.ref))
+      if((link?'links':late(path)?'classic':'base')!==stage)return
       if(visiting.has(path))throw Error('Cyclic relative channel '+path)
       visiting.add(path)
       const row=byId.get(path)
       if(!row&&dormant(path)){visiting.delete(path);return}
-      if(!row||!compatible(path)||row.backgroundSource?.type==='gradient')throw Error('Invalid channel target '+path)
+      if(!row||(!link&&!compatible(path))||(link&&row.borderDerivation)||row.backgroundSource?.type==='gradient')throw Error('Invalid channel target '+path)
       const {ref}=mapping
       if(mapping.mode==='manual'){
-        if(!color.has(ref)&&!(classic&&/^#[a-f0-9]{6}$/i.test(ref))&&!(ref.startsWith(metaColorPath(''))&&byId.has(ref)))throw Error('Invalid manual reference '+ref)
-        bind(row,mode,ref,mapping.opacityRef)
+        if(link&&archetypeColorPath(ref)){
+          const source=byId.get(ref)
+          if(!source)throw Error('Missing channel reference '+path+' → '+ref)
+          if(source.backgroundSource?.type==='gradient')throw Error('Incompatible color reference '+ref)
+        }else if(!color.has(ref)&&!(classic&&(/^#[a-f0-9]{6}$/i.test(ref)||rev?.version===51&&/^#[a-f0-9]{8}$/i.test(ref)))&&!(ref.startsWith(metaColorPath(''))&&byId.has(ref)))throw Error('Invalid manual reference '+ref)
+        const opacity=link?config.themes.transparency.overrides[path]?.[mode]:undefined
+        bind(row,mode,ref,opacity&&opacity!=='inherit'?opacity:mapping.opacityRef??(link?row[`${mode}ColorValue`]?.opacityRef??row[`${mode}OpacityRef`]:undefined))
+        if(link&&row.stateSource){
+          row.stateSource={...row.stateSource}
+          delete row.stateSource[mode]
+        }
       }else{
         const {toneShift,opacityShift}=mapping
         if(mapping.mode!=='basedOn'||!compatible(ref)||!byId.has(ref)||!Number.isSafeInteger(toneShift)||!Number.isSafeInteger(opacityShift))throw Error('Invalid channel reference '+ref)

@@ -1,3 +1,4 @@
+import {addVisualStates} from './visualStates'
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
 import {fieldSeeds,activeTreatments,inputIntents} from './intentPolicy'
 import type {ThemeBuilderConfig,ResolvedAlias} from './domain'
@@ -149,10 +150,12 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
   // Legacy field slots are authoring inputs only. Retain published user decisions.
   for(const row of map.values())for(const mode of modes)kept.add(row[mode])
   const result=[...map.values()].filter(({id})=>!id.startsWith(inputRoot)||id.startsWith(inputRoot+'feedback/')||kept.has(id))
-  applyChannelMappings(config,{...graph,theme:result},true)
+  applyChannelMappings(config,{...graph,theme:result},'classic')
+  addVisualStates(config,{...graph,theme:result},alias)
+  if(config.themes.revision?.version===51)applyChannelMappings(config,{...graph,theme:result},'links')
   const material=createColorMaterializer(result,graph.colors,graph.foundations,graph.opacity)
   for(const row of result)for(const mode of modes){
-    if(row[`${mode}Hex`])continue
+    if(row[`${mode}Hex`]&&!(config.themes.revision?.version===51&&config.themes.revision.relative))continue
     const {r,g,b}=material.resolve(row.id,mode)
     row[`${mode}Hex`]='#'+[r,g,b].map(c=>Math.round(c*255).toString(16).padStart(2,'0')).join('')
   }
