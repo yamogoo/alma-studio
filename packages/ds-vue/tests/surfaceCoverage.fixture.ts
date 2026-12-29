@@ -24,6 +24,14 @@ export function mount(intents:string[],fields:string[],cards:string[]){
    h('section',{class:'steppers'},[{}, {invalid:true},{warning:true},{success:true},{info:true}].map((status,i)=>
      h(Input,{type:'number',modelValue:'5','aria-label':'Quantity '+i,...status}))),
    h(Select,{label:'Options',items,modelValue:'a'}),
+   h('section',{class:'feedback-fields'},[
+     h('button','Before fields'),
+     h(Input,{modelValue:'Read only',readonly:true,info:true}),
+     h(Input,{modelValue:'Disabled',disabled:true,info:true}),
+     h(InputOTP,{label:'Code',length:3,info:true}),
+     h(InputGroup,{modelValue:'Grouped',info:true}),
+     h(SearchInput,{info:true,'aria-label':'Find'}),
+   ]),
    h('section',{class:'cases'},cases)
  ])}).mount('#app')
 }

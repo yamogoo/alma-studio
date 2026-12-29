@@ -336,6 +336,20 @@ it('InputOTP shares Input theme defaults through InputGroup and exposes native f
   expect(document.activeElement).toBe(cells[1].get('input').element)
 })
 
+it('forwards informational feedback to every InputOTP cell without marking it invalid', async () => {
+  const wrapper = mount(InputOTP, { props: { label: 'Code', length: 3, info: true } })
+  const cells = wrapper.findAllComponents(Input)
+  expect(cells).toHaveLength(3)
+  for (const cell of cells) {
+    expect(cell.attributes('data-validation')).toBe('info')
+    expect(cell.get('input').attributes('aria-invalid')).not.toBe('true')
+  }
+  await wrapper.setProps({ invalid: true })
+  expect(cells.map(cell => cell.attributes('data-validation'))).toEqual(['invalid', 'invalid', 'invalid'])
+  await wrapper.setProps({ invalid: false, info: false })
+  expect(cells.map(cell => cell.attributes('data-validation'))).toEqual(['none', 'none', 'none'])
+})
+
 it('updates every managed PIN field without replacing the native inputs', async () => {
   const wrapper = mount(InputOTP, { props: { label: 'Code', length: 2 } })
   const original = wrapper.findAllComponents(Input).map(cell => cell.get('input').element)

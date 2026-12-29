@@ -77,6 +77,37 @@ try{
      const backdrop=Array.from(ctx.getImageData(0,0,1,1).data)
      return {mode,planes,page:rgba(page),controls,cards,backdrop}
    },mode)
+   const section=host.locator('.feedback-fields')
+   const fields=section.locator('.alma-input')
+   assert.equal(await fields.count(),7)
+   const marks=await fields.evaluateAll(nodes=>nodes.map(el=>({
+     status:el.dataset.validation,invalid:el.querySelector('input').getAttribute('aria-invalid'),
+     boundary:getComputedStyle(el).borderTopColor,
+   })))
+   for(const [index,mark] of marks.entries()){
+     assert.equal(mark.status,'info')
+     assert.notEqual(mark.invalid,'true')
+     if(index!==1)assert.equal(mark.boundary,marks[0].boundary)
+   }
+   const before=section.getByRole('button',{name:'Before fields'})
+   await before.focus()
+   await page.keyboard.press('Tab')
+   const readonly=fields.first().locator('input')
+   assert.ok(await readonly.evaluate(el=>el.readOnly&&el.matches(':focus-visible')))
+   await page.keyboard.type('wrong')
+   assert.equal(await readonly.inputValue(),'Read only')
+   const ring=await fields.first().evaluate(el=>{
+     const style=getComputedStyle(el)
+     return {outline:style.outlineStyle,width:parseFloat(style.outlineWidth),color:style.outlineColor,border:style.borderTopColor}
+   })
+   assert.equal(ring.outline,'solid')
+   assert.ok(ring.width>0)
+   assert.notEqual(ring.color,ring.border)
+   await page.keyboard.press('Tab')
+   assert.ok(await fields.nth(2).locator('input').evaluate(el=>el.matches(':focus-visible')))
+   console.log('FIELD FOCUS',mode,ring)
+   await before.focus()
+   await page.evaluate(()=>scrollTo(0,0))
    assert.deepEqual(samples.page,samples.planes.page)
    assert.equal(samples.backdrop[3],255)
    const stepper=await host.locator('.steppers .alma-input').evaluateAll(fields=>fields.map(field=>({
