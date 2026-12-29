@@ -189,7 +189,8 @@ defineExpose({
       v-bind="stepper"
       :parent="{
         size: size ?? components.Input.size,
-        intent: invalid ? 'danger' : success ? 'success' : warning ? 'warning'
+        intent: policy?.revision === 51 ? undefined
+          : invalid ? 'danger' : success ? 'success' : warning ? 'warning'
           : selection.intent === 'accent' ? 'accent' : policy ? undefined : 'neutral',
         treatment: treatment ?? components.Input.treatment,
         prominence: level,

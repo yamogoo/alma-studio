@@ -79,6 +79,25 @@ try{
    },mode)
    assert.deepEqual(samples.page,samples.planes.page)
    assert.equal(samples.backdrop[3],255)
+   const stepper=await host.locator('.steppers .alma-input').evaluateAll(fields=>fields.map(field=>({
+     status:field.dataset.validation,
+     buttons:[...field.querySelectorAll('button')].map(button=>{
+       const css=getComputedStyle(button)
+       return {binding:button.dataset.buttonBinding,treatment:button.dataset.buttonTreatment,
+         intent:button.dataset.buttonIntent,ink:css.color,fill:css.backgroundColor,edge:css.borderTopColor}
+     })
+   })))
+   assert.deepEqual(stepper.map(row=>row.status),['none','invalid','warning','success','info'])
+   assert.equal(stepper[0].buttons.length,2)
+   for(const row of stepper){
+     assert.deepEqual(row.buttons,stepper[0].buttons)
+     for(const button of row.buttons){
+       assert.equal(button.binding,'trigger')
+       assert.equal(button.treatment,'solid')
+       assert.equal(button.intent,undefined)
+     }
+   }
+   console.log('STEPPERS',mode,JSON.stringify(stepper[0].buttons))
    assert.equal(samples.cards.length,162)
    assert.ok(samples.controls.some(row=>row.tag==='TEXTAREA'))
    assert.ok(samples.controls.some(row=>row.classes.includes('input-stepper')))

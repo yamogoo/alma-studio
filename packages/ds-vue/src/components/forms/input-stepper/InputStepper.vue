@@ -29,14 +29,18 @@ const visual = computed(() => {
   const { InputStepper: defaults, Input: input } = components.value
   const size = props.size ?? defaults.size
   const intent = props.intent ?? defaults.intent
-  const treatment = props.treatment ?? defaults.treatment
+  const chosen = props.treatment ?? defaults.treatment
+  const treatment = chosen === 'inherit' ? props.parent?.treatment ?? input.treatment : chosen
+  const policy = theme.value.overrides.controlSurface
+  if (policy?.revision === 51 && policy.treatments && !policy.treatments.some(value => value === treatment))
+    throw Error('Inactive InputStepper treatment ' + treatment)
   const prominence = props.prominence ?? defaults.prominence
   const radiusStrategy = props.radiusStrategy ?? defaults.radiusStrategy
   return {
     size: size === 'inherit' ? props.parent?.size ?? input.size : size,
     inherited: intent === 'inherit',
     intent: intent === 'inherit' ? props.parent?.intent ?? (theme.value.overrides.controlSurface ? undefined : input.intent === 'accent' ? 'accent' : 'neutral') : intent,
-    treatment: treatment === 'inherit' ? props.parent?.treatment ?? input.treatment : treatment,
+    treatment,
     prominence: theme.value.overrides.controlSurface && prominence === 'inherit' ? undefined : prominence === 'inherit' ? props.parent?.prominence ?? input.prominence : prominence,
     radiusStrategy: radiusStrategy === 'inherit' ? props.parent?.radiusStrategy ?? 'system' : radiusStrategy,
   } as const

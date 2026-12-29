@@ -73,3 +73,32 @@ it('uses the available default for implicit Classic controls without rewriting a
  expect(()=>mount(AlmaThemeProvider,{props:{theme},slots:{default:()=>h(Toggle,{intent:'action'})}})).toThrow(/ControlSurface.action/)
  expect(mount(Toggle).attributes('data-button-treatment')).toBe('transparent')
 })
+
+it('keeps number stepper controls independent of Core 51 field feedback',()=>{
+  const theme=defineTheme({name:'Independent number controls',
+    controlSurface:{revision:51,intents:['neutral','action'],treatments:['solid','outline'],inputIntents:['neutral','inverse']},
+    components:{Button:{defaults:{intent:'neutral'}},IconButton:{defaults:{intent:'neutral'}}}})
+  for (const flags of [{},{invalid:true},{success:true},{warning:true},{info:true}]){
+    const wrapper=mount(AlmaThemeProvider,{props:{theme},slots:{default:()=>[
+      h(Input,{type:'number',modelValue:'7',...flags}),
+      h(Input,{type:'number',modelValue:'8',stepper:{intent:'action',treatment:'outline'},...flags}),
+    ]}})
+    const [implicit,explicit]=wrapper.findAll('.alma-input-stepper')
+    expect(implicit.findAll('button')).toHaveLength(2)
+    for(const el of implicit.findAll('button')){
+      expect(el.attributes('data-button-binding')).toBe('trigger')
+      expect(el.attributes('data-button-intent')).toBeUndefined()
+      expect(el.attributes('data-button-treatment')).toBe('solid')
+    }
+    expect(explicit.findAll('button')).toHaveLength(2)
+    for(const el of explicit.findAll('button')){
+      expect(el.attributes('data-button-intent')).toBe('action')
+      expect(el.attributes('data-button-treatment')).toBe('outline')
+    }
+    wrapper.unmount()
+  }
+  expect(()=>mount(AlmaThemeProvider,{props:{theme},slots:{default:()=>
+    h(Input,{type:'number',stepper:{treatment:'transparent'}})}})).toThrow(/Inactive InputStepper treatment/)
+  expect(()=>defineTheme({name:'Inactive stepper',base:theme,
+    components:{InputStepper:{defaults:{treatment:'transparent'}}}})).toThrow(/treatment/)
+})

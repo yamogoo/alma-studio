@@ -270,7 +270,9 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     AlmaBrand: Object.freeze({ ...builtins.AlmaBrand, ...components.AlmaBrand?.defaults }),
     Image: Object.freeze({ ...builtins.Image, ...components.Image?.defaults }),
     IconButton: Object.freeze({ ...builtins.IconButton, treatment:iconTreatment, ...size, ...components.IconButton?.defaults }),
-    InputStepper: Object.freeze({ ...builtins.InputStepper, ...components.InputStepper?.defaults }),
+    InputStepper: Object.freeze({ ...builtins.InputStepper,
+      ...(controlSurface?.revision===51 ? {treatment:iconTreatment} : {}),
+      ...components.InputStepper?.defaults }),
     Input: Object.freeze({ ...builtins.Input, ...size, ...components.Input?.defaults }),
     Badge: Object.freeze({ ...builtins.Badge, ...components.Badge?.defaults }),
   })
@@ -289,10 +291,10 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
   }
   const modes = Object.freeze({ light: modePatch('light'), dark: modePatch('dark') })
   if(controlSurface?.revision===51){
-    for(const owner of ['Button','IconButton','Input'] as const){
+    for(const owner of ['Button','IconButton','InputStepper','Input'] as const){
       const choices=owner==='Input'?controlSurface.inputTreatments:controlSurface.treatments
       const treatment=effective[owner].treatment
-      if(choices&&!choices.some(t=>t===treatment))throw Error(owner+' default requires active treatment '+treatment)
+      if(choices&&treatment!=='inherit'&&!choices.some(t=>t===treatment))throw Error(owner+' default requires active treatment '+treatment)
     }
   }
   if (controlSurface && effective.Input.intent === 'accent' && !(controlSurface.inputIntents ?? controlSurface.intents).includes('accent'))
