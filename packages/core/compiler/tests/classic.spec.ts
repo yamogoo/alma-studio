@@ -161,6 +161,9 @@ it('checks supporting text against Page and inherited value ink against the actu
   const {config}=initialize({revision:51})
   const status=validationPattern(config).warning!
   expect(status.foreground.default!.light).toBe('warning/800')
+  expect(status.border.default!.light).toBe('warning/800')
+  expect(appliedField(config,'neutral','outline','warning','boundary','pressed').id)
+    .toBe(feedbackId('warning','border','default'))
   const inverse=inputSurfaceRoot+'intent/inverse/treatment/solid/state/'
   const page='theme/default/archetypes/layout/page/background'
   const {contrast,generated}=buildTheme(config,'light')
