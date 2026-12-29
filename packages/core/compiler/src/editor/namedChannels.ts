@@ -80,7 +80,7 @@ type Edit=
  | {op:'move';key:ChannelKey;index:number}
 
 /** Exact path migration, restricted to authored binding containers. */
-function transfer(config:ThemeBuilderConfig,from:string[],to?:string[],copy=false,reset=false){
+export function transferChannelReferences(config:ThemeBuilderConfig,from:string[],to?:string[],copy=false,reset=false){
  const map=new Map<string,string|undefined>()
  for(const [i,key] of from.entries()){
    map.set(key,to?.[i])
@@ -110,11 +110,11 @@ function transfer(config:ThemeBuilderConfig,from:string[],to?:string[],copy=fals
    }
  }
  const {themes,components,axes}=config
- for(const area of [themes.aliases,themes.modules,themes.contrast,themes.gradients,themes.surfaceBases,themes.componentOverrides,themes.default,themes.extended.roles,themes.stateApplications,
+ for(const area of [themes.aliases,themes.modules,themes.contrast,themes.gradients,themes.surfaceBases,themes.componentOverrides,themes.default,themes.extended.roles,themes.extended.facets,themes.revision?.relative,themes.stateApplications,
     themes.stateOverrides,themes.transparency.overrides,axes?.appearance,components.recipeOverrides,config.settings?.interaction?.targets,config.products])visit(area)
 }
 
-function checkConsumers(paths:string[],consumers:unknown){
+export function checkConsumers(paths:string[],consumers:unknown){
  if(!consumers)return
  const serialized=JSON.stringify(consumers)
  if(paths.some(path=>serialized.includes(JSON.stringify(path))||serialized.includes(JSON.stringify(path.replaceAll('/','.')))))
@@ -133,7 +133,7 @@ export function changeCustomRole(input:ThemeBuilderConfig,id:string,patch:Partia
  if(!next){
    roles.splice(roles.indexOf(role),1)
    unlinkToken(config,'semantic',id)
-   transfer(config,prior)
+   transferChannelReferences(config,prior)
  }else{
    if(role.interactive&&!next.interactive){
      const serialized=JSON.stringify(config)
@@ -145,7 +145,7 @@ export function changeCustomRole(input:ThemeBuilderConfig,id:string,patch:Partia
      const target=paths(next,key)
      if(role.interactive)source.push(extendedRoleTokenPath(role,key))
      if(next.interactive&&role.interactive)target.push(extendedRoleTokenPath(next,key))
-     transfer(config,source,target)
+     transferChannelReferences(config,source,target)
    }
    Object.assign(role,patch)
  }
@@ -185,7 +185,7 @@ export function changeChannel(input:ThemeBuilderConfig,roleId:string,edit:Edit,c
        if(dest)target!.push(extendedRoleTokenPath(role,dest))
      }
      if(edit.op!=='duplicate'&&edit.op!=='reset')checkConsumers(prior,consumers)
-     transfer(config,prior,target,edit.op==='duplicate',edit.op==='reset')
+     transferChannelReferences(config,prior,target,edit.op==='duplicate',edit.op==='reset')
      if(edit.op==='remove'||edit.op==='rename'){
        role.channels.splice(index,1)
        delete ids[source]

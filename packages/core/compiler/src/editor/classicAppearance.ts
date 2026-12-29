@@ -149,7 +149,8 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
   }
   // Legacy field slots are authoring inputs only. Retain published user decisions.
   for(const row of map.values())for(const mode of modes)kept.add(row[mode])
-  const result=[...map.values()].filter(({id})=>!id.startsWith(inputRoot)||id.startsWith(inputRoot+'feedback/')||kept.has(id))
+  const excluded=new Set(config.themes.extended.organization?.excluded)
+  const result=[...map.values()].filter(row=>!excluded.size||!excluded.has(row.id.split('/').slice(0,4).join('/'))).filter(({id})=>!id.startsWith(inputRoot)||id.startsWith(inputRoot+'feedback/')||kept.has(id))
   applyChannelMappings(config,{...graph,theme:result},'classic')
   addVisualStates(config,{...graph,theme:result},alias)
   if(config.themes.revision?.version===51)applyChannelMappings(config,{...graph,theme:result},'links')

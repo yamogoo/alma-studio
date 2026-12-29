@@ -1,3 +1,4 @@
+import {validateDirectory} from './themeTree'
 import {assertFacetOwners} from './visualStates'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {channelInventory} from './namedChannels'
@@ -127,6 +128,13 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
    !organization.sections.every(section=>named(section) && Array.isArray(section.groups) && section.groups.every(group=>
     named(group) && Array.isArray(group.tokens) && group.tokens.every(key=>typeof key==='string'))))
    throw Error('Invalid theme extension organization.');
+  if(organization.excluded!==undefined&&(input.themes.revision?.version!==51||!Array.isArray(organization.excluded)||
+     organization.excluded.some(id=>!/^theme\/default\/archetypes\/[a-zA-Z0-9-]+$/.test(id))||
+     new Set(organization.excluded).size!==organization.excluded.length))throw Error('Invalid preset exclusions')
+  if(organization.archetypes!==undefined){
+    if(input.themes.revision?.version!==51)throw Error('Editable groups require Core 51')
+    validateDirectory(organization.archetypes)
+  }
   delete input.themes.extended.organization;
  }
  const defaultTheme=input.themes.default;

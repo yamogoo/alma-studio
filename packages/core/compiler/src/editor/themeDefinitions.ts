@@ -1,8 +1,9 @@
+import {contextPath} from './themeFacets'
 import {ALMA_EXTENDED_ROOT,extendedRoleTokenPath,type ThemeBuilderConfig,type ExtendedSemanticRole} from './domain'
 import {newRole} from './themeTokens'
-import {channelKey,channelInventory,changeCustomRole,type ChannelKey} from './namedChannels'
+import {channelKey,channelInventory,checkConsumers,transferChannelReferences,changeCustomRole,type ChannelKey} from './namedChannels'
 import {validMetaName} from './keyColorReference'
-import {assertFacetOwners,editDefinition,facetOwner,scrollRoot,type ArchetypeFacets} from './visualStates'
+import {assertFacetOwners,visualOrder,visualId,editDefinition,facetOwner,scrollRoot,type ArchetypeFacets} from './visualStates'
 
 export function publicKey(value:string){
  const key=value.trim().toLowerCase().replace(/\s+/g,'-')
@@ -78,11 +79,25 @@ export function removeElement(input:ThemeBuilderConfig,id:string,consumers?:unkn
  if(!schema?.elements?.includes(id))throw Error('Review required bindings for '+id)
  const role=input.themes.extended.roles.find(row=>row.path===pathFor(id))
  if(!role)throw Error('Missing authoring source for '+id)
- const config=changeCustomRole(input,role.id,null,consumers)
- const facets=config.themes.extended.facets![owner]
+ const candidate=structuredClone(input)
+ const facets=candidate.themes.extended.facets![owner]
+ const table=candidate.themes.extended.tables![id]
+ const projected:string[]=[]
+ // Remove internal edges first. Disabled state rows can still be sources for a saved edit.
+ for(const context of Object.keys(facets.matrix?.pairs??{'':{}})){
+   const part=context?id+'/'+context:id
+   if(facets.states?.rows)delete facets.states.rows[part]
+   for(const base of Object.values(table.channels??{})){
+     const copy=facets.matrix?.pairs[context]?.copy
+     if(copy)delete copy[base]
+     for(const state of visualOrder)projected.push(visualId(contextPath(base,context),state))
+   }
+ }
  facets.elements=facets.elements!.filter(item=>item!==id)
- if(facets.states?.rows)delete facets.states.rows[id]
- delete config.themes.extended.tables![id]
+ delete candidate.themes.extended.tables![id]
+ checkConsumers(projected,consumers)
+ transferChannelReferences(candidate,projected)
+ const config=changeCustomRole(candidate,role.id,null,consumers)
  assertFacetOwners(config)
  return config
 }

@@ -476,7 +476,7 @@ export interface ThemeExtensions {
   tables?: Record<string,import('./visualStates').ThemeTable>
   archetypes?:import('./archetypeExtensions').ArchetypeExtensions;
   /** Editor organization only. Membership never changes a token's exported identity. */
-  organization?: { version: 1; sections: ExtensionSection[] };
+  organization?: { version: 1; sections: ExtensionSection[]; archetypes?:import('./themeTree').ThemeDirectory; excluded?:string[] };
   roles: ExtendedSemanticRole[];
 }
 export const visualModuleLabels = {

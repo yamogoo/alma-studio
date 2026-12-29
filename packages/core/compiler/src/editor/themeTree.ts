@@ -1,0 +1,102 @@
+import type {ExtensionGroup,ThemeBuilderConfig} from './domain'
+
+/** Ordered membership only. A group never owns paint or an exported identity. */
+export type ThemeDirectory=ExtensionGroup[]
+export type TreeEdit =
+ | {action:'create';label:string;parent:string;id:string}
+ | {action:'rename';id:string;label:string}
+ | {action:'move';id:string;parent:string;before?:string}
+ | {action:'ungroup';id:string}
+export const treeRoot='archetypes'
+export type TreeItem={value:string;label:string}
+export function defaultDirectory(groups:readonly {standalone:boolean;items:TreeItem[];id:string;label:string}[],ungrouped:TreeItem[]){
+ const root:ExtensionGroup={id:treeRoot,label:'Archetypes',tokens:[]}
+ const directory=[root]
+ for(const group of groups){
+   const tokens=group.items.map(item=>item.value)
+   if(group.standalone)root.tokens.push(...tokens)
+   else{
+     const id='group/'+group.id
+     root.tokens.push(id)
+     directory.push({id,label:group.label,tokens})
+   }
+ }
+ root.tokens.push(...ungrouped.map(item=>item.value))
+ return directory
+}
+export function validateDirectory(directory:ThemeDirectory){
+ if(!Array.isArray(directory)||directory[0]?.id!==treeRoot)throw Error('Missing archetype root')
+ const index=new Map(directory.map(group=>[group.id,group]))
+ if(index.size!==directory.length)throw Error('Duplicate group ID')
+ const seen=new Set<string>([treeRoot])
+ const stack=[directory[0]]
+ while(stack.length){
+  const group=stack.pop()!
+  if(typeof group.label!=='string'||!group.label.trim()||!Array.isArray(group.tokens))throw Error('Invalid group '+group.id)
+  for(const id of group.tokens){
+    if(typeof id!=='string'||seen.has(id))throw Error('Duplicate or cyclic member '+id)
+    seen.add(id)
+    if(id.startsWith('group/')){
+      const child=index.get(id)
+      if(!child)throw Error('Missing group '+id)
+      stack.push(child)
+    }else if(!/^(archetypes|themes\/extends)\/[^/]+$/.test(id))throw Error('Invalid archetype ID '+id)
+  }
+ }
+ for(const id of index.keys())if(!seen.has(id))throw Error('Unreachable or cyclic group '+id)
+}
+export function effectiveDirectory(config:ThemeBuilderConfig,defaults:ThemeDirectory,items:TreeItem[]){
+ const saved=config.themes.extended.organization?.archetypes
+ if(!saved)return defaults
+ const ids=new Set(saved.flatMap(group=>group.tokens))
+ const extra=items.filter(item=>!ids.has(item.value))
+ if(!extra.length)return saved
+ return [{...saved[0],tokens:[...saved[0].tokens,...extra.map(item=>item.value)]},...saved.slice(1)]
+}
+export function editDirectory(config:ThemeBuilderConfig,directory:ThemeDirectory,items:TreeItem[],edit:TreeEdit){
+ if(config.themes.revision?.version!==51)throw Error('Editable groups require Core 51')
+ const next=directory.map(group=>({...group,tokens:[...group.tokens]}))
+ const index=new Map(next.map(group=>[group.id,group]))
+ const entries=new Map(items.map(item=>[item.value,item.label]))
+ const group=index.get(edit.id)
+ const parent=next.find(item=>item.tokens.includes(edit.id))
+ if(edit.id===treeRoot)throw Error('Structural root cannot move')
+ if(edit.action!=='create'&&!parent)throw Error('Missing tree member '+edit.id)
+ if(edit.action==='move'||edit.action==='create'){
+   const dest=index.get(edit.parent)
+   if(!dest)throw Error('Invalid destination '+edit.parent)
+   if(edit.action==='create'){
+     if(!edit.id.startsWith('group/')||index.has(edit.id))throw Error('Duplicate or invalid group ID')
+     const created={id:edit.id,label:edit.label.trim(),tokens:[]}
+     next.push(created)
+     index.set(created.id,created)
+   }else parent!.tokens.splice(parent!.tokens.indexOf(edit.id),1)
+   const position=edit.action==='move'&&edit.before?dest.tokens.indexOf(edit.before):dest.tokens.length
+   if(position<0)throw Error('Missing insertion target')
+   dest.tokens.splice(position,0,edit.id)
+ }else if(edit.action==='ungroup'){
+   if(!group)throw Error('Missing group '+edit.id)
+   parent!.tokens.splice(parent!.tokens.indexOf(edit.id),1,...group.tokens)
+   next.splice(next.indexOf(group),1)
+ }else{
+   if(!edit.label.trim())throw Error('Enter a name')
+   if(group)group.label=edit.label.trim()
+   else entries.set(edit.id,edit.label.trim())
+ }
+ validateDirectory(next)
+ for(const node of next){
+   const names=new Set<string>()
+   for(const id of node.tokens){
+     const label=(index.get(id)?.label??entries.get(id)??id).trim().toLowerCase()
+     if(names.has(label))throw Error('Duplicate name in '+node.label+' · '+label)
+     names.add(label)
+   }
+ }
+ const extended=config.themes.extended
+ if(edit.action==='rename'&&!group){
+  const path=edit.id.startsWith('archetypes/')?'theme/default/'+edit.id:edit.id
+  const schema=(extended.facets??={})[path]??={}
+  schema.label=edit.label.trim()
+ }
+ ;(extended.organization??={version:1,sections:[]}).archetypes=next
+}
