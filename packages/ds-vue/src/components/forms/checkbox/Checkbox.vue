@@ -9,12 +9,14 @@ import { computed, ref, useAttrs } from 'vue'
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
   defineProps<{
+    compact?: boolean
     modelValue?: boolean
     defaultValue?: boolean
     size?: 'sm' | 'md' | 'lg'
     radiusStrategy?: RadiusStrategy
     tone?: 'primary' | 'secondary'
     disabled?: boolean
+    disabledHint?: string
   }>(),
   { modelValue: undefined, defaultValue: false, size: 'sm', tone: 'primary', disabled: false },
 )
@@ -46,12 +48,14 @@ defineExpose({ input, focus: () => input.value?.focus(), blur: () => input.value
 </script>
 
 <template>
-  <ark.span v-bind="rootProps" :class="[`${dsPrefix}-checkbox`, $attrs.class]"  :data-size="size" :data-tone="tone">
+  <ark.span v-bind="rootProps" :class="[`${dsPrefix}-checkbox`, $attrs.class]"  :data-size="size" :data-tone="tone" :data-compact="compact || undefined">
     <input
       ref="input"
       v-bind="{ ...inputProps, ...$attrs }"
       type="checkbox"
       :checked="checkbox.checked"
+      :aria-description="disabled ? disabledHint : undefined"
+      :title="disabled ? disabledHint : undefined"
       :disabled="disabled"
       @change="update"
     />

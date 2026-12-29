@@ -18,7 +18,7 @@ export function bindCompositionPaint(
   const roots = new Set<string>()
   for (const [id, name] of names) {
     if (id.startsWith(CARD_SURFACE_ROOT + '/intent/panel/') || id.startsWith(itemRoot)
-      || name === '--' + prefix + '-color-separator-default-border') roots.add(name)
+      || ['separator-default-border','layout-sidebar-default-bg'].some(role => name === '--' + prefix + '-color-' + role)) roots.add(name)
   }
   const first = contexts[0]!.values
   for (const name of first.keys()) {

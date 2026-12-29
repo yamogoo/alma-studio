@@ -24,7 +24,7 @@ const { side = 'trailing', separated, gap = 'sm', ...bounds } = defineProps<Boun
 [data-control] {
   flex: none;
   &[data-separated="true"] {
-    --rule: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--#{$prefix}-color-separator-default-border);
+    --rule: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--_row-edge, var(--#{$prefix}-color-separator-default-border));
     &[data-control="leading"] { border-inline-end: var(--rule); }
     &[data-control="trailing"] { border-inline-start: var(--rule); }
   }

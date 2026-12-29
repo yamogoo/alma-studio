@@ -10,6 +10,8 @@ import { vListPosition } from './listPosition'
 defineProps<{
   orientation?: 'horizontal' | 'vertical'
   divider?: boolean
+  size?: 'sm' | 'md' | 'lg'
+  rowRule?: 'adjacent' | 'none'
   justifyContent?: string
   arrangement?: 'separate' | 'joined'
   /** Standalone preview only. Lists derive position from visible siblings. */
@@ -17,13 +19,14 @@ defineProps<{
   treatment?: 'solid' | 'transparent' | 'outline'
   intent?: string
   compositionIntent?: CompositionIntent
+  fillOpacity?: number
   gap?: Space
 }>()
 </script>
 
 <template>
   <Item v-list-position="position" data-list-row role="listitem" :class="dsPrefix + '-list-item'"
-    :intent="intent" :composition-intent="compositionIntent" :treatment="treatment" :data-orientation="orientation" :data-divider="divider"
+    :intent="intent" :composition-intent="compositionIntent" :fill-opacity="fillOpacity" :treatment="treatment" :data-orientation="orientation" :data-divider="divider" :size="size" :data-rule="rowRule"
     :data-arrangement="arrangement" :style="{ justifyContent }">
     <Inline v-if="arrangement || $slots.leading || $slots.trailing || gap !== undefined"
       :gap="gap ?? 'none'" align="stretch" data-list-inline>
@@ -52,5 +55,24 @@ defineProps<{
 [data-arrangement="joined"]:is([data-position="middle"], [data-position="first"]) {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
+}
+[data-list-row][data-item-size][data-rule] {
+  display: flex;
+  box-sizing: border-box;
+  border: none;
+  padding: 0;
+  border-radius: var(--#{$prefix}-sizing-radius-2);
+  &[data-rule="adjacent"] {
+    border-radius: 0;
+    &:is([data-position="first"],[data-position="middle"]) {
+      border-block-end: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--_row-edge);
+    }
+  }
+  :deep([data-control] .#{$prefix}-button) {
+    min-inline-size: calc(2 * var(--#{$prefix}-sizing-archetype-control-sm-height) + var(--#{$prefix}-sizing-spacing-4));
+  }
+  > [data-list-inline] {
+    min-block-size: var(--_item-detail-height);
+  }
 }
 </style>

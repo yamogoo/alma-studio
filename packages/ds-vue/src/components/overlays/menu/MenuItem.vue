@@ -18,6 +18,7 @@ const props = withDefaults(defineProps<{
   value?: MenuValue
   description?: string
   compositionIntent?: CompositionIntent
+  fillOpacity?: number
   treatment?: 'solid' | 'transparent' | 'outline'
   size?: 'sm' | 'md' | 'lg'
   expanded?: boolean
@@ -64,14 +65,14 @@ defineSlots<{
   <component v-if="row" :is="$slots.children ? Collapsible.Root : 'div'" data-menu-row
     v-bind="$slots.children ? { open, disabled, 'onUpdate:open': toggle } : {}">
     <Item data-menu-visual :data-row-state="row.state.value" :data-contains-selection="row.contains.value"
-      :size="size ?? 'md'" :composition-intent="compositionIntent" :treatment="treatment ?? 'solid'"
+      :size="size ?? 'md'" :composition-intent="compositionIntent" :fill-opacity="fillOpacity" :treatment="treatment ?? 'solid'"
       :paint-state="row.state.value">
       <Inline gap="spacing/5" align="center" inline-size="fill">
         <ItemControl v-if="$slots.leading" side="leading" inset-inline="none"><slot name="leading" /></ItemControl>
         <button type="button" data-menu-activate :aria-current="row.current.value ? 'page' : undefined"
-          :aria-disabled="activationHint ? true : undefined" :aria-description="activationHint"
-          :disabled="disabled" :title="activationHint ?? label" v-on="row.events">
-          <Text variant="label-md"><slot>{{ label }}</slot></Text>
+          :aria-disabled="activationHint ? true : undefined" :aria-description="activationHint || undefined"
+          :disabled="disabled" :title="activationHint || label" v-on="row.events">
+          <Text variant="label-sm"><slot>{{ label }}</slot></Text>
           <Text v-if="description" variant="body-sm">{{ description }}</Text>
         </button>
         <ItemControl v-if="$slots.trailing || $slots.children" inset-inline="none" gap="spacing/5">

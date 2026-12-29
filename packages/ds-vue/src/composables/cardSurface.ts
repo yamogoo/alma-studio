@@ -17,7 +17,7 @@ export type ItemPaintState='default'|'hover'|'pressed'|'focused'|'selected'|'dis
 export type CardTreatment='solid'|'subtle'|'outline'|'transparent'
 
 /** CSS consumes the compiler's resolved channels. Material and geometry stay independent. */
-export function useCardSurface(props:{intent?:string;treatment?:CardTreatment;compositionIntent?:CompositionIntent;paintState?:ItemPaintState},interactive=false){
+export function useCardSurface(props:{intent?:string;treatment?:CardTreatment;compositionIntent?:CompositionIntent;fillOpacity?:number;paintState?:ItemPaintState},interactive=false){
   const {theme}=useAlmaTheme()
   return computed(()=>{
     if(!theme.value.overrides.controlSurface&&(theme.value.overrides.cardSurface?.revision??0)<49&&(!props.intent||interactive)&&props.treatment!=='transparent')return
@@ -33,6 +33,7 @@ export function useCardSurface(props:{intent?:string;treatment?:CardTreatment;co
     if(allowed&&!allowed.some(value=>value===treatment))throw Error('Inactive '+(isItem?'Item':'Card')+'Surface treatment '+treatment)
     if(sparse&&treatment==='subtle')throw Error('Subtle requires a local recipe binding')
     const result:Record<string,string>={}
+    if (props.fillOpacity !== undefined) result['--_surface-alpha'] = String(Math.max(0, Math.min(1, props.fillOpacity)))
     for(const state of interactive?['default','hover','pressed','focused','selected','disabled']:['default']){
       const coordinate=cardState(revision,intent,props.paintState??state)
       const source='--'+dsPrefix+(isItem?'-color-itemsurface-':'-color-cardsurface-')+intent+'-'+treatment+'-'+coordinate+'-'

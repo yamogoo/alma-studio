@@ -40,6 +40,7 @@ it('preserves the Core 51 registry and default export, including the original pu
   expect(candidate.names).toEqual(original.names)
   expect(candidate.tokens).toEqual(original.tokens)
   expect(original.css).not.toContain('recipe-inverse-')
+  expect(candidate.declarations.has('--test-recipe-inverse-color-layout-sidebar-default-bg')).toBe(true)
   expect(candidate.declarations.has(inverse)).toBe(true)
   expect(candidate.declarations.has('--test-recipe-inverse-color-cardsurface-panel-solid-default-fg-low')).toBe(true)
   for (const [name, value] of original.declarations) expect(candidate.declarations.get(name)).toBe(value)

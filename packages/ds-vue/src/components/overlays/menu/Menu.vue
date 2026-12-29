@@ -34,9 +34,12 @@ const props = withDefaults(defineProps<{
   context?: boolean
 }>(), { presentation: 'popup', items: () => [], label: 'Open menu', size: 'md', align: 'end', closeOnSelect: true })
 
-const emit = defineEmits<{ select: [item: MenuItemData]; close: []; navigate: [value: MenuValue] }>()
+const emit = defineEmits<{ select: [item: MenuItemData]; close: []; navigate: [value: MenuValue]; 'update:selectedValue': [value: MenuValue] }>()
 const nested = provideNavigation(() => props.presentation === 'navigation', () => props.selectedValue,
-  value => emit('navigate', value))
+  value => {
+    emit('update:selectedValue', value)
+    emit('navigate', value)
+  })
 const id = useId()
 const ids = { trigger: `${id}-trigger`, contextTrigger: `${id}-context-trigger`, content: `${id}-content` }
 const items = computed(() => props.items.filter(item => !item.hidden))

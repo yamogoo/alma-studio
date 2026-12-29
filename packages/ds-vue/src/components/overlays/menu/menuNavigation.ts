@@ -18,7 +18,15 @@ export function provideNavigation(enabled: () => boolean, selection: () => MenuV
   const parent = inject(childScope, null)
   const local = ref<MenuValue | null>(null)
   const trail = shallowRef<readonly MenuValue[]>([])
-  provide(scope, parent ? { ...parent, enabled } : {
+  provide(scope, parent ? {
+    ...parent, enabled,
+    activate(value) {
+      // A child scope may observe its own selection while the root still
+      // owns the current destination and the selected ancestor trail.
+      navigate(value)
+      parent.activate(value)
+    },
+  } : {
     enabled,
     current: () => selection() === undefined ? local.value : selection()!,
     trail,

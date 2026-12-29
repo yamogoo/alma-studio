@@ -27,6 +27,10 @@
   --#{$prefix}-material-color:var(--_card-background);
   background-color:var(--_card-background);
   border-color:var(--_card-border);
+  &[data-fill-opacity] {
+    background-color: color-mix(in srgb, var(--_card-background) calc(var(--_surface-alpha, 1) * 100%), transparent);
+    &::before { opacity: calc(var(--_card-opacity, 1) * var(--_surface-alpha, 1)); }
+  }
   &[data-panel-treatment='outline'] {
     box-shadow: inset 0 0 0 var(--#{$prefix}-sizing-strokewidth-2) var(--_card-border);
   }
