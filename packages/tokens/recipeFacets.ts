@@ -7,9 +7,12 @@ export const LEGACY_COLOR_TREATMENTS = ['solid','subtle','transparent'] as const
 export const COLOR_TREATMENTS = [...LEGACY_COLOR_TREATMENTS,'outline'] as const
 export const actionVariants = ['inverse','contrast','material','link'] as const
 export const canonicalTreatments = ['solid','outline','transparent'] as const
-export const isClassicVersion = (version: unknown): version is 50 | 51 => version === 50 || version === 51
+const classicVersions = [50,51] as const
+export const latestCoreRevision = classicVersions[classicVersions.length - 1]
+export const isClassicVersion = (version: unknown): version is typeof classicVersions[number] =>
+  classicVersions.some(revision => version === revision)
 // Core 48 extends bindings while retaining the Core 47 surface vocabulary.
-export const isSparseVersion = (version: unknown): version is 47 | 48 | 49 | 50 | 51 => version === 47 || version === 48 || version === 49 || isClassicVersion(version)
+export const isSparseVersion = (version: unknown): version is 47 | 48 | 49 | typeof classicVersions[number] => version === 47 || version === 48 || version === 49 || isClassicVersion(version)
 // The two historical sparse revisions expose interactive states only on Item.
 export const itemOnlyCardStates = (version: unknown) => version === 47 || version === 48
 export const supportsMetaBindings = (version: unknown) => version === 48 || version === 49 || isClassicVersion(version)
