@@ -72,6 +72,8 @@ export interface Facet extends Axis {
   interactionPart?: string;
 }
 export interface Binding {
+  /** Explicit slot context. The source remains the fallback outside a provider. */
+  context?: 'compositionIntent';
   mode?:'oneWay'|'twoWay';
   write?:{from:Value;to:Value}[];
   source: string;

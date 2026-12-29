@@ -1,3 +1,4 @@
+import {bindCompositionPaint} from './compositionPaint'
 import {runtimeDecisions} from '../runtimeDecisions'
 import {gradientId} from '../gradientRegistry'
 import {backgroundStyle,type BackgroundSource} from '@alma-tokens/tokens/backgrounds'
@@ -57,7 +58,7 @@ export function colorScalesCss(colors:readonly ColorToken[],roles:readonly Color
 }
 
 export type ColorOutput = 'static' | 'referenced' | 'runtime' | 'preview';
-export function renderTokens(registry:Registry,options:ExportOptions,mode: ColorOutput = 'referenced') {
+export function renderTokens(registry:Registry,options:ExportOptions,mode: ColorOutput = 'referenced', compositionIntents = false) {
  assertValid(registry.diagnostics);
  const globalLayers = (options.layers ?? ['primitive','semantic','archetype','product'] as const).filter(layer=>layer!=='component');
  const selected=new Set(tokenClosure(registry,{...options,layers:globalLayers}).map(token=>token.metadata.id));
@@ -158,6 +159,13 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
  for(const axis of axes){
   const contexts=registry.axes[axis]!.contexts.map(context=>({context,values:definitions({...defaults,[axis]:context})}));
   const changed=new Set(tokens.filter(token=>token.variants?.[axis]&&Object.keys(token.variants[axis]!).length).map(token=>names.get(token.metadata.id)!));
+  if(axis==='appearance' && compositionIntents && registry.surfaceContracts?.itemSurface){
+   const initial=contexts.find(row=>row.context===defaults.appearance)!.values
+   for(const name of bindCompositionPaint(contexts,names,prefix)){
+    base.set(name,initial.get(name)!)
+    changed.add(name)
+   }
+  }
   if(mode==='static' && axis==='appearance')for(const name of staticColors)changed.add(name);
   if(axis==='appearance')for(const name of [...filterNames,...compositeNames,...layers.get(defaults.appearance)!.keys()])changed.add(name);
   if(!changed.size&&axis!=='appearance')continue;

@@ -8338,6 +8338,10 @@
           "type": "String",
           "required": false
         },
+        "compositionIntent": {
+          "type": "String",
+          "required": false
+        },
         "material": {
           "type": "String",
           "required": false
@@ -9160,6 +9164,10 @@
           "required": false
         },
         "intent": {
+          "type": "String",
+          "required": false
+        },
+        "compositionIntent": {
           "type": "String",
           "required": false
         },
@@ -11349,6 +11357,10 @@
           "defaultExpression": "'solid'"
         },
         "intent": {
+          "type": "String",
+          "required": false
+        },
+        "compositionIntent": {
           "type": "String",
           "required": false
         },
@@ -14397,6 +14409,10 @@
       "source": "src/components/surfaces/surface/Surface.vue",
       "props": {
         "intent": {
+          "type": "String",
+          "required": false
+        },
+        "compositionIntent": {
           "type": "String",
           "required": false
         },

@@ -23,6 +23,8 @@ export interface WebSelection {
   recipes: boolean;
   components: boolean;
   overrides: boolean;
+  /** Opt in to paired Panel and Item paint without changing the historical token export. */
+  compositionIntents?: boolean;
   selected?: string[];
   colorMode?: Exclude<ColorOutput,'preview'>;
 }
@@ -204,7 +206,7 @@ export function webFiles(registry: Registry, options: ExportOptions, selection: 
   }
   const filtered = selection.selected ? {...registry, componentRecipes:registry.componentRecipes?.filter(r=>selection.selected!.includes(r.id))} : registry;
   if (selection.foundations || selection.semantic || selection.themes) {
-    const global = renderTokens(registry, selection.semantic || selection.themes ? options : {...options,layers:['primitive']},selection.colorMode);
+    const global = renderTokens(registry, selection.semantic || selection.themes ? options : {...options,layers:['primitive']},selection.colorMode,selection.compositionIntents);
     combined = selection.themes ? global.css : global.base;
     if (selection.colorMode === 'runtime' && (!colors || !selection.semantic && !selection.themes))
       throw Error('Runtime colors require semantic tokens.');

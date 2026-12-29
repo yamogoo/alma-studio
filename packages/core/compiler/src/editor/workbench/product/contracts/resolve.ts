@@ -17,7 +17,7 @@ import { unlimitedItems, accepts, address, axesFor, compatible, componentApi, co
   type Diagnostic, type Instance, type Item, type Layer, type Node, type Part, type Product, type Result,
   type Slot, type Trace, type Value, type Values } from './model';
 import { isImageContent } from '../../../imageAsset';
-import { activeTreatment, dependencies, choices, groups, matches, operands, test, validPair } from './rules';
+import { activeTreatment, slotSource, dependencies, choices, groups, matches, operands, test, validPair } from './rules';
 
 type Report = (code: string, address: string, reason: string, fix?: string, chain?: string[], warning?: boolean) => void;
 
@@ -308,10 +308,25 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
     if (!parts.has(key.split('.')[0]) || !key.includes('.') || !get(domains, key)) fail('private', key, 'Unknown or private override');
     literal(key, get(domains, key), value);
   }
+  const providers = new Map<string,string>()
   for (const [key, b] of Object.entries(d.bindings)) {
     const target = get(domains, key);
     const source = ref(key, b.source);
-    if (!target || !parts.has(key.split('.')[0]) || !key.includes('.') || targets.has(key) || get(locals, key) !== undefined)
+    if (b.context !== undefined) {
+      if (b.context !== 'compositionIntent' || !key.endsWith('.compositionIntent') || b.mode === 'twoWay'
+        || b.map || b.write || b.fallback !== undefined || d.variantOverrides?.[key]
+        || !get(d.facets, b.source) || target?.recipeLocked
+        || target?.choices.some(value => value !== 'primary' && value !== 'inverse'))
+        fail('binding', key, 'Invalid composition intent binding')
+      const provider = slotSource(d, key, parents)
+      if (provider) {
+        const domain = ref(key, provider)
+        if (domain && target && !compatible(domain, target)) fail('type', key, 'Incompatible composition context')
+        providers.set(key, provider)
+      }
+    }
+    if (!target || !parts.has(key.split('.')[0]) || !key.includes('.') || targets.has(key)
+      || (get(locals, key) !== undefined && (!b.context || d.locks[key] === 'binding')))
       fail('source', key, 'Target requires exactly one owner', 'Remove Expose or use Unbind and override');
     if (!target || !source) continue;
     if (b.fallback !== undefined) literal(key, target, b.fallback);
@@ -379,7 +394,7 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
     done.add(id);
   }
   for (const id of edges.keys()) visit(id, []);
-  return { parts, parents, slotsByOwner };
+  return { parts, parents, slotsByOwner, providers };
 }
 
 // Only definition-relative information survives preparation. No caller values,
@@ -526,7 +541,7 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
     for (const [code, location, reason, fix, chain, warning] of plan.findings)
       fail(code, location, reason, fix, chain?.slice(), warning);
     if (plan.blocked) return instance;
-    const { d, domains, parts, parents, slotsByOwner, routes } = plan;
+    const { d, domains, parts, parents, slotsByOwner, routes, providers:contextProviders } = plan;
     for(const id of Object.keys(input.interactions??{}))if(!parts.has(id))
       fail('INVALID_INTERACTION_TARGET',id,'Unknown interaction owner','Reset the instance override');
     for(const part of p.extends?.definitions[key]?.parts??[])if(part.interaction?.locked&&
@@ -702,6 +717,14 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
           ? mapValue(override, read(override.source)) : undefined;
         if (override && replacement !== undefined) {
           put(name, replacement, 'Bound', [target, override.source, ...traces[override.source]?.chain ?? []], inheritedTrace);
+        } else if (binding?.context) {
+          const provider = contextProviders.get(target) ?? binding.source
+          const inherited = readActive(provider)
+          const chain = [provider, ...traces[provider]?.chain ?? []]
+          if (inherited === undefined && present(pid)) fail('binding', target, 'Unresolved composition context')
+          if (local !== undefined) {
+            put(name, resolveAssignment(local), 'Local', [key + '/' + target, ...token(local)], {inherited, inheritedFrom:chain})
+          } else put(name, inherited, 'Bound', [target, ...chain])
         } else if (binding) {
           const source = readActive(binding.source);
           const value = mapValue(binding, source);
@@ -787,6 +810,12 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
           const link=channels.links.get(binding.source)
           if(link)models[name]={...link,write:binding.write}
         }
+      }
+      if (effective.compositionIntent !== undefined) {
+        const owner = item.component === 'panel' ? 'panel' :
+          ['item','listItem'].includes(item.component) ? 'item' : undefined
+        if (owner && effective.intent !== undefined && effective.intent !== owner)
+          fail('combination', location, 'Composition intent requires the ' + owner + ' surface source')
       }
       if (visible && !activeTreatment(effective,axes))
         fail('combination',location,'Inactive treatment '+effective.treatment+' for '+effective.intent)

@@ -8,7 +8,7 @@ import validateDefinition from './apiValidator.js';
 import { validatePresentation } from '@alma-tokens/core-tokens/product';
 import { validId, componentApi, copy, get, sources, isPublic, mergeLayer, type Call, type Context, type Definition, type Diagnostic,
   type Instance, type Product, type Value, type Values } from './model';
-import { combinations, dependencies, describe, groups } from './rules';
+import { combinations, slotSource, dependencies, describe, groups } from './rules';
 import { publicContract } from './publication';
 import { effectiveSlot, resolve } from './resolve';
 
@@ -24,6 +24,8 @@ export function decisionInputs(product: Product, ctx: Context, d: Definition, ke
     if (f && !f.compute) { if (!f.private) deps.add(id); return; }
     const override = get(d.variantOverrides, id);
     if (override) collect(override.source);
+    const provider = slotSource(d, id);
+    if (provider) collect(provider);
     const source = get(d.bindings, id)?.source;
     if (source) return collect(source);
     const exposed = Object.entries(d.facets).find(([, f]) => f.target === id);

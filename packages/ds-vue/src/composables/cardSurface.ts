@@ -1,4 +1,4 @@
-import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
+import {compositionVariable,isClassicVersion,type CompositionIntent} from '@alma-tokens/tokens/recipe-facets'
 import {itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
 import {dsPrefix} from '@alma-tokens/tokens/prefix'
 import {computed} from 'vue'
@@ -16,11 +16,13 @@ export function cardState(revision:47|49|50|51|undefined,intent:string,state:str
 export type CardTreatment='solid'|'subtle'|'outline'|'transparent'
 
 /** CSS consumes the compiler's resolved channels. Material and geometry stay independent. */
-export function useCardSurface(props:{intent?:string;treatment?:CardTreatment},interactive=false){
+export function useCardSurface(props:{intent?:string;treatment?:CardTreatment;compositionIntent?:CompositionIntent},interactive=false){
   const {theme}=useAlmaTheme()
   return computed(()=>{
     if(!theme.value.overrides.controlSurface&&(theme.value.overrides.cardSurface?.revision??0)<49&&(!props.intent||interactive)&&props.treatment!=='transparent')return
     const intent=props.intent??'neutral',treatment=props.treatment??'solid'
+    if(props.compositionIntent && (!isClassicVersion(theme.value.overrides.cardSurface?.revision) || !['panel','item'].includes(intent)))
+      throw Error('Composition intent requires a Classic Panel or Item source')
     const isItem=isClassicVersion(theme.value.overrides.cardSurface?.revision)&&intent==='item'
     if(!/^[a-z][a-z0-9-]*$/.test(intent)||!isItem&&theme.value.overrides.cardSurface&&!theme.value.overrides.cardSurface.intents.includes(intent))throw Error('Invalid CardSurface Intent')
     const revision=theme.value.overrides.cardSurface?.revision
@@ -32,7 +34,8 @@ export function useCardSurface(props:{intent?:string;treatment?:CardTreatment},i
     const result:Record<string,string>={}
     for(const state of interactive?['default','hover','pressed','focused','selected','disabled']:['default']){
       const coordinate=cardState(revision,intent,state)
-      const root='--'+dsPrefix+(isItem?'-color-itemsurface-':'-color-cardsurface-')+intent+'-'+treatment+'-'+coordinate+'-'
+      const source='--'+dsPrefix+(isItem?'-color-itemsurface-':'-color-cardsurface-')+intent+'-'+treatment+'-'+coordinate+'-'
+      const root=compositionVariable(dsPrefix,source,props.compositionIntent)
       const legacy='--'+dsPrefix+'-color-card-'+intent+'-'+treatment+'-'
       const color=(suffix:string,fallback:string)=>sparse?'var('+root+suffix+', '+fallback+')':'var('+root+suffix+', var('+legacy+suffix+', '+fallback+'))'
       const key='--_card-'+state+'-'

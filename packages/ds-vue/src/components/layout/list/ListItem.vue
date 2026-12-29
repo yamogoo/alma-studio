@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { CompositionIntent } from '@alma-tokens/tokens/recipe-facets'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 import type { Space } from '@alma-tokens/tokens/layout'
 import Inline from '../inline/Inline.vue'
@@ -15,13 +16,14 @@ defineProps<{
   position?: 'first' | 'middle' | 'last' | 'single'
   treatment?: 'solid' | 'transparent' | 'outline'
   intent?: string
+  compositionIntent?: CompositionIntent
   gap?: Space
 }>()
 </script>
 
 <template>
   <Item v-list-position="position" data-list-row role="listitem" :class="dsPrefix + '-list-item'"
-    :intent="intent" :treatment="treatment" :data-orientation="orientation" :data-divider="divider"
+    :intent="intent" :composition-intent="compositionIntent" :treatment="treatment" :data-orientation="orientation" :data-divider="divider"
     :data-arrangement="arrangement" :style="{ justifyContent }">
     <Inline v-if="arrangement || $slots.leading || $slots.trailing || gap !== undefined"
       :gap="gap ?? 'none'" align="stretch" data-list-inline>

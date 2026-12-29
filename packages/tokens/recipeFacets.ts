@@ -47,3 +47,12 @@ export const buttonDefaults = {
 export const inputDefaults = { size:'md', intent:'primary', treatment:'solid', prominence:'low' } as const
 export const groupDefaults = { orientation: 'vertical', gap: 'md', widthStrategy: 'fill' } as const
 export const iconDefaults = { size: 'md' } as const
+
+/** Composition polarity is independent of the surface owner's intent vocabulary. */
+export type CompositionIntent = 'primary' | 'inverse'
+export function compositionVariable(prefix: string, name: string, intent?: CompositionIntent) {
+  if (intent !== 'inverse') return name
+  const root = '--' + prefix + '-'
+  if (!name.startsWith(root)) throw Error('Unknown composition variable ' + name)
+  return root + 'recipe-inverse-' + name.slice(root.length)
+}

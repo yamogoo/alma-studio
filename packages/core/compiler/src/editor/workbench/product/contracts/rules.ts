@@ -1,5 +1,5 @@
 import { accepts, axesFor, get, type Axis, type Condition, type Context, type Definition, type Domain, type Group,
-  type Layer, type Policy, type Value, type Values } from './model';
+  type Layer, type Policy, type Slot, type Value, type Values } from './model';
 
 export { test } from './binding';
 export function operands(c: Condition): [string, Value[]][] {
@@ -77,6 +77,24 @@ export function combinations(keys: string[], domains: Record<string, Domain>, li
   }
   return { rows, complete };
 }
+// A slot only participates when it declares a provider and a recipient opts in.
+// Re-evaluate the structural route after edits. A row's child menu can therefore
+// skip its visual Item while still seeing the containing menu's provider.
+export function slotSource(def: Definition, target: string, parents?: ReadonlyMap<string, Slot>) {
+  const binding = get(def.bindings, target)
+  if (binding?.context !== 'compositionIntent') return
+  const seen = new Set<string>()
+  let id = target.split('.')[0]
+  while (!seen.has(id)) {
+    seen.add(id)
+    const slot = parents ? parents.get(id) : def.slots.find(s => s.content?.includes(id) || s.fallback.includes(id))
+    if (!slot) return
+    const source = get(slot.provide, binding.context)
+    if (source !== undefined) return source
+    id = slot.owner
+  }
+}
+
 export function dependencies(def: Definition, key: string) {
   const refs = new Set<string>();
   const check = (name: string, c?: Condition) => {
@@ -98,7 +116,7 @@ export function dependencies(def: Definition, key: string) {
   }
   for (const [id, route] of Object.entries(def.projections ?? {}))
     if (route.source === key || route.target === key) refs.add(id);
-  for (const [name, b] of Object.entries(def.bindings)) if (b.source === key) refs.add(name);
+  for (const [name, b] of Object.entries(def.bindings)) if (b.source === key || (b.context && slotSource(def, name) === key)) refs.add(name);
   for (const [name, b] of Object.entries(def.variantOverrides ?? {})) if (b.source === key) refs.add(name);
   for (const p of def.parts) {check(p.id,p.when);check(p.id,p.visibleWhen)}
   for (const s of def.slots) {
