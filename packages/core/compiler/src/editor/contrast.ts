@@ -41,8 +41,11 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig,co
     return sparse?sparsePath(path):path
   }
   const card=contrastPath('card/neutral/subtle/background')
-  const parent=sparse?'theme/default/composed/card/background':tokens.has(card)?card:cardPath(card)
-  if(sparse)backdrops[parent]=contrastPath('page/background')
+  const composedCard='theme/default/composed/card/background'
+  const parent=sparse
+    ? tokens.has(composedCard) ? composedCard : contrastPath('page/background')
+    : tokens.has(card) ? card : cardPath(card)
+  if(sparse&&tokens.has(composedCard))backdrops[composedCard]=contrastPath('page/background')
   const add=(foreground:string,background:string,kind:ContrastKind,inactive=false)=>pairs.push({id:`${foreground}|${background}|${kind}`,foreground,background,kind,inactive});
   if(sparse)for(const local of ['card','tree/selected']){
     const id='theme/default/composed/'+local+'/'

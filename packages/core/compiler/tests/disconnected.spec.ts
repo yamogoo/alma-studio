@@ -80,6 +80,9 @@ it('can remove every unreferenced preset as a group without reseeding after save
  const config=initialize({revision:51,starter:'tokens'}).config
  const registry=readRegistry(config)
  expect(registry.componentRecipes).toEqual([])
+ const consumerPaint=(registry:ReturnType<typeof readRegistry>)=>registry.tokens.map(t=>t.metadata.id)
+   .filter(id=>/^theme\/default\/(control|composed)\//.test(id))
+ expect(consumerPaint(registry)).toEqual([])
  const owners=[...new Set(registry.tokens.map(row=>row.metadata.id).filter(id=>id.startsWith('theme/default/archetypes/')).map(id=>id.split('/').slice(2,4).join('/')))]
  expect(owners).toContain('archetypes/controlSurface')
  const id='group/test'
@@ -87,6 +90,7 @@ it('can remove every unreferenced preset as a group without reseeding after save
  expect(result.conflicts.slice(0,3)).toEqual([])
  const saved=reopen(result.candidate!)
  const output=readRegistry(saved)
+ expect(consumerPaint(output)).toEqual([])
  expect(output.tokens.filter(t=>t.metadata.id.startsWith('theme/default/archetypes/'))).toEqual([])
  expect(saved.themes.extended.organization?.archetypes?.[0].tokens).toEqual([])
  prepareRegistry(output,{prefix:'alma'})
