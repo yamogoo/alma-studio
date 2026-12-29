@@ -36,10 +36,22 @@ export function propertyKind(property: string) {
   return byProperty.get(property.toLowerCase())
 }
 
+export const colorChannels = ['background', 'foreground', 'border'] as const
+
+export const TOKEN_INTERACTION_STATES=["default","hover","pressed","focused","selected","disabled"] as const
+
 /** Read the responsibility of a semantic alias, never the size axis or its resolved pixels. */
 export function tokenKind(path: string): TokenKind | undefined {
   const parts = splitTokenPath(path)
   const root = parts[0]!
+  if (root === 'themes' && parts[1] === 'extends' && parts.length >= 4) {
+    // Named extension channels retain their type prefix. The active registry
+    // verifies that the complete ID exists, including its optional state.
+    const stateful = parts[2] === 'surface' && parts.at(-3) === 'solid' &&
+      TOKEN_INTERACTION_STATES.some(state => state === parts.at(-1))
+    const key = parts.at(stateful ? -2 : -1)
+    if (colorChannels.some(channel => key === channel || key?.startsWith(channel + '-'))) return 'color'
+  }
   if (root === 'colors' || (root === 'theme' && parts[2] !== 'composed')) return 'color'
   if (root === 'component' || root === 'theme' || root === 'view' || root === 'effect') {
     if (parts.at(-2) === 'size') parts.splice(-2)

@@ -2,7 +2,7 @@ import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {buttonIntents,inputIntents} from './intentPolicy'
 import {archetypePath,revisionGeometry,revisionAppearance} from './archetypeRevision'
-import { assertBinding, bindingProblem, tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
+import { assertBinding, bindingProblem, tokenKind, TOKEN_INTERACTION_STATES } from '@alma-tokens/tokens/recipe-token-kinds';
 import {isMetaColor} from './metaColors';
 import {componentStyles} from './componentStyles';
 import type {RecipeStyles} from './recipeStyles';
@@ -38,7 +38,7 @@ export const COMPONENT_APPEARANCE_CONTRACT_VERSIONS = { input: "2.1.1" } as cons
 export const COMPONENT_GEOMETRY_CONTRACT_VERSIONS = {card:CARD_GEOMETRY_CONTRACT_VERSION} as const;
 export const INPUT_TREATMENTS = COLOR_TREATMENTS.filter(treatment=>treatment!=="transparent");
 export const INPUT_INTENTS = ["action", "danger", "success", "warning"] as const;
-export const TOKEN_INTERACTION_STATES=["default","hover","pressed","focused","selected","disabled"] as const;
+export { TOKEN_INTERACTION_STATES };
 export const COMPONENT_CATEGORIES = [
   "primitive",
   "control",

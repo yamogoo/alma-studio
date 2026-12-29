@@ -1,3 +1,4 @@
+import { colorChannels } from '@alma-tokens/tokens/recipe-token-kinds';
 import {canonicalSemanticPath,semanticAxes,resolveSemanticIdentity,SURFACE_MODEL_ROOT,SURFACE_INTENTS,COLOR_TREATMENTS} from '../semanticPath';
 import {isMetaColor,offsetStep} from './metaColors';
 import {isExplicitValue} from './interactiveInheritance';
@@ -16,7 +17,7 @@ export interface LegacySurfaceModelConfig extends SurfaceModelPreservation {
 }
 
 export type SurfaceStateToneOffsets = Record<Exclude<InteractionState, 'default'>, number>;
-export const colorChannels = ['background', 'foreground', 'border'] as const;
+export { colorChannels };
 export type SurfaceStateChannel = typeof colorChannels[number];
 /** Foreground states shift from Default Foreground; authored Border states shift from Default Background except Default-based Disabled. */
 export type SurfaceChannelToneOffsets = Partial<Record<Exclude<SurfaceStateChannel, 'background'>, Partial<SurfaceStateToneOffsets>>>;

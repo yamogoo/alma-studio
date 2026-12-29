@@ -27,7 +27,7 @@ export function isPixelOverride(property: string, value: unknown): value is stri
 
 export function recipeTokenProblem(property: string, source: string) {
   const kind = propertyKind(property);
-  if (kind === 'color' && !source.startsWith('theme/default/')) return 'Choose a theme color.';
+  if (kind === 'color' && !source.startsWith('theme/default/') && !source.startsWith('themes/extends/')) return 'Choose a theme color.';
   if (!kind) return 'This property does not accept token overrides.';
   return bindingProblem(kind, source);
 }
