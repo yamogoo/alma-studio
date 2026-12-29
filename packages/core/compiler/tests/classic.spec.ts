@@ -133,3 +133,23 @@ it('recognizes the field and row interaction axes before applying the existing i
    }
  }
 })
+
+it('validates feedback opacity against the active foundation before committing an edit',()=>{
+ const {config}=initialize({revision:51})
+ const shared=validationPattern(config).error!.background.default!
+ const exception={light:'danger/600',dark:'danger/300',opacityRef:'opacity/80'}
+ const local={...exception}
+ config.themes.revision!.input!.assignments={neutral:{outline:{error:{
+   fill:{source:'local',local:{default:local}},boundary:{overrides:{hover:exception}},
+ }}}}
+ for(const paint of [shared,local,exception]){
+   paint.opacityRef='opacity/0'
+   validatePattern(config)
+   for(const bad of ['danger/600','opacity/999','',false]){
+     Object.assign(paint,{opacityRef:bad})
+     expect(()=>validatePattern(config)).toThrow(/Invalid Validation opacity .*error/)
+   }
+   paint.opacityRef='opacity/80'
+ }
+ validatePattern(config)
+},60000)

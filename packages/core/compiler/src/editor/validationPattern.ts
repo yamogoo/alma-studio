@@ -81,6 +81,9 @@ export function validatePattern(config:ThemeBuilderConfig){
     check(path,rows,states)
     for(const [state,paint] of Object.entries(rows)){
       check(path+'.'+state,paint,['light','dark','opacityRef'])
+      if(config.themes.revision!.version>=51&&paint.opacityRef!==undefined&&
+         !config.foundations.alphaSteps.some(step=>paint.opacityRef==='opacity/'+step))
+        throw Error('Invalid Validation opacity '+path+'.'+state+'.opacityRef')
       for(const mode of ['light','dark'] as const)
         if(typeof paint[mode]!=='string'||!/^([a-z][a-z0-9-]*\/\d+|#[\da-fA-F]{6}(?:[\da-fA-F]{2})?)$/.test(paint[mode]))throw Error('Invalid Validation source '+path+'.'+state+'.'+mode)
     }
