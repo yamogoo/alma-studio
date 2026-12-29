@@ -24,6 +24,8 @@ pnpm typecheck
 pnpm storybook
 ```
 
+Run `pnpm analyze:core` and open `.reports/core.html` to explore module sizes with gzip and Brotli estimates. The report uses a separate unminified Vite build of the compiler, tokens and exporters entry points with shared dependencies. The compiler's regular esbuild output remains unchanged.
+
 ## Repository
 
 | Directory | Purpose |

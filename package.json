@@ -16,6 +16,7 @@
     "start": "pnpm --filter alma-tokens-builder start",
     "preview": "pnpm --filter alma-tokens-builder preview",
     "build:generators": "turbo run build --filter=./generators/*",
+    "analyze:core": "pnpm build:generators && node scripts/analyze-core.mjs",
     "graph:update": "graphify update .",
     "graph:watch": "graphify watch .",
     "graph:query": "graphify query",
@@ -27,9 +28,11 @@
     "build:examples": "turbo run build --filter=alma-examples..."
   },
   "devDependencies": {
-    "turbo": "^2.8.0",
     "esbuild": "0.25.12",
-    "typescript": "^5.9.3"
+    "rollup-plugin-visualizer": "^7.3.0",
+    "turbo": "^2.8.0",
+    "typescript": "^5.9.3",
+    "vite": "6.4.6"
   },
   "pnpm": {
     "overrides": {
