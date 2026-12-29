@@ -3,6 +3,7 @@ import {archetypeColorPath} from './keyColorReference'
 import {readRegistry} from './dtcg/registry'
 import {dependencyIndex} from './dtcg/tokenClosure'
 import {recipeDependencyIds} from './dtcg/recipes'
+import {authoredParts} from './themeFacets'
 import {removeElement,customRoot} from './themeDefinitions'
 import {treeRoot,validateDirectory,type ThemeDirectory} from './themeTree'
 
@@ -123,9 +124,8 @@ export function reviewThemeRemoval({config,directory,id,consumers,replace={}}:Re
    try{
     let candidate=next
     for(const root of roots){
-      const schema=candidate.themes.extended.facets?.[root]
       if(root.startsWith(customRoot)){
-        for(const element of schema?.elements??[])candidate=removeElement(candidate,element,consumers)
+        for(const element of authoredParts(candidate,root)??[])candidate=removeElement(candidate,element,consumers)
       }else{
         const org=candidate.themes.extended.organization!
         ;(org.excluded??=[]).push(root)

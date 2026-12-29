@@ -1,4 +1,4 @@
-import {contextPath} from './themeFacets'
+import {authoredParts,contextPath} from './themeFacets'
 import {ALMA_EXTENDED_ROOT,extendedRoleTokenPath,type ThemeBuilderConfig,type ExtendedSemanticRole} from './domain'
 import {newRole} from './themeTokens'
 import {channelKey,channelInventory,checkConsumers,transferChannelReferences,changeCustomRole,type ChannelKey} from './namedChannels'
@@ -20,6 +20,12 @@ export function createArchetype(config:ThemeBuilderConfig,label:string,key=publi
   config.themes.extended.roles.some(role=>role.path===key||role.path.startsWith(key+'/')))throw Error('Empty or duplicate archetype name or key')
  facets[id]={label:label.trim(),elements:[]}
  return id
+}
+export function createColorToken(config:ThemeBuilderConfig,label:string,reference:string){
+ const owner=createArchetype(config,label)
+ delete config.themes.extended.facets![owner].elements
+ addColorChannel(config,owner,'value',reference)
+ return owner
 }
 export function elementName(config:ThemeBuilderConfig,id:string){
  const name=id.split('/').at(-1)!
@@ -76,7 +82,7 @@ export function addColorChannel(config:ThemeBuilderConfig,id:string,label:string
 export function removeElement(input:ThemeBuilderConfig,id:string,consumers?:unknown){
  const owner=facetOwner(input,id)
  const schema=input.themes.extended.facets?.[owner]
- if(!schema?.elements?.includes(id))throw Error('Review required bindings for '+id)
+ if(!schema||!authoredParts(input,owner)?.includes(id))throw Error('Review required bindings for '+id)
  const role=input.themes.extended.roles.find(row=>row.path===pathFor(id))
  if(!role)throw Error('Missing authoring source for '+id)
  const candidate=structuredClone(input)
@@ -93,7 +99,8 @@ export function removeElement(input:ThemeBuilderConfig,id:string,consumers?:unkn
      for(const state of visualOrder)projected.push(visualId(contextPath(base,context),state))
    }
  }
- facets.elements=facets.elements!.filter(item=>item!==id)
+ if(facets.elements)facets.elements=facets.elements.filter(item=>item!==id)
+ else delete candidate.themes.extended.facets![owner]
  delete candidate.themes.extended.tables![id]
  checkConsumers(projected,consumers)
  transferChannelReferences(candidate,projected)

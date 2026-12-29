@@ -7,6 +7,14 @@ export function facetOwner(config:ThemeBuilderConfig,id:string){
   const facets=config.themes.extended.facets??{}
   return Object.keys(facets).find(key=>facets[key].elements?.includes(id))??id
 }
+// A standalone definition owns its own table. Only multipart owners list children.
+export function authoredParts(config:ThemeBuilderConfig,owner:string){
+  const {facets,tables}=config.themes.extended
+  const schema=facets?.[owner]
+  if(!schema)return
+  if(schema.elements)return schema.elements
+  if(owner.startsWith('themes/extends/')&&tables?.[owner]?.channels)return [owner]
+}
 export function facetSchema(config:ThemeBuilderConfig,id:string){
   return config.themes.extended.facets?.[facetOwner(config,id)]
 }

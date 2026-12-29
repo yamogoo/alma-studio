@@ -1,4 +1,5 @@
 import {type ThemeBuilderConfig,extendedRoleTokenPath} from './domain'
+import {authoredParts} from './themeFacets'
 import {createArchetype,customRoot,publicKey} from './themeDefinitions'
 import {channelInventory} from './namedChannels'
 import {type ThemeDirectory,validateDirectory,treeRoot} from './themeTree'
@@ -61,7 +62,7 @@ function detach(config:ThemeBuilderConfig,id:string){
  const original=base.facets![parent]
  const ids=new Map([[parent,id]])
  for(const role of ext.roles){
-   if(!role.path.startsWith(id.slice(customRoot.length)+'/'))continue
+   if(customRoot+role.path!==id&&!role.path.startsWith(id.slice(customRoot.length)+'/'))continue
    const path=parent.slice(customRoot.length)+role.path.slice(id.length-customRoot.length)
    const prior=base.roles.find(r=>r.path===path)
    if(!prior)continue
@@ -116,7 +117,7 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
        node.tokens.forEach(allocate)
      }else{
        const schema=facets![key]
-       if(!key.startsWith(customRoot)||!schema?.elements)throw Error('Choose an authored definition · '+key)
+       if(!schema||!authoredParts(config,key))throw Error('Choose an authored definition · '+key)
        const target=group?prefix+'-'+key.slice(customRoot.length):prefix
        ids.set(key,createArchetype(candidate,group?name+' '+schema.label:name,target))
      }
@@ -133,7 +134,8 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
      const source=snapshot.themes.extended
      const original=source.facets![old]
      const schema=facets[target]
-     schema.elements=rebase(original.elements!,ids)
+     if(original.elements)schema.elements=rebase(original.elements,ids)
+     else delete schema.elements
      if(original.matrix)schema.matrix={axes:structuredClone(original.matrix.axes),pairs:rebase(original.matrix.pairs,ids)}
      if(original.states)schema.states=rebase(original.states,ids)
      if(linked){
@@ -142,7 +144,7 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
        for(const rows of Object.values(schema.states?.rows??{}))
          for(const row of Object.values(rows))delete row.values
      }
-     for(const part of original.elements!){
+     for(const part of authoredParts(snapshot,old)!){
        const table=source.tables![part]
        const key=rebase(part,ids)
        ;(ext.tables??={})[key]={...structuredClone(table),channels:rebase(table.channels,ids)}

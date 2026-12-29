@@ -1,4 +1,4 @@
-import {facetOwner,scrollRoot,assertMatrix,matrixChannels,type ThemeMatrix} from './themeFacets'
+import {authoredParts,facetOwner,scrollRoot,assertMatrix,matrixChannels,type ThemeMatrix} from './themeFacets'
 import type {ControlState, PaintRow} from './intentPolicy'
 import type {ThemeBuilderConfig,ThemeMode,ResolvedAlias} from './domain'
 import type {ContrastGraph} from './contrast'
@@ -67,7 +67,7 @@ export function assertFacetOwners(config:ThemeBuilderConfig){
    let parent=entry.parent
    while(parent!==undefined){
      if(chain.has(parent))throw Error('Cyclic archetype inheritance '+owner)
-     if(!owner.startsWith('themes/extends/')||!parent.startsWith('themes/extends/')||!facets?.[parent]?.elements)
+     if(!owner.startsWith('themes/extends/')||!parent.startsWith('themes/extends/')||!facets?.[parent]||!authoredParts(config,parent))
        throw Error('Missing archetype parent '+parent)
      chain.add(parent)
      parent=facets[parent].parent
