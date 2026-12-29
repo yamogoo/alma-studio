@@ -1,5 +1,5 @@
 import { computed, inject, provide, ref, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
-import { selectRecipeStyles, type RecipeStyles } from '@alma-tokens/tokens/recipe-styles'
+import { useRowFeedback } from '../../../composables/rowFeedback'
 import type { MenuValue } from './menu'
 
 interface Navigation {
@@ -40,20 +40,6 @@ export function provideNavigation(enabled: () => boolean, selection: () => MenuV
   return !!parent
 }
 
-const paint = (state: string) => ({ row: { state } })
-const recipe: RecipeStyles = {
-  defaults: {}, size: {}, base: paint('default'),
-  variants: { level: { root: {}, child: {} } },
-  statePriority: ['default', 'expanded', 'containsSelection', 'checked', 'focused', 'hover', 'selected', 'pressed', 'disabled'],
-  states: { hover: paint('hover'), focused: paint('focused'), pressed: paint('pressed'),
-    selected: paint('selected'), disabled: paint('disabled') },
-  compoundVariants: [{
-    id: 'selectedBranch', when: { level: 'root' },
-    condition: { all: [{equals:['containsSelection',true]}, {equals:['disabled',false]}, {equals:['pressed',false]}] },
-    set: paint('selected'),
-  }],
-}
-
 export function useNavigationRow(value: () => MenuValue, selected: () => boolean | undefined, disabled: () => boolean,
   expanded: () => boolean, checked: () => boolean) {
   const menu = inject(scope, null)
@@ -67,31 +53,11 @@ export function useNavigationRow(value: () => MenuValue, selected: () => boolean
     cleanup(() => { if (menu.trail.value === active) menu.trail.value = [] })
   }, { immediate: true })
   const contains = computed(() => menu.trail.value.slice(0, -1).includes(value()))
-  const hover = ref(false)
-  const pressed = ref(false)
-  const focusVisible = ref(false)
-  const state = computed(() => {
-    const flags = { selected: current.value, disabled: disabled(), containsSelection: contains.value,
-      expanded: expanded(), checked: checked(), hover: hover.value, pressed: pressed.value, focusVisible: focusVisible.value }
-    const active = Object.entries(flags).filter(([, on]) => on).map(([name]) => name)
-    const result = selectRecipeStyles(recipe, { level: path.value.length === 1 ? 'root' : 'child' }, active)
-    return result.row.state as 'default' | 'hover' | 'focused' | 'pressed' | 'selected' | 'disabled'
-  })
-  const release = () => { pressed.value = false }
-  return {
-    current, contains, state,
-    events: {
-      click() { if (!disabled()) menu.activate(value()) },
-      pointerenter() { hover.value = true },
-      pointerleave() { hover.value = false; release() },
-      pointerdown(e: PointerEvent) { if (e.button === 0 && !disabled()) pressed.value = true },
-      pointerup: release, pointercancel: release, lostpointercapture: release,
-      focus(e: FocusEvent) { focusVisible.value = (e.target as HTMLElement).matches(':focus-visible') },
-      keydown(e: KeyboardEvent) { if (['Enter', ' '].includes(e.key) && !disabled()) pressed.value = true },
-      keyup: release,
-      blur() { focusVisible.value = false; release() },
-    },
-  }
+  const { state, events } = useRowFeedback(() => current.value, disabled, expanded, checked,
+    () => contains.value, () => path.value.length === 1)
+  return { current, contains, state, events: {
+    ...events, click() { if (!disabled()) menu.activate(value()) },
+  } }
 }
 
 // Native activation and disclosure buttons own Enter/Space. Up/Down, Home/End

@@ -6,6 +6,12 @@ export const spacing = {
   field: 'archetype/control/sm/paddingInline', action: 'archetype/control/lg/paddingInline',
   section: 'archetype/card/md/paddingBlock',
 } as const
+export const treeIndent = {
+  compact: ['spacing/8'],
+  default: ['spacing/7', 'spacing/6'],
+  comfortable: ['spacing/9'],
+} as const
+
 export type Space = keyof typeof spacing | 'inherit' | 'default' | 'zero' | `spacing/${number}` | number
 export const insetSources = {
   paddingInlineStart:['left','horizontal'], paddingInlineEnd:['right','horizontal'],

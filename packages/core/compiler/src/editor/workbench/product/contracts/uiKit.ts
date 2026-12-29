@@ -18,7 +18,7 @@ export const functionalCategories = {
   Panel:'Panel PanelContainer',
   List:'List ListContainer ListStack ListGroup ListSectionHeader ListItem ListSeparator',
   Item:'Item ItemContainer ItemContent ItemInfo ItemControl ItemControlContainer',
-  'Data Collections':'DataTable Table VirtualList Tree',
+  'Data Collections':'DataTable Table VirtualList Tree TreeContainer TreeStack TreeSectionHeader TreeItem',
   Layout:'SpatialLayer PageTransition AspectRatio Container Content Footer Group GroupHeader Inline Inset Layout Resizable ResizableHandle ResizablePanel ResizablePanelGroup ScrollView Section SectionHeader Separator Spacer Stack SplitView',
   Surfaces:'Card CardAction CardContent CardDescription CardFooter CardHeader CardTitle InteractiveCard PreviewArea Surface SurfaceHeader',
   Typography:'Text',

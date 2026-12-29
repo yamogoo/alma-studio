@@ -75,7 +75,7 @@ export interface Facet extends Axis {
 }
 export interface Binding {
   /** Explicit slot context. The source remains the fallback outside a provider. */
-  context?: 'compositionIntent' | 'selectedBackground' | 'selectedForeground' | 'selectedOpacity'
+  context?: 'inlineDensity' | 'compositionIntent' | 'selectedBackground' | 'selectedForeground' | 'selectedOpacity'
     | 'backgroundToken' | 'foregroundToken' | 'opacityToken';
   mode?:'oneWay'|'twoWay';
   write?:{from:Value;to:Value}[];
@@ -369,4 +369,4 @@ export function sources(def: Definition, layer: Layer, ctx: Context): Record<str
 export const slotIcons = ['check', 'arrow-right', 'arrow-down', 'arrow-up', 'close', 'delete', 'eye', 'eye-off', 'help',
   'play', 'reset', 'moon', 'sun', 'menu', 'shuffle', 'lamp', 'function', 'console', 'drag-handle'] as const;
 export const glyphs = ['search','dashedCircle','arrowDown','cross','eyeOff','heart','plus','settings', ...slotIcons,
-  'almaSymbol', 'macOS', 'tv', 'component', 'imageThumbnail', 'device', 'colorPalette', 'rulerHorizontal', 'text', 'palette', 'folderClosed', 'shieldChecked', 'hexagon', 'download'];
+  'almaSymbol', 'macOS', 'tv', 'component', 'imageThumbnail', 'device', 'colorPalette', 'rulerHorizontal', 'text', 'palette', 'folderClosed', 'folderOpenFill', 'folderClosedFill', 'fileFill', 'shieldChecked', 'hexagon', 'download'];

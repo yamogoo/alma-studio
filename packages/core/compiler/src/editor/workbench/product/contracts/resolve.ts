@@ -315,11 +315,13 @@ function graph(d: Definition, layer: Layer, ctx: Context, domains: Record<string
     if (b.context !== undefined) {
       const invalid = b.context === 'compositionIntent'
         ? target?.choices.some(value => value !== 'primary' && value !== 'inverse')
-        : target?.paintContext !== b.context
+        : b.context === 'inlineDensity'
+          ? parts.get(key.split('.')[0])?.component !== 'tree' || !target
+          : target?.paintContext !== b.context
       if (invalid || !key.endsWith('.' + b.context) || b.mode === 'twoWay'
         || b.map || b.write || b.fallback !== undefined || d.variantOverrides?.[key]
         || !get(d.facets, b.source) || target?.recipeLocked)
-        fail('binding', key, 'Invalid composition ' + (b.context === 'compositionIntent' ? 'intent' : 'paint') + ' binding')
+        fail('binding', key, 'Invalid composition ' + (b.context === 'compositionIntent' ? 'intent' : b.context === 'inlineDensity' ? 'density' : 'paint') + ' binding')
       const provider = slotSource(d, key, parents)
       if (provider) {
         const domain = ref(key, provider)

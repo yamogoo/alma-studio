@@ -88,6 +88,28 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+### Tree navigation
+
+Use one named `Tree` around a `TreeContainer` and `TreeStack`. Give each `TreeItem` a unique, stable `value` and an accessible `label`. Put nested items in the parent's `#children` slot. Omit the slot for leaves. Use `#leading` and `#expandedLeading` for decorative icons and `#trailing` for a count. The folder control toggles expansion. Clicking the title selects the row.
+
+```vue
+<Tree label="Library" inline-density="default" default-selected-value="colors">
+  <TreeContainer><TreeStack>
+    <TreeItem value="assets" label="Assets" default-expanded>
+      <template #children>
+        <TreeItem value="colors" label="Colors">
+          <template #trailing><Tag :count="0" /></template>
+        </TreeItem>
+      </template>
+    </TreeItem>
+  </TreeStack></TreeContainer>
+</Tree>
+```
+
+Use `v-model:selected-value` on Tree or `v-model:expanded` on individual branches for controlled state. Listen for `activate` on Tree to handle leaf activation. Arrow keys move focus through visible rows. Horizontal arrows follow reading direction. Space selects and Enter opens a branch or activates a leaf. Collapsing a branch retains the selection.
+
+Set `inlineDensity` per tree. The compact step uses `spacing/8`, default combines `spacing/7` with `spacing/6`, and comfortable uses `spacing/9`. The available width limits indentation. Set `:guides="false"` to hide the branch guides. Item paint applies to each visual row independently of its child group.
+
 ### Local navigation
 
 Use a Router with a scoped definition and place RouteTrigger around a single control. Bind its click, submit or model update to an action. A controlled model reads the active route from that provider. The nearest router handles local actions. Parent and named ancestor scopes are explicit. A URL adapter can dispatch the same actions. No browser history is required.

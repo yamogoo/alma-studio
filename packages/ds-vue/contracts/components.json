@@ -11826,6 +11826,7 @@
         "suggestedChildren": [
           "List",
           "Menu",
+          "Tree",
           "Item",
           "Separator",
           "ListSeparator"
@@ -13934,6 +13935,10 @@
     "Sidebar": {
       "source": "src/components/layout/sidebar/Sidebar.vue",
       "props": {
+        "edge": {
+          "type": "String",
+          "required": false
+        },
         "compositionIntent": {
           "type": "String",
           "required": false
@@ -14174,6 +14179,8 @@
         "--alma-opacity-alpha-8",
         "--alma-sizing-panel-radius",
         "--alma-sizing-radius-5",
+        "--alma-sizing-spacing-1",
+        "--alma-sizing-spacing-4",
         "--alma-sizing-spacing-6",
         "--alma-sizing-spacing-7",
         "--alma-sizing-strokewidth-2"
@@ -14181,7 +14188,9 @@
       "composition": {
         "suggestedChildren": [
           "SidebarContainer",
-          "ListSectionHeader"
+          "ListSectionHeader",
+          "TreeSectionHeader",
+          "SidebarSeparator"
         ]
       }
     },
@@ -14322,7 +14331,9 @@
         ],
         "packages": []
       },
-      "tokens": []
+      "tokens": [
+        "--alma-sizing-archetype-separator-default-borderwidth"
+      ]
     },
     "Skeleton": {
       "source": "src/components/feedback/skeleton/Skeleton.vue",
@@ -17544,6 +17555,479 @@
       "composition": {
         "parent": "TraceLine",
         "accepts": "text"
+      }
+    },
+    "Tree": {
+      "source": "src/components/navigation/tree/Tree.vue",
+      "props": {
+        "label": {
+          "type": "String",
+          "required": true
+        },
+        "selectedValue": {
+          "type": "[String, null]",
+          "required": false
+        },
+        "defaultSelectedValue": {
+          "type": "String",
+          "required": false
+        },
+        "inlineDensity": {
+          "type": "String",
+          "required": false,
+          "defaultExpression": "'default'"
+        },
+        "guides": {
+          "type": "Boolean",
+          "required": false,
+          "defaultExpression": "true"
+        },
+        "compositionIntent": {
+          "type": "String",
+          "required": false
+        }
+      },
+      "events": [
+        "activate",
+        "update:selectedValue"
+      ],
+      "models": [
+        "selectedValue"
+      ],
+      "slots": [
+        "default"
+      ],
+      "dependencies": {
+        "components": [],
+        "modules": [
+          "src/components/navigation/tree/tree"
+        ],
+        "packages": [
+          "vue"
+        ]
+      },
+      "tokens": [],
+      "composition": {
+        "suggestedChildren": [
+          "TreeContainer"
+        ],
+        "singleElementSlots": [
+          "default"
+        ]
+      }
+    },
+    "TreeContainer": {
+      "source": "src/components/navigation/tree/TreeContainer.vue",
+      "props": {
+        "inlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "blockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "minInlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "maxInlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "minBlockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "maxBlockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "align": {
+          "type": "String",
+          "required": false
+        },
+        "justify": {
+          "type": "String",
+          "required": false
+        },
+        "overflow": {
+          "type": "String",
+          "required": false
+        },
+        "inset": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInline": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlock": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInlineStart": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInlineEnd": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlockStart": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlockEnd": {
+          "type": "unknown",
+          "required": false
+        },
+        "responsive": {
+          "type": "Object",
+          "required": false
+        },
+        "platform": {
+          "type": "String",
+          "required": false
+        },
+        "alignItems": {
+          "type": "String",
+          "required": false
+        },
+        "justifyContent": {
+          "type": "String",
+          "required": false
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "default"
+      ],
+      "dependencies": {
+        "components": [
+          "Container"
+        ],
+        "modules": [],
+        "packages": []
+      },
+      "tokens": [],
+      "composition": {
+        "suggestedChildren": [
+          "TreeStack"
+        ],
+        "singleElementSlots": [
+          "default"
+        ]
+      }
+    },
+    "TreeItem": {
+      "source": "src/components/navigation/tree/TreeItem.vue",
+      "props": {
+        "value": {
+          "type": "String",
+          "required": true
+        },
+        "label": {
+          "type": "String",
+          "required": true
+        },
+        "description": {
+          "type": "String",
+          "required": false
+        },
+        "expanded": {
+          "type": "Boolean",
+          "required": false,
+          "defaultExpression": "undefined"
+        },
+        "defaultExpanded": {
+          "type": "Boolean",
+          "required": false
+        },
+        "disabled": {
+          "type": "Boolean",
+          "required": false
+        },
+        "weight": {
+          "type": "String",
+          "required": false,
+          "defaultExpression": "'medium'"
+        },
+        "treatment": {
+          "type": "String",
+          "required": false,
+          "defaultExpression": "'solid'"
+        },
+        "size": {
+          "type": "String",
+          "required": false,
+          "defaultExpression": "'sm'"
+        },
+        "compositionIntent": {
+          "type": "String",
+          "required": false
+        },
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
+          "type": "String",
+          "required": false
+        },
+        "selectedBackground": {
+          "type": "String",
+          "required": false
+        },
+        "selectedForeground": {
+          "type": "String",
+          "required": false
+        },
+        "selectedOpacity": {
+          "type": "String",
+          "required": false
+        },
+        "fillOpacity": {
+          "type": "Number",
+          "required": false
+        }
+      },
+      "events": [
+        "update:expanded"
+      ],
+      "models": [
+        "expanded"
+      ],
+      "slots": [
+        "children",
+        "default",
+        "expandedLeading",
+        "leading",
+        "trailing"
+      ],
+      "dependencies": {
+        "components": [
+          "Icon",
+          "Inline",
+          "Item",
+          "ItemContent",
+          "ItemControl",
+          "Text"
+        ],
+        "modules": [
+          "src/components/navigation/tree/tree",
+          "src/composables/rowFeedback"
+        ],
+        "packages": [
+          "vue"
+        ]
+      },
+      "tokens": [
+        "--alma-color-focus-border",
+        "--alma-color-separator-default-border",
+        "--alma-sizing-radius-2",
+        "--alma-sizing-size-4",
+        "--alma-sizing-size-6",
+        "--alma-sizing-size-7",
+        "--alma-sizing-size-8",
+        "--alma-sizing-spacing-1",
+        "--alma-sizing-spacing-2",
+        "--alma-sizing-spacing-4",
+        "--alma-sizing-spacing-6",
+        "--alma-sizing-spacing-7",
+        "--alma-typography-caption-sm-fontsize",
+        "--alma-typography-label-sm-fontweight",
+        "--alma-zindex-raised"
+      ],
+      "composition": {
+        "suggestedChildren": [
+          "TreeItem",
+          "Icon",
+          "Tag"
+        ],
+        "singleElementSlots": [
+          "leading",
+          "expandedLeading",
+          "trailing"
+        ]
+      }
+    },
+    "TreeSectionHeader": {
+      "source": "src/components/navigation/tree/TreeSectionHeader.vue",
+      "props": {
+        "backgroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "foregroundToken": {
+          "type": "String",
+          "required": false
+        },
+        "opacityToken": {
+          "type": "String",
+          "required": false
+        },
+        "compositionIntent": {
+          "type": "String",
+          "required": false
+        },
+        "title": {
+          "type": "String",
+          "required": false
+        },
+        "insetInline": {
+          "type": "unknown",
+          "required": false,
+          "defaultExpression": "'md'"
+        },
+        "insetBlock": {
+          "type": "unknown",
+          "required": false,
+          "defaultExpression": "'spacing/5'"
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "actions",
+        "default"
+      ],
+      "dependencies": {
+        "components": [
+          "SectionHeader",
+          "Text"
+        ],
+        "modules": [
+          "src/components/layout/layout/layoutSpacing",
+          "src/composables/cardSurface"
+        ],
+        "packages": [
+          "vue"
+        ]
+      },
+      "tokens": [
+        "--alma-sizing-size-3",
+        "--alma-sizing-size-6",
+        "--alma-typography-label-sm-fontsize"
+      ],
+      "composition": {
+        "suggestedChildren": [
+          "Text",
+          "IconButton"
+        ]
+      }
+    },
+    "TreeStack": {
+      "source": "src/components/navigation/tree/TreeStack.vue",
+      "props": {
+        "distribution": {
+          "type": "String",
+          "required": false
+        },
+        "inlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "blockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "minInlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "maxInlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "minBlockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "maxBlockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "align": {
+          "type": "String",
+          "required": false
+        },
+        "justify": {
+          "type": "String",
+          "required": false
+        },
+        "overflow": {
+          "type": "String",
+          "required": false
+        },
+        "inset": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInline": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlock": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInlineStart": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInlineEnd": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlockStart": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlockEnd": {
+          "type": "unknown",
+          "required": false
+        },
+        "responsive": {
+          "type": "Object",
+          "required": false
+        },
+        "platform": {
+          "type": "String",
+          "required": false
+        },
+        "alignItems": {
+          "type": "String",
+          "required": false
+        },
+        "justifyContent": {
+          "type": "String",
+          "required": false
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "default"
+      ],
+      "dependencies": {
+        "components": [
+          "Stack"
+        ],
+        "modules": [],
+        "packages": []
+      },
+      "tokens": [],
+      "composition": {
+        "suggestedChildren": [
+          "TreeItem"
+        ]
       }
     },
     "ValueField": {
