@@ -5,6 +5,7 @@ export type ThemeDirectory=ExtensionGroup[]
 export type TreeEdit =
  | {action:'create';label:string;parent:string;id:string}
  | {action:'rename';id:string;label:string}
+ | {action:'resetName';id:string}
  | {action:'move';id:string;parent:string;before?:string}
  | {action:'ungroup';id:string}
 export const treeRoot='archetypes'
@@ -53,7 +54,7 @@ export function effectiveDirectory(config:ThemeBuilderConfig,defaults:ThemeDirec
  if(!extra.length)return saved
  return [{...saved[0],tokens:[...saved[0].tokens,...extra.map(item=>item.value)]},...saved.slice(1)]
 }
-export function editDirectory(config:ThemeBuilderConfig,directory:ThemeDirectory,items:TreeItem[],edit:TreeEdit){
+export function editDirectory(config:ThemeBuilderConfig,directory:ThemeDirectory,items:TreeItem[],edit:TreeEdit,presetNames?:ReadonlyMap<string,string>){
  if(config.themes.revision?.version!==51)throw Error('Editable groups require Core 51')
  const next=directory.map(group=>({...group,tokens:[...group.tokens]}))
  const index=new Map(next.map(group=>[group.id,group]))
@@ -79,9 +80,11 @@ export function editDirectory(config:ThemeBuilderConfig,directory:ThemeDirectory
    parent!.tokens.splice(parent!.tokens.indexOf(edit.id),1,...group.tokens)
    next.splice(next.indexOf(group),1)
  }else{
-   if(!edit.label.trim())throw Error('Enter a name')
-   if(group)group.label=edit.label.trim()
-   else entries.set(edit.id,edit.label.trim())
+   const name=edit.action==='rename'?edit.label:presetNames?.get(edit.id)
+   if(name===undefined||edit.action==='resetName'&&!group&&!edit.id.startsWith('archetypes/'))throw Error('No preset name for '+edit.id)
+   if(!name.trim())throw Error('Enter a name')
+   if(group)group.label=name.trim()
+   else entries.set(edit.id,name.trim())
  }
  validateDirectory(next)
  for(const node of next){
@@ -93,7 +96,14 @@ export function editDirectory(config:ThemeBuilderConfig,directory:ThemeDirectory
    }
  }
  const extended=config.themes.extended
- if(edit.action==='rename'&&!group){
+ if(edit.action==='resetName'&&!group){
+  const path='theme/default/'+edit.id
+  const schema=extended.facets?.[path]
+  if(schema){
+   delete schema.label
+   if(!Object.keys(schema).length)delete extended.facets![path]
+  }
+ }else if(edit.action==='rename'&&!group){
   const path=edit.id.startsWith('archetypes/')?'theme/default/'+edit.id:edit.id
   const schema=(extended.facets??={})[path]??={}
   schema.label=edit.label.trim()

@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {initialize,generateTokenDocument} from '../src'
+import {initialize,generateTokenDocument,readRegistry,productArtifact,webFiles} from '../src'
 import {defaultDirectory,editDirectory,effectiveDirectory,validateDirectory,treeRoot,type TreeEdit} from '../src/editor/themeTree'
 
 it('validates moves and preserves membership order through rename, ungroup and reopen',()=>{
@@ -29,6 +29,61 @@ it('validates moves and preserves membership order through rename, ungroup and r
  expect(generateTokenDocument(restored).theme).toEqual(before)
  expect(()=>validateDirectory([{id:treeRoot,label:'Root',tokens:[folder]}])).toThrow(/missing/i)
 },60000)
+
+it('restores a preset name without reseeding, moving or changing its authored choices',()=>{
+ const {config}=initialize({revision:51})
+ const id='archetypes/controlSurface'
+ const path='theme/default/'+id
+ const custom='themes/extends/child'
+ const items=[{value:id,label:'Actions'},{value:custom,label:'ControlSurface'}]
+ const directory=defaultDirectory([{id:'base',label:'Actions group',standalone:false,items}],[])
+ const ext=config.themes.extended
+ const schema=(ext.facets??={})[path]={label:'Actions',elements:[]}
+ const names=new Map([['group/base','Base Surfaces'],[id,'ControlSurface']])
+ const restore=(key:string)=>editDirectory(config,effectiveDirectory(config,directory,items),items,{action:'resetName',id:key},names)
+ restore('group/base')
+ expect(ext.organization?.archetypes?.[1]).toEqual({id:'group/base',label:'Base Surfaces',tokens:[id,custom]})
+ const before=JSON.stringify(config)
+ expect(()=>restore(custom)).toThrow(/No preset name/)
+ expect(()=>restore(id)).toThrow(/Duplicate name/)
+ expect(JSON.stringify(config)).toBe(before)
+ items[1].label='Child'
+ restore(id)
+ expect(schema).toEqual({elements:[]})
+ expect(ext.organization?.archetypes?.[1].tokens).toEqual([id,custom])
+},30000)
+
+it('keeps public IDs and Button output identical after moving, renaming and resetting ControlSurface',()=>{
+ const {config}=initialize({revision:51})
+ const id='archetypes/controlSurface',base='group/base',nested='group/nested'
+ const items=[{value:id,label:'ControlSurface'}]
+ const names=new Map([[base,'Base Surfaces'],[id,'ControlSurface']])
+ const defaults=defaultDirectory([{id:'base',label:'Base Surfaces',standalone:false,items}],[])
+ function output(){
+   const reopened=initialize({draft:{version:2,config:structuredClone(config)}}).config
+   const registry=readRegistry(reopened)
+   const button=registry.componentRecipes!.filter(recipe=>recipe.id==='Button')
+   expect(button).toHaveLength(1)
+   const scoped=productArtifact({...registry,componentRecipes:button},{mode:'optimized'}).registry
+   const files=webFiles(scoped,{prefix:'alma'})
+   expect(files['components/button.css']).toBeTruthy()
+   return {ids:registry.tokens.map(token=>token.metadata.id),files}
+ }
+ const before=output()
+ const apply=(edit:TreeEdit)=>editDirectory(config,effectiveDirectory(config,defaults,items),items,edit,names)
+ apply({action:'create',id:nested,parent:treeRoot,label:'Nested'})
+ apply({action:'rename',id:base,label:'Basis'})
+ apply({action:'rename',id,label:'Actions'})
+ items[0].label='Actions'
+ apply({action:'move',id,parent:nested})
+ expect(output()).toEqual(before)
+ apply({action:'resetName',id})
+ items[0].label='ControlSurface'
+ apply({action:'resetName',id:base})
+ expect(config.themes.extended.facets?.['theme/default/'+id]).toBeUndefined()
+ expect(config.themes.extended.organization?.archetypes?.find(g=>g.id===nested)?.tokens).toEqual([id])
+ expect(output()).toEqual(before)
+},90000)
 
 import {createArchetype,addElement,removeElement} from '../src/editor/themeDefinitions'
 import {updateVisualPolicy,visualId} from '../src/editor/visualStates'
