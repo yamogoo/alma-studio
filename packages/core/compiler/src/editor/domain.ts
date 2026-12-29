@@ -2939,7 +2939,15 @@ export function resolveTheme(
   // Direct bindings may use intermediate tones without shifting Hover, Pressed or prominence.
   const scaleColors = colors.some(color => color.supplemental) ? colors.filter(color => !color.supplemental) : colors;
   const result = resolveThemeModel(
-    model(sourceAliases.map(alias=>({...alias,id:engineIdentity(alias.id),exportId:alias.exportId?engineIdentity(alias.exportId):undefined}))),
+    sourceAliases.map(alias=>{
+      const projected=model({...alias,id:engineIdentity(alias.id),exportId:alias.exportId?engineIdentity(alias.exportId):undefined})
+      // An extension can inherit a public preset channel. The private
+      // relationship engine's axis shorthand cannot identify that source.
+      if(pairing.revision?.version===51&&alias.extension==='custom')
+        for(const mode of ['light','dark'] as const)
+          if(alias[mode].startsWith('theme/default/archetypes/'))projected[mode]=alias[mode]
+      return projected
+    }),
     scaleColors,
     statePattern,
     model(baseEntries(stateOverrides)),

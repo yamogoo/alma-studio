@@ -122,6 +122,7 @@ export function transferChannelReferences(config:ThemeBuilderConfig,from:string[
    visit(facet.states)
    visit(facet.matrix?.pairs)
  }
+ if(themes.revision?.version===51)visit(themes.revision.appearanceBindings)
  for(const area of [themes.aliases,themes.modules,themes.contrast,themes.gradients,themes.surfaceBases,themes.componentOverrides,themes.default,themes.revision?.relative,themes.stateApplications,
     themes.stateOverrides,themes.transparency.overrides,axes?.appearance,components.recipeOverrides,config.settings?.interaction?.targets,config.products])visit(area)
 }

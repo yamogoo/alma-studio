@@ -7,8 +7,8 @@ export function facetOwner(config:ThemeBuilderConfig,id:string){
   const facets=config.themes.extended.facets??{}
   // A moved element retains its original storage address, including its
   // former owner's prefix. Explicit membership also owns its coordinates.
-  const part=id.startsWith('themes/extends/')?id.split('/').slice(0,4).join('/'):id
-  return Object.keys(facets).find(key=>facets[key].elements?.includes(part))??id
+  return Object.keys(facets).find(key=>facets[key].elements?.some(part=>
+    id===part||id.startsWith('themes/extends/')&&id.startsWith(part+'/')))??id
 }
 export function ownsFacetPath(config:ThemeBuilderConfig,owner:string,path:string){
   const elements=owner.startsWith('themes/extends/')&&config.themes.extended.facets?.[owner]?.elements
@@ -21,6 +21,7 @@ export function baseElement(config:ThemeBuilderConfig,owner:string,id:string){
  const parent=config.themes.extended.facets?.[owner]?.parent
  if(!parent)return
  if(id===owner)return parent
+ if(parent.startsWith('theme/default/archetypes/'))return parent+id.slice(owner.length)
  const key=id.split('/').at(-1)
  return authoredParts(config,parent)?.find(part=>part.split('/').at(-1)===key)
 }
@@ -62,6 +63,11 @@ export function contextKey({intent,treatment}:Selection){
    return value==='default'?[]:[axis,value]
  }).join('/')
 }
+// Existing authored matrices keep the unqualified scalar. Preset copies
+// keep all named pairs, including the first one, at qualified addresses.
+export function initialContext(matrix?:ThemeMatrix){
+ return matrix?contextKey({intent:String(matrix.axes.intent?.initial??'default'),treatment:String(matrix.axes.treatment?.initial??'default')}):''
+}
 export function activeContext(matrix:ThemeMatrix,key:string){
  const pair=matrix.pairs[key]
  return Object.hasOwn(matrix.pairs,key)&&!!pair&&paintAxes.every(axis=>!matrix.axes[axis]?.inactive?.[pair[axis]])
@@ -69,10 +75,11 @@ export function activeContext(matrix:ThemeMatrix,key:string){
 export function inactivePart(matrix:ThemeMatrix|undefined,part:string,parts:Set<string>){
  if(!matrix)return false
  const key=partContext(matrix,part)
- return !!key&&!activeContext(matrix,key)&&parts.has(part.slice(0,-key.length-1))
+ return !!key&&!activeContext(matrix,key)&&parts.has(part.slice(0,-key.length-1)+(initialContext(matrix)?'/'+initialContext(matrix):''))
 }
 export function contextPath(base:string,key:string){
  if(!key)return base
+ base=base.replace(/\/intent\/[^/]+(?:\/treatment\/[^/]+)?(?=\/[^/]+$)|\/treatment\/[^/]+(?=\/[^/]+$)/,'')
  const index=base.lastIndexOf('/')
  return base.slice(0,index)+'/'+key+base.slice(index)
 }
@@ -89,9 +96,11 @@ export function withoutContext(path:string,key:string){
  return key?path.replace('/'+key+'/','/'):path
 }
 export function assertMatrix(owner:string,matrix:ThemeMatrix){
- if(!matrix.axes||!matrix.pairs||!Object.hasOwn(matrix.pairs,''))throw Error('Missing base pair at '+owner)
+ if(!matrix.axes)throw Error('Missing base pair at '+owner)
+ const first=initialContext(matrix)
+ if(!matrix.pairs||!Object.hasOwn(matrix.pairs,first))throw Error('Missing base pair at '+owner)
  for(const [name,axis] of Object.entries(matrix.axes)){
-  if(!paintAxes.some(a=>a===name)||!Array.isArray(axis.choices)||!axis.choices.length||axis.initial!=='default'||axis.choices[0]!==axis.initial||
+  if(!paintAxes.some(a=>a===name)||!Array.isArray(axis.choices)||!axis.choices.length||typeof axis.initial!=='string'||axis.choices[0]!==axis.initial||axis.choices.slice(1).includes('default')||
      axis.choices.some(key=>!validMetaName(key)||!Object.hasOwn(axis.labels,key)||!axis.labels[key].trim())||
      new Set(axis.choices).size!==axis.choices.length)throw Error('Invalid shared axis '+owner+' '+name)
   if(axis.inactive&&(!Object.keys(axis.inactive).length||Array.isArray(axis.inactive)))throw Error('Invalid inactive options '+owner)
@@ -100,7 +109,7 @@ export function assertMatrix(owner:string,matrix:ThemeMatrix){
       throw Error('Invalid inactive '+name+' '+key)
  }
  for(const [key,pair] of Object.entries(matrix.pairs)){
-  if(key!==contextKey(pair)||!key&&(pair.parent!==''||pair.copy))throw Error('Invalid pair identity '+owner+' '+key)
+  if(key!==contextKey(pair)||key===first&&(pair.parent!==first||pair.copy))throw Error('Invalid pair identity '+owner+' '+key)
   for(const name of paintAxes){
     const axis=matrix.axes[name]
     if(axis?!accepts(axis,pair[name]):pair[name]!=='default')throw Error('Unknown '+name+' '+pair[name])
@@ -114,7 +123,7 @@ export function assertMatrix(owner:string,matrix:ThemeMatrix){
     throw Error('Unavailable source pair '+pair.parent+' for '+key)
   const seen=new Set<string>()
   let parent=key
-  while(parent){
+  while(parent!==first){
    if(seen.has(parent))throw Error('Cyclic pair inheritance '+owner+' '+parent)
    seen.add(parent)
    if(!Object.hasOwn(matrix.pairs,parent))throw Error('Missing source pair '+owner+' '+parent)
@@ -187,7 +196,7 @@ export function facetCoordinates(config:ThemeBuilderConfig,id:string){
 export function matrixChannels(matrix:ThemeMatrix,bases:ResolvedAlias[],extra:Map<string,string>,partOf:(path:string)=>string,alias:(id:string,ref:string)=>ResolvedAlias){
  const channels:ResolvedAlias[]=[]
  for(const [key,pair] of Object.entries(matrix.pairs)){
-   if(!key||!activeContext(matrix,key))continue
+   if(key===initialContext(matrix)||!activeContext(matrix,key))continue
    for(const base of bases){
      const id=contextPath(base.id,key)
      const token=alias(id,contextPath(base.id,pair.parent))

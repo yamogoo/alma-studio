@@ -4,7 +4,7 @@ import {archetypeColorPath} from './keyColorReference'
 import {readRegistry} from './dtcg/registry'
 import {dependencyIndex} from './dtcg/tokenClosure'
 import {recipeDependencyIds} from './dtcg/recipes'
-import {ownsFacetPath,assertMatrix,authoredParts,contextOf,contextPath,type PaintAxis} from './themeFacets'
+import {initialContext,ownsFacetPath,assertMatrix,authoredParts,contextOf,contextPath,type PaintAxis} from './themeFacets'
 import {checkConsumers,transferChannelReferences} from './namedChannels'
 import {visualId,visualOrder} from './visualStates'
 import {removeElement,customRoot} from './themeDefinitions'
@@ -86,7 +86,8 @@ export function reviewThemeRemoval({config,directory,id,consumers,replace={}}:Re
     if(roots.includes(key))continue
     for(const [part,rows] of Object.entries(facet.states?.rows??{}))
       for(const [state,row] of Object.entries(rows))
-        for(const [base,values] of Object.entries(row?.values??{}))colorsOf(values,part+' · '+state+' · '+base,row?.locked)
+        for(const bindings of [row?.values,row?.copy])
+          for(const [base,values] of Object.entries(bindings??{}))colorsOf(values,part+' · '+state+' · '+base,row?.locked)
     for(const [pair,entry] of Object.entries(facet.matrix?.pairs??{}))
       for(const [base,values] of Object.entries(entry.copy??{}))colorsOf(values,base+' · '+pair)
   }
@@ -136,7 +137,7 @@ export function reviewThemeRemoval({config,directory,id,consumers,replace={}}:Re
    else inspect(modes,path)
   }
   for(const [owner,schema] of Object.entries(extended.facets??{})){
-    if(schema.parent&&remove.has(schema.parent)&&!remove.has(owner))conflicts.add(owner+' → '+schema.parent)
+    if(schema.parent&&roots.includes(schema.parent)&&!remove.has(owner))conflicts.add(owner+' → '+schema.parent)
     if(!remove.has(owner.replace(/^theme\/default\//,''))){
       // Only state bindings and pair snapshots can refer to token paths.
       // Facet labels remain text even when they spell a removed public ID.
@@ -242,7 +243,7 @@ export function reviewFacetOption({config,owner,axis,key,action,consumers}:Facet
     const extras=new Set(Object.entries(tables??{}).filter(([id])=>id===owner||ownsFacetPath(config,owner,id))
       .flatMap(([,t])=>Object.values(t.channels??{})))
     for(const {metadata:{id},type} of before.tokens){
-      if(type!=='color'||!(ownsFacetPath(config,owner,id)||extras.has(id))||contextOf(matrix,id)||id.includes('/state/'))continue
+      if(type!=='color'||!(ownsFacetPath(config,owner,id)||extras.has(id))||contextOf(matrix,id)!==initialContext(matrix)||id.includes('/state/'))continue
       for(const context of pairs)for(const state of visualOrder)paths.add(visualId(contextPath(id,context),state))
     }
     count=before.tokens.filter(t=>paths.has(t.metadata.id)).length

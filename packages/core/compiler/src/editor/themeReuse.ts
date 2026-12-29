@@ -1,9 +1,10 @@
 import {type ThemeBuilderConfig,extendedRoleTokenPath} from './domain'
 import {authoredParts,facetOwner,scrollRoot,baseElement,facetCoordinates,activeContext,ownsFacetPath} from './themeFacets'
-import {createArchetype,customRoot,publicKey,elementName,addElement} from './themeDefinitions'
+import {createArchetype,rolePath,customRoot,publicKey,elementName,addElement} from './themeDefinitions'
 import {channelInventory} from './namedChannels'
 import {type ThemeDirectory,validateDirectory,treeRoot} from './themeTree'
 import {assertFacetOwners,authoredChannelName,editDefinition,definitionPaths,type ArchetypeFacets} from './visualStates'
+import {presetRoot,projectPresets} from './presetReuse'
 import {generateTokenDocument} from './tokenIo'
 
 interface ReuseRequest {
@@ -17,6 +18,7 @@ interface ReuseRequest {
 /** Only rebase binding records. Authored labels and opaque metadata are never path substitutions. */
 function rebase<T>(source:T,ids:Map<string,string>):T {
  function path(key:string){
+   if(ids.has(key))return ids.get(key)!
    if(!key.startsWith(customRoot)&&!key.startsWith(scrollRoot+'/'))return key
    for(const [from,to] of ids)if(key===from||key.startsWith(from+'/'))return to+key.slice(from.length)
    return key
@@ -42,6 +44,11 @@ function inheritSettings(source:ThemeBuilderConfig,config:ThemeBuilderConfig,fro
    return changed?output:undefined
  }
  const {themes}=config
+ for(const [name,patch] of Object.entries(source.themes.revision?.appearanceBindings??{})){
+   const records=themes.revision!.appearanceBindings??={}
+   const output=transfer(patch,records[name])
+   if(output)records[name]=output
+ }
  const relative=transfer(source.themes.revision?.relative,themes.revision!.relative)
  if(relative)themes.revision!.relative=relative
  transfer(source.themes.transparency.overrides,themes.transparency.overrides)
@@ -56,6 +63,11 @@ function detach(config:ThemeBuilderConfig,id:string){
  const parent=schema.parent
  if(!parent)throw Error('Missing parent for '+id)
  // Resolve on a snapshot. Mutate only the requested descendant.
+ if(parent.startsWith(presetRoot)){
+   projectPresets(structuredClone(config),config,new Map([[parent,id]]),false,new Map(),true)
+   delete schema.parent
+   return
+ }
  const source=facets[parent].parent?structuredClone(config):config
  if(facets[parent].parent)detach(source,parent)
  const base=source.themes.extended
@@ -66,10 +78,10 @@ function detach(config:ThemeBuilderConfig,id:string){
    if(originalPart)ids.set(originalPart,part)
  }
  for(const role of ext.roles){
-   const key=customRoot+role.path
-   if(!authoredParts(config,id)!.includes(key))continue
+   const key=authoredParts(config,id)!.find(part=>rolePath(config,part)===role.path)
+   if(!key)continue
    const path=baseElement(config,id,key)
-   const prior=base.roles.find(r=>customRoot+r.path===path)
+   const prior=path&&base.roles.find(r=>r.path===rolePath(source,path))
    if(!prior)continue
    for(const key of role.channels){
      if(prior.values[key])role.values[key]=rebase(prior.values[key],ids)
@@ -83,6 +95,7 @@ function detach(config:ThemeBuilderConfig,id:string){
    for(const state of Object.keys(rows) as (keyof typeof rows)[]){
      const current=schema.states?.rows?.[part]?.[state]
      if(!current)continue
+     if(rows[state]?.copy)current.copy={...rows[state].copy,...current.copy}
      for(const [key,values] of Object.entries(rows[state]?.values??{})){
        const local=current.values??={}
        local[key]={...values,...local[key]}
@@ -105,7 +118,7 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
  assertFacetOwners(config)
  const candidate=structuredClone(config)
  const ext=candidate.themes.extended
- const facets=ext.facets
+ const facets=ext.facets??={}
  const next=structuredClone(directory)
  const container=next.find(item=>item.tokens.includes(id))
  if(!facets||!container||id===treeRoot||candidate.themes.revision?.version!==51)throw Error('Choose an editable archetype')
@@ -122,11 +135,19 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
    if(group&&linked)throw Error('Select one archetype to extend')
    if(container.tokens.some(key=>(groups.get(key)?.label??facets[key]?.label)?.toLowerCase()===name.toLowerCase()))
      throw Error('Duplicate name '+name)
+   const presets=new Map<string,string>()
    function allocate(key:string){
      const node=groups.get(key)
      if(node){
        ids.set(key,'group/'+crypto.randomUUID())
        node.tokens.forEach(allocate)
+     }else if(key.startsWith('archetypes/')){
+       const owner='theme/default/'+key
+       const title=key.slice('archetypes/'.length)
+       const keyName=group?prefix+'-'+title.toLowerCase():prefix
+       const target=createArchetype(candidate,group?name+' '+(facets[owner]?.label??title):name,keyName)
+       ids.set(key,target)
+       presets.set(owner,target)
      }else{
        const schema=facets![key]
        if(!schema||!authoredParts(config,key))throw Error('Choose an authored definition · '+key)
@@ -140,12 +161,14 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
    const parts=new Map<string,string>()
    for(const [old,target] of ids){
      for(const part of authoredParts(config,old)??[]){
-       const key=part===old?target:target+'/'+part.split('/').at(-1)
+       const key=part===old?target:part.startsWith(old+'/')?target+part.slice(old.length):target+'/'+part.split('/').at(-1)
        if(ext.tables?.[key])throw Error('Element path reserved · '+key)
        parts.set(part,key)
      }
    }
+   if(presets.size)projectPresets(config,candidate,presets,linked,parts)
    for(const [old,target] of ids){
+     if(old.startsWith('archetypes/'))continue
      const group=groups.get(old)
      if(group){
        next.push({id:target,label:old===id?name:group.label,tokens:group.tokens.map(key=>ids.get(key)!)})
@@ -164,7 +187,7 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
        schema.parent=old
        for(const pair of Object.values(schema.matrix?.pairs??{}))delete pair.copy
        for(const rows of Object.values(schema.states?.rows??{}))
-         for(const row of Object.values(rows))delete row.values
+         for(const row of Object.values(rows)){delete row.values;delete row.copy}
      }
      for(const part of authoredParts(snapshot,old)!){
        const table=source.tables![part]
@@ -172,10 +195,10 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
        const definition={...structuredClone(table),channels:rebase(table.channels,parts)}
        if(linked)delete definition.names
        ;(ext.tables??={})[key]=definition
-       const role=source.roles.find(r=>customRoot+r.path===part)
+       const role=source.roles.find(r=>r.path===rolePath(snapshot,part))
        if(!role)throw Error('Missing channel definitions '+part)
        const copy=structuredClone(role)
-       copy.path=key.slice(customRoot.length)
+       copy.path=rolePath(candidate,key)
        copy.id='role-'+crypto.randomUUID()
        copy.channelIds=Object.fromEntries(role.channels.map(k=>[k,crypto.randomUUID()]))
        copy.values=rebase(role.values,parts)

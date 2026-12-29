@@ -1,4 +1,4 @@
-import {ownsFacetPath,activeContext,contextOf,withoutContext} from './themeFacets'
+import {initialContext,contextPath,ownsFacetPath,activeContext,contextOf,withoutContext} from './themeFacets'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {availableSurface,controlPaintState,type SurfaceOwner} from './intentPolicy'
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
@@ -92,7 +92,7 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
       if(!matrix)continue
       const key=contextOf(matrix,path)
       if(!key||activeContext(matrix,key))continue
-      const base=withoutContext(path,key)
+      const base=contextPath(withoutContext(path,key),initialContext(matrix))
       if(byId.has(base)&&(ownsFacetPath(config,owner,base)||Object.entries(config.themes.extended.tables??{}).some(
         ([id,table])=>(id===owner||ownsFacetPath(config,owner,id))&&Object.values(table.channels??{}).includes(base))))return true
     }

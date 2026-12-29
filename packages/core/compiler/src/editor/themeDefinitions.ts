@@ -1,4 +1,4 @@
-import {authoredParts,contextPath} from './themeFacets'
+import {initialContext,facetSchema,authoredParts,contextPath} from './themeFacets'
 import {ALMA_EXTENDED_ROOT,extendedRoleTokenPath,type ThemeBuilderConfig,type ExtendedSemanticRole} from './domain'
 import {newRole} from './themeTokens'
 import {channelKey,channelInventory,checkConsumers,transferChannelReferences,changeCustomRole,type ChannelKey} from './namedChannels'
@@ -55,16 +55,31 @@ function storageKey(channel:string):ChannelKey{
  if(channel==='background'||channel==='foreground'||channel==='border')return channel
  return channelKey('foreground',channel)
 }
-function pathFor(id:string){
+export function rolePath(config:ThemeBuilderConfig,id:string){
+ const key=initialContext(facetSchema(config,id)?.matrix)
+ if(key)id+='/'+key
  return id.startsWith(customRoot)?id.slice(customRoot.length):'local/'+id.replace(/^theme\/default\/archetypes\//,'').toLowerCase()
 }
 /** A named color extension has no implicit component property. Only explicit mappings bind it. */
 export function addColorChannel(config:ThemeBuilderConfig,id:string,label:string,reference:string){
- const table=editDefinition(config,id)
  const channel=publicKey(label)
- if(!reference||table.channels?.[channel]||Object.values(table.names??{}).some(name=>name.toLowerCase()===label.trim().toLowerCase()))throw Error('Missing source or duplicate channel '+label)
- const key=storageKey(channel)
- const path=pathFor(id)
+ return registerChannel(config,id,channel,reference,storageKey(channel),label)
+}
+
+/** Reuse the preset's typed channel and its localized fallback label. */
+export function addPresetChannel(config:ThemeBuilderConfig,id:string,channel:string,reference:string){
+ const key=channel.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())
+ const storage=key.startsWith('border-')?channelKey('border',key.slice(7))
+   :key.startsWith('foreground-')?channelKey('foreground',key.slice(11))
+   :storageKey(key==='default'?'channel-default':key)
+ return registerChannel(config,id,channel,reference,storage)
+}
+
+function registerChannel(config:ThemeBuilderConfig,id:string,channel:string,reference:string,key:ChannelKey,label?:string){
+ const table=editDefinition(config,id)
+ if(!reference||table.channels?.[channel]||label&&Object.values(table.names??{}).some(name=>name.toLowerCase()===label.trim().toLowerCase()))
+   throw Error('Missing source or duplicate channel '+channel)
+ const path=rolePath(config,id)
  const roles=config.themes.extended.roles
  let role:ExtendedSemanticRole|undefined=roles.find(item=>item.path===path)
  if(!role){
@@ -79,7 +94,7 @@ export function addColorChannel(config:ThemeBuilderConfig,id:string,label:string
  role.values[key]={light:reference,dark:reference}
  const token=extendedRoleTokenPath(role,key)
  ;(table.channels??={})[channel]=token
- if(!['background','foreground','border','value'].includes(channel))(table.names??={})[channel]=label.trim()
+ if(label&&!['background','foreground','border','value'].includes(channel))(table.names??={})[channel]=label.trim()
  channelInventory(config)
  return token
 }
@@ -87,7 +102,7 @@ export function removeElement(input:ThemeBuilderConfig,id:string,consumers?:unkn
  const owner=facetOwner(input,id)
  const schema=input.themes.extended.facets?.[owner]
  if(!schema||!authoredParts(input,owner)?.includes(id))throw Error('Review required bindings for '+id)
- const role=input.themes.extended.roles.find(row=>row.path===pathFor(id))
+ const role=input.themes.extended.roles.find(row=>row.path===rolePath(input,id))
  if(!role)throw Error('Missing authoring source for '+id)
  const candidate=structuredClone(input)
  const facets=candidate.themes.extended.facets![owner]

@@ -1,4 +1,4 @@
-import {authoredParts,ownsFacetPath,baseElement,facetOwner,scrollRoot,assertMatrix,inactivePart,matrixChannels,type ThemeMatrix} from './themeFacets'
+import {initialContext,authoredParts,ownsFacetPath,baseElement,facetOwner,scrollRoot,assertMatrix,inactivePart,matrixChannels,type ThemeMatrix} from './themeFacets'
 import type {ControlState, PaintRow} from './intentPolicy'
 import type {ThemeBuilderConfig,ThemeMode,ResolvedAlias} from './domain'
 import type {ContrastGraph} from './contrast'
@@ -13,6 +13,9 @@ export interface VariantPaint extends PaintRow {
   pattern?:boolean
   locked?:boolean
   values?:Record<string,Partial<Record<ThemeMode,string>>>
+  // Independent initial paint for a copied state. Reset removes the local
+  // exception only, preserving the original per-appearance composition.
+  copy?:Record<string,Pick<ResolvedAlias,'light'|'dark'|'lightOpacityRef'|'darkOpacityRef'>>
 }
 export interface ThemeTable {
   label?:string
@@ -84,6 +87,7 @@ export function assertFacetOwners(config:ThemeBuilderConfig){
    let parent=entry.parent
    while(parent!==undefined){
      if(chain.has(parent))throw Error('Cyclic archetype inheritance '+owner)
+     if(owner.startsWith('themes/extends/')&&parent.startsWith('theme/default/archetypes/'))break
      if(!owner.startsWith('themes/extends/')||!parent.startsWith('themes/extends/')||!facets?.[parent]||!authoredParts(config,parent))
        throw Error('Missing archetype parent '+parent)
      chain.add(parent)
@@ -118,7 +122,10 @@ export function visualRow(config:ThemeBuilderConfig,path:string){
   if(!facets)return
   const part=Object.keys(tables??{}).find(id=>Object.values(tables![id].channels??{}).includes(base))??visualPart(base)
   const owner=Object.keys(facets).find(id=>part===id||ownsFacetPath(config,id,part)||facets[id].elements?.includes(part))
-  return owner?facets[owner].states?.rows?.[part]?.[state]:undefined
+  if(!owner)return
+  const initial=initialContext(facets[owner].matrix)
+  const coordinate=initial&&tables?.[part]?.channels?part+'/'+initial:part
+  return facets[owner].states?.rows?.[coordinate]?.[state]
 }
 export function visualPart(path:string){
   if(path.startsWith('themes/extends/'))return path.slice(0,path.lastIndexOf('/'))
@@ -166,6 +173,8 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
     const partOf=(base:string)=>extra.get(base)??visualPart(base)
     if(facet.matrix){
       const contextual=matrixChannels(facet.matrix,bases,extra,partOf,alias)
+      const first=initialContext(facet.matrix)
+      if(first)for(const base of bases)extra.set(base.id,partOf(base.id)+'/'+first)
       for(const token of contextual){
         if(byId.has(token.id))throw Error('Duplicate context channel '+token.id)
         graph.theme.push(token)
@@ -186,7 +195,9 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
       if(row?.targets&&!row.targets.includes(base.id)&&!row.values?.[base.id])continue
       const token=alias(id,base.id)
       if(row?.independent)for(const mode of ['light','dark'] as const){
-        const value=row.values?.[base.id]?.[mode]
+        const snapshot=row.copy?.[base.id]
+        const value=row.values?.[base.id]?.[mode]??snapshot?.[mode]
+        if(snapshot)token[`${mode}OpacityRef`]=snapshot[`${mode}OpacityRef`]
         if(value!==undefined){
           if(archetypeColorPath(value))references.add(value)
           else if(!palette.has(value)&&!(isMetaColor(value)&&byId.has(value))&&!/^#[a-f0-9]{6}([a-f0-9]{2})?$/i.test(value))throw Error('Missing visual reference '+id+' → '+value)
@@ -214,16 +225,43 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
       byId.set(id,token)
     }
   }
+  const appearance=config.axes?.selection.appearance
+  const patches=appearance&&config.themes.revision?.appearanceBindings?.[appearance]
+  if(appearance&&patches){
+    const mode=config.axes!.appearance[appearance].colorMode
+    for(const [path,value] of Object.entries(patches)){
+      if(!path.startsWith('themes/extends/'))continue
+      const token=byId.get(path)
+      if(!token)continue
+      const local=visualRow(config,path)?.values?.[visualBase(path)]?.[mode]
+      const opacity=config.themes.transparency.overrides[path]?.[mode]
+      const opacityRef=opacity&&opacity!=='inherit'?opacity:value.opacityRef
+      token[mode]=local??value.colorRef
+      token[`${mode}ColorValue`]={colorRef:token[mode],opacityRef}
+      token[`${mode}OpacityRef`]=opacityRef
+      delete token[`${mode}Hex`]
+    }
+  }
   // A derived definition links matching generated coordinates to the parent.
   // Local state edits win per mode. Unshared coordinates keep their own rules.
   for(const [owner,facet] of Object.entries(facets)){
     if(!facet.parent)continue
+    if(facet.parent.startsWith('theme/default/archetypes/')&&!graph.theme.some(t=>t.id.startsWith(facet.parent+'/')))
+      throw Error('Missing archetype parent '+facet.parent)
     for(const row of graph.theme){
       if(!ownsFacetPath(config,owner,row.id)||!row.id.match(/\/(state|intent|treatment)\//))continue
       const element=facet.elements?.find(part=>row.id.startsWith(part+'/'))??owner
       const origin=baseElement(config,owner,element)
       if(!origin)continue
-      const source=origin+row.id.slice(element.length)
+      let source=origin+row.id.slice(element.length)
+      if(origin.startsWith('theme/default/archetypes/')){
+        const state=tableAxes(row.id).state
+        if(!state)continue
+        const base=byId.get(visualBase(row.id))?.light
+        if(!base?.startsWith(origin+'/'))continue
+        source=base.replace('/state/default/','/state/'+state+'/')
+        if(source===base)source=visualId(base,state as Variant)
+      }
       if(!byId.has(source))continue
       const local=visualRow(config,row.id)?.values?.[visualBase(row.id)]
       for(const mode of ['light','dark'] as const){

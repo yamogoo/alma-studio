@@ -141,7 +141,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  // match a legacy path. Their keys already use the revision's own grammar.
  const definitions=input.themes.revision?.version===51&&input.themes.extended
    ? {tables:input.themes.extended.tables,facets:input.themes.extended.facets,
-      labels:new Map(input.themes.extended.roles?.map(role=>[role.id,role.label]))} : undefined;
+      roles:new Map(input.themes.extended.roles?.map(role=>[role.id,role]))} : undefined;
  if(definitions){
    delete input.themes.extended.tables;
    delete input.themes.extended.facets;
@@ -325,7 +325,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
    allowedAliases.add(id);
    allowedAliases.add(ALMA_MODULES_ROOT+'/'+id);
   }
-  next.themes.transparency.overrides=Object.fromEntries(Object.entries(next.themes.transparency.overrides).filter(([id])=>allowedAliases.has(canonicalSemanticPath(id))||isCurrentInteractiveId(id)));applyAlmaBorderRelationships(next)}if(legacySheet){for(const property of ["padding","radius"]as const){const id=`component/default/composed/sheet/${property}`;if(!next.components.overrides.some(token=>token.id===id))next.components.overrides.push({id,reference:legacySheet[property],density:Object.fromEntries((["default","compact","comfortable"]as const).map(mode=>[mode,legacySheetDensity?.[mode]?.[property]??legacySheet[property]]))})}next.migrationIssues??=[];if(!next.migrationIssues.some(issue=>issue.id==="legacy-sheet"))next.migrationIssues.push({id:"legacy-sheet",severity:"warning",path:"component/default/composed/sheet",message:"Legacy compatibility owner: sheet. Visual geometry preserved; not a canonical archetype."})}
+  next.themes.transparency.overrides=Object.fromEntries(Object.entries(next.themes.transparency.overrides).filter(([id])=>allowedAliases.has(canonicalSemanticPath(id))||isCurrentInteractiveId(id)||definitions&&id.startsWith("themes/extends/")));applyAlmaBorderRelationships(next)}if(legacySheet){for(const property of ["padding","radius"]as const){const id=`component/default/composed/sheet/${property}`;if(!next.components.overrides.some(token=>token.id===id))next.components.overrides.push({id,reference:legacySheet[property],density:Object.fromEntries((["default","compact","comfortable"]as const).map(mode=>[mode,legacySheetDensity?.[mode]?.[property]??legacySheet[property]]))})}next.migrationIssues??=[];if(!next.migrationIssues.some(issue=>issue.id==="legacy-sheet"))next.migrationIssues.push({id:"legacy-sheet",severity:"warning",path:"component/default/composed/sheet",message:"Legacy compatibility owner: sheet. Visual geometry preserved; not a canonical archetype."})}
  delete next.components.dimensions.sheet;for(const dimensions of Object.values(next.axes!.density))delete dimensions.sheet;
  if(sourceSchema<36){const references=JSON.stringify({products:next.products,overrides:next.themes.componentOverrides,aliases:next.themes.aliases});for(const id of next.components.enabled)if(id!=="button"&&references.includes(`theme/default/${CONCRETE_COMPONENTS.find(component=>component.id===id)?.category??"control"}/${id}/`)){next.components.materialization??={};next.components.materialization[id]="contract"}}
  next.components.overrides=next.components.overrides.map(token=>({...token,id:canonicalSemanticPath(token.id),reference:token.reference?canonicalSemanticPath(token.reference):undefined}));
@@ -343,8 +343,16 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
    if(definitions.tables!==undefined)extended.tables=definitions.tables;
    if(definitions.facets!==undefined)extended.facets=definitions.facets;
    for(const role of extended.roles){
-     const label=definitions.labels.get(role.id);
-     if(label!==undefined)role.label=label;
+     const original=definitions.roles.get(role.id);
+     if(!original)continue;
+     role.label=original.label;
+     // Keep public preset addresses intact when reopening a Core 51 extension.
+     for(const key of role.channels){
+       const pair=role.values[key],binding=original.values[key];
+       if(!pair||!binding)continue;
+       for(const mode of ['light','dark'] as const)
+         if(binding[mode]?.startsWith('theme/default/archetypes/'))pair[mode]=binding[mode];
+     }
    }
  }
  if(geometry && canonical.platform.context)canonical.platform.context.geometry=geometry;
