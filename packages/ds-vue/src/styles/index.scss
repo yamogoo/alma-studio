@@ -32,6 +32,12 @@
 
 @layer alma-standalone {
   button, input, select, textarea { font: inherit; }
+
+  // The standalone profile rebinds this role at Light and Dark boundaries.
+  // Resolve it against the local compiled ring in Frost scopes as well.
+  :where([data-theme='alma-frost-light'], [data-theme='alma-frost-dark']) {
+    --#{$prefix}-color-focus-border: var(--#{$prefix}-color-accessibility-focusring-border);
+  }
 }
 
 :where(pre, code) {
