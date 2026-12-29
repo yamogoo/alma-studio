@@ -4,7 +4,9 @@ import {archetypeColorPath} from './keyColorReference'
 import {readRegistry} from './dtcg/registry'
 import {dependencyIndex} from './dtcg/tokenClosure'
 import {recipeDependencyIds} from './dtcg/recipes'
-import {authoredParts} from './themeFacets'
+import {assertMatrix,authoredParts,contextOf,contextPath,type PaintAxis} from './themeFacets'
+import {checkConsumers,transferChannelReferences} from './namedChannels'
+import {visualId,visualOrder} from './visualStates'
 import {removeElement,customRoot} from './themeDefinitions'
 import {treeRoot,validateDirectory,type ThemeDirectory} from './themeTree'
 
@@ -196,4 +198,84 @@ export function reviewThemeRestore({config,directory,id}:RemovalScope){
    if(!paths.length)conflicts.push('Missing preset definition '+id)
  }catch(e){conflicts.push((e as Error).message)}
  return {paths,conflicts,candidate:conflicts.length?undefined:candidate}
+}
+
+export interface FacetOptionReview {
+ config:ThemeBuilderConfig
+ owner:string
+ axis:PaintAxis
+ key:string
+ action:'disable'|'detach'|'delete'|'restore'
+ consumers?:unknown
+}
+
+/** Review a change to an owner-local option across all parts and appearances.
+ * Keep dormant coordinates recoverable. Only deletion removes stored paint. */
+export function reviewFacetOption({config,owner,axis,key,action,consumers}:FacetOptionReview){
+ const conflicts=new Set<string>()
+ const pairs=new Set<string>()
+ const paths=new Set<string>()
+ let count=0
+ const report=(candidate?:ThemeBuilderConfig)=>({candidate,pairs:[...pairs],count,conflicts:[...conflicts]})
+ try{
+  const next=structuredClone(config)
+  const {facets,tables}=next.themes.extended
+  const facet=facets?.[owner]
+  const matrix=facet?.matrix
+  const domain=matrix?.axes[axis]
+  if(config.themes.revision?.version!==51||!facet||!matrix||!domain?.choices.includes(key)||domain.initial===key)
+    throw Error('Choose a non-default option')
+  if(!['disable','detach','delete','restore'].includes(action))throw Error('Unknown option action')
+  assertMatrix(owner,matrix)
+  for(const [id,pair] of Object.entries(matrix.pairs))if(pair[axis]===key)pairs.add(id)
+  if(action==='restore'){
+    if(!domain.inactive?.[key])throw Error('Already active')
+    delete domain.inactive[key]
+    if(!Object.keys(domain.inactive).length)delete domain.inactive
+  }else{
+    const before=readRegistry(config)
+    const extras=new Set(Object.entries(tables??{}).filter(([id])=>id===owner||id.startsWith(owner+'/'))
+      .flatMap(([,t])=>Object.values(t.channels??{})))
+    for(const {metadata:{id},type} of before.tokens){
+      if(type!=='color'||!(id.startsWith(owner+'/')||extras.has(id))||contextOf(matrix,id)||id.includes('/state/'))continue
+      for(const context of pairs)for(const state of visualOrder)paths.add(visualId(contextPath(id,context),state))
+    }
+    count=before.tokens.filter(t=>paths.has(t.metadata.id)).length
+    const index=dependencyIndex(before.tokens)
+    for(const recipe of before.componentRecipes??[]){
+      const dependencies=recipeDependencyIds({...before,componentRecipes:[recipe]},{prefix:'alma'},before.tokens)
+      for(const path of dependencies)if(paths.has(path))conflicts.add(recipe.id+' → '+path)
+    }
+    for(const path of paths){
+      for(const user of index.reverse.get(path)??[])if(!paths.has(user))conflicts.add(user+' → '+path)
+    }
+    for(const [id,pair] of Object.entries(matrix.pairs))if(!pairs.has(id)&&pairs.has(pair.parent))
+      conflicts.add(id+' inherits '+pair.parent)
+    for(const [id,child] of Object.entries(facets??{}))if(child.parent===owner&&[...pairs].some(k=>child.matrix?.pairs[k]))
+      conflicts.add(id+' inherits '+owner)
+    checkConsumers([...paths],consumers)
+    if(conflicts.size)return report()
+    if(action==='delete'){
+      domain.choices=domain.choices.filter(value=>value!==key)
+      delete domain.labels[key]
+      if(domain.inactive){
+        delete domain.inactive[key]
+        if(!Object.keys(domain.inactive).length)delete domain.inactive
+      }
+      for(const context of pairs)delete matrix.pairs[context]
+      for(const part of Object.keys(facet.states?.rows??{})){
+        if(![...pairs].some(k=>part.endsWith('/'+k)))continue
+        if(Object.values(facet.states!.rows![part]).some(row=>row?.locked))throw Error('Locked state '+part)
+        delete facet.states!.rows![part]
+      }
+      transferChannelReferences(next,[...paths])
+    }else{
+      ;(domain.inactive??={})[key]=action==='disable'?'disabled':'detached'
+    }
+  }
+  assertMatrix(owner,matrix)
+  const after=readRegistry(next)
+  for(const issue of after.diagnostics)if(issue.severity==='error')conflicts.add(issue.id+' · '+issue.message)
+  return report(conflicts.size?undefined:next)
+ }catch(error){conflicts.add((error as Error).message);return report()}
 }

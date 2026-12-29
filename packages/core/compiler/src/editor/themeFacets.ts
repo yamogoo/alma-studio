@@ -22,7 +22,12 @@ export function facetSchema(config:ThemeBuilderConfig,id:string){
 
 export const paintAxes=['intent','treatment'] as const
 export type PaintAxis=typeof paintAxes[number]
-type ThemeAxis=Pick<Axis,'display'|'initial'>&{choices:string[];labels:Record<string,string>}
+type ThemeAxis=Pick<Axis,'display'|'initial'>&{
+ choices:string[]
+ labels:Record<string,string>
+ // Keep the original order and all authored pairs while an option is out of use.
+ inactive?:Record<string,'disabled'|'detached'>
+}
 type Selection=Record<PaintAxis,string>
 interface Pair extends Selection {
  parent:string
@@ -40,6 +45,15 @@ export function contextKey({intent,treatment}:Selection){
    return value==='default'?[]:[axis,value]
  }).join('/')
 }
+export function activeContext(matrix:ThemeMatrix,key:string){
+ const pair=matrix.pairs[key]
+ return Object.hasOwn(matrix.pairs,key)&&!!pair&&paintAxes.every(axis=>!matrix.axes[axis]?.inactive?.[pair[axis]])
+}
+export function inactivePart(matrix:ThemeMatrix|undefined,part:string,parts:Set<string>){
+ if(!matrix)return false
+ const key=partContext(matrix,part)
+ return !!key&&!activeContext(matrix,key)&&parts.has(part.slice(0,-key.length-1))
+}
 export function contextPath(base:string,key:string){
  if(!key)return base
  const index=base.lastIndexOf('/')
@@ -48,6 +62,9 @@ export function contextPath(base:string,key:string){
 export function contextOf(matrix:ThemeMatrix|undefined,path:string){
  if(!matrix)return ''
  const end=path.replace(/\/state\/[^/]+(?=\/[^/]+$)/,'').split('/').slice(0,-1).join('/')
+ return partContext(matrix,end)
+}
+function partContext(matrix:ThemeMatrix,end:string){
  const suffix=end.match(/(?:\/intent\/[^/]+(?:\/treatment\/[^/]+)?|\/treatment\/[^/]+)$/)?.[0].slice(1)
  return suffix&&Object.hasOwn(matrix.pairs,suffix)?suffix:''
 }
@@ -60,6 +77,10 @@ export function assertMatrix(owner:string,matrix:ThemeMatrix){
   if(!paintAxes.some(a=>a===name)||!Array.isArray(axis.choices)||!axis.choices.length||axis.initial!=='default'||axis.choices[0]!==axis.initial||
      axis.choices.some(key=>!validMetaName(key)||!Object.hasOwn(axis.labels,key)||!axis.labels[key].trim())||
      new Set(axis.choices).size!==axis.choices.length)throw Error('Invalid shared axis '+owner+' '+name)
+  if(axis.inactive&&(!Object.keys(axis.inactive).length||Array.isArray(axis.inactive)))throw Error('Invalid inactive options '+owner)
+  for(const [key,status] of Object.entries(axis.inactive??{}))
+    if(key===axis.initial||!axis.choices.includes(key)||!['disabled','detached'].includes(status))
+      throw Error('Invalid inactive '+name+' '+key)
  }
  for(const [key,pair] of Object.entries(matrix.pairs)){
   if(key!==contextKey(pair)||!key&&(pair.parent!==''||pair.copy))throw Error('Invalid pair identity '+owner+' '+key)
@@ -72,6 +93,8 @@ export function assertMatrix(owner:string,matrix:ThemeMatrix){
        !(['light','dark'] as const).every(k=>typeof copy[k]==='string'&&copy[k]))
       throw Error('Invalid copied paint '+owner+' '+key+' '+id)
   }
+  if(activeContext(matrix,key)&&!activeContext(matrix,pair.parent))
+    throw Error('Unavailable source pair '+pair.parent+' for '+key)
   const seen=new Set<string>()
   let parent=key
   while(parent){
@@ -139,14 +162,15 @@ export function renameOption(config:ThemeBuilderConfig,id:string,name:PaintAxis,
 export function facetCoordinates(config:ThemeBuilderConfig,id:string){
  const schema=facetSchema(config,id)
  const states=['default',...(schema?.states?.enabled?schema.states.active:[])]
- return Object.entries(schema?.matrix?.pairs??{'':initial}).flatMap(([key,{intent,treatment}])=>
+ const matrix=schema?.matrix
+ return Object.entries(matrix?.pairs??{'':initial}).filter(([key])=>!matrix||activeContext(matrix,key)).flatMap(([key,{intent,treatment}])=>
    states.map(state=>({key,intent,treatment,state})))
 }
 /** Project only attached combinations, preserving the original ID of every base. */
 export function matrixChannels(matrix:ThemeMatrix,bases:ResolvedAlias[],extra:Map<string,string>,partOf:(path:string)=>string,alias:(id:string,ref:string)=>ResolvedAlias){
  const channels:ResolvedAlias[]=[]
  for(const [key,pair] of Object.entries(matrix.pairs)){
-   if(!key)continue
+   if(!key||!activeContext(matrix,key))continue
    for(const base of bases){
      const id=contextPath(base.id,key)
      const token=alias(id,contextPath(base.id,pair.parent))

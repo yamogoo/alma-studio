@@ -1,4 +1,4 @@
-import {authoredParts,facetOwner,scrollRoot,assertMatrix,matrixChannels,type ThemeMatrix} from './themeFacets'
+import {authoredParts,facetOwner,scrollRoot,assertMatrix,inactivePart,matrixChannels,type ThemeMatrix} from './themeFacets'
 import type {ControlState, PaintRow} from './intentPolicy'
 import type {ThemeBuilderConfig,ThemeMode,ResolvedAlias} from './domain'
 import type {ContrastGraph} from './contrast'
@@ -158,7 +158,7 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
     }
     if(!policy?.enabled)continue
     const parts=new Set(bases.map(base=>partOf(base.id)))
-    for(const part of Object.keys(policy.rows??{}))if(!parts.has(part))throw Error('Missing visual part '+part)
+    for(const part of Object.keys(policy.rows??{}))if(!parts.has(part)&&!inactivePart(facet.matrix,part,parts))throw Error('Missing visual part '+part)
     for(const base of bases)for(const state of policy.active){
       const part=partOf(base.id)
       const source=visualSource(policy,part,state)

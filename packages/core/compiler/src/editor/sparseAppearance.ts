@@ -1,3 +1,4 @@
+import {activeContext,contextOf,withoutContext} from './themeFacets'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {availableSurface,controlPaintState,type SurfaceOwner} from './intentPolicy'
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
@@ -85,7 +86,17 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
   const rev=config.themes.revision
   const domains=new Map<SurfaceOwner,ReturnType<typeof availableSurface>>()
   function dormant(path:string){
-    if(rev?.version!==51||!path.startsWith(root))return false
+    if(rev?.version!==51)return false
+    for(const [owner,facet] of Object.entries(config.themes.extended.facets??{})){
+      const matrix=facet.matrix
+      if(!matrix)continue
+      const key=contextOf(matrix,path)
+      if(!key||activeContext(matrix,key))continue
+      const base=withoutContext(path,key)
+      if(byId.has(base)&&(base.startsWith(owner+'/')||Object.entries(config.themes.extended.tables??{}).some(
+        ([id,table])=>(id===owner||id.startsWith(owner+'/'))&&Object.values(table.channels??{}).includes(base))))return true
+    }
+    if(!path.startsWith(root))return false
     const owner=path.split('/')[3] as SurfaceOwner
     if(!['controlSurface','inputSurface','itemSurface','cardSurface'].includes(owner))return false
     if(!domains.has(owner))domains.set(owner,availableSurface(config,owner))
