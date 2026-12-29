@@ -1,0 +1,296 @@
+{
+  "overrides": {
+    "$ref": "#/$defs/recipe0"
+  },
+  "definitions": {
+    "recipe0": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "appearances": {
+          "$ref": "#/$defs/recipe1"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "appearances"
+      ]
+    },
+    "recipe1": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/recipe2"
+      }
+    },
+    "recipe2": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/recipe3"
+        }
+      }
+    },
+    "recipe3": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/recipe4"
+        },
+        "set": {
+          "$ref": "#/$defs/recipe5"
+        },
+        "locked": {
+          "enum": [
+            true
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/recipe10"
+            },
+            {
+              "$ref": "#/$defs/recipe11"
+            },
+            {
+              "$ref": "#/$defs/recipe12"
+            },
+            {
+              "$ref": "#/$defs/recipe13"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "when",
+        "set"
+      ]
+    },
+    "recipe4": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "recipe5": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/recipe6"
+      }
+    },
+    "recipe6": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "$ref": "#/$defs/recipe7"
+          },
+          {
+            "$ref": "#/$defs/recipe8"
+          },
+          {
+            "$ref": "#/$defs/recipe9"
+          }
+        ]
+      }
+    },
+    "recipe7": {
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "token"
+      ]
+    },
+    "recipe8": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "input"
+      ]
+    },
+    "recipe9": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "enum": [
+            "add",
+            "subtract",
+            "multiply",
+            "divide",
+            "max",
+            "min",
+            "linearGradient"
+          ]
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "$ref": "#/$defs/recipe7"
+              },
+              {
+                "$ref": "#/$defs/recipe8"
+              },
+              {
+                "$ref": "#/$defs/recipe9"
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "args"
+      ]
+    },
+    "recipe10": {
+      "type": "object",
+      "properties": {
+        "equals": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string"
+            },
+            {
+              "enum": [
+                false,
+                true
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "equals"
+      ]
+    },
+    "recipe11": {
+      "type": "object",
+      "properties": {
+        "all": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/recipe10"
+              },
+              {
+                "$ref": "#/$defs/recipe11"
+              },
+              {
+                "$ref": "#/$defs/recipe12"
+              },
+              {
+                "$ref": "#/$defs/recipe13"
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "all"
+      ]
+    },
+    "recipe12": {
+      "type": "object",
+      "properties": {
+        "any": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/recipe10"
+              },
+              {
+                "$ref": "#/$defs/recipe11"
+              },
+              {
+                "$ref": "#/$defs/recipe12"
+              },
+              {
+                "$ref": "#/$defs/recipe13"
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "any"
+      ]
+    },
+    "recipe13": {
+      "type": "object",
+      "properties": {
+        "not": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/recipe10"
+            },
+            {
+              "$ref": "#/$defs/recipe11"
+            },
+            {
+              "$ref": "#/$defs/recipe12"
+            },
+            {
+              "$ref": "#/$defs/recipe13"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "not"
+      ]
+    }
+  }
+}

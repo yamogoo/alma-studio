@@ -1,3 +1,8 @@
+import { test } from '@alma-tokens/core-tokens/binding'
+import { recipeSnapshot } from '@alma-tokens/core-tokens/recipe-snapshot'
+import { matchesFacets, planExceptions, type RecipeCondition } from './recipeConditions.ts'
+export { planExceptions, recipeFlags, type RecipeCondition } from './recipeConditions.ts'
+export { recipeSnapshot }
 import { inputSelection } from './recipeFacets.ts'
 
 /** Portable values. Typography fields address rows in the graph and individual tokens in DTCG. */
@@ -6,6 +11,13 @@ export type StyleValue = string | number | StyleReference | { input: string } |
   { op: 'add' | 'subtract' | 'multiply' | 'divide' | 'max' | 'min' | 'linearGradient'; args: StyleValue[] };
 export type SlotStyles = Record<string, Record<string, StyleValue>>;
 export type Selection = Record<string, string>;
+export interface RecipeRule {
+  when: Selection
+  set: SlotStyles
+  locked?: true
+  id?: string
+  condition?: RecipeCondition
+}
 export interface RecipeStyles {
   /** Set when the selected registry or enabled roles omit a declaration or choice. */
   partial?: true;
@@ -16,12 +28,12 @@ export interface RecipeStyles {
   states: Record<string, SlotStyles>;
   /** Lowest first. Multiple active states may contribute independent properties. */
   statePriority: string[];
-  compoundVariants: Array<{ when: Selection; set: SlotStyles; locked?: true }>;
+  compoundVariants: RecipeRule[];
 }
 
 /** Optional visual-only patches use the recipe's conditional mapping grammar. */
 export interface RecipeOverrides {
-  version: 1;
+  version: 1 | 2;
   appearances: Record<string, Record<string, RecipeStyles['compoundVariants']>>;
 }
 
@@ -65,7 +77,7 @@ export function logicalPadding(properties: Record<string,StyleValue>): Record<st
 }
 
 /** Reference cascade for consumers. Keep token evaluation separate from variant selection. */
-export function selectRecipeStyles(styles: RecipeStyles, selection: Selection = {}, active: string[] = [], trace?: (slot:string, property:string, when:Selection, source:SlotStyles)=>void): SlotStyles {
+export function selectRecipeStyles(styles: RecipeStyles, selection: Selection = {}, active: string[] = [], trace?: (slot:string, property:string, when:Selection, source:SlotStyles, rule?: RecipeRule)=>void): SlotStyles {
   const axes = { ...styles.defaults, ...selection };
   if (styles.variants.presentation?.primary && styles.variants.presentation?.plain && styles.variants.intent) {
     const local = inputSelection(axes.intent, selection.presentation, Object.keys(styles.variants.intent))
@@ -73,24 +85,31 @@ export function selectRecipeStyles(styles: RecipeStyles, selection: Selection = 
     Object.assign(axes, local)
   }
   const result: SlotStyles = {};
-  function apply(slots: SlotStyles|undefined, when:Selection) {
+  function apply(slots: SlotStyles|undefined, when:Selection, rule?: RecipeRule) {
     if(!slots)return
     for (const [slot, declarations] of Object.entries(slots)) {
       Object.assign(result[slot] ??= {}, declarations);
-      if(trace)for(const property of Object.keys(declarations))trace(slot,property,when,slots)
+      if(trace)for(const property of Object.keys(declarations))trace(slot,property,when,slots,rule)
     }
   }
   apply(styles.base,{});
   apply(styles.size[axes.size],{size:axes.size});
   for (const [axis, choices] of Object.entries(styles.variants)) apply(choices[axes[axis]],{[axis]:axes[axis]});
-  const states = new Set([axes.state, ...active]);
+  const states = recipeSnapshot(axes.state, active);
   for (const state of styles.statePriority) {
     if (!states.has(state)) continue;
     axes.state = state;
     apply(styles.states[state],{state});
   }
-  for (const rule of styles.compoundVariants)
-    if (Object.entries(rule.when).every(([axis, choice]) => axes[axis] === choice)) apply(rule.set,rule.when);
+  let exceptions = false
+  for (const rule of styles.compoundVariants) {
+    if (rule.condition !== undefined || rule.id !== undefined) exceptions = true
+    else if (matchesFacets(rule.when,axes)) apply(rule.set,rule.when,rule)
+  }
+  if (exceptions) for (const rule of planExceptions(styles).ordered) {
+    if (matchesFacets(rule.when,axes) && test(rule.condition, key => states.has(key)))
+      apply(rule.set,rule.when,rule)
+  }
   return result;
 }
 
@@ -147,10 +166,10 @@ export function projectStyles(
   return {
     defaults, base: slots(styles.base), size, variants, states,
     statePriority: styles.statePriority.filter(state => allowed('state', state)),
-    compoundVariants: styles.compoundVariants.flatMap(({ when, set, locked }) => {
+    compoundVariants: styles.compoundVariants.flatMap(({ when, set, ...metadata }) => {
       if (!Object.entries(when).every(([axis, value]) => allowed(axis, value))) return [];
       const mapped = slots(set);
-      return Object.keys(mapped).length ? [{ when, set: mapped, ...(locked ? {locked} : {}) }] : [];
+      return Object.keys(mapped).length ? [{ when, set: mapped, ...metadata }] : [];
     }),
     ...(partial ? { partial } : {}),
   };

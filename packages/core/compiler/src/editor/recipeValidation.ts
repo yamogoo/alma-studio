@@ -1,6 +1,6 @@
 import type {ThemeBuilderConfig} from './domain'
 import type {ComponentRecipeRecord} from './componentRecipes'
-import {selectRecipeStyles,validateRecipeBindings,type StyleValue,type Selection} from './recipeStyles'
+import {planExceptions,selectRecipeStyles,validateRecipeBindings,type StyleValue,type Selection} from './recipeStyles'
 import type {ContrastPair} from './contrast'
 import {propertyKind} from '@alma-tokens/tokens/recipe-token-kinds'
 
@@ -25,14 +25,18 @@ export function validateRecipeRules(config:ThemeBuilderConfig,appearance:string,
     const axes:Record<string,object>={size:styles.size,...styles.variants,state:styles.states}
     const written=new Set<string>()
     const affected=new Map<string,Selection>()
-    for(const {when,set} of rules){
-      const selector=JSON.stringify(Object.entries(when).sort())
+    const plan=planExceptions(styles,rules)
+    for(const {when,set,condition,id:ruleId} of rules){
+      const selector=ruleId??JSON.stringify(Object.entries(when).sort())
       for(const [axis,choice] of Object.entries(when)){
         if(!Object.hasOwn(axes[axis]??{},choice))throw Error('Unreachable selector '+id+'.'+axis+'.'+choice)
       }
       for(const [slot,properties] of Object.entries(set)){
         if(!recipe.slots.includes(slot))throw Error('Unknown override slot '+slot)
         for(const [property,value] of Object.entries(properties)){
+          if(condition && ![styles.base,...Object.values(styles.size),...Object.values(styles.states),
+            ...Object.values(styles.variants).flatMap(Object.values),...styles.compoundVariants.map(rule=>rule.set)]
+            .some(slots=>Object.hasOwn(slots[slot]??{},property)))throw Error('Unavailable recipe property '+id+'.'+slot+'.'+property)
           const key=[id,slot,property,selector].join('.')
           if(config.themes.revision&&written.has(key))throw Error('Conflicting rule '+key)
           written.add(key)
@@ -49,23 +53,26 @@ export function validateRecipeRules(config:ThemeBuilderConfig,appearance:string,
     }
     if(!affected.size)continue
     const effective={...styles,compoundVariants:[...styles.compoundVariants,...rules]}
-    const check=(selection:Selection)=>{
-      const parts=selectRecipeStyles(effective,selection)
+    const check=(selection:Selection,active:string[]=[])=>{
+      const parts=selectRecipeStyles(effective,selection,active)
       for(const [name,part] of Object.entries(parts)){
         const background=reference(part.backgroundColor??part.background??parts.root?.backgroundColor??parts.root?.background)
         const foreground=reference(part.color)
         const border=reference(part.borderColor??part.strokeColor)
         if(background&&border&&/\/border(Low|Medium|High)$/.test(border)){
           const key=['recipe',id,name,border,background,selection.state].join('|')
-          pairs.set(key,{id:key,foreground:border,background,kind:'nonText',inactive:selection.state==='disabled'})
+          pairs.set(key,{id:key,foreground:border,background,kind:'nonText',inactive:selection.state==='disabled'||active.includes('disabled')})
         }
         if(!foreground||!background)continue
-        const inactive=selection.state==='disabled'
+        const inactive=selection.state==='disabled'||active.includes('disabled')
         const key=['recipe',id,name,foreground,background,inactive?'disabled':'active'].join('|')
         pairs.set(key,{id:key,foreground,background,kind:'text',inactive})
       }
     }
-    for(const when of affected.values()){
+    for(const [selector,when] of affected){
+      if(plan.ordered.some(rule=>rule.id===selector)){
+        for(const flags of plan.snapshots)check(when,[...flags])
+      }
       check(when)
       for(const state of when.state?[]:styles.statePriority)check({...when,state})
       for(const condition of styles.compoundVariants){

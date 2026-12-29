@@ -1,6 +1,7 @@
 import {hexToOklchColor} from '@alma-tokens/colors';
 import {getAlmaFoundationProfile} from '@alma-tokens/foundations';
 import {type DocumentVariables} from '../documentVariables';
+import recipeSchema from '../schemas/recipeOverrides.schema.json';
 import configSchema from '../schemas/themeBuilderConfig.schema.json';
 import packageInfo from '../../package.json';
 import {assertFiniteData} from '../colorMaterialization';
@@ -8,6 +9,13 @@ import {exportAppearances,type generateTokenDocument,type AppearanceExportOption
 import {generateThemeContract, type ThemeBuilderConfig, type TypographyRow} from './domain';
 import {createThemeAxes, densityContractTokens, resolveThemeAxes, normalizeThemeAppearances} from './themeAxes';
 import {generateComponentContracts} from './tokenArchitecture';
+
+function compoundSchema() {
+  const componentKey = configSchema.$defs.model0.properties.components.$ref.split('/').pop()!
+  const components = Reflect.get(configSchema.$defs,componentKey)
+  return {...configSchema, $defs: {...configSchema.$defs, ...recipeSchema.definitions,
+    [componentKey]: {...components, properties: {...components.properties, recipeOverrides: recipeSchema.overrides}}}}
+}
 
 export const ALMA_EXTENSION = 'org.alma.theme-builder';
 export const DTCG_VERSION = '2025.10';
@@ -169,7 +177,7 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
       producer: {name: 'theme-builder', version: packageInfo.version, generators: {name: '@alma-tokens', version: packageInfo.version}},
       foundationProfile: profile,
       contracts: {configSchemaVersion: config.schemaVersion, semanticCoreVersion: selectedDocument.semanticCoreVersion, foregroundPairingVersion: selectedDocument.foregroundPairingVersion, componentAppearanceContractVersions: selectedDocument.componentAppearanceContractVersions, componentGeometryContractVersions: selectedDocument.componentGeometryContractVersions},
-      config, configSchema, documentSelections, selection: selected, presets: axes.presets, tokenIndex: index,
+      config, configSchema: config.components.recipeOverrides?.version === 2 ? compoundSchema() : configSchema, documentSelections, selection: selected, presets: axes.presets, tokenIndex: index,
       appearanceContexts, recipes: selectedDocument.recipes, componentRecipes: selectedDocument.componentRecipes, materialization: selectedDocument.materialization,
       issues: selectedDocument.issues,
       instructions: [

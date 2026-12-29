@@ -33,10 +33,14 @@ function schema(type) {
     const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return {type: 'string', pattern: '^' + type.texts.map((text, i) => escape(text) + (i < type.types.length ? (type.types[i].flags & ts.TypeFlags.Number ? '-?[0-9]+(?:\\.[0-9]+)?' : '.*') : '')).join('') + '$'};
   }
+  if (checker.isTupleType(type)) {
+    const prefixItems = checker.getTypeArguments(type).map(schema);
+    return {type: 'array', prefixItems, minItems: prefixItems.length, maxItems: prefixItems.length};
+  }
   if (checker.isArrayType(type)) return {type: 'array', items: schema(checker.getTypeArguments(type)[0])};
   if (!(f & ts.TypeFlags.Object)) throw Error(`Unsupported configuration type: ${checker.typeToString(type)}`);
   if (seen.has(type)) return {$ref: `#/$defs/${seen.get(type)}`};
-  const id = `model${seen.size}`;
+  const id = (recipeOnly ? "recipe" : "model") + seen.size;
   seen.set(type, id);
   const result = {type: 'object', properties: {}, additionalProperties: false};
   definitions[id] = result;
@@ -52,9 +56,14 @@ function schema(type) {
   if (index) result.additionalProperties = schema(index);
   return {$ref: `#/$defs/${id}`};
 }
-const ref = schema(checker.getTypeAtLocation(declaration));
+const recipeOnly = process.argv.includes('--recipe-overrides');
+const config = checker.getTypeAtLocation(declaration);
+function property(type, key) {
+  return checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(type.getProperty(key), declaration));
+}
+const ref = schema(recipeOnly ? property(property(config, 'components'), 'recipeOverrides') : config);
 const result = {$schema: 'https://json-schema.org/draft/2020-12/schema', title: 'Alma Theme Builder editable configuration', description: 'Complete generator inputs and authored relationships. Custom metadata remains opaque where the model declares unknown.', ...ref, $defs: definitions};
-const output = `${JSON.stringify(result, null, 2)}\n`, path = `${root}schemas/themeBuilderConfig.schema.json`;
+const output = `${JSON.stringify(recipeOnly ? {overrides: ref, definitions} : result, null, 2)}\n`, path = recipeOnly ? root + "schemas/recipeOverrides.schema.json" : `${root}schemas/themeBuilderConfig.schema.json`;
 if (process.argv.includes('--check')) {
-  if (readFileSync(path, 'utf8') !== output) throw Error('Configuration schema is stale. Run pnpm schema:generate.');
+  if (readFileSync(path, 'utf8') !== output) throw Error('Configuration schema is stale. Run node scripts/configSchema.mjs with the same target.');
 } else writeFileSync(path, output);

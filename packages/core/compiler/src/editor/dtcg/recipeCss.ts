@@ -53,7 +53,6 @@ function webParts(prefix: string): Record<string, WebOptions['parts']> {
 
 export type ComponentCache = Map<string, { key: string; css: string; overrides:string }>;
 export function componentSheets(registry: Registry, options: ExportOptions, cache?: ComponentCache, target: 'export' | 'preview' = 'export') {
-  if (registry.recipeOverrides && registry.recipeOverrides.version !== 1) throw Error('Unsupported component override version');
   validateRecipeBindings(registry.recipeOverrides);
   const tokens = selectTokens(registry, options);
   const recipes = projectedRecipes(registry, options, tokens, false);

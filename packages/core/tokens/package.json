@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./token-path": "./src/tokenPath.ts",
     "./public-naming": "./src/publicNaming.ts",
+    "./recipe-snapshot": "./src/recipeSnapshot.ts",
     "./binding": "./src/binding.ts",
     "./product": "./src/product.ts",
     "./css-scopes": "./src/cssScopes.ts"

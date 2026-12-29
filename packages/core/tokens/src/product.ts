@@ -1,3 +1,4 @@
+import { recipeSnapshot } from './recipeSnapshot.ts'
 import { mapValue, test, type Condition } from './binding.ts';
 
 export * from './platform.ts'
@@ -148,7 +149,7 @@ export function resolvePresentation(doc: Responsive, env: Environment, threshold
 export type Pilot = 'Button' | 'Input' | 'Select';
 export type Dimension = number | string;
 export interface ProductRules {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   platformContext?:import('./platform.ts').ResolvedPlatformContext;
   authoredPlatform?:import('./platform.ts').PlatformContext;
   core: number; preset?: string;
@@ -160,7 +161,7 @@ export interface ProductRules {
   minimum: Record<Platform, number>;
   recipes: Record<Pilot, {
     facets: Record<string, string[]>;
-    conditions: { when: Record<string,string>; bindings: Record<string,string>; color?: Record<string,string> }[];
+    conditions: { id?: string; condition?: Condition; when: Record<string,string>; bindings: Record<string,string>; color?: Record<string,string> }[];
     stateBindings: Record<string,Record<string,string>>;
     bindings: Record<string, string>; defaults: Record<string,string>; states: string[];
     slots: string[]; actions: string[];
@@ -177,11 +178,12 @@ export function requiredProperties(name:Pilot, version:ProductRules['version']):
   return required.Input.flatMap(field => field === 'root.paddingBlock'
     ? ['root.paddingBlockStart','root.paddingBlockEnd'] : [field])
 }
-export function resolveProduct(data: ProductRules, env: Environment, trace = false) {
-  if (data.version !== 1 && data.version !== 2) throw Error('Unsupported ProductDS rules version');
+export function resolveProduct(data: ProductRules, env: Environment, trace = false,
+  active: Partial<Record<Pilot,readonly string[]>> = {}) {
+  if (data.version !== 1 && data.version !== 2 && data.version !== 3) throw Error('Unsupported ProductDS rules version');
   if (!data.minimum)
     throw Error('Missing platform minimum');
-  if((data.version===2 || data.platformContext) && (env.profile && env.profile!==data.profile || env.platform && env.platform!==data.platform))
+  if((data.version>=2 || data.platformContext) && (env.profile && env.profile!==data.profile || env.platform && env.platform!==data.platform))
     throw Error('Changing the ProductDS platform requires a separate build')
   const profile = env.profile ?? data.profile, platform = env.platform ?? data.platform;
   const density = env.density ?? data.density, appearance = env.appearance ?? data.appearance;
@@ -220,7 +222,11 @@ export function resolveProduct(data: ProductRules, env: Environment, trace = fal
       if (selected[axis] !== undefined && !domain.includes(selected[axis]))
         throw Error(name + '.md invalid ' + axis + ' ' + selected[axis]);
     }
-    const matches = recipe.conditions.filter(c => Object.entries(c.when).every(([key,value]) => selected[key] === value));
+    const flags = recipeSnapshot(selected.state,active[name] ?? [])
+    for (const key of recipe.states) if (flags.has(key)) selected.state = key
+    const matches = recipe.conditions.filter(c =>
+      Object.entries(c.when).every(([key,value]) => selected[key] === value) &&
+      (!c.condition || test(c.condition, key => flags.has(key))))
     const properties: Record<string, { token: string; raw: number; value: number; unit: 'px'; chain?: string[]; source?: string; overridden?: string[] }> = {};
     for (const key of requiredProperties(name,data.version)) {
       const edits = matches.filter(c => c.bindings[key]);
@@ -235,11 +241,15 @@ export function resolveProduct(data: ProductRules, env: Environment, trace = fal
         overridden: edits.length ? [recipe.bindings[key], ...edits.slice(0,-1).map(edit => edit.bindings[key])] : [],
       } : {}) };
     }
-    const state = recipe.defaults.state;
-    const paint = { ...recipe.stateBindings[state] };
+    const state = selected.state;
+    const paint = { ...recipe.stateBindings[state] }
+    // Standalone state maps contain inherited values. Compose independent
+    // contributions first and let the winning state provide its own colors.
+    if (active[name]?.length) for (const key of recipe.states) if (flags.has(key)) Object.assign(paint,recipe.stateBindings[key])
     for (const rule of matches) Object.assign(paint, rule.color);
     return { properties, state, facets: selected, paint, slots: recipe.slots, actions: recipe.actions,
-      ...(trace ? { matched: matches.map(rule => rule.when) } : {}) };
+      ...(trace ? { matched: matches.map(rule => rule.when),
+        ...(data.version === 3 && {exceptions:matches.flatMap(rule => rule.id ? [rule.id] : [])}) } : {}) };
   }
   const Button = resolveRecipe('Button'), Input = resolveRecipe('Input'), Select = resolveRecipe('Select');
   const b = Button.properties, i = Input.properties;

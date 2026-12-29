@@ -1,3 +1,4 @@
+import { planExceptions, type RecipeCondition } from './recipeConditions.ts'
 import { assertBinding, propertyKind, tokenKind } from './recipeTokenKinds.ts'
 import { assertCssFragment, assertCssTokenName } from '@alma-tokens/core-tokens/css-scopes'
 import type { RecipeStyles, Selection, SlotStyles, StyleValue } from './recipeStyles'
@@ -44,6 +45,28 @@ function stateSelector(state: string, conditionalHover=false) {
     ? ':hover:not([data-static-state]):not([data-alma-project]:not([data-alma-hover]) *)'
     : native[state]
   return pseudo ? ':is(' + attr + ',' + pseudo + ')' : attr
+}
+
+// Use the same normalized inputs as recipeSnapshot. Explicit snapshot flags
+// also support non-native controls without synthesizing DOM interaction.
+function conditionSelector(condition: RecipeCondition, conditionalHover = false): string {
+  const selector = (term: RecipeCondition) => conditionSelector(term,conditionalHover)
+  if ('all' in condition) return condition.all.map(selector).join('')
+  if ('any' in condition) return ':is(' + condition.any.map(selector).join(',') + ')'
+  if ('not' in condition) return ':not(' + selector(condition.not) + ')'
+  const [key,expected] = condition.equals
+  const visible = ':is([data-state~="focusVisible"],:focus-visible:not([data-static-state]),:has(> input:focus-visible):not([data-static-state]))'
+  let active = stateSelector(key,conditionalHover)
+  if (key === 'hover' || key === 'pressed') {
+    const event = key === 'hover' ? ':hover' : ':active'
+    active += ':not(' + stateSelector('disabled') + '):not(:has(:is(button,[role=button],[role=treeitem],[role=menuitem])' + event + '))'
+  } else if (key === 'focused') active = ':is([data-state~="focused"],:focus:not([data-static-state]),:has(> input:focus):not([data-static-state]),' + visible + ')'
+  else if (key === 'focusWithin') active = ':is([data-state~="focusWithin"],:focus-within:not([data-static-state]))'
+  else if (key === 'focusVisible') active = visible
+  else if (key === 'readOnly') active = ':is([data-state~="readOnly"],[readonly],:has(> input[readonly]))'
+  else if (key === 'checked') active = ':is([data-state~="checked"],[aria-checked=true],:checked)'
+  else if (key === 'selected') active = ':is([data-state~="selected"],[aria-pressed=true],[aria-selected=true],[data-state=on])'
+  return expected ? active : ':not(' + active + ')'
 }
 
 export function recipeClass(id: string, prefix: string) {
@@ -168,7 +191,7 @@ export function compileRecipe(recipe: VisualRecipe, options: WebOptions): string
   // winning state, even when the declarations in that state are sparse.
   const order = new Map(styles.compoundVariants.map((rule,i)=>[rule.when,i]))
   const byState = new Map(priorities.map(state => [state, styles.compoundVariants.filter(rule => rule.when.state === state)]))
-  function emit(slots: SlotStyles, when: Selection = {}, kind: 'geometry' | 'state' | 'compound' | 'variant' = 'variant') {
+  function emit(slots: SlotStyles, when: Selection = {}, kind: 'geometry' | 'state' | 'compound' | 'variant' = 'variant', predicate = '') {
     const clauses: string[] = []
     for (const [axis, choice] of Object.entries(when)) {
       if (axis === 'state') {
@@ -191,7 +214,7 @@ export function compileRecipe(recipe: VisualRecipe, options: WebOptions): string
     for (const [slot, source] of Object.entries(slots)) {
       const body = declarations(slot, source, kind === 'geometry')
       const item = slot === 'item' || slot === 'meta'
-      let active = state && state !== styles.defaults.state ? stateSelector(state, options.conditionalHover) : ''
+      let active = state && state !== styles.defaults.state ? stateSelector(state, options.conditionalHover) : predicate
       if (state && kind === 'compound') {
         // A sparse state rule (e.g. clear while focused) must stop matching
         // when a higher state has no declaration for that part.
@@ -238,7 +261,10 @@ export function compileRecipe(recipe: VisualRecipe, options: WebOptions): string
   for (const state of priorities) emit(styles.states[state] ?? {}, { state }, 'state')
   // Preserve authored compound order. Guard sparse or out-of-order state
   // rules when a later rule cannot provide the winning state's declaration.
-  for (const {when,set} of styles.compoundVariants) emit(set,when,'compound')
+  for (const {when,set,condition} of styles.compoundVariants) if (!condition) emit(set,when,'compound')
+  if (styles.compoundVariants.some(rule => rule.condition !== undefined || rule.id !== undefined))
+    for (const rule of planExceptions(styles).ordered)
+      emit(rule.set,rule.when,'compound',conditionSelector(rule.condition,options.conditionalHover))
   const scope = '@scope (' + root + ') to (' + root + ')'
   for (const key of ['stroke','border','radius']) {
     if (rules.some(rule => rule.body.includes(local + key + ':'))) params.add(local + key)

@@ -9,7 +9,7 @@ import { controlProfile, required, requiredProperties, resolveProduct, type Plat
 import { readRegistry } from '../../../dtcg/registry';
 import { tokenClosure } from '../../../dtcg/tokenClosure';
 import { componentStyles } from '../../../componentStyles';
-import { isPixelOverride, selectRecipeStyles } from '../../../recipeStyles';
+import { isPixelOverride, selectRecipeStyles, planExceptions, validateRecipeBindings } from '../../../recipeStyles';
 import { SEMANTIC_CORE_VERSION } from '../../../tokenArchitecture';
 import { defaultThemeDimensions, generateFoundations, generateTypography, type ThemeBuilderConfig } from '../../../domain';
 import { foundationPlatform } from '../../../sizingMigration';
@@ -27,6 +27,7 @@ const isPaint = (key: string) => /^(color|background|borderColor|strokeColor|out
 const dimensions = { 'hit.minTargetSize': 'platform/interaction/minTargetSize', 'hit.minTouch': 'sizing/8' };
 export function productRules(config: ThemeBuilderConfig, g: Generated, product: Product): ProductRules {
   validateTokenBindings(config);
+  validateRecipeBindings(config.components.recipeOverrides);
   const axes = config.axes!;
   const profile = config.foundations.profile ? foundationPlatform(config.foundations.profile) : axes.selection.platform;
   if (!(profile in controlProfile)) throw Error('Unsupported product profile ' + profile);
@@ -96,7 +97,9 @@ export function productRules(config: ThemeBuilderConfig, g: Generated, product: 
     }));
     const conditions: ProductRules['recipes'][Pilot]['conditions'] = [];
     for (const [appearance, entries] of Object.entries(config.components.recipeOverrides?.appearances ?? {})) {
-      for (const {when,set} of entries[name] ?? []) {
+      const source = entries[name] ?? []
+      const {ordered} = planExceptions(styles,source)
+      for (const {when,set,id,condition} of [...source.filter(rule => !rule.condition), ...ordered]) {
         if(config.themes.revision && when.intent && !facets.intent?.includes(when.intent))
           throw Error('Unavailable '+name+' recipe intent '+when.intent);
         const patch: Record<string,string> = {};
@@ -122,7 +125,12 @@ export function productRules(config: ThemeBuilderConfig, g: Generated, product: 
           }
         }
         const paints = Object.keys(color).length > 0;
+        if (condition && (Object.keys(patch).length || paints)) {
+          if (!config.themes.revision) throw Error('Compound states require a versioned ProductDS')
+          data.version = 3
+        }
         if (Object.keys(patch).length || paints) conditions.push({
+          ...(condition ? {id,condition} : {}),
           when: { ...when, appearance }, bindings: patch, ...(paints ? { color } : {}),
         });
       }
@@ -159,7 +167,7 @@ export function productRules(config: ThemeBuilderConfig, g: Generated, product: 
   }
   for (const id of Object.keys(controlProfile) as Platform[]) {
     const active = id === profile;
-    if((data.version===2 || data.platformContext) && !active)continue;
+    if((data.version>=2 || data.platformContext) && !active)continue;
     const values: Record<string, number|string> = {};
     const foundations = active && config.foundations.profile ? g.foundations : generateFoundations({
       ...config.foundations, profile: id === 'mobile' ? 'ios' : id, values: active ? config.foundations.values : {},
