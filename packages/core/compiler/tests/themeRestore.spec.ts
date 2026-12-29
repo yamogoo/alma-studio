@@ -38,6 +38,12 @@ it('previews replacement, rejects dangling and cyclic edges, then restores one d
     expect(bad.candidate).toBeUndefined()
     expect(bad.conflicts.length).toBeGreaterThan(0)
  }
+ const locked=structuredClone(config)
+ locked.themes.extended.facets![rail].states!.rows![thumb].hover!.locked=true
+ const denied=reviewThemeRemoval({...scope,config:locked,replace:{[caret]:highlight}})
+ expect(denied.candidate).toBeUndefined()
+ expect(denied.conflicts.join()).toContain('Locked')
+ expect(denied.conflicts.join()).toContain(thumb)
  const replacement=reviewThemeRemoval({...scope,replace:{[caret]:highlight}})
  expect(replacement.conflicts).toEqual([])
  expect(replacement.changes.join()).toContain(highlight)

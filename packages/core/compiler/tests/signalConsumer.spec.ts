@@ -54,7 +54,25 @@ it('retains a shared custom color and its source for two typed recipe consumers'
  expect(updated).toEqual(webFiles(clean.registry,{prefix:'alma'}))
  expect(updated).not.toEqual(files)
  const directory=[{id:'archetypes',label:'Root',tokens:[signal]}]
- expect(reviewThemeRemoval({config,directory,id:signal}).candidate).toBeUndefined()
+ const scope={config,directory,id:signal}
+ const blocked=reviewThemeRemoval(scope)
+ expect(blocked.candidate).toBeUndefined()
+ expect(blocked.references).toContain(ink)
+ const change={...scope,replace:{[ink]:base}}
+ const reviewed=reviewThemeRemoval(change)
+ expect(reviewed.conflicts).toEqual([])
+ expect(reviewed.changes).toHaveLength(2)
+ for(const component of ['Button','Input']){
+   const rule=reviewed.candidate!.components.recipeOverrides!.appearances.light[component][0]
+   expect(rule.set.root.color).toEqual({token:base})
+ }
+ expect(ref.token).toBe(ink)
+ expect(reviewThemeRemoval({...change,consumers:[{binding:ink}]}).candidate).toBeUndefined()
+ config.components.recipeOverrides.appearances.light.Input[0].locked=true
+ const locked=reviewThemeRemoval(change)
+ expect(locked.candidate).toBeUndefined()
+ expect(locked.conflicts.join()).toMatch(/Locked.*Input/)
+ expect(ref.token).toBe(ink)
  ref.token='themes/extends/unknown/foreground-ink'
  expect(()=>readRegistry(config)).toThrow(/missing|unknown/i)
 },90000)

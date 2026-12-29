@@ -1,4 +1,5 @@
 import type {ThemeBuilderConfig} from './domain'
+import {propertyKind} from '@alma-tokens/tokens/recipe-token-kinds'
 import {archetypeColorPath} from './keyColorReference'
 import {readRegistry} from './dtcg/registry'
 import {dependencyIndex} from './dtcg/tokenClosure'
@@ -71,16 +72,36 @@ export function reviewThemeRemoval({config,directory,id,consumers,replace={}}:Re
     for(const [mode,binding] of Object.entries(modes))
       if(binding?.mode==='manual')binding.ref=replaceColor(binding.ref,path+' · '+mode)
   }
-  function colorsOf(values:Partial<Record<'light'|'dark',string>>,at:string){
-    for(const mode of ['light','dark'] as const)if(values[mode])values[mode]=replaceColor(values[mode],at+' · '+mode)
+  function colorsOf(values:Partial<Record<'light'|'dark',string>>,at:string,locked=false){
+    for(const mode of ['light','dark'] as const){
+      const ref=values[mode]
+      if(!ref||!inside(ref))continue
+      if(locked)conflicts.add('Locked state '+at+' · '+mode+' → '+ref)
+      else values[mode]=replaceColor(ref,at+' · '+mode)
+    }
   }
   for(const [key,facet] of Object.entries(extended.facets??{})){
     if(roots.includes(key))continue
     for(const [part,rows] of Object.entries(facet.states?.rows??{}))
       for(const [state,row] of Object.entries(rows))
-        for(const [base,values] of Object.entries(row?.values??{}))colorsOf(values,part+' · '+state+' · '+base)
+        for(const [base,values] of Object.entries(row?.values??{}))colorsOf(values,part+' · '+state+' · '+base,row?.locked)
     for(const [pair,entry] of Object.entries(facet.matrix?.pairs??{}))
       for(const [base,values] of Object.entries(entry.copy??{}))colorsOf(values,base+' · '+pair)
+  }
+  // Only rewrite explicitly editable component rules. ProductDS and adapter
+  // bindings remain dependencies until migrated in their own scope.
+  for(const [appearance,entries] of Object.entries(next.components.recipeOverrides?.appearances??{})){
+    for(const [component,rules] of Object.entries(entries)){
+      if(component.includes('.'))continue
+      for(const [index,rule] of rules.entries())for(const [part,styles] of Object.entries(rule.set)){
+        for(const [property,value] of Object.entries(styles)){
+          if(propertyKind(property)!=='color'||!value||typeof value!=='object'||!('token' in value)||!inside(value.token))continue
+          const at=appearance+' · '+component+'['+index+'].'+part+'.'+property
+          if(rule.locked)conflicts.add('Locked recipe '+at+' → '+value.token)
+          else styles[property]={...value,token:replaceColor(value.token,at)}
+        }
+      }
+    }
   }
   for(const path of Object.keys(replace))if(!references.has(path))conflicts.add('No editable references to '+path)
   if(conflicts.size)return report()
