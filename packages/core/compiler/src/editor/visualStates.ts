@@ -1,3 +1,4 @@
+import {facetOwner,scrollRoot,assertMatrix,matrixChannels,type ThemeMatrix} from './themeFacets'
 import type {ControlState, PaintRow} from './intentPolicy'
 import type {ThemeBuilderConfig,ThemeMode,ResolvedAlias} from './domain'
 import type {ContrastGraph} from './contrast'
@@ -45,19 +46,12 @@ export function visualBase(path:string){
   return path.replace(/\/state\/[^/]+(?=\/[^/]+$)/,'')
 }
 export interface ArchetypeFacets {
+  matrix?:ThemeMatrix
   states?:VisualStates
   elements?:string[]
   label?:string
 }
-export const scrollRoot='theme/default/archetypes/scrollbar'
-export function facetOwner(config:ThemeBuilderConfig,id:string){
-  if(id===scrollRoot+'/track'||id===scrollRoot+'/thumb')return scrollRoot
-  const facets=config.themes.extended.facets??{}
-  return Object.keys(facets).find(key=>facets[key].elements?.includes(id))??id
-}
-export function facetSchema(config:ThemeBuilderConfig,id:string){
-  return config.themes.extended.facets?.[facetOwner(config,id)]
-}
+export {scrollRoot,facetOwner,facetSchema} from './themeFacets'
 export function assertFacetOwners(config:ThemeBuilderConfig){
  const {tables,facets}=config.themes.extended
  if(!tables&&!facets)return
@@ -73,6 +67,7 @@ export function assertFacetOwners(config:ThemeBuilderConfig){
      if(key===owner||seen.has(key)||facetOwner(config,key)!==owner)throw Error('Duplicate element '+key)
      seen.add(key)
    }
+   if(entry.matrix)assertMatrix(owner,entry.matrix)
    const policy=entry.states
    if(!policy)continue
    if(typeof policy.enabled!=='boolean'||!Array.isArray(policy.active)||new Set(policy.active).size!==policy.active.length||
@@ -134,15 +129,24 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
   const palette=new Set(graph.colors.map(row=>row.name))
   for(const [owner,facet] of Object.entries(facets)){
     const policy=facet.states
-    if(!policy)continue
+    if(!policy&&!facet.matrix)continue
     const extra=new Map<string,string>()
     for(const element of facet.elements??definitionPaths(owner,[...byId.keys()]))
       for(const id of Object.values(tables?.[element]?.channels??{}))extra.set(id,element)
     const bases=graph.theme.filter(({id})=>id===owner||id.startsWith(owner+'/')||extra.has(id))
     if((!bases.length&&!facet.elements)||bases.some(base=>semanticAxes(base.id).state))
       throw Error('Missing or stateful visual owner '+owner)
-    if(!policy.enabled)continue
     const partOf=(base:string)=>extra.get(base)??visualPart(base)
+    if(facet.matrix){
+      const contextual=matrixChannels(facet.matrix,bases,extra,partOf,alias)
+      for(const token of contextual){
+        if(byId.has(token.id))throw Error('Duplicate context channel '+token.id)
+        graph.theme.push(token)
+        byId.set(token.id,token)
+        bases.push(token)
+      }
+    }
+    if(!policy?.enabled)continue
     const parts=new Set(bases.map(base=>partOf(base.id)))
     for(const part of Object.keys(policy.rows??{}))if(!parts.has(part))throw Error('Missing visual part '+part)
     for(const base of bases)for(const state of policy.active){
