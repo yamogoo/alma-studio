@@ -86,4 +86,27 @@ a {
       var(--#{$prefix}-color-accessibility-focusring-border);
     outline-offset: var(--#{$prefix}-sizing-archetype-accessibility-focusring-offset);
   }
+
+  // The shared outline can cross from the row onto the page. Use the row's
+  // foreground for a second stroke inside the gap, local to this surface.
+  @scope ([data-item-focus='double']) to ([data-theme], [data-card-surface]) {
+    $inner-ring: 0 0 0 var(--#{$prefix}-sizing-strokewidth-4) var(--_card-default-fg, var(--#{$prefix}-color-text-primary-fg));
+    :where(.#{$prefix}-menu-item, .#{$prefix}-slider):focus-visible,
+    .#{$prefix}-switch__control[data-focus-visible] {
+      box-shadow: $inner-ring;
+    }
+
+    // Button already paints its authored inset stroke on the element.
+    .#{$prefix}-button:focus-visible {
+      position: relative;
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: $inner-ring;
+        pointer-events: none;
+      }
+    }
+  }
 }

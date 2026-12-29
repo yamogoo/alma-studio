@@ -3961,6 +3961,7 @@
         "--alma-sizing-strokewidth-1",
         "--alma-sizing-strokewidth-2",
         "--alma-sizing-strokewidth-3",
+        "--alma-sizing-strokewidth-4",
         "--alma-sizing-switch-height",
         "--alma-typography-body-md-fontweight",
         "--alma-typography-label-lg-fontsize",
@@ -8356,7 +8357,8 @@
           "Surface"
         ],
         "modules": [
-          "src/composables/cardSurface"
+          "src/composables/cardSurface",
+          "src/composables/useAlmaTheme"
         ],
         "packages": []
       },
@@ -13641,6 +13643,7 @@
         "--alma-sizing-spacing-8",
         "--alma-sizing-spacing-control",
         "--alma-sizing-strokewidth-2",
+        "--alma-sizing-strokewidth-4",
         "--alma-sizing-switch-height"
       ]
     },
@@ -14578,6 +14581,7 @@
         "--alma-color-focus-border",
         "--alma-color-switch-thumb-bg",
         "--alma-color-text-disabled-fg",
+        "--alma-color-text-primary-fg",
         "--alma-motion-pattern-selection-move-duration",
         "--alma-motion-pattern-selection-move-easing",
         "--alma-motion-pattern-state-change-duration",

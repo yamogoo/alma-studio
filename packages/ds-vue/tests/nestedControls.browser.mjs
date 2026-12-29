@@ -43,12 +43,22 @@ try{
      const slider=row.getByRole('slider')
      const toggle=row.getByRole('switch')
      const save=row.getByRole('button',{name:'Save',exact:true})
+     const disabled=row.getByRole('button',{name:'Unavailable'})
      const thumb=row.locator('.alma-switch__control')
      await section.getByText('Before',{exact:true}).focus()
      await page.mouse.move(1,1)
      const initial=await Promise.all([panel,row,menu,save].map(paint))
      const cues=[]
      await section.scrollIntoViewIfNeeded()
+     const solid=context.endsWith('-solid')
+     const secondary=target=>target.evaluate(n=>getComputedStyle(n,n.matches('.alma-button')?'::before':null).boxShadow)
+     const geometry=target=>target.evaluate(n=>{
+       const {width,height}=n.getBoundingClientRect()
+       return [width,height]
+     })
+     const targets=[menu,slider,thumb,save,disabled]
+     const sizes=await Promise.all(targets.map(geometry))
+     assert.deepEqual(await Promise.all(targets.map(secondary)),targets.map(()=>'none'))
      const capture=async name=>{
        if(process.env.SHOTS)await section.screenshot({path:process.env.SHOTS+'/'+mode+'-'+context+'-'+name+'.png'})
      }
@@ -62,10 +72,13 @@ try{
          const s=getComputedStyle(n)
          return {width:s.outlineWidth,style:s.outlineStyle,color:s.outlineColor,offset:s.outlineOffset,shadow:s.boxShadow}
        })
+       const strokes=await Promise.all(targets.map(secondary))
+       assert.deepEqual(strokes.map(s=>s!=='none'),targets.map(t=>solid&&t===target),mode+' '+context+' '+name)
+       assert.deepEqual(await Promise.all(targets.map(geometry)),sizes)
        const bounds=await section.boundingBox()
        const {x,y,width,height}=await target.boundingBox()
        assert.ok(y>=bounds.y&&y+height<=bounds.y+bounds.height)
-       cues.push({name,...cue,rect:[x-bounds.x,y-bounds.y,width,height]})
+       cues.push({name,...cue,secondary:strokes[targets.indexOf(target)],rect:[x-bounds.x,y-bounds.y,width,height]})
        await capture(name)
        if(name==='slider'){
          const value=Number(await slider.inputValue())
@@ -83,16 +96,38 @@ try{
        }
        assert.deepEqual(await Promise.all([panel,row].map(paint)),initial.slice(0,2))
      }
-     assert.deepEqual(await paint(menu),initial[2])
+     await page.keyboard.press('Tab')
+     assert.deepEqual(await Promise.all(targets.map(secondary)),targets.map(()=>'none'))
+     assert.deepEqual(await Promise.all([panel,row,menu,save].map(paint)),initial)
      results.push({mode,context,initial,cues})
      assert.ok(cues.every(c=>c.style==='solid'&&parseFloat(c.width)>0),mode+' '+context+' missing outline')
      assert.equal(new Set(cues.map(c=>c.color)).size,1,mode+' '+context+' shared focus color')
    }
    console.log(mode,results.filter(item=>item.mode===mode).length,'Panel and Item combinations')
  }
- assert.deepEqual(errors,[])
  assert.equal(results.length,36)
  console.log('Keyboard paint samples',JSON.stringify(results[0]))
+ await page.evaluate(intents=>window.Nested.mountBranches(intents),cardSurface.intents)
+ for(const forcedColors of ['none','active']){
+   await page.emulateMedia({forcedColors})
+   for(const revision of [50,51]){
+     const tree=page.locator('[data-branch="'+revision+'"]')
+     assert.ok(await tree.getByRole('slider').isDisabled())
+     assert.ok(await tree.getByRole('switch').isDisabled())
+     await tree.getByText('Before branch').focus()
+     for(const name of ['Parent','Nested outline','Nested solid']){
+       const menu=tree.getByRole('button',{name,exact:true})
+       await page.keyboard.press('Tab')
+       const stroke=await menu.evaluate(n=>{
+         const s=getComputedStyle(n)
+         return [n.matches(':focus-visible'),s.outlineStyle!=='none',s.boxShadow!=='none']
+       })
+       assert.deepEqual(stroke,[true,true,forcedColors==='none'&&revision===51&&name!=='Nested outline'],name)
+     }
+   }
+ }
+ console.log('Isolated nested Item scopes, disabled controls, Core 50 guard and forced colors passed')
+ assert.deepEqual(errors,[])
 }finally{
  if(process.env.SHOTS)writeFileSync(process.env.SHOTS+'/nested.json',JSON.stringify(results,null,2))
  await browser.close()
