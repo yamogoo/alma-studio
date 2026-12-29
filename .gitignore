@@ -1,3 +1,12 @@
+# Private Studio checkout and local planning files
+/apps/
+/.specs/
+/.invariants/
+.docs/
+.tasks/
+.ds-vue-legacy/
+
+# Dependencies, caches and build output
 node_modules/
 .pnpm-store/
 .turbo/
@@ -5,9 +14,23 @@ dist/
 .dist/
 .plugin-build/
 .test-dist/
-coverage/
 *.tsbuildinfo
 *.log
+
+# Component previews and test output
+storybook-static/
+coverage/
+playwright-report/
+test-results/
+
+# Local reports and documentation exports
+.reports/
+/reports/
+/EXECUTION_LOG.md
+/README.html
+.SHADCN-COVERAGE.md
+
+# Local configuration and tools
 .DS_Store
 .env
 .env.*
@@ -17,15 +40,3 @@ coverage/
 graphify-out/
 /.codex/hooks.json
 /.codex/skills/graphify/
-.docs/
-.tasks/
-# Component previews and browser test artifacts
-storybook-static/
-playwright-report/
-test-results/
-.ds-vue-legacy/
-.SHADCN-COVERAGE.md
-# Locally generated audit reports; keep the runtime migration reference.
-.reports/
-.specs*/
-apps
