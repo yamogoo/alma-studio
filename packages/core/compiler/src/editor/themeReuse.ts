@@ -1,9 +1,9 @@
 import {type ThemeBuilderConfig,extendedRoleTokenPath} from './domain'
-import {authoredParts} from './themeFacets'
-import {createArchetype,customRoot,publicKey} from './themeDefinitions'
+import {authoredParts,facetOwner,scrollRoot} from './themeFacets'
+import {createArchetype,customRoot,publicKey,elementName,addElement} from './themeDefinitions'
 import {channelInventory} from './namedChannels'
 import {type ThemeDirectory,validateDirectory,treeRoot} from './themeTree'
-import {assertFacetOwners,authoredChannelName} from './visualStates'
+import {assertFacetOwners,authoredChannelName,editDefinition,definitionPaths,type ArchetypeFacets} from './visualStates'
 import {generateTokenDocument} from './tokenIo'
 
 interface ReuseRequest {
@@ -17,9 +17,9 @@ interface ReuseRequest {
 /** Only rebase binding records. Authored labels and opaque metadata are never path substitutions. */
 function rebase<T>(source:T,ids:Map<string,string>):T {
  function path(key:string){
-   if(!key.startsWith(customRoot))return key
-   const owner=key.split('/').slice(0,3).join('/')
-   return (ids.get(owner)??owner)+key.slice(owner.length)
+   if(!key.startsWith(customRoot)&&!key.startsWith(scrollRoot+'/'))return key
+   for(const [from,to] of ids)if(key===from||key.startsWith(from+'/'))return to+key.slice(from.length)
+   return key
  }
  function visit(value:unknown):unknown{
    if(typeof value==='string')return path(value)
@@ -188,4 +188,99 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
    for(const ref of [token.light.colorRef,token.dark.colorRef])
      if(ref&&!owned(ref))shared.add(ref)
  return {candidate,id:ids.get(id)!,shared:[...shared]}
+}
+
+export type ElementEdit='rename'|'reset'|'up'|'down'|'duplicate'
+
+/** Prepare an isolated candidate for the existing visual-state review and history command. */
+export function editElement(input:ThemeBuilderConfig,id:string,action:ElementEdit,name=''){
+ const owner=facetOwner(input,id)
+ const config=structuredClone(input)
+ const ext=config.themes.extended
+ const members=authoredParts(config,owner)??definitionPaths(owner,config.themes.aliases.map(a=>a.exportId??a.id))
+ const index=members.indexOf(id)
+ if(config.themes.revision?.version!==51||owner===id||index<0)throw Error('Missing element '+id)
+ const schema:ArchetypeFacets=(ext.facets??={})[owner]??={}
+ if(action==='up'||action==='down'){
+   const next=index+(action==='up'?-1:1)
+   if(!members[next])throw Error('No adjacent element')
+   members.splice(index,1)
+   members.splice(next,0,id)
+   schema.elements=members
+ }else{
+   const table=editDefinition(config,id)
+   if(action==='reset')delete table.label
+   const label=action==='reset'?elementName(config,id):name.trim()
+   if(!label)throw Error('Enter an element name')
+   if(members.some(key=>(key!==id||action==='duplicate')&&elementName(config,key).trim().toLowerCase()===label.toLowerCase()))
+     throw Error('Element name already used')
+   if(action==='rename')table.label=label
+   if(action==='duplicate')id=duplicateElement(config,owner,schema,id,index,label)
+ }
+ assertFacetOwners(config)
+ return {config,id}
+}
+
+// A preset element's public aliases and its local extensions can have
+// different storage prefixes. Copy both into one independently owned role.
+function duplicateElement(config:ThemeBuilderConfig,owner:string,schema:ArchetypeFacets,id:string,index:number,label:string){
+ const ext=config.themes.extended
+ const table=ext.tables![id]
+ const source=schema.parent?structuredClone(config):config
+ if(schema.parent)detach(source,owner)
+ const original=source.themes.extended
+ const channels={...table.channels}
+ const presets=new Map<string,typeof config.themes.aliases[number]>()
+ for(const alias of source.themes.aliases){
+   if(!alias.exportId?.startsWith(id+'/'))continue
+   const channel=alias.exportId.slice(id.length+1)
+   channels[channel]=alias.exportId
+   presets.set(alias.exportId,alias)
+ }
+ const keys=Object.keys(channels)
+ const target=addElement(config,owner,label,keys,channels[keys[0]])
+ const inventory=channelInventory(config)
+ const copy=editDefinition(config,target)
+ copy.label=label
+ delete copy.names
+ const ids=new Map<string,string>()
+ for(const channel of keys){
+   const base=channels[channel],dest=copy.channels![channel]
+   const from=base.slice(0,base.lastIndexOf('/'))
+   const to=dest.slice(0,dest.lastIndexOf('/'))
+   ids.set(from,to)
+   const name=authoredChannelName(source,id,channel)
+   if(name!==undefined)(copy.names??={})[channel]=name
+ }
+ for(const channel of keys){
+   const base=channels[channel],dest=copy.channels![channel]
+   const entry=inventory.get(base)
+   const role=original.roles.find(r=>r.id===entry?.roleId)
+   const binding=inventory.get(dest)!
+   const next=ext.roles.find(r=>r.id===binding.roleId)!
+   const value=entry?role?.values[entry.key]:presets.get(base)
+   if(!value)throw Error('Missing channel binding '+base)
+   const {light,dark,lightOpacityRef,darkOpacityRef}=value
+   next.values[binding.key]=rebase({light,dark,lightOpacityRef,darkOpacityRef},ids)
+   if(role?.effect)next.effect=structuredClone(role.effect)
+   if(entry&&role?.channelEffects?.[entry.key])(next.channelEffects??={})[binding.key]=structuredClone(role.channelEffects[entry.key]!)
+ }
+ const facets=original.facets![owner]
+ for(const [part,rows] of Object.entries(facets.states?.rows??{})){
+   if(part===id||part.startsWith(id+'/'))schema.states!.rows![target+part.slice(id.length)]=rebase(rows,ids)
+ }
+ for(const [context,pair] of Object.entries(facets.matrix?.pairs??{})){
+   for(const base of Object.values(channels)){
+     if(pair.copy?.[base]){
+       const targetPair=schema.matrix!.pairs[context]
+       ;(targetPair.copy??={})[rebase(base,ids)]=rebase(pair.copy[base],ids)
+     }
+   }
+ }
+ for(const [from,to] of ids)inheritSettings(source,config,from,to,ids)
+ channelInventory(config)
+ const ordered=schema.elements!
+ ordered.splice(ordered.indexOf(target),1)
+ ordered.splice(index+1,0,target)
+ return target
 }

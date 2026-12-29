@@ -110,7 +110,19 @@ export function transferChannelReferences(config:ThemeBuilderConfig,from:string[
    }
  }
  const {themes,components,axes}=config
- for(const area of [themes.aliases,themes.modules,themes.contrast,themes.gradients,themes.surfaceBases,themes.componentOverrides,themes.default,themes.extended.roles,themes.extended.facets,themes.revision?.relative,themes.stateApplications,
+ // Presentation metadata may contain a literal token path. Visit only
+ // authored binding records for roles and facets, including inactive rows.
+ if(themes.revision?.version!==51)visit(themes.extended.roles)
+ else for(const role of themes.extended.roles){
+   visit(role.values)
+   visit(role.effect)
+   visit(role.channelEffects)
+ }
+ for(const facet of Object.values(themes.extended.facets??{})){
+   visit(facet.states)
+   visit(facet.matrix?.pairs)
+ }
+ for(const area of [themes.aliases,themes.modules,themes.contrast,themes.gradients,themes.surfaceBases,themes.componentOverrides,themes.default,themes.revision?.relative,themes.stateApplications,
     themes.stateOverrides,themes.transparency.overrides,axes?.appearance,components.recipeOverrides,config.settings?.interaction?.targets,config.products])visit(area)
 }
 

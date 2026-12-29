@@ -137,7 +137,12 @@ export function reviewThemeRemoval({config,directory,id,consumers,replace={}}:Re
   }
   for(const [owner,schema] of Object.entries(extended.facets??{})){
     if(schema.parent&&remove.has(schema.parent)&&!remove.has(owner))conflicts.add(owner+' → '+schema.parent)
-    if(!remove.has(owner.replace(/^theme\/default\//,'')))inspect(schema,owner)
+    if(!remove.has(owner.replace(/^theme\/default\//,''))){
+      // Only state bindings and pair snapshots can refer to token paths.
+      // Facet labels remain text even when they spell a removed public ID.
+      inspect(schema.states,owner+'.states')
+      inspect(schema.matrix?.pairs,owner+'.pairs')
+    }
   }
   inspect(next.components.recipeOverrides,'Recipes')
   inspect(next.settings?.interaction?.targets,'Targets')
