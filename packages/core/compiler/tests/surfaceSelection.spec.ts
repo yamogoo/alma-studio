@@ -221,3 +221,40 @@ it('restores only supported implicit opacity roots without removing authored dat
  next.opacity.push(explicit)
  expect(reopen().opacity).toEqual(next.opacity)
 },30000)
+
+it('reviews projected choices and dynamic screen state through their actual part owner',()=>{
+ const product=emptyProduct()
+ const def=definition('toolbar','Toolbar',[
+   {id:'button',name:'Action',component:'button'},
+   {id:'query',name:'Search',component:'input'},
+ ])
+ def.facets.enabled={name:'enabled',choices:[true,false],initial:false,projectionInput:true}
+ def.projections={
+   emphasize:{source:'enabled',target:'button.intent',value:'inverse'},
+   search:{source:'enabled',target:'query.intent',value:'inverse'},
+ }
+ def.facets.edge={name:'edge',target:'button.treatment',choices:['outline','solid'],initial:'solid'}
+ def.screenId='toolbar'
+ product.definitions[def.id]=def
+ const app=application('demo','Demo',[def])
+ app.schema.fields=[{id:'style',name:'style',source:{type:'enum',choices:['outline','solid'],initial:'outline'}},
+   {id:'unrelated',name:'unrelated',source:{type:'string',initial:'outline'}}]
+ app.bindings.push({screen:def.id,property:'edge',direction:'read',field:'style'})
+ app.scenarios.push({id:'example',name:'Example',schemaVersion:1,state:[{field:'style',op:'set',value:'outline'}]})
+ app.actions.push({screen:def.id,id:'reset',event:'reset',patches:[{field:'style',op:'set',value:'outline'}]})
+ product.applications={demo:app}
+ const before=JSON.stringify(product)
+ const current=availableSurface(config,control)
+ const review=reviewSurfaceSelection({config,products:[product]},control,{
+   intents:current.active.filter(name=>name!=='inverse'),treatments:['solid'],
+ })
+ const issues=review.conflicts.join('\n')
+ expect(issues).toContain('projections.emphasize.value')
+ expect(issues).not.toContain('projections.search')
+ expect(issues).toContain('schema.fields.0.source.initial')
+ expect(issues).toContain('scenarios.0.state.0.value')
+ expect(issues).toContain('actions.0.patches.0.value')
+ expect(issues).not.toContain('schema.fields.1')
+ expect(review.candidate).toBeUndefined()
+ expect(JSON.stringify(product)).toBe(before)
+},60000)

@@ -1,3 +1,4 @@
+import type {StatePatch} from './workbench/product/contracts/applicationState'
 import {componentSurface} from './surfaceContract'
 import {get,mergeLayer,type Binding,type Call,type Product} from './workbench/product/contracts/model'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
@@ -95,7 +96,10 @@ function reviewProduct(product:Product,path:string,owner:SurfaceOwner,axis:strin
    return !!def.kitOwner&&target(def.kitOwner,dest,values,seen)
  }
  function check(component:string,key:string,value:unknown,at:string,values?:Record<string,unknown>){
-   if(value===id&&target(component,key,values))conflicts.add(at+' uses '+id)
+   if(value!==id||!target(component,key,values))return
+   const def=get(definitions,component)
+   const lock=def&&(get(def.locks,key)??get(def.locks,get(def.facets,key)?.target??''))
+   conflicts.add(at+' uses '+id+(lock?' (locked '+lock+')':''))
  }
  function values(component:string,props:Record<string,unknown>|undefined,at:string){
    for(const [key,value] of Object.entries(props??{}))check(component,key,value,at+'.'+key,props)
@@ -116,7 +120,25 @@ function reviewProduct(product:Product,path:string,owner:SurfaceOwner,axis:strin
    }
  }
  for(const [key,app] of Object.entries(product.applications??{})){
+   const root=path+'.applications.'+key
+   // State IDs are local to one application. Inspect only the fields read by
+   // a destination on this surface, including changes made on another screen.
+   const fields=new Set(app.bindings.filter(b=>b.direction!=='write'&&target(b.screen,b.property)).map(b=>b.field))
+   const patches=(list:StatePatch[]|undefined,at:string)=>{
+     list?.forEach((patch,i)=>{
+       if(fields.has(patch.field)&&patch.op==='set'&&patch.value===id)
+         conflicts.add(at+'.'+i+'.value uses '+id)
+     })
+   }
+   app.schema.fields.forEach(({id:field,source},i)=>{
+     if(!fields.has(field)||!('type' in source))return
+     const at=root+'.schema.fields.'+i+'.source.'
+     if(source.initial===id)conflicts.add(at+'initial uses '+id)
+     if(source.choices?.includes(id))conflicts.add(at+'choices uses '+id)
+   })
+   app.actions.forEach((action,i)=>patches(action.patches,root+'.actions.'+i+'.patches'))
    app.scenarios.forEach((scenario,index)=>{
+     patches(scenario.state,root+'.scenarios.'+index+'.state')
      const route=app.router.routes.find(row=>row.id===(scenario.route??app.router.initial))
      if(route)values(route.view,scenario.props,path+'.applications.'+key+'.scenarios.'+index+'.props')
    })
@@ -128,6 +150,8 @@ function reviewProduct(product:Product,path:string,owner:SurfaceOwner,axis:strin
    for(const [key,def] of Object.entries(layer.definitions)){
      const at=path+suffix+'.definitions.'+key
      def.parts.forEach((part,i)=>values(part.component,part.settings,at+'.parts.'+i+'.settings'))
+     for(const [route,projection] of Object.entries(def.projections??{}))
+       check(key,projection.target,projection.value,at+'.projections.'+route+'.value')
      for(const [name,facet] of Object.entries(def.facets)){
        const addr=at+'.facets.'+name
        check(key,name,facet.initial,addr+'.initial')
