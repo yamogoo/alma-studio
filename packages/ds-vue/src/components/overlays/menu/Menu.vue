@@ -3,6 +3,8 @@ import { useControlBinding } from '../../../composables/useControlBinding'
 import type { RadiusStrategy } from '../../../contracts/control'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
+import type { CompositionIntent } from '@alma-tokens/tokens/recipe-facets'
+import { navigateRows, provideNavigation } from './menuNavigation'
 import { Menu as ArkMenu } from '@ark-ui/vue/menu'
 import { computed, nextTick, useId } from 'vue'
 import { useOverlayNavigation } from '../../../composables/useOverlayNavigation'
@@ -17,7 +19,9 @@ const teleportTarget = useScopedTeleport()
 const open = defineModel<boolean>('open', { default: false })
 const { navigationInput, navigationListeners } = useOverlayNavigation()
 const props = withDefaults(defineProps<{
-  items: readonly MenuItemData[]
+  presentation?: 'popup' | 'navigation'
+  compositionIntent?: CompositionIntent
+  items?: readonly MenuItemData[]
   label?: string
   size?: 'sm' | 'md' | 'lg'
   radiusStrategy?: RadiusStrategy
@@ -28,9 +32,11 @@ const props = withDefaults(defineProps<{
   menuWidth?: number | string
   disabled?: boolean
   context?: boolean
-}>(), { label: 'Open menu', size: 'md', align: 'end', closeOnSelect: true })
+}>(), { presentation: 'popup', items: () => [], label: 'Open menu', size: 'md', align: 'end', closeOnSelect: true })
 
-const emit = defineEmits<{ select: [item: MenuItemData]; close: [] }>()
+const emit = defineEmits<{ select: [item: MenuItemData]; close: []; navigate: [value: MenuValue] }>()
+const nested = provideNavigation(() => props.presentation === 'navigation', () => props.selectedValue,
+  value => emit('navigate', value))
 const id = useId()
 const ids = { trigger: `${id}-trigger`, contextTrigger: `${id}-context-trigger`, content: `${id}-content` }
 const items = computed(() => props.items.filter(item => !item.hidden))
@@ -88,7 +94,13 @@ const triggerBinding = useControlBinding()
 </script>
 
 <template>
-  <ArkMenu.Root
+  <component v-if="presentation === 'navigation'" :is="nested ? 'div' : 'nav'"
+    data-navigation-menu :data-composition-intent="compositionIntent" :aria-label="nested ? undefined : label"
+    @keydown="!nested && navigateRows($event)">
+    <slot name="header" />
+    <slot />
+  </component>
+  <ArkMenu.Root v-else
     v-model:open="open"
     :ids="ids"
     :aria-label="label"

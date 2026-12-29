@@ -71,3 +71,45 @@
 .#{$prefix}-menu-item[data-intent='accent'] .#{$prefix}-menu-item__meta {
   color: inherit;
 }
+
+// Ark defaults to LTR when there is no locale provider. Respect the layout host.
+[data-menu-row], [data-menu-children], [data-menu-disclosure] { direction: inherit; }
+[data-menu-visual][data-region='Item'][data-item-size] {
+  flex-direction: row;
+  display: flex;
+  box-sizing: border-box;
+  padding: 0 var(--#{$prefix}-sizing-spacing-7);
+  border: none;
+  border-radius: var(--#{$prefix}-sizing-radius-2);
+}
+[data-menu-children] { margin-block-start: var(--#{$prefix}-sizing-spacing-2); }
+[data-menu-activate], [data-menu-disclosure] {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  &:is(:disabled, [aria-disabled='true']) { cursor: not-allowed; }
+  &:focus-visible {
+    outline: var(--#{$prefix}-sizing-spacing-2) solid var(--#{$prefix}-color-focus-border);
+    box-shadow: inset 0 0 0 var(--#{$prefix}-sizing-spacing-1) currentColor;
+  }
+}
+[data-menu-activate] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  text-align: start;
+  flex: 1;
+  min-inline-size: 0;
+  > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+[data-menu-disclosure] {
+  display: grid;
+  place-items: center;
+  inline-size: var(--#{$prefix}-sizing-size-5);
+  block-size: var(--#{$prefix}-sizing-size-5);
+  margin-inline: calc(-1 * var(--#{$prefix}-sizing-spacing-4));
+  &:dir(rtl)[aria-expanded='false'] { transform: scaleX(-1); }
+}

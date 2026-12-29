@@ -1776,6 +1776,16 @@
           "hooks": []
         }
       ],
+      "MenuItem": [
+        {
+          "path": "@ark-ui/vue/collapsible",
+          "used": [
+            "Trigger",
+            "Content"
+          ],
+          "hooks": []
+        }
+      ],
       "MessageScroller": [
         {
           "path": "@ark-ui/vue/scroll-area",
@@ -8334,6 +8344,14 @@
           "required": false,
           "defaultExpression": "'transparent'"
         },
+        "size": {
+          "type": "String",
+          "required": false
+        },
+        "paintState": {
+          "type": "String",
+          "required": false
+        },
         "intent": {
           "type": "String",
           "required": false
@@ -8366,7 +8384,11 @@
         ],
         "packages": []
       },
-      "tokens": []
+      "tokens": [
+        "--alma-sizing-size-4",
+        "--alma-sizing-size-6",
+        "--alma-sizing-size-7"
+      ]
     },
     "ItemContainer": {
       "source": "src/components/layout/list/ItemContainer.vue",
@@ -9856,9 +9878,19 @@
     "Menu": {
       "source": "src/components/overlays/menu/Menu.vue",
       "props": {
+        "presentation": {
+          "type": "String",
+          "required": false,
+          "defaultExpression": "'popup'"
+        },
+        "compositionIntent": {
+          "type": "String",
+          "required": false
+        },
         "items": {
           "type": "Array",
-          "required": true
+          "required": false,
+          "defaultExpression": "() => []"
         },
         "label": {
           "type": "String",
@@ -9912,6 +9944,7 @@
       },
       "events": [
         "close",
+        "navigate",
         "select",
         "update:open"
       ],
@@ -9919,6 +9952,8 @@
         "open"
       ],
       "slots": [
+        "default",
+        "header",
         "item",
         "item-leading",
         "item-trailing",
@@ -9931,6 +9966,7 @@
           "Separator"
         ],
         "modules": [
+          "src/components/overlays/menu/menuNavigation",
           "src/composables/useControlBinding",
           "src/composables/useOverlayNavigation",
           "src/composables/useScopedTeleport"
@@ -9973,7 +10009,13 @@
         "--alma-sizing-strokewidth-4",
         "--alma-typography-caption-md-fontsize",
         "--alma-zindex-floating"
-      ]
+      ],
+      "composition": {
+        "suggestedChildren": [
+          "MenuSectionHeader",
+          "MenuContainer"
+        ]
+      }
     },
     "MenuContainer": {
       "source": "src/components/overlays/menu/MenuContainer.vue",
@@ -10089,6 +10131,43 @@
     "MenuItem": {
       "source": "src/components/overlays/menu/MenuItem.vue",
       "props": {
+        "value": {
+          "type": "[String, Number]",
+          "required": false
+        },
+        "description": {
+          "type": "String",
+          "required": false
+        },
+        "compositionIntent": {
+          "type": "String",
+          "required": false
+        },
+        "treatment": {
+          "type": "String",
+          "required": false
+        },
+        "size": {
+          "type": "String",
+          "required": false
+        },
+        "expanded": {
+          "type": "Boolean",
+          "required": false,
+          "defaultExpression": "undefined"
+        },
+        "defaultExpanded": {
+          "type": "Boolean",
+          "required": false
+        },
+        "checked": {
+          "type": "Boolean",
+          "required": false
+        },
+        "activationHint": {
+          "type": "String",
+          "required": false
+        },
         "label": {
           "type": "String",
           "required": false
@@ -10120,26 +10199,40 @@
           "required": false
         }
       },
-      "events": [],
-      "models": [],
+      "events": [
+        "update:expanded"
+      ],
+      "models": [
+        "expanded"
+      ],
       "slots": [
+        "children",
         "default",
         "leading",
         "trailing"
       ],
       "dependencies": {
         "components": [
-          "Icon"
+          "Icon",
+          "Inline",
+          "Item",
+          "ItemControl",
+          "Text"
         ],
-        "modules": [],
+        "modules": [
+          "src/components/overlays/menu/menuNavigation"
+        ],
         "packages": [
           "@alma-tokens/tokens/prefix",
-          "@ark-ui/vue/factory"
+          "@ark-ui/vue/collapsible",
+          "@ark-ui/vue/factory",
+          "vue"
         ]
       },
       "tokens": [
         "--alma-color-accessibility-focusring-border",
         "--alma-color-control-secondary-bg",
+        "--alma-color-focus-border",
         "--alma-color-highlight-bg",
         "--alma-color-highlight-fg",
         "--alma-color-text-disabled-fg",
@@ -10218,7 +10311,19 @@
         "--alma-typography-label-md-fontsize",
         "--alma-typography-label-md-letterspacing",
         "--alma-typography-label-md-lineheight"
-      ]
+      ],
+      "composition": {
+        "suggestedChildren": [
+          "Icon",
+          "Tag",
+          "Checkbox",
+          "Button",
+          "Menu"
+        ],
+        "singleElementSlots": [
+          "children"
+        ]
+      }
     },
     "MenuSectionHeader": {
       "source": "src/components/overlays/menu/MenuSectionHeader.vue",
@@ -11491,6 +11596,8 @@
       "composition": {
         "suggestedChildren": [
           "List",
+          "Menu",
+          "Item",
           "Separator",
           "ListSeparator"
         ]
@@ -14409,6 +14516,10 @@
       "source": "src/components/surfaces/surface/Surface.vue",
       "props": {
         "intent": {
+          "type": "String",
+          "required": false
+        },
+        "paintState": {
           "type": "String",
           "required": false
         },
