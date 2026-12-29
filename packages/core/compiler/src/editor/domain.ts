@@ -1,3 +1,4 @@
+import {disconnected,withoutPreset} from './consumerScope'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {migrateTypography} from './typographyMigration'
 import type {CarrierId,HmiDeviceType,PlatformId,ViewingDistance} from '@alma-tokens/core-tokens/product'
@@ -772,6 +773,7 @@ export interface ThemeBuilderConfig {
   };
   products: ProductNamespace[];
   components: {
+    consumerScope?: "disconnected";
     recipeOverrides?: import('./recipeStyles').RecipeOverrides;
     /** Versioned optional concrete Card contract; separate from Core surface archetypes. */
     card?: import('./cardGeometry').CardGeometryConfig;
@@ -1926,7 +1928,7 @@ export function additionalThemeAliases(config: ThemeBuilderConfig): SemanticAlia
 
 export function allThemeAliases(config: ThemeBuilderConfig): SemanticAlias[] {
   return [
-    ...canonicalThemeAliases(config.themes.aliases),
+    ...(withoutPreset(config)?[]:canonicalThemeAliases(config.themes.aliases)),
     ...additionalThemeAliases(config),
     ...brandThemeAliases(config.products ?? []),
   ];
@@ -4055,6 +4057,7 @@ export function validateShapeHierarchy(
   config: ThemeBuilderConfig,
   foundations: FoundationToken[],
 ): ValidationIssue[] {
+  if(disconnected(config))return []
   const values = new Map(foundations.map((token) => [token.name, token.value]));
   return CONTROL_SIZES.flatMap((size) => {
     const control = values.get(

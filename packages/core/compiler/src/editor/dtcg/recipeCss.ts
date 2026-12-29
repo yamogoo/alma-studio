@@ -188,7 +188,11 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
   });
 }
 
-export function webFiles(registry: Registry, options: ExportOptions, selection: WebSelection = fullSystem, colors?: import('../domain').ThemeBuilderConfig['colors'], profile?:RecipeProfile) {
+export function webFiles(registry: Registry, options: ExportOptions, selection: WebSelection = registry.consumerScope === 'disconnected' ? {...fullSystem, components:false, recipes:false, overrides:false} : fullSystem, colors?: import('../domain').ThemeBuilderConfig['colors'], profile?:RecipeProfile) {
+  if(registry.consumerScope==='disconnected'){
+    if(selection.selected?.length || profile || registry.componentRecipes?.length || selection.components || selection.recipes || selection.overrides)
+      throw Error('Component output requires a connected consumer')
+  }
   const files: Record<string,string> = {};
   let combined = '';
   if(registry.cornerGeometry?.enabled&&selection.recipes){

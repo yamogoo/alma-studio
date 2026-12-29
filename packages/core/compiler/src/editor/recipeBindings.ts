@@ -1,3 +1,4 @@
+import {withoutPreset} from './consumerScope'
 import {isMetaColor,roleStep} from './keyColorReference'
 import {isSparseVersion,supportsMetaBindings} from '@alma-tokens/tokens/recipe-facets'
 import {channelInventory} from './namedChannels'
@@ -21,6 +22,7 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   if(ALMA_INTERACTION_STATES.join()!==config.themes.states.join())throw Error('Closed Default state matrix')
   for(const field of ['archetypes','controlSurface','cardSurface','intents','states','channels','treatments'])
     if(Object.hasOwn(config.themes.default??{},field))throw Error('Closed Default structure '+field)
+  if(withoutPreset(config))return aliases
   validateSurfaces(config)
   const rev=config.themes.revision
   const definitions=rev.version===51?intentDefinitions(config,'controlSurface').filter(d=>d.operation!=='add'):systemIntents(config,'controlSurface')

@@ -1,3 +1,4 @@
+import {disconnected} from './consumerScope'
 import { assertBinding, propertyKind } from '@alma-tokens/tokens/recipe-token-kinds';
 import type { ThemeBuilderConfig } from './domain';
 import { validateRecipeBindings } from './recipeStyles';
@@ -12,6 +13,7 @@ function calibration(path: string, table: object) {
 
 /** Validate authored edges after migrations, before accepting or exporting a project. */
 export function validateTokenBindings(config: ThemeBuilderConfig) {
+  disconnected(config)
   const { components, composition } = config;
   validateRecipeBindings(components.recipeOverrides);
   calibration('dimensions', components.dimensions);

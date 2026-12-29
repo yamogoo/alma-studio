@@ -14,6 +14,12 @@ Use the shared responsive resolver for window and container width and height rul
 
 DTCG is the primary token interchange format. Consumers can also use CSS, SCSS, TypeScript and JSON. Supply recipes, component and behavior contracts, ProductDS definitions, responsive patterns and documentation separately from ordinary token leaves.
 
+## Token authoring without components
+
+For a new Core 51 project, call `initialize({ revision: 51, starter: 'empty' })` to start with foundations, typography and density settings and an empty Themes tree. Use `starter: 'tokens'` to include the editable Classic preset. Both choices persist `components.consumerScope` as `'disconnected'`. They require no component library, component recipes or ProductDS. Omitting the starter preserves the connected defaults, even when the enabled component list is empty.
+
+Reopen a saved project with its draft alone. A starter cannot replace a draft. The compiler checks active references in both scopes and rejects disconnected projects with active consumers. Use `webFiles(registry, options)` for the default token package. Explicit component output requires a connected project.
+
 ## Capabilities
 
 - **Design Tokens** — foundations, typography, color generation, semantic roles and nested themes.

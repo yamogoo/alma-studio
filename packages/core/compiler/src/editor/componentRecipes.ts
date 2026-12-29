@@ -1,3 +1,4 @@
+import {disconnected} from './consumerScope'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {classicPath} from './classicAppearance'
 import {isSparseVersion,itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
@@ -121,6 +122,7 @@ export function recipeGeometryReference(component: ComponentDefinition, token: s
 
 /** Recipes exist independently of optional concrete aliases. References come from the generated inventory. */
 export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:ComponentToken[],appearance:ResolvedAlias[],compositions:ComponentToken[],typography:TypographyRow[],foundations:readonly {name:string}[],effects:readonly {id:string}[]):ComponentRecipeRecord[]{
+ if(disconnected(config))return []
  const geometryPaths=geometry.map(token=>token.id),appearancePaths=appearance.map(appearancePath);
  const paths=[...geometryPaths,...appearancePaths,...compositions.map(token=>token.id)];
  const rows=config.themes.revision?legacyTypographyBindings:typographyRows[config.typography.model ?? 'advanced-ds'];

@@ -1,3 +1,4 @@
+import {withoutPreset} from '../consumerScope'
 import {effectCollection} from '../metaEffects'
 import {semanticFields,validateThemeOverrides,validateThemeParity,type SemanticField} from '../themeParity'
 import {sourceAppearance} from '../gradientRegistry'
@@ -77,8 +78,10 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
   const effectiveAliases = (() => {
     const { settings: _settings, documentVariables: _documentVariables, ...semanticConfig } = config;
     const derived = structuredClone(semanticConfig) as ThemeBuilderConfig;
-    derived.themes.aliases = canonicalThemeAliases(derived.themes.aliases);
-    applyAlmaBorderRelationships(derived);
+    if(!withoutPreset(derived)){
+      derived.themes.aliases = canonicalThemeAliases(derived.themes.aliases);
+      applyAlmaBorderRelationships(derived);
+    }
     return [...derived.themes.aliases, ...additionalThemeAliases(derived)];
   })();
   function resolveAxes(appearance: string) {

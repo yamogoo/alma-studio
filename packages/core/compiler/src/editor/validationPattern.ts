@@ -1,3 +1,4 @@
+import {withoutPreset} from './consumerScope'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import type {ThemeBuilderConfig,ThemeMode} from './domain'
 import {canonicalTreatments} from '@alma-tokens/tokens/recipe-facets'
@@ -74,6 +75,7 @@ export function createValidation(config:ThemeBuilderConfig) {
 export function validatePattern(config:ThemeBuilderConfig){
   if(!isClassicVersion(config.themes.revision?.version))return
   const inputs=config.themes.revision.input
+  if(withoutPreset(config)&&!inputs&&!config.themes.default?.meta?.color?.patterns)return
   const pattern=validationPattern(config)
   const check=(path:string,data:object,allowed:readonly string[])=>{
     if(!data||Array.isArray(data)||typeof data!=='object')throw Error('Missing '+path)

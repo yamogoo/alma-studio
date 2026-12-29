@@ -1,3 +1,4 @@
+import {withoutPreset} from './consumerScope'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isMetaColor,metaColorPath,metaColorRoot,validMetaName,keyColorReference,roleStep} from './keyColorReference';
@@ -8,7 +9,7 @@ import {moveScaleStep, resolveColorSteps} from './colorScales';
 import type {SemanticAlias, ThemeBuilderConfig} from './domain';
 
 export const requiredMetaColors=['action','neutral','accent','success','danger','warning','info',...actionVariants.map(key=>'action-'+key)]
-export const mandatoryColors=(config:ThemeBuilderConfig)=>isClassicVersion(config.themes.revision?.version)
+export const mandatoryColors=(config:ThemeBuilderConfig)=>withoutPreset(config)?[]:isClassicVersion(config.themes.revision?.version)
   ? requiredMetaColors.filter(name=>name!=='action-link') : requiredMetaColors
 export type MetaColor = {name: string; sourceName?:string; label?:string; description?:string; fromSurface?:Partial<Record<'light'|'dark',boolean>>; lightOpacityRef?:string; darkOpacityRef?:string; light: string; dark: string};
 export * from './keyColorReference';
@@ -95,7 +96,7 @@ export function metaColors(config: ThemeBuilderConfig): MetaColor[] {
       if(!rows[name])throw Error('Missing mandatory Meta Color '+name)
     return metaColorEntries(config).map(([name,value])=>{
       const row={...value,name}
-      if(name==='action-inverse')for(const mode of ['light','dark'] as const){
+      if(name==='action-inverse'&&!withoutPreset(config))for(const mode of ['light','dark'] as const){
         if(config.themes.revision?.manualInverse?.[mode])continue
         row[mode]=inverseReference(config,action[mode])
       }
@@ -322,7 +323,7 @@ export function metaColorUses(config: ThemeBuilderConfig): Map<string, Set<strin
   }
   if(config.themes.revision){
     visit(config.themes.revision.relative,'relative')
-    if(isSparseVersion(config.themes.revision.version)&&(!config.themes.revision.manualInverse?.light||!config.themes.revision.manualInverse?.dark))
+    if(!withoutPreset(config)&&isSparseVersion(config.themes.revision.version)&&(!config.themes.revision.manualInverse?.light||!config.themes.revision.manualInverse?.dark))
       visit(metaColorPath('action'),metaColorPath('action-inverse'))
     visit(surfaceBases?.defaults,'defaults')
     visit(config.themes.revision.appearanceBindings,'appearanceBindings')

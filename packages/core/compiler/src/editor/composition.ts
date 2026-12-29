@@ -1,3 +1,4 @@
+import {disconnected} from './consumerScope'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {viewSizes,viewSpacing} from '@alma-tokens/core-tokens/product'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
@@ -38,6 +39,7 @@ const intrinsic=(owner:string,property:string)=>`component/default/archetypes/${
 
 /** Recipes describe token relationships only. No rendering, widths or product anatomy. */
 export function compositionRecipes(config:ThemeBuilderConfig):CompositionRecipe[]{
+ if(disconnected(config))return []
  const c=config.foundations,foundations=generateAlmaFoundations({...c,platform:c.profile==="ios"?"mobile":c.profile??"web"});
  const radii=foundations.filter(token=>token.name.startsWith("radius/")&&!token.name.endsWith("/full"));
  const radius=(target:number)=>radii.reduce((best,token)=>Math.abs(Number(token.value)-target*(["desktop-modern-ide","android-material3"].includes(c.profile??"")?1:c.radiusBase/8))<Math.abs(Number(best.value)-target*(["desktop-modern-ide","android-material3"].includes(c.profile??"")?1:c.radiusBase/8))?token:best,radii[0]).name;

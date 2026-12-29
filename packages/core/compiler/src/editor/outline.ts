@@ -1,10 +1,11 @@
+import {withoutPreset} from './consumerScope'
 import type {ThemeBuilderConfig} from './domain'
 import {internalSlot} from './controlSlots'
 import {surfaceOpacityRoleId,TOKEN_INTERACTION_STATES} from './tokenArchitecture'
 
 /** Seed independent references on the owned revision only. Subsequent edits survive reload. */
 export function ensureOutline(config:ThemeBuilderConfig){
-  if(!config.themes.revision)return
+  if(!config.themes.revision||withoutPreset(config))return
   const opacity=new Map(config.opacity.map(row=>[row.id,row.reference]))
   const bindings=(config.themes.default??={}).bindings??=[]
   const inputs=new Map(bindings.map(row=>[row.id,row]))

@@ -1,3 +1,4 @@
+import {disconnected,withoutPreset} from './consumerScope'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {sparseAppearance} from './sparseAppearance'
 import {cardPath} from './cardSurface'
@@ -62,6 +63,8 @@ export function revisionAppearance(config:ThemeBuilderConfig,rows:ResolvedAlias[
    }
    result.push(token)
  }
+ if(withoutPreset(config))return result
+ if(disconnected(config))return sparseAppearance(config,result)
  for(const channel of ['background','border']){
    const id=panel+'treatment/subtle/'+channel
    const ref=channel==='background'?root+'page/background':panel+'treatment/solid/border'

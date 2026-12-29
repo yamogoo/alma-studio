@@ -1,3 +1,4 @@
+import {withoutPreset} from './consumerScope'
 import {addVisualStates} from './visualStates'
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
 import {fieldSeeds,activeTreatments,inputIntents} from './intentPolicy'
@@ -38,6 +39,7 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
     if(map.has(id))throw Error('Duplicate Classic source '+id)
     map.set(id,next)
   }
+  if(withoutPreset(config))return finishAppearance(config,graph,[...map.values()])
   const kept=new Set<string>()
   for(const {id,lightOrigin,darkOrigin} of config.themes.default?.bindings??[])
     if(lightOrigin==='user'||darkOrigin==='user')kept.add(id)
@@ -151,6 +153,10 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
   for(const row of map.values())for(const mode of modes)kept.add(row[mode])
   const excluded=new Set(config.themes.extended.organization?.excluded)
   const result=[...map.values()].filter(row=>!excluded.size||!excluded.has(row.id.split('/').slice(0,4).join('/'))).filter(({id})=>!id.startsWith(inputRoot)||id.startsWith(inputRoot+'feedback/')||kept.has(id))
+  return finishAppearance(config,graph,result)
+}
+
+function finishAppearance(config:ThemeBuilderConfig,graph:ContrastGraph,result:ResolvedAlias[]){
   applyChannelMappings(config,{...graph,theme:result},'classic')
   addVisualStates(config,{...graph,theme:result},alias)
   if(config.themes.revision?.version===51)applyChannelMappings(config,{...graph,theme:result},'links')
