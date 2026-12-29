@@ -1,4 +1,4 @@
-import { accepts, axesFor, get, type Condition, type Context, type Definition, type Domain, type Group,
+import { accepts, axesFor, get, type Axis, type Condition, type Context, type Definition, type Domain, type Group,
   type Layer, type Policy, type Value, type Values } from './model';
 
 export { test } from './binding';
@@ -26,6 +26,12 @@ export function groups(rule: Policy, ctx: Context): Group[] {
 export const summary = (group: Group) => Object.values(group).map(values => values.join(' / ')).join(' · ') || 'All valid variants';
 export const matches = (group: Group, props: Values) =>
   Object.entries(group).every(([key, choices]) => choices.includes(get(props, key)!));
+export function activeTreatment(values:Values,axes:Record<string,Axis>){
+  const byIntent=axes.treatment?.treatmentsByIntent
+  if(!byIntent||values.treatment===undefined)return true
+  const intent=String(values.intent??axes.intent.initial)
+  return !!get(byIntent,intent)?.includes(String(values.treatment))
+}
 export const validPair = (values: Values) => values.intent !== 'debug' || values.prominence === 'high';
 
 // Complete only the constrained axes. Picking either axis first applies the same intersection.
@@ -50,7 +56,7 @@ export function choices(rule: Policy, ctx: Context, layer: Layer, partial: Value
         if (alternative !== undefined) props.intent = alternative;
       }
     }
-    if (possible && validPair(props)) options.push(props);
+    if (possible && validPair(props) && activeTreatment(props,axes)) options.push(props);
   }
   return options;
 }

@@ -31,7 +31,7 @@ export const functionalCategories = {
   Utilities:'AnimatedContainer Beam Direction',
 } as const
 export type FunctionalCategory=keyof typeof functionalCategories
-export const componentId=(name:string)=>name.charAt(0).toLowerCase()+name.slice(1)
+export {componentId} from './model'
 
 const classification=new Map<string,FunctionalCategory>()
 for(const [category,names] of Object.entries(functionalCategories)){

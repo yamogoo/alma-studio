@@ -3,7 +3,7 @@ import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import { useSplitSeparator } from './selection'
-import { computed } from 'vue'
+import { computed, getCurrentInstance } from 'vue'
 import Button from '../button/Button.vue'
 import IconButton from '../icon-button/IconButton.vue'
 import Separator from '../../layout/separator/Separator.vue'
@@ -30,8 +30,12 @@ const props = withDefaults(defineProps<{
 }>(), { size: 'md', intent: 'action', treatment: 'solid', separatorTone: 'darker', radiusStrategy: 'system' })
 const emit = defineEmits<{ click: [event: MouseEvent]; select: [item: MenuItem] }>()
 const {selected: dividerTone, status: dividerStatus, paint: dividerPaint, failure: dividerFailure} = useSplitSeparator(() => props.separatorTone)
-const { components } = useAlmaTheme()
-const actionProminence = computed(() => props.prominence ?? components.value.Button.prominence)
+const { components, theme } = useAlmaTheme()
+const instance = getCurrentInstance()!
+// A missing prop and an explicit legacy default can have the same Vue value.
+const actionIntent = () => theme.value.overrides.controlSurface?.revision === 51 && instance.vnode.props?.intent === undefined
+  ? components.value.Button.intent : props.intent
+const actionProminence = computed(() => props.prominence ?? (theme.value.overrides.controlSurface?.revision === 51 ? undefined : components.value.Button.prominence))
 const selected = computed(() => props.items.find(item => !item.hidden && item.value === selectedValue.value))
 const menuDisabled = computed(() => props.disabled || !props.items.some(item => !item.hidden && !item.disabled))
 
@@ -46,7 +50,7 @@ function select(item: MenuItem) {
     <Button
       :class="`${dsPrefix}-split-button__main`"
       :size="size"
-      :intent="intent"
+      :intent="actionIntent()"
       :treatment="treatment"
       :prominence="actionProminence"
       :radius-strategy="radiusStrategy"
@@ -56,7 +60,7 @@ function select(item: MenuItem) {
       <template v-if="$slots.icon" #leading-slot><slot name="icon" /></template>
       <slot>{{ selected?.label ?? label }}</slot>
     </Button>
-    <Separator :class="`${dsPrefix}-split-button__separator`" orientation="vertical" :intent="intent" :data-tone="dividerTone ?? separatorTone" :data-contrast="dividerStatus"
+    <Separator :class="`${dsPrefix}-split-button__separator`" orientation="vertical" :intent="actionIntent()" :data-tone="dividerTone ?? separatorTone" :data-contrast="dividerStatus"
       :data-contrast-failure="dividerFailure" :style="{backgroundColor:dividerPaint}" aria-hidden="true" />
     <Menu
       :items="items"
@@ -73,7 +77,7 @@ function select(item: MenuItem) {
           name="arrow-down"
           :label="menuLabel ?? `Options for ${label}`"
           :size="size"
-          :intent="intent"
+          :intent="actionIntent()"
           :treatment="treatment"
           :prominence="actionProminence"
           :radius-strategy="radiusStrategy"

@@ -1,6 +1,7 @@
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
-import {activeTreatments,inputIntents} from './intentPolicy'
+import {activeTreatments,inputIntents,type SurfaceOwner} from './intentPolicy'
 import {isSparseVersion,itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
+import {componentId} from './workbench/product/contracts/model'
 import {projectMaterials} from './materialAssets'
 import {COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
 import {materialOwners, materialParts, presets} from '@alma-tokens/tokens/materials'
@@ -11,6 +12,20 @@ import {CARD_SURFACE_ROOT,CONTROL_SURFACE_ROOT,semanticAxes} from '../semanticPa
 
 export {CARD_SURFACE_ROOT}
 export const activeLevels=(revision:ThemeRevision)=>revision.prominence?.enabled?['low','high'] as const:[] as const
+/** The same part may bind a Card intent or the independent Item profile. */
+export function componentSurface(component:string,intent?:string):SurfaceOwner|undefined{
+  switch(componentId(component)){
+    case 'button': case 'iconButton': case 'splitButton': case 'toggle': case 'segmentedControl':
+      return 'controlSurface'
+    case 'input': case 'textInput': case 'passwordInput': case 'inputGroup': case 'inputOTP':
+    case 'textarea': case 'nativeSelect':
+      return 'inputSurface'
+    case 'item': case 'listItem':
+      return !intent||intent==='item'?'itemSurface':'cardSurface'
+    case 'card': case 'interactiveCard': case 'surface': case 'shape': case 'panel': case 'listGroup':
+      return 'cardSurface'
+  }
+}
 export function surfaceContracts(config:ThemeBuilderConfig){
   const revision=config.themes.revision
   if(!revision)return

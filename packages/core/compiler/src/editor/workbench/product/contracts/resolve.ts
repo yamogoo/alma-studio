@@ -17,7 +17,7 @@ import { unlimitedItems, accepts, address, axesFor, compatible, componentApi, co
   type Diagnostic, type Instance, type Item, type Layer, type Node, type Part, type Product, type Result,
   type Slot, type Trace, type Value, type Values } from './model';
 import { isImageContent } from '../../../imageAsset';
-import { dependencies, choices, groups, matches, operands, test, validPair } from './rules';
+import { activeTreatment, dependencies, choices, groups, matches, operands, test, validPair } from './rules';
 
 type Report = (code: string, address: string, reason: string, fix?: string, chain?: string[], warning?: boolean) => void;
 
@@ -788,6 +788,8 @@ export function resolve(p: Product, ctx: Context, id: string, call: Call = {}, s
           if(link)models[name]={...link,write:binding.write}
         }
       }
+      if (visible && !activeTreatment(effective,axes))
+        fail('combination',location,'Inactive treatment '+effective.treatment+' for '+effective.intent)
       if (visible && !validPair(effective)) fail('combination', location, 'Debug requires high prominence');
       const event = !external && Object.keys(d.events).find(k => d.events[k].part === item.id);
       const selectionInherited = (incoming.material?.source === 'Inherited' || !incoming.material && props.material === undefined)

@@ -3,6 +3,7 @@ import type { Condition, Projection } from './binding';
 export type { Condition } from './binding';
 
 // JSON contracts. IDs, unlike display labels and API names, never change on rename.
+export const componentId=(name:string)=>name.charAt(0).toLowerCase()+name.slice(1)
 export type Value = string | number | boolean;
 export type Values = Record<string, Value>;
 export type Assignment = Value | { token: string };
@@ -17,6 +18,8 @@ export interface Domain {
 }
 export interface Axis extends Domain {
   capability?: { id: string; property: string; value: Value };
+  /** Treatment domain when a list row switches between Item and Card paint. */
+  treatmentsByIntent?: Record<string, readonly string[]>;
   recipeLocked?: boolean; initial?: Assignment; display?: string }
 export interface CatalogEntry {
   nonInteractiveHost?:boolean;

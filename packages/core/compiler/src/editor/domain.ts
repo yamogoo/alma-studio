@@ -5033,7 +5033,7 @@ function systemPresetFromConfig(
     themes: structuredClone(themes),
     composition: config.composition ? structuredClone(config.composition) : undefined,
     components: structuredClone(config.components),
-    opacity: withSurfaceRootOpacity(structuredClone(config.opacity)),
+    opacity: withSurfaceRootOpacity(structuredClone(config.opacity),themes.revision?.version),
     axes: config.axes ? structuredClone(config.axes) : undefined,
     relationships: config.relationships
       ? structuredClone(config.relationships)

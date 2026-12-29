@@ -151,7 +151,7 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
   check(patch.cardSurface,['intents','revision','treatments','itemTreatments'],name+'.cardSurface')
   const cardSurface=patch.cardSurface?freezeCopy({...base?.cardSurface,...patch.cardSurface}):base?.cardSurface
   if(cardSurface){
-    checkTreatments(cardSurface.treatments,cardSurface.revision,base?.cardSurface?.treatments,['solid'])
+    checkTreatments(cardSurface.treatments,cardSurface.revision,base?.cardSurface?.treatments,['solid','transparent'])
     checkTreatments(cardSurface.itemTreatments,cardSurface.revision,base?.cardSurface?.itemTreatments,['solid','transparent'])
     const ids=cardSurface.intents
     if(cardSurface.revision!==undefined&&cardSurface.revision!==47&&cardSurface.revision!==49&&!isClassicVersion(cardSurface.revision))throw Error('Unsupported CardSurface revision')
@@ -257,6 +257,10 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     return [key, Object.freeze({ defaults: material === undefined ? defaults : Object.freeze({ ...defaults, material }) })]
   })))
   const size = control.size === undefined ? {} : { size: control.size }
+  // The unconfigured icon action uses Transparent on historical themes.
+  // Select the preset's Solid only for an implicit default, never an authored value.
+  const iconTreatment=controlSurface?.treatments&&!controlSurface.treatments.includes('transparent')
+    ? 'solid' as const : builtins.IconButton.treatment
   const effective = Object.freeze({
     Surface: components.Surface!.defaults!, Popover: components.Popover!.defaults!, Sidebar: components.Sidebar!.defaults!,
     Button: Object.freeze({ ...builtins.Button, ...size, ...components.Button?.defaults }),
@@ -265,7 +269,7 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     Icon: Object.freeze({ ...builtins.Icon, ...components.Icon?.defaults }),
     AlmaBrand: Object.freeze({ ...builtins.AlmaBrand, ...components.AlmaBrand?.defaults }),
     Image: Object.freeze({ ...builtins.Image, ...components.Image?.defaults }),
-    IconButton: Object.freeze({ ...builtins.IconButton, ...size, ...components.IconButton?.defaults }),
+    IconButton: Object.freeze({ ...builtins.IconButton, treatment:iconTreatment, ...size, ...components.IconButton?.defaults }),
     InputStepper: Object.freeze({ ...builtins.InputStepper, ...components.InputStepper?.defaults }),
     Input: Object.freeze({ ...builtins.Input, ...size, ...components.Input?.defaults }),
     Badge: Object.freeze({ ...builtins.Badge, ...components.Badge?.defaults }),
@@ -284,6 +288,13 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     })
   }
   const modes = Object.freeze({ light: modePatch('light'), dark: modePatch('dark') })
+  if(controlSurface?.revision===51){
+    for(const owner of ['Button','IconButton','Input'] as const){
+      const choices=owner==='Input'?controlSurface.inputTreatments:controlSurface.treatments
+      const treatment=effective[owner].treatment
+      if(choices&&!choices.some(t=>t===treatment))throw Error(owner+' default requires active treatment '+treatment)
+    }
+  }
   if (controlSurface && effective.Input.intent === 'accent' && !(controlSurface.inputIntents ?? controlSurface.intents).includes('accent'))
     throw Error('Input default requires ControlSurface.accent')
   if (controlSurface) for (const owner of ['Button', 'IconButton', 'InputStepper'] as const) {

@@ -1,7 +1,7 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
 import { h } from 'vue'
-import { AlmaThemeProvider, Button, Input, Menu } from '../index'
+import { AlmaThemeProvider, Button, Input, Menu, IconButton, SplitButton, Toggle } from '../index'
 import { defineTheme } from '../theme'
 
 enableAutoUnmount(afterEach)
@@ -53,4 +53,23 @@ it('maps historical Input presentations without publishing an intent, and valida
   for(const unavailable of ['neutral','action','missing'])expect(()=>field(unavailable)).toThrow(/Unavailable Input/)
   expect(mount(Input,{props:{intent:'plain'}}).attributes('data-intent')).toBe('plain')
   expect(()=>defineTheme({name:'Expanded',base:limited,controlSurface:{intents:['accent','action'], inputIntents:['action']}})).toThrow(/Input/)
+})
+
+it('uses the available default for implicit Classic controls without rewriting authored values',()=>{
+ const theme=defineTheme({name:'Compact',controlSurface:{revision:51,intents:['neutral'],treatments:['solid']},
+   components:{Button:{defaults:{intent:'neutral'}},IconButton:{defaults:{intent:'neutral'}}}})
+ const controls=mount(AlmaThemeProvider,{props:{theme},slots:{default:()=>[
+   h(Toggle,{},()=> 'Active'),
+   h(IconButton,{label:'Open'}),
+   h(SplitButton,{label:'Split',items:[]})
+ ]}})
+ const parts=controls.findAll('[data-button-intent]')
+ expect(parts.length).toBeGreaterThanOrEqual(4)
+ for(const el of parts){
+   expect(el.attributes('data-button-intent')).toBe('neutral')
+   expect(el.attributes('data-button-treatment')).toBe('solid')
+ }
+ expect(()=>defineTheme({name:'Broken',base:theme,components:{IconButton:{defaults:{treatment:'transparent'}}}})).toThrow(/treatment/)
+ expect(()=>mount(AlmaThemeProvider,{props:{theme},slots:{default:()=>h(Toggle,{intent:'action'})}})).toThrow(/ControlSurface.action/)
+ expect(mount(Toggle).attributes('data-button-treatment')).toBe('transparent')
 })

@@ -1,6 +1,7 @@
+import {application} from '../src/editor/workbench/product/contracts/application'
 import {paintPalette} from '../src/editor/projectPaint'
 import {expect,it} from 'vitest'
-import {availableSurface,buildTheme,controlPaintState,initialize,previewControlRow,readRegistry,reviewSurfaceSelection,
+import {definition,emptyProduct,intentDefinitions,availableSurface,buildTheme,controlPaintState,initialize,previewControlRow,readRegistry,reviewSurfaceSelection,
   validateSurfaces,type SurfaceSelection} from '../src'
 
 const {config}=initialize({revision:51})
@@ -139,3 +140,84 @@ it('invalidates both axes on one editable object in both orders and leaves its s
  expect(render(next)).toEqual(full)
  expect(JSON.stringify(sibling)).toBe(baseline)
 },120000)
+
+it('reports scoped ProductDS consumers, including inherited facets, overrides and stable intent IDs',()=>{
+ const product=emptyProduct()
+ const stable=intentDefinitions(config,control).find(row=>row.name==='inverse')!.id
+ product.intents={button:{supported:[stable],defaultIntent:stable}}
+ const def=definition('bar','Toolbar',[
+   {id:'cta',name:'Action',component:'button'},
+   {id:'field',name:'Field',component:'input',settings:{intent:'inverse'}},
+   {id:'other',name:'Notice',component:'alert',settings:{intent:'inverse'}}
+ ])
+ def.facets.look={target:'cta.intent',name:'look',choices:['neutral','inverse'],initial:'inverse'}
+ def.bindings['cta.intent']={source:'look',map:[{from:'neutral',to:'neutral'},{from:'inverse',to:'inverse'}]}
+ def.locks['cta.intent']='binding'
+ def.usages=[{id:'basic',title:'Basic',purpose:'Demo',examples:[{id:'one',definitionId:'bar',call:{
+    props:{look:'inverse'},slots:{end:[{id:'child',component:'button',props:{intent:'inverse'}}]}
+ }}]}]
+ def.screenId='toolbar'
+ const app=application('demo','Demo',[def])
+ app.scenarios.push({id:'sample',name:'Sample',schemaVersion:1,props:{look:'inverse'}})
+ product.applications={demo:app}
+ product.extends={id:'parent',revision:'51',defaults:{input:{intent:'inverse'}},definitions:{bar:def},overrides:{}}
+ product.overrides.bar={'cta.intent':'inverse','field.intent':'inverse'}
+ const original=JSON.stringify(product)
+ const selection={intents:availableSurface(config,control).active.filter(id=>id!=='inverse')}
+ const review=reviewSurfaceSelection({config,products:[product]},control,selection)
+ const issues=review.conflicts.join('\n')
+ expect(issues).toContain('button.defaultIntent')
+ expect(issues).toContain('button.supported')
+ expect(issues).toContain('facets.look.choices')
+ expect(issues).toContain('bindings.cta.intent.map')
+ expect(issues).toContain('applications.demo.scenarios.0.props.look')
+ expect(issues).toContain('examples.0.call.props.look')
+ expect(issues).toContain('slots.end.0.props.intent')
+ expect(issues).toContain('overrides.bar.cta.intent')
+ expect(issues).not.toMatch(/field.intent|parts.[12].settings|defaults.input/)
+ expect(review.candidate).toBeUndefined()
+ expect(JSON.stringify(product)).toBe(original)
+ const other=emptyProduct()
+ other.defaults.input={intent:'inverse'}
+ expect(reviewSurfaceSelection({config,products:[other]},control,selection).candidate).toBeDefined()
+},60000)
+
+it('respects protected Low paint when changing visual ownership',()=>{
+ const next=owner({})
+ const key='theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/hover/background'
+ next.themes.surfaceModel!.protectedSources={[key]:{dark:'Locked'}}
+ expect(()=>previewControlRow(next,'neutral','solid','hover','inherit',[])).toThrow('Protected paint')
+ expect(next.themes.revision!.surfaces!.controlSurface!.rows).toBeUndefined()
+})
+
+it('keeps the field seed available when the matching control is deactivated',()=>{
+ const project=owner({})
+ project.themes.revision!.input!.intents={local:'info'}
+ const intents=availableSurface(project,control).active.filter(id=>id!=='info')
+ const plan=reviewSurfaceSelection({config:project},control,{intents})
+ expect(plan.conflicts).toEqual([])
+ const tokens=readRegistry(plan.candidate!).tokens.map(t=>t.metadata.id)
+ expect(tokens.some(id=>id.includes('/inputSurface/intent/local/'))).toBe(true)
+ expect(tokens.some(id=>id.includes('/controlSurface/intent/info/'))).toBe(false)
+},60000)
+
+it('initializes only unowned appearances when Focus first becomes independent',()=>{
+ const next=owner({})
+ const id=root+'focused/background'
+ const key=id.replace('archetypes/controlSurface','models/surface').replace('/state/','/prominence/low/state/')
+ next.themes.stateOverrides={[key]:{light:'info/500',dark:'neutral/600',lightOrigin:'user',darkOrigin:'auto'}}
+ const aliases=buildTheme(next,'light').generated.canonicalTheme
+ const changed=previewControlRow(next,'neutral','solid','focused','independent',aliases)
+ expect(changed.themes.revision!.relative![id].light).toBeUndefined()
+ expect(changed.themes.revision!.relative![id].dark).toBeDefined()
+ expect(changed.themes.stateOverrides).toEqual(next.themes.stateOverrides)
+},60000)
+
+it('restores only supported implicit opacity roots without removing authored data',()=>{
+ const next=owner({treatments:['solid']})
+ const reopen=()=>initialize({draft:{version:2,config:JSON.parse(JSON.stringify(next))}}).config
+ expect(reopen().opacity).toEqual(next.opacity)
+ const explicit={id:'opacity/surface/treatment/subtle/state/default/root',reference:'opacity/80'}
+ next.opacity.push(explicit)
+ expect(reopen().opacity).toEqual(next.opacity)
+},30000)

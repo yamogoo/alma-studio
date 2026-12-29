@@ -16171,10 +16171,13 @@
         "components": [
           "Button"
         ],
-        "modules": [],
+        "modules": [
+          "src/composables/useAlmaTheme"
+        ],
         "packages": [
           "@alma-tokens/tokens/prefix",
-          "@ark-ui/vue/toggle"
+          "@ark-ui/vue/toggle",
+          "vue"
         ]
       },
       "tokens": [

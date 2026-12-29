@@ -1,6 +1,6 @@
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isSparseVersion,itemOnlyCardStates} from '@alma-tokens/tokens/recipe-facets'
-import {SURFACE_MODEL_ROOT} from '../semanticPath'
+import {controlPath,SURFACE_MODEL_ROOT} from '../semanticPath'
 import {mergeIntents,selectableMetaRoles} from './archetypeExtensions'
 import {cleanRolePath} from './colorRole'
 import { moveScaleStep } from '@alma-tokens/colors'
@@ -181,7 +181,7 @@ export function inputIntents(config:ThemeBuilderConfig,product?:IntentSelection)
     const fields=config.themes.revision.version===51?availableSurface(config,'inputSurface').active:['neutral','inverse',...Object.keys(config.themes.revision.input?.intents??{})]
     if(new Set(fields).size!==fields.length || fields.some(k=>!/^[-a-z0-9]+$/.test(k)||['primary','plain'].includes(k)))throw Error('Invalid InputSurface intent')
     const requested=product?.supported??fields
-    if(!requested.length||requested.some(id=>!fields.includes(id))||product?.defaultIntent&&!requested.includes(product.defaultIntent))throw Error('Unavailable InputSurface intent')
+    if(!requested.length||config.themes.revision.version===51&&new Set(requested).size!==requested.length||requested.some(id=>!fields.includes(id))||product?.defaultIntent&&!requested.includes(product.defaultIntent))throw Error('Unavailable InputSurface intent')
     return {names:requested,values:requested,defaultName:product?.defaultIntent,defaultIntent:product?.defaultIntent,
       excluded:fields.filter(id=>!requested.includes(id)).map(id=>({id,reason:'product'}))}
   }
@@ -359,6 +359,7 @@ export function validateSurfaces(config:ThemeBuilderConfig){
       }
     }
     if(owner!=='itemSurface'&&!active.includes('neutral'))throw Error(owner+' requires the neutral default')
+    if(owner==='cardSurface'&&!treatments.includes('transparent'))throw Error('ListGroup requires cardSurface.transparent')
     if(owner==='cardSurface'&&!active.includes('panel'))throw Error('Panel requires cardSurface.panel')
     if(owner!=='itemSurface'&&!treatments.includes('solid'))throw Error(owner+' requires the solid default')
     if(owner==='itemSurface'&&!treatments.includes('solid'))throw Error('Select requires itemSurface.solid')
@@ -377,7 +378,7 @@ export function previewControlRow(config:ThemeBuilderConfig,intent:string,treatm
   const root='theme/default/archetypes/controlSurface/intent/'+intent+'/treatment/'+treatment+'/state/'
   const prefix=root+state+'/'
   for(const [key,modes] of Object.entries(config.themes.surfaceModel?.protectedSources??{})){
-    const canonical=key.replace(SURFACE_MODEL_ROOT,'theme/default/archetypes/controlSurface')
+    const canonical=controlPath(key,config.themes.revision)
     if(canonical.startsWith(prefix)&&(modes.light||modes.dark))throw Error('Protected paint '+key)
   }
   const next=structuredClone(config)
@@ -404,11 +405,12 @@ export function previewControlRow(config:ThemeBuilderConfig,intent:string,treatm
         const id=prefix+channel
         const binding=resolved.find(row=>row.id===root+priorState+'/'+channel)
         if(!binding)throw Error('Missing source channel '+root+priorState+'/'+channel)
-        const old=next.themes.stateOverrides?.[id.replace('archetypes/controlSurface','models/surface')]
-        if(!initial||old?.lightOrigin==='user'||old?.darkOrigin==='user')continue
-        const mappings=rev.relative??={}
-        const target=mappings[id]??={}
+        if(!initial)continue
+        const old=Object.entries(next.themes.stateOverrides??{}).filter(([key])=>controlPath(key,rev)===id)
         for(const mode of ['light','dark'] as const){
+          if(old.some(([,value])=>value[`${mode}Origin`]==='user'))continue
+          const mappings=rev.relative??={}
+          const target=mappings[id]??={}
           const paint=binding[`${mode}ColorValue`]
           const ref=paint?.colorRef??binding[mode]
           const opacityRef=paint?.opacityRef??binding[`${mode}OpacityRef`]

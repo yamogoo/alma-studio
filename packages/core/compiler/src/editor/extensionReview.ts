@@ -1,3 +1,5 @@
+import {componentSurface} from './surfaceContract'
+import {get,mergeLayer,type Binding,type Call,type Product} from './workbench/product/contracts/model'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {readRegistry} from './dtcg/registry'
 import {availableSurface,validateSurfaces,type SurfaceOwner,type SurfaceSelection,intentDefinitions,type IntentOwner} from './intentPolicy'
@@ -71,6 +73,86 @@ export function reviewExtensions(input:RoleScope,owner:IntentOwner,entries:Inten
 }
 
 
+/** Resolve ProductDS paths through their part or exposed facet before comparing values.
+ * Stable IDs occur in intent selections. Calls and part settings use public names. */
+function reviewProduct(product:Product,path:string,owner:SurfaceOwner,axis:string,id:string,stable:string,
+  conflicts:Set<string>){
+ const {definitions}=mergeLayer(product)
+ function target(component:string,key:string,values?:Record<string,unknown>,seen=new Set<string>()):boolean{
+   const def=get(definitions,component)
+   if(!def){
+     const intent=axis==='intent'?id:typeof values?.intent==='string'?values.intent:undefined
+     return key===axis&&componentSurface(component,intent)===owner
+   }
+   const address=component+'.'+key
+   if(seen.has(address))return false
+   seen.add(address)
+   const facet=get(def.facets,key)??Object.values(def.facets).find(f=>f.name===key)
+   const dest=facet?.target??key
+   const dot=dest.indexOf('.')
+   const part=def.parts.find(p=>p.id===(dot<0?'root':dest.slice(0,dot)))
+   if(part)return target(part.component,dest.slice(dot+1),part.settings,seen)
+   return !!def.kitOwner&&target(def.kitOwner,dest,values,seen)
+ }
+ function check(component:string,key:string,value:unknown,at:string,values?:Record<string,unknown>){
+   if(value===id&&target(component,key,values))conflicts.add(at+' uses '+id)
+ }
+ function values(component:string,props:Record<string,unknown>|undefined,at:string){
+   for(const [key,value] of Object.entries(props??{}))check(component,key,value,at+'.'+key,props)
+ }
+ function slots(items:Call['slots'],at:string){
+   for(const [key,list] of Object.entries(items??{}))list.forEach((item,i)=>{
+     const part=at+'.'+key+'.'+i
+     values(item.component,item.props,part+'.props')
+     slots(item.slots,part+'.slots')
+   })
+ }
+ if(axis==='intent')for(const [key,selection] of Object.entries(product.intents??{})){
+   if(componentSurface(key)!==owner)continue
+   for(const field of ['supported','defaultIntent'] as const){
+     const value=selection[field]
+     if(Array.isArray(value)?value.includes(stable):value===stable)
+       conflicts.add(path+'.intents.'+key+'.'+field+' uses '+stable)
+   }
+ }
+ for(const [key,app] of Object.entries(product.applications??{})){
+   app.scenarios.forEach((scenario,index)=>{
+     const route=app.router.routes.find(row=>row.id===(scenario.route??app.router.initial))
+     if(route)values(route.view,scenario.props,path+'.applications.'+key+'.scenarios.'+index+'.props')
+   })
+ }
+ for(const [suffix,layer] of [['',product],['.extends',product.extends]] as const){
+   if(!layer)continue
+   for(const group of ['defaults','overrides'] as const)
+     for(const [key,entries] of Object.entries(layer[group]))values(key,entries,path+suffix+'.'+group+'.'+key)
+   for(const [key,def] of Object.entries(layer.definitions)){
+     const at=path+suffix+'.definitions.'+key
+     def.parts.forEach((part,i)=>values(part.component,part.settings,at+'.parts.'+i+'.settings'))
+     for(const [name,facet] of Object.entries(def.facets)){
+       const addr=at+'.facets.'+name
+       check(key,name,facet.initial,addr+'.initial')
+       facet.choices.forEach((choice,i)=>check(key,name,choice,addr+'.choices.'+i))
+     }
+     for(const group of ['bindings','variantOverrides'] as const){
+       for(const [dest,binding] of Object.entries<Binding>(def[group]??{})){
+         const addr=at+'.'+group+'.'+dest
+         check(key,dest,binding.fallback,addr+'.fallback')
+         binding.map?.forEach((entry,i)=>{
+           check(key,dest,entry.to,addr+'.map.'+i+'.to')
+           check(key,binding.source,entry.from,addr+'.map.'+i+'.from')
+         })
+       }
+     }
+     def.usages?.forEach((usage,i)=>usage.examples.forEach(({definitionId,call},j)=>{
+       const addr=at+'.usages.'+i+'.examples.'+j+'.call'
+       values(definitionId,call.props,addr+'.props')
+       values(definitionId,call.state,addr+'.state')
+       slots(call.slots,addr+'.slots')
+     }))
+   }
+ }
+}
+
 /** Run only on an explicit review command, outside reactive rendering. Never mutate a pin. */
 export function reviewSurfaceSelection(input:RoleScope,owner:SurfaceOwner,selection:SurfaceSelection,replacement?:string){
  const config=structuredClone(input.config)
@@ -97,29 +179,41 @@ export function reviewSurfaceSelection(input:RoleScope,owner:SurfaceOwner,select
  for(const [axis,id] of removed){
    const matches=(s:string)=>s.replaceAll('.','/').includes('/'+axis+'/'+id+'/')
    const owns=(s:string)=>s.includes(owner)||owner==='controlSurface'&&s.includes('models/surface')
-   const inspect=(node:unknown,path:string,facet=false)=>{
+   const inspect=(node:unknown,path:string)=>{
      if(typeof node==='string'){
-       if(facet&&node===id||matches(node)&&owns(node))conflicts.add(path+' uses '+id)
+       if(matches(node)&&owns(node))conflicts.add(path+' uses '+id)
      }else if(node&&typeof node==='object')for(const [key,child] of Object.entries(node)){
        if(matches(key)&&owns(key))conflicts.add(path+' references '+key)
-       inspect(child,path+'.'+key,facet||key===axis||key===axis+'s')
+       inspect(child,path+'.'+key)
      }
    }
    const {themes}=config
    inspect(themes.surfaceModel?.protectedSources,'Protected paint')
    inspect(config.components.recipeOverrides,'Recipe overrides')
    inspect(config.products,'Local products')
-   inspect(input.products,'ProductDS')
+   const stable=axis==='intent'&&(owner==='controlSurface'||owner==='cardSurface')
+     ?intentDefinitions(input.config,owner).find(row=>row.name===id)?.id??id:id
+   input.products?.forEach((product,i)=>{
+     inspect(product,'ProductDS.'+i)
+     reviewProduct(product,'ProductDS.'+i,owner,axis,id,stable,conflicts)
+   })
+   for(const [appearance,components] of Object.entries(config.components.recipeOverrides?.appearances??{})){
+     for(const [name,rules] of Object.entries(components))rules.forEach(({when,locked},i)=>{
+       if(when[axis]===id&&componentSurface(name,when.intent)===owner)
+         conflicts.add([appearance,name,i,axis].join('.')+' uses '+id+(locked?' (locked)':''))
+     })
+   }
    inspect(config.settings?.interaction?.targets,'Platform targets')
-   inspect(rev.generation?.components,'Component defaults')
+   if(axis==='intent')for(const [key,selection] of Object.entries(rev.generation?.components??{})){
+     if(componentSurface(key)===owner&&(selection.defaultIntent===stable||selection.supported?.includes(stable)))
+       conflicts.add('Component defaults.'+key+' uses '+stable)
+   }
    for(const [key,value] of Object.entries(rev.relative??{})){
      if(matches(key)&&owns(key))affected.add('Dormant · '+key)
      else inspect(value,key)
    }
-   if(axis==='intent'&&owner==='controlSurface'){
-     for(const [child,role] of Object.entries(rev.input?.intents??{}))
-       if(role===id)conflicts.add('inputSurface.'+child+' depends on '+id)
-   }
+   // Input seeds refer to supported roles, independent of control availability.
+   // fieldSeeds validates the source when the candidate registry is built.
    if(owner==='controlSurface'&&axis==='intent'&&id==='accent')
      affected.add('Menu and Select selection · accent → '+(replacement??'replacement required'))
    affected.add(owner+'.'+axis+'.'+id+' · remove from generated recipes and exports')

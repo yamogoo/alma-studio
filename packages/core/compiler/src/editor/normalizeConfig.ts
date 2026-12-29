@@ -320,7 +320,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  const archive={...preservedCompatibility,...next.compatibility};delete next.compatibility;
  const canonical=migrateSemanticGraph(next);canonical.compatibility=archive;
  if(geometry && canonical.platform.context)canonical.platform.context.geometry=geometry;
- canonical.opacity=withSurfaceRootOpacity(canonical.opacity);
+ canonical.opacity=withSurfaceRootOpacity(canonical.opacity,canonical.themes.revision?.version);
  normalizeAlmaPresetOrigins(canonical.themes);
  if(surfaceBases)canonical.themes.surfaceBases={...surfaceBases,branches:Object.fromEntries(Object.entries(surfaceBases.branches).map(([path,modes])=>[canonicalSemanticPath(path),modes]))};
  if(recoveredColors)canonical.colors.recovery=recoveredColors;

@@ -16,7 +16,7 @@ import {isUnassignedColorRole} from './colorRole';
 import {CARD_GEOMETRY_CONTRACT_VERSION,CARD_DENSITIES,CARD_PROPERTIES,CARD_SIZES,effectiveCardGeometry} from './cardGeometry';
 import {retiredGeometry} from "../layoutMigration";
 import {compositionAppearance} from "./composition";
-import {LEGACY_COLOR_TREATMENTS as COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
+import {canonicalTreatments,LEGACY_COLOR_TREATMENTS as COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
 import {controlPath,CONTROL_SURFACE_ROOT,SURFACE_MODEL_ROOT,appearanceReference,semanticAxes,canonicalSemanticPath,resolveSemanticIdentity,type SemanticIdentity,relationshipModelPath,geometryModelPath,semanticPathCollisions,assertCanonicalTokenPaths} from "../semanticPath";
 import {figmaOpacityRatio} from "../colorMaterialization";
 import type {
@@ -269,10 +269,10 @@ export function surfaceOpacityRoleId(treatment: string, state: string, channel: 
   return `opacity/surface/treatment/${treatment}/state/${state}/${channel}`;
 }
 /** Older presets and projects contain only per-color opacity. Keep all existing bindings. */
-export function withSurfaceRootOpacity(roles: SemanticOpacityToken[]): SemanticOpacityToken[] {
+export function withSurfaceRootOpacity(roles: SemanticOpacityToken[], revision?: number): SemanticOpacityToken[] {
   const ids = new Set(roles.map(role => role.id));
   const result = [...roles];
-  for (const treatment of COLOR_TREATMENTS) {
+  for (const treatment of revision === 51 ? canonicalTreatments : COLOR_TREATMENTS) {
     for (const state of TOKEN_INTERACTION_STATES) {
       const id = surfaceOpacityRoleId(treatment, state, "root");
       if (!ids.has(id)) result.push({id, reference: "opacity/100"});
