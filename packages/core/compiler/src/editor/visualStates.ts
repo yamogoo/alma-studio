@@ -46,6 +46,7 @@ export function visualBase(path:string){
   return path.replace(/\/state\/[^/]+(?=\/[^/]+$)/,'')
 }
 export interface ArchetypeFacets {
+  parent?:string
   matrix?:ThemeMatrix
   states?:VisualStates
   elements?:string[]
@@ -62,6 +63,15 @@ export function assertFacetOwners(config:ThemeBuilderConfig){
      throw Error('Unexpected element schema at '+key+' · edit facets on its archetype')
  }
  for(const [owner,entry] of Object.entries(facets??{})){
+   const chain=new Set([owner])
+   let parent=entry.parent
+   while(parent!==undefined){
+     if(chain.has(parent))throw Error('Cyclic archetype inheritance '+owner)
+     if(!owner.startsWith('themes/extends/')||!parent.startsWith('themes/extends/')||!facets?.[parent]?.elements)
+       throw Error('Missing archetype parent '+parent)
+     chain.add(parent)
+     parent=facets[parent].parent
+   }
    if(facetOwner(config,owner)!==owner)throw Error('Divergent element facets at '+owner)
    for(const key of entry.elements??[]){
      if(key===owner||seen.has(key)||facetOwner(config,key)!==owner)throw Error('Duplicate element '+key)
@@ -185,6 +195,23 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
       }
       graph.theme.push(token)
       byId.set(id,token)
+    }
+  }
+  // A derived definition links matching generated coordinates to the parent.
+  // Local state edits win per mode. Unshared coordinates keep their own rules.
+  for(const [owner,facet] of Object.entries(facets)){
+    if(!facet.parent)continue
+    for(const row of graph.theme){
+      if(!row.id.startsWith(owner+'/')||!row.id.match(/\/(state|intent|treatment)\//))continue
+      const source=facet.parent+row.id.slice(owner.length)
+      if(!byId.has(source))continue
+      const local=visualRow(config,row.id)?.values?.[visualBase(row.id)]
+      for(const mode of ['light','dark'] as const){
+        if(local?.[mode]!==undefined)continue
+        row[mode]=source
+        row[`${mode}Origin`]='inherited'
+        row[`${mode}OpacityRef`]=config.themes.transparency.overrides[row.id]?.[mode]
+      }
     }
   }
   for(const id of references){

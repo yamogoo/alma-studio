@@ -59,6 +59,7 @@ export function reviewThemeRemoval({config,directory,id,consumers}:RemovalScope)
    else inspect(modes,path)
   }
   for(const [owner,schema] of Object.entries(extended.facets??{})){
+    if(schema.parent&&remove.has(schema.parent)&&!remove.has(owner))conflicts.add(owner+' → '+schema.parent)
     if(!remove.has(owner.replace(/^theme\/default\//,'')))inspect(schema,owner)
   }
   inspect(next.components.recipeOverrides,'Recipes')
