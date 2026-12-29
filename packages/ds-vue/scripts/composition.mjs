@@ -1,7 +1,10 @@
 // Authored constraints that can't be inferred from imports or the SFC compiler.
 export const composition = {
   Sidebar: { suggestedChildren: ['SidebarContainer', 'ListSectionHeader'] },
-  SidebarContainer: { suggestedChildren: ['Panel', 'ListSeparator'] },
+  SidebarContainer: { suggestedChildren: ['Panel', 'SidebarSeparator'] },
+  MenuContainer: { suggestedChildren: ['MenuStack'] },
+  MenuStack: { suggestedChildren: ['MenuItem'] },
+  MenuSectionHeader: { suggestedChildren: ['Text', 'IconButton'] },
   Panel: { suggestedChildren: ['PanelContainer'] },
   PanelContainer: { suggestedChildren: ['List', 'Separator', 'ListSeparator'] },
   List: { suggestedChildren: ['ListContainer', 'ListStack', 'ListGroup', 'ListItem', 'Separator'] },

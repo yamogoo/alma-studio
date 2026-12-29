@@ -9967,6 +9967,117 @@
         "--alma-zindex-floating"
       ]
     },
+    "MenuContainer": {
+      "source": "src/components/overlays/menu/MenuContainer.vue",
+      "props": {
+        "inlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "blockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "minInlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "maxInlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "minBlockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "maxBlockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "align": {
+          "type": "String",
+          "required": false
+        },
+        "justify": {
+          "type": "String",
+          "required": false
+        },
+        "overflow": {
+          "type": "String",
+          "required": false
+        },
+        "inset": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInline": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlock": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInlineStart": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInlineEnd": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlockStart": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlockEnd": {
+          "type": "unknown",
+          "required": false
+        },
+        "responsive": {
+          "type": "Object",
+          "required": false
+        },
+        "platform": {
+          "type": "String",
+          "required": false
+        },
+        "alignItems": {
+          "type": "String",
+          "required": false
+        },
+        "justifyContent": {
+          "type": "String",
+          "required": false
+        },
+        "nested": {
+          "type": "Boolean",
+          "required": false
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "default"
+      ],
+      "dependencies": {
+        "components": [
+          "Container"
+        ],
+        "modules": [],
+        "packages": []
+      },
+      "tokens": [
+        "--alma-sizing-spacing-0",
+        "--alma-sizing-spacing-6",
+        "--alma-sizing-spacing-7"
+      ],
+      "composition": {
+        "suggestedChildren": [
+          "MenuStack"
+        ]
+      }
+    },
     "MenuItem": {
       "source": "src/components/overlays/menu/MenuItem.vue",
       "props": {
@@ -10100,6 +10211,162 @@
         "--alma-typography-label-md-letterspacing",
         "--alma-typography-label-md-lineheight"
       ]
+    },
+    "MenuSectionHeader": {
+      "source": "src/components/overlays/menu/MenuSectionHeader.vue",
+      "props": {
+        "title": {
+          "type": "String",
+          "required": false
+        },
+        "insetInline": {
+          "type": "unknown",
+          "required": false,
+          "defaultExpression": "'md'"
+        },
+        "insetBlock": {
+          "type": "unknown",
+          "required": false,
+          "defaultExpression": "'spacing/5'"
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "actions",
+        "default"
+      ],
+      "dependencies": {
+        "components": [
+          "SectionHeader",
+          "Text"
+        ],
+        "modules": [
+          "src/components/layout/layout/layoutSpacing"
+        ],
+        "packages": []
+      },
+      "tokens": [
+        "--alma-sizing-size-6"
+      ],
+      "composition": {
+        "suggestedChildren": [
+          "Text",
+          "IconButton"
+        ]
+      }
+    },
+    "MenuStack": {
+      "source": "src/components/overlays/menu/MenuStack.vue",
+      "props": {
+        "gap": {
+          "type": "unknown",
+          "required": false,
+          "defaultExpression": "'spacing/5'"
+        },
+        "distribution": {
+          "type": "String",
+          "required": false
+        },
+        "inlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "blockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "minInlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "maxInlineSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "minBlockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "maxBlockSize": {
+          "type": "unknown",
+          "required": false
+        },
+        "align": {
+          "type": "String",
+          "required": false
+        },
+        "justify": {
+          "type": "String",
+          "required": false
+        },
+        "overflow": {
+          "type": "String",
+          "required": false
+        },
+        "inset": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInline": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlock": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInlineStart": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetInlineEnd": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlockStart": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlockEnd": {
+          "type": "unknown",
+          "required": false
+        },
+        "responsive": {
+          "type": "Object",
+          "required": false
+        },
+        "platform": {
+          "type": "String",
+          "required": false
+        },
+        "alignItems": {
+          "type": "String",
+          "required": false
+        },
+        "justifyContent": {
+          "type": "String",
+          "required": false
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [
+        "default"
+      ],
+      "dependencies": {
+        "components": [
+          "Stack"
+        ],
+        "modules": [],
+        "packages": []
+      },
+      "tokens": [],
+      "composition": {
+        "suggestedChildren": [
+          "MenuItem"
+        ]
+      }
     },
     "Menubar": {
       "source": "src/components/navigation/menubar/Menubar.vue",
@@ -13474,9 +13741,35 @@
       "composition": {
         "suggestedChildren": [
           "Panel",
-          "ListSeparator"
+          "SidebarSeparator"
         ]
       }
+    },
+    "SidebarSeparator": {
+      "source": "src/components/layout/sidebar/SidebarSeparator.vue",
+      "props": {
+        "insetInline": {
+          "type": "unknown",
+          "required": false
+        },
+        "insetBlock": {
+          "type": "unknown",
+          "required": false
+        }
+      },
+      "events": [],
+      "models": [],
+      "slots": [],
+      "dependencies": {
+        "components": [
+          "Separator"
+        ],
+        "modules": [
+          "src/components/layout/layout/layoutSpacing"
+        ],
+        "packages": []
+      },
+      "tokens": []
     },
     "Skeleton": {
       "source": "src/components/feedback/skeleton/Skeleton.vue",
