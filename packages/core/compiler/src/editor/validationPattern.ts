@@ -57,8 +57,11 @@ export function createValidation(config:ThemeBuilderConfig) {
       const ref=(mode:ThemeMode)=>{
         const direction=mode==='light'?1:-1
         const step=Number(meta[role][mode].split('/').at(-1))
+        // On the light page Warning text and borders need one darker stop.
+        const lightWarning=config.themes.revision?.version===51&&role==='warning'&&mode==='light'
         const offset=channel==='foreground'?2:channel==='background'?-4:1
-        return role+'/'+moveScaleStep(step,direction*(offset+(state==='default'?0:state==='pressed'?2:1)),steps)
+        const adjustment=lightWarning&&channel!=='background'?1:0
+        return role+'/'+moveScaleStep(step,direction*(offset+adjustment+(state==='default'?0:state==='pressed'?2:1)),steps)
       }
       channels[channel][state]={light:ref('light'),dark:ref('dark')}
     }

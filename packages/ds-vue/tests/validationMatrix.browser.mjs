@@ -5,24 +5,27 @@ import {initialize,readRegistry,webFiles,prepareRegistry} from '@alma-tokens/com
 
 const {config}=initialize({revision:51})
 const input=config.themes.revision.input
-input.intents={debug:'info',warning:'warning',error:'danger',success:'success'}
-const statuses=['error','warning','success','info']
-const shared={source:'shared'}
-const paint={light:'neutral/800',dark:'neutral/200'}
-input.assignments={}
-for(const intent of ['neutral','inverse',...Object.keys(input.intents)]){
- const sets=input.assignments[intent]={outline:{},solid:{},transparent:{}}
- for(const status of statuses){
-   const role=status==='error'?'danger':status
-   const local=(light,dark)=>({source:'local',local:{default:{light:role+'/'+light,dark:role+'/'+dark}}})
-   const fill=local(200,800)
-   fill.shifts={hover:1,pressed:0}
-   fill.local.default.opacityRef='opacity/80'
-   sets.solid[status]={fill,boundary:status==='error'?{source:'fill'}:local(600,300),value:local(800,100),message:local(700,200)}
-   sets.outline[status]={fill:shared,boundary:shared,value:shared,message:shared}
-   sets.transparent[status]={fill:shared,boundary:{source:'shared',overrides:{hover:paint}},
-     value:{source:'local',local:{default:paint}},message:{source:'off'}}
- }
+const preset=process.argv.includes('--preset')
+if(!preset){
+  input.intents={debug:'info',warning:'warning',error:'danger',success:'success'}
+  const statuses=['error','warning','success','info']
+  const shared={source:'shared'}
+  const paint={light:'neutral/800',dark:'neutral/200'}
+  input.assignments={}
+  for(const intent of ['neutral','inverse',...Object.keys(input.intents)]){
+   const sets=input.assignments[intent]={outline:{},solid:{},transparent:{}}
+   for(const status of statuses){
+     const role=status==='error'?'danger':status
+     const local=(light,dark)=>({source:'local',local:{default:{light:role+'/'+light,dark:role+'/'+dark}}})
+     const fill=local(200,800)
+     fill.shifts={hover:1,pressed:0}
+     fill.local.default.opacityRef='opacity/80'
+     sets.solid[status]={fill,boundary:status==='error'?{source:'fill'}:local(600,300),value:local(800,100),message:local(700,200)}
+     sets.outline[status]={fill:shared,boundary:shared,value:shared,message:shared}
+     sets.transparent[status]={fill:shared,boundary:{source:'shared',overrides:{hover:paint}},
+       value:{source:'local',local:{default:paint}},message:{source:'off'}}
+   }
+  }
 }
 const {output}=await build({logLevel:'error',build:{write:false,cssCodeSplit:false,rollupOptions:{
  input:'tests/validationMatrix.fixture.ts',preserveEntrySignatures:'strict',output:{format:'iife',name:'Matrix',inlineDynamicImports:true}}}})
@@ -40,7 +43,7 @@ try{
    const registry=readRegistry(config)
    assert.equal(registry.tokens.filter(t=>t.metadata.owner==='feedback').length,28)
    const {controlSurface,inputSurface}=registry.surfaceContracts
-   if(first)await page.evaluate(args=>window.Matrix.mount(...args),[controlSurface.intents,inputSurface.intents])
+   if(first)await page.evaluate(args=>window.Matrix.mount(...args),[controlSurface.intents,inputSurface.intents,preset?'below':'inline'])
    const web=webFiles(registry,opts)
    const names=Object.fromEntries([...prepareRegistry(registry,opts).names.byId].filter(([id])=>id.includes('/input/feedback/'))
      .map(([id,name])=>[id,'--'+name.replace(/\.\$root$/,'').replaceAll('.','-')]))
@@ -49,7 +52,7 @@ try{
    const host=page.locator('#app [data-theme]').first()
    const summary={}
    for(const mode of registry.axes.appearance.contexts){
-     const result=await host.evaluate((el,{mode,names})=>{
+     const result=await host.evaluate((el,{mode,names,preset})=>{
        el.dataset.theme=mode
        const probe=document.createElement('span')
        el.append(probe)
@@ -78,7 +81,10 @@ try{
          if(status!=='none'&&state!=='disabled'){
            const shared='--alma-color-feedback-'+group+'-'
            const local=(part,step,channel)=>names['theme/default/control/input/feedback/'+group+'/intent/'+intent+'/treatment/'+treatment+'/'+part+'/state/'+step+'/'+channel]
-           if(treatment==='solid'){
+           if(preset){
+             expected.boundary=shared+'border-'+(['hover','focused'].includes(state)?state:'default')
+             expected.message=shared+'foreground-default'
+           }else if(treatment==='solid'){
              expected.fill=local('fill',['hover','pressed'].includes(state)?state:'default','background')
              expected.boundary=group==='error'?expected.fill:local('boundary','default','border')
              expected.value=local('value','default','foreground')
@@ -94,8 +100,14 @@ try{
            }
          }
          const placeholder=getComputedStyle(text,'::placeholder')
+         const note=field.querySelector('.alma-input__message')
+         const bounds=field.getBoundingClientRect()
+         const rect=note.getBoundingClientRect()
+         if(text.getAttribute('aria-describedby')!==note.id||
+            (preset?rect.top<bounds.bottom:rect.top<bounds.top||rect.bottom>bounds.bottom))
+           failures.push([label,'message placement',bounds.top,bounds.bottom,rect.top,rect.bottom])
          const actual={fill:root.backgroundColor,boundary:root.borderTopColor,value:getComputedStyle(text).color,
-           message:getComputedStyle(field.querySelector('.alma-input__message')).color,placeholder:placeholder.color}
+           message:getComputedStyle(note).color,placeholder:placeholder.color}
          for(const [part,key] of Object.entries(expected)){
            const want=color(field,key)
            if(want!==actual[part])failures.push([label,part,key,want,actual[part]])
@@ -108,9 +120,9 @@ try{
        }
        probe.remove()
        return {counts,samples,failures:failures.slice(0,6),total:failures.length}
-     },{mode,names})
+     },{mode,names,preset})
      console.log(mode,JSON.stringify(result))
-     assert.equal(result.counts.value,1800)
+     assert.equal(result.counts.value,preset?600:1800)
      assert.equal(result.total,0)
      assert.equal(result.samples.search,result.samples.neutraloutline)
      summary[mode]=result.samples
@@ -118,6 +130,7 @@ try{
    return summary
  }
  const original=await render(true)
+ assert.equal(Object.keys(original).length,4)
  const border=config.themes.default.meta.color.patterns.validation.error.border
  const before=border.default
  border.default={light:'info/600',dark:'info/300'}
@@ -125,7 +138,7 @@ try{
  for(const mode in original){
    assert.notEqual(edited[mode].search,original[mode].search)
    assert.notEqual(edited[mode].inverseoutline,original[mode].inverseoutline)
-   assert.equal(edited[mode].errorsolid,original[mode].errorsolid)
+   if(!preset)assert.equal(edited[mode].errorsolid,original[mode].errorsolid)
  }
  border.default=before
  assert.deepEqual(await render(false),original)

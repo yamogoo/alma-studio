@@ -37,6 +37,10 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
     if(map.has(id))throw Error('Duplicate Classic source '+id)
     map.set(id,next)
   }
+  const kept=new Set<string>()
+  for(const {id,lightOrigin,darkOrigin} of config.themes.default?.bindings??[])
+    if(lightOrigin==='user'||darkOrigin==='user')kept.add(id)
+  for(const row of config.themes.componentOverrides??[])kept.add(row.id)
   const fields=fieldSeeds(config)
   const validation=validationPattern(config)
   for(const status of feedbackStatuses){
@@ -69,16 +73,17 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
           map.set(id,alias(id,'theme/default/archetypes/text/disabled/foreground'))
           continue
         }
-        // The inverse Solid is painted over a reversed field. Outline and transparent
-        // expose the canvas. Keep each content role independently editable.
-        const reversed=inverse&&treatment==='solid'
+        // In Core 51 the supporting text sits on the page, outside the field.
         const placeholder=base==='foregroundPlaceholder'
+        const reversed=inverse&&treatment==='solid'&&(placeholder||config.themes.revision?.version!==51)
         const light=placeholder?'neutral/700':'neutral/800'
         const dark=placeholder?'neutral/200':'neutral/100'
         map.set(id,alias(id,reversed?dark:light,reversed?light:dark))
       }else if(source&&(field||!inverse&&!role)){
         const token=alias(id,source.light,source.dark)
         for(const mode of modes){
+          if(config.themes.revision?.version===51&&(kept.has(source.id)||config.themes.revision.relative?.[source.id]?.[mode]))
+            token[`${mode}Origin`]='user'
           token[`${mode}ColorValue`]=source[`${mode}ColorValue`]
           token[`${mode}OpacityRef`]=source[`${mode}OpacityRef`]
         }
@@ -142,10 +147,6 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
     }
   }
   // Legacy field slots are authoring inputs only. Retain published user decisions.
-  const kept=new Set<string>()
-  for(const {id,lightOrigin,darkOrigin} of config.themes.default?.bindings??[])
-    if(lightOrigin==='user'||darkOrigin==='user')kept.add(id)
-  for(const row of config.themes.componentOverrides??[])kept.add(row.id)
   for(const row of map.values())for(const mode of modes)kept.add(row[mode])
   const result=[...map.values()].filter(({id})=>!id.startsWith(inputRoot)||id.startsWith(inputRoot+'feedback/')||kept.has(id))
   applyChannelMappings(config,{...graph,theme:result},true)

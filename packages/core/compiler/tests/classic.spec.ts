@@ -153,3 +153,32 @@ it('validates feedback opacity against the active foundation before committing a
  }
  validatePattern(config)
 },60000)
+
+import {buildTheme} from '../src'
+import {feedbackId,inputSurfaceRoot} from '../src/editor/validationPattern'
+
+it('checks supporting text against Page and inherited value ink against the actual interaction fill',()=>{
+  const {config}=initialize({revision:51})
+  const status=validationPattern(config).warning!
+  expect(status.foreground.default!.light).toBe('warning/800')
+  const inverse=inputSurfaceRoot+'intent/inverse/treatment/solid/state/'
+  const page='theme/default/archetypes/layout/page/background'
+  const {contrast,generated}=buildTheme(config,'light')
+  const pairs=contrast.filter(p=>p.mode==='light')
+  for(const foreground of [inverse+'default/foregroundSubtle',feedbackId('warning','foreground','default')]){
+    expect(pairs.filter(p=>p.foreground===foreground)).toMatchObject([{background:page,status:'pass'}])
+  }
+  for(const channel of ['foreground','foregroundPlaceholder']){
+    const ink=pairs.filter(p=>p.foreground===inverse+'default/'+channel)
+    expect(ink.map(p=>p.background).sort()).toEqual(fieldStates.filter(s=>s!=='disabled').map(s=>inverse+s+'/background').sort())
+    expect(ink.every(p=>p.status==='pass')).toBe(true)
+  }
+  const legacy=contrastRegistry(generated.canonicalTheme,undefined,50).pairs
+  expect(legacy.find(p=>p.foreground===inverse+'default/foregroundSubtle')?.background).toBe(inverse+'default/background')
+  status.foreground.default!.light='warning/700'
+  const reopened=initialize({draft:{version:2,config:JSON.parse(JSON.stringify(config))}}).config
+  expect(validationPattern(reopened).warning!.foreground.default!.light).toBe('warning/700')
+  expect(buildTheme(reopened,'light').contrast).toContainEqual(expect.objectContaining({
+    foreground:feedbackId('warning','foreground','default'),background:page,mode:'light',status:'fail',
+  }))
+},90000)

@@ -1,4 +1,5 @@
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
+import {fieldStates} from './validationPattern'
 import {classicAppearance} from './classicAppearance'
 import {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
 export {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
@@ -21,7 +22,7 @@ export type StrictContrastTarget="auto"|"foreground"|"background"|"solid-white";
 export interface ContrastPair {id:string;foreground:string;background:string;backdrop?:string;kind:ContrastKind;inactive?:boolean;required?:boolean}
 export interface ContrastConfig {pairs:ContrastPair[];backdrops:Record<string,string>}
 export interface ContrastResult extends ContrastPair {effective?:{ink:RGBA;background:RGBA};apca?:number;mode:ThemeMode;minimum:number;ratio:number|null;status:"pass"|"fail"|"unchecked"|"exempt";reason?:string}
-export interface ContrastGraph {validator?:"wcag"|"apca";theme:ResolvedAlias[];colors:ColorToken[];foundations:FoundationToken[];opacity:ThemeBuilderConfig["opacity"]}
+export interface ContrastGraph {coreVersion?:number;validator?:"wcag"|"apca";theme:ResolvedAlias[];colors:ColorToken[];foundations:FoundationToken[];opacity:ThemeBuilderConfig["opacity"]}
 const root="theme/default/archetypes/";
 export const contrastPath=(path:string)=>appearanceReference(canonicalTokenPath(path));
 /** Legacy drafts enabled AA via a boolean. Explicit modes take precedence. */
@@ -32,7 +33,7 @@ export function contrastLevelFor(mode:StrictContrastMode):ContrastLevel {return 
 const surfaces=["canvas/background","page/background","sidebar/mode/default/background","view/primary/background","view/secondary/background","panel/background","panel/treatment/solid/background","panel/treatment/subtle/background","dialog/background","modal/background","popover/default/background",...(["neutral","accent","info"] as const).map(tone=>`card/${tone}/subtle/background`)];
 
 /** Relationships declared by Alma. Custom/product ownership requires explicit declarations. */
-export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
+export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig,coreVersion?:number){
   const tokens=new Map(theme.map(token=>[appearancePath(token),token])),pairs:ContrastPair[]=[],backdrops:Record<string,string>={};
   const sparse=tokens.has(root+'layout/page/background')
   const contrastPath=(id:string)=>{
@@ -52,6 +53,10 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
   }
   for(const path of tokens.keys())if(path.startsWith(root)||path.startsWith(SURFACE_MODEL_ROOT+'/')){
     const local=relationshipModelPath(path).slice(path.startsWith(SURFACE_MODEL_ROOT+'/')?'theme/default/models/'.length:root.length),owner=local.split("/")[0];
+    if(coreVersion===51&&owner==='feedback'){
+      if(path.endsWith('/foreground'))add(path,contrastPath('page/background'),'text')
+      if(path.endsWith('/border'))add(path,contrastPath('page/background'),'nonText')
+    }
     if(semanticAxes(path).treatment==='outline'&&path.endsWith('/border')){
       const bg=path.replace(/border$/,'background')
       if(tokens.has(bg))add(path,bg,'nonText',semanticAxes(path).state==='disabled')
@@ -63,6 +68,21 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig){
         const panel=contrastPath('panel/background');
         backdrops[path]=sparse&&(owner==='itemSurface'||path===root+'cardSurface/intent/item/treatment/solid/state/default/background')&&tokens.has(panel)
           ?panel:contrastPath('page/background');
+      }
+      if(coreVersion===51&&owner==='inputSurface'){
+        if(path.endsWith('/border'))add(path,contrastPath('page/background'),'nonText',semanticAxes(path).state==='disabled')
+        if(path.endsWith('/foregroundSubtle')){
+          add(path,contrastPath('page/background'),'text',semanticAxes(path).state==='disabled')
+          continue
+        }
+        // Interactive states reuse the default value and placeholder ink.
+        if(/\/state\/default\/foreground(Placeholder)?$/.test(path)){
+          for(const state of fieldStates){
+            if(state==='default'||state==='disabled')continue
+            const background=path.replace(/default\/foreground(Placeholder)?$/,state+'/background')
+            if(tokens.has(background))add(path,background,'text')
+          }
+        }
       }
       if(path.endsWith('/foregroundLow')||path.endsWith('/foregroundPlaceholder')||path.endsWith('/foregroundSubtle')){
         add(path,path.slice(0,path.lastIndexOf('/'))+'/background','text',semanticAxes(path).state==='disabled')
@@ -179,7 +199,7 @@ function lightnessContrast(background:RGBA, ink:RGBA) {
 }
 
 export function evaluateContrast(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA",reportColors=false):ContrastResult[]{
-  return createContrastEvaluator(graph,contrastRegistry(graph.theme,custom),level, true,reportColors)();
+  return createContrastEvaluator(graph,contrastRegistry(graph.theme,custom,graph.coreVersion),level, true,reportColors)();
 }
 
 export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<typeof contrastRegistry>,level:ContrastLevel="AA", includeRoot=false, reportColors=false){
@@ -245,7 +265,7 @@ export function createContrastEvaluator(graph:ContrastGraph,registry:ReturnType<
 
 /** Diagnostic export uses the very same foreground and compositing evaluator as WCAG validation. */
 export function contrastReport(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA"){
-  const registry=contrastRegistry(graph.theme,custom),evaluate=createContrastEvaluator(graph,registry,level,true);
+  const registry=contrastRegistry(graph.theme,custom,graph.coreVersion),evaluate=createContrastEvaluator(graph,registry,level,true);
   return evaluate().map(result=>({
     tokenPath:result.foreground,theme:result.mode,surfaceContext:result.backdrop??registry.backdrops[result.background]??result.background,
     foregroundPath:result.foreground,backgroundPath:result.background,kind:result.kind,
@@ -400,7 +420,7 @@ function backgroundCorrections(
  */
 export function findContrastCorrections(graph:ContrastGraph,custom:ContrastConfig|undefined,editable:string[],modes:readonly ThemeMode[]=["light","dark"],level:ContrastLevel="AA",strictTarget?:"auto"|"foreground"|"sameRoleBorder",disabledSource?:"default"):ContrastUpdate[]{
   graph={...graph,theme:graph.theme.map(token=>({...token}))};
-  const registry=contrastRegistry(graph.theme,custom),updates:ContrastUpdate[]=[],tokens=new Map(graph.theme.map(token=>[appearancePath(token),token]));
+  const registry=contrastRegistry(graph.theme,custom,graph.coreVersion),updates:ContrastUpdate[]=[],tokens=new Map(graph.theme.map(token=>[appearancePath(token),token]));
   const evaluate=createContrastEvaluator(graph,registry,level,strictTarget==="sameRoleBorder");
   const prominenceCache={light:new Map<string,string|undefined>(),dark:new Map<string,string|undefined>()};
   const prominence=(path:string,mode:ThemeMode,seen=new Set<string>()):string|undefined=>{
@@ -534,7 +554,7 @@ export interface SurfaceContrastRepair {id:string;mode:ThemeMode;value:string;pr
  * Surface. Shared Page/custom backgrounds are never candidates. */
 export function findSurfaceContrastRepairs(graph:ContrastGraph,custom?:ContrastConfig,level:ContrastLevel="AA",target:StrictContrastTarget="auto"):SurfaceContrastRepair[]{
  if (target === "background" || target === "solid-white") {
-   const updates = backgroundCorrections(graph, contrastRegistry(graph.theme, custom), level, path =>
+   const updates = backgroundCorrections(graph, contrastRegistry(graph.theme, custom, graph.coreVersion), level, path =>
      path.startsWith(SURFACE_MODEL_ROOT + "/") && (target === "background" || solidSurface(path)));
    const tokens = new Map(graph.theme.map(token => [appearancePath(token), token]));
    return updates.map(update => {
@@ -624,11 +644,19 @@ export function resolveAppearanceContrast(graph: ContrastGraph, options: Foregro
   // The final backdrop includes the appearance opacity ceiling. Only generated
   // field content and Item foregrounds are eligible for correction.
   const editable=classic.filter(({id})=>!id.includes('/state/disabled/')&&(
-    id.startsWith(root+'inputSurface/')&&/foreground(Placeholder|Subtle)$/.test(id)
+    id.startsWith(root+'inputSurface/')&&(/foreground(Placeholder|Subtle)$/.test(id)
+      ||config.themes.revision?.version===51&&id.endsWith('/foreground'))
     ||id.startsWith(root+'itemSurface/')&&id.endsWith('/foreground')
   )&&!config.themes.revision?.relative?.[id]).map(row=>row.id)
-  const fixes=findContrastCorrections({...graph,theme:classic},options.contrast,editable,
-    ['light','dark'],options.strict==='AAA'?'AAA':'AA','foreground')
+  const coreVersion=config.themes.revision.version
+  const context={...graph,theme:classic,coreVersion}
+  const level=options.strict==='AAA'?'AAA':'AA'
+  const fixes=findContrastCorrections(context,options.contrast,editable,['light','dark'],level,'foreground')
+  if(coreVersion===51){
+    const edges=classic.filter(({id})=>id.startsWith(root+'inputSurface/')&&id.endsWith('/border')
+      &&!id.includes('/state/disabled/')&&!config.themes.revision?.relative?.[id]).map(row=>row.id)
+    fixes.push(...findContrastCorrections(context,options.contrast,edges,['light','dark'],level,'sameRoleBorder'))
+  }
   return fixes.length?applyContrastUpdates(classic,fixes,graph.colors,true):classic
 }
 
