@@ -8,9 +8,9 @@ const error=(theme:string,path:string,message:string):ValidationIssue=>({
 })
 
 /** Compare resolved identities. Sparse authoring records and mode values are intentionally excluded. */
-export function validateThemeParity(themes:ThemeSchema):ValidationIssue[]{
+export function validateThemeParity(themes:ThemeSchema,baseline="light"):ValidationIssue[]{
   const issues:ValidationIssue[]=[]
-  const light=themes.get('light')
+  const light=themes.get(baseline)
   if(!light)return [error('light','theme','Missing default Light implementation')]
   const schema=new Map(light.map(t=>[t.id,t.type]))
   for(const [theme,fields] of themes){
@@ -55,7 +55,7 @@ export function validateThemeOverrides(config:ThemeBuilderConfig,aliases:Rows){
   const issues:ValidationIssue[]=[]
   const keys=new Set(aliases.map(row=>row.id))
   const modes=config.axes!.appearance
-  if(modes.light?.colorMode!=='light'||modes.light.inherits)
+  if((!config.axes!.customThemes||modes.light)&&(modes.light?.colorMode!=='light'||modes.light.inherits))
     issues.push(error('light','theme','Light must be the default implementation'))
   for(const [name,mode] of Object.entries(modes)){
     if(mode.id!==name)issues.push(error(name,'theme','Inconsistent theme identity'))

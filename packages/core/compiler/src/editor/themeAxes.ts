@@ -24,7 +24,10 @@ export interface AppearanceMode {
   modules?:Partial<Record<ThemeModuleId,ModuleAssignment|null>>
   backgroundSources?:Record<string,import('@alma-tokens/tokens/backgrounds').BackgroundSource>;id:AppearanceModeId;label:string;colorMode:"light"|"dark";colorOverrides:Record<string,string>; backgrounds?:Record<string,BackgroundAppearance>; backgroundLayers?:import('@alma-tokens/tokens/backgrounds').BackgroundBindings; inherits?:"light"|"dark";typographyOverrides?:Partial<Pick<ThemeBuilderConfig["typography"],"sansFont"|"displayFont"|"monoFont"|"baseSize"|"lineHeightMode">>}
 export interface ThemeConfiguration {platform:PlatformModeId;appearance:AppearanceModeId;density:DensityModeId}
-export interface ThemeAxes {selection:ThemeConfiguration;appearance:Record<string,AppearanceMode>;density:Record<DensityModeId,ThemeDimensionConfig>;platform:Record<PlatformModeId,{minTargetSize:number}>;presets:Array<{id:string;label:string;selection:ThemeConfiguration}>}
+export interface ThemeAxes {
+ customThemes?:Record<string,import('./domain').ThemeExtensions>
+ appearanceTemplates?:Array<Pick<AppearanceMode,'id'|'label'|'colorMode'>>
+ selection:ThemeConfiguration;appearance:Record<string,AppearanceMode>;density:Record<DensityModeId,ThemeDimensionConfig>;platform:Record<PlatformModeId,{minTargetSize:number}>;presets:Array<{id:string;label:string;selection:ThemeConfiguration}>}
 export interface ResolvedThemeAxes {context:ThemeConfiguration;aliases:SemanticAlias[];dimensions:ThemeDimensionConfig;platform:PlatformConstraintToken[];typography:ThemeBuilderConfig["typography"]}
 
 const clone=<T>(value:T):T=>JSON.parse(JSON.stringify(value)) as T;
@@ -47,6 +50,7 @@ const remap=(source:ThemeDimensionConfig,delta:-1|0|1,profile:FoundationProfileI
 
 /** Migrate the former generated contrast contexts to their source modes. */
 export function normalizeThemeAppearances(axes: ThemeAxes): ThemeAxes {
+ if(axes.customThemes!==undefined)return axes
  const baseAppearance = (id: string) => id === 'light-contrast' ? 'light' : id === 'dark-contrast' ? 'dark' : id;
  const frostIds = ['alma-frost-light','alma-frost-dark'];
  if (frostIds.every(id => Object.hasOwn(axes.appearance,id))

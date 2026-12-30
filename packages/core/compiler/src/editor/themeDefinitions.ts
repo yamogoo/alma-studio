@@ -21,7 +21,7 @@ export function createArchetype(config:ThemeBuilderConfig,label:string,key=publi
  facets[id]={label:label.trim(),elements:[]}
  return id
 }
-export function createColorToken(config:ThemeBuilderConfig,label:string,reference:string){
+export function createColorToken(config:ThemeBuilderConfig,label:string,reference:string|null){
  if(config.themes.extended.roles.some(role=>role.path.startsWith(publicKey(label)+'/')))
    throw Error('A moved element reserves a path under this key')
  const owner=createArchetype(config,label)
@@ -33,7 +33,7 @@ export function elementName(config:ThemeBuilderConfig,id:string){
  const name=id.split('/').at(-1)!
  return config.themes.extended.tables?.[id]?.label??(name==='handle'?'Thumb':name[0].toUpperCase()+name.slice(1))
 }
-export function addElement(config:ThemeBuilderConfig,owner:string,label:string,channels:string[],reference:string){
+export function addElement(config:ThemeBuilderConfig,owner:string,label:string,channels:string[],reference:string|null){
  const key=publicKey(label)
  const extension=config.themes.extended
  const schema:ArchetypeFacets=(extension.facets??={})[owner]??={}
@@ -61,7 +61,7 @@ export function rolePath(config:ThemeBuilderConfig,id:string){
  return id.startsWith(customRoot)?id.slice(customRoot.length):'local/'+id.replace(/^theme\/default\/archetypes\//,'').toLowerCase()
 }
 /** A named color extension has no implicit component property. Only explicit mappings bind it. */
-export function addColorChannel(config:ThemeBuilderConfig,id:string,label:string,reference:string){
+export function addColorChannel(config:ThemeBuilderConfig,id:string,label:string,reference:string|null){
  const channel=publicKey(label)
  return registerChannel(config,id,channel,reference,storageKey(channel),label)
 }
@@ -75,9 +75,9 @@ export function addPresetChannel(config:ThemeBuilderConfig,id:string,channel:str
  return registerChannel(config,id,channel,reference,storage)
 }
 
-function registerChannel(config:ThemeBuilderConfig,id:string,channel:string,reference:string,key:ChannelKey,label?:string){
+function registerChannel(config:ThemeBuilderConfig,id:string,channel:string,reference:string|null,key:ChannelKey,label?:string){
  const table=editDefinition(config,id)
- if(!reference||table.channels?.[channel]||label&&Object.values(table.names??{}).some(name=>name.toLowerCase()===label.trim().toLowerCase()))
+ if(reference===''||table.channels?.[channel]||label&&Object.values(table.names??{}).some(name=>name.toLowerCase()===label.trim().toLowerCase()))
    throw Error('Missing source or duplicate channel '+channel)
  const path=rolePath(config,id)
  const roles=config.themes.extended.roles
@@ -91,11 +91,11 @@ function registerChannel(config:ThemeBuilderConfig,id:string,channel:string,refe
  if(role.interactive||role.channels.includes(key))throw Error('Incompatible or duplicate channel '+key)
  role.channels.push(key)
  ;(role.channelIds??={})[key]=crypto.randomUUID()
- role.values[key]={light:reference,dark:reference}
+ if(reference!==null)role.values[key]={light:reference,dark:reference}
  const token=extendedRoleTokenPath(role,key)
  ;(table.channels??={})[channel]=token
  if(label&&!['background','foreground','border','value'].includes(channel))(table.names??={})[channel]=label.trim()
- channelInventory(config)
+ if(reference!==null)channelInventory(config)
  return token
 }
 export function removeElement(input:ThemeBuilderConfig,id:string,consumers?:unknown){

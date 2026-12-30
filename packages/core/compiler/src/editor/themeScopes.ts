@@ -184,3 +184,21 @@ export function copiedInstances(scopes:ThemeScopes,change:ScopeCopy) {
   for(const [id,rows] of Object.entries(copies))Object.assign(result[id]??={},JSON.parse(JSON.stringify(rows)));
   return result;
 }
+
+/** Leave legacy scopes shared. Only explicitly owned extensions are private. */
+export function appearanceScopes(config:import('./domain').ThemeBuilderConfig,id:string,source=config.themes.default?.scopes??emptyScopes()):ThemeScopes{
+  const owner=config.axes?.appearance[id]
+  if(owner?.sections&&!owner.sections.includes('extensions'))return emptyScopes()
+  const local=owner?.localSections?.includes('extensions')
+  const definitions=source.definitions.filter(def=>def.appearanceId===id||!local&&!def.appearanceId)
+  if(local)return {...emptyScopes(),definitions}
+  if(definitions.length===source.definitions.length)return source
+  const hidden=new Set(source.definitions.filter(def=>def.appearanceId&&def.appearanceId!==id).map(def=>def.id))
+  const rootThemes=Object.fromEntries(Object.entries(source.rootThemes).filter(([,target])=>!hidden.has(target)))
+  const instances=Object.fromEntries(Object.entries(source.instances).map(([instance,assignments])=>[
+    instance,Object.fromEntries(Object.entries(assignments).map(([component,bindings])=>[
+      component,Object.fromEntries(Object.entries(bindings).filter(([,binding])=>binding.mode!=='local'||!hidden.has(binding.themeId)))
+    ]))
+  ]))
+  return {definitions,rootThemes,instances}
+}

@@ -45,7 +45,7 @@ function checkCounts(checks:ReturnType<typeof evaluateContrast>){
 
 /** Adapter-neutral export. Compositions and aliases remain references in JSON. */
 export function generateTokenDocument(config:ThemeBuilderConfig,includeRecipes=true,catalog?:AppearanceExportOptions["recipeCatalog"]){
- return appearanceDocuments(config, false, includeRecipes,catalog)[0];
+ return appearanceDocuments(themeSource(config,config.axes?.selection.appearance??"light",true), false, includeRecipes,catalog)[0];
 }
 
 function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,includeRecipes=true,catalog?:AppearanceExportOptions["recipeCatalog"]){
@@ -126,13 +126,13 @@ export function exportAppearances(config:ThemeBuilderConfig,options:AppearanceEx
  const requested=options.appearanceIds;
  if(requested!==undefined&&(!Array.isArray(requested)||!requested.length||requested.some(id=>typeof id!=='string'||!Object.hasOwn(axes.appearance,id))))throw new Error('Select at least one valid theme for export.');
  // Filter outputs only. Inherited appearances still need their unselected parent for resolution.
- const ids=Object.keys(axes.appearance).filter(id=>!requested||requested.includes(id));
+ const ids=Object.keys(axes.appearance).filter(id=>requested?requested.includes(id):axes.customThemes?authoredTheme(axes,id)===authoredTheme(axes,current.id):true);
  const preferred=ids.includes(current.id)?current.id:ids.find(id=>axes.appearance[id].colorMode===current.colorMode)??ids[0];
  if(order==='sorted')ids.sort();
  const documents=new Map<string,ReturnType<typeof appearanceDocuments>[number]>();
  const schemas=new Map<string,SemanticField[]>()
- for(const appearance of config.themes.revision?[...ids,...Object.keys(axes.appearance).filter(id=>!ids.includes(id))]:ids){
-  const selected={...config,axes:{...axes,selection:{...axes.selection,appearance}}};
+ for(const appearance of config.themes.revision?[...ids,...Object.keys(axes.appearance).filter(id=>!ids.includes(id)&&!authoredTheme(axes,id)&&ids.some(key=>!authoredTheme(axes,key)))]:ids){
+  const selected=themeSource({...config,axes:{...axes,selection:{...axes.selection,appearance}}},appearance,true);
   const included=ids.includes(appearance)
   for(const document of appearanceDocuments(selected,included&&!!options.contrast,included&&options.includeRecipes,options.recipeCatalog)){
    if(config.themes.revision)schemas.set(document.appearanceContext.id,semanticFields(document))
@@ -140,7 +140,7 @@ export function exportAppearances(config:ThemeBuilderConfig,options:AppearanceEx
   }
  }
  if(config.themes.revision){
-  requireParity(validateThemeParity(schemas))
+  requireParity(validateThemeParity(schemas,axes.customThemes?preferred:undefined))
  }
  return {documents,selected:documents.get(preferred)!,selection:axes.selection};
 }
@@ -153,7 +153,7 @@ export function exportTokenDocument(config:ThemeBuilderConfig,options:Appearance
   return [id,{context:selected.appearanceContext,...(config.colors.light || config.colors.dark ? {colorRoles:selected.colorRoles} : {}),backgroundLayers:selected.config.axes?.appearance[id]?.backgroundLayers,backgroundEffects:selected.backgroundEffects,theme:selected.theme.map(token=>({id:token.id,value:token[selected.appearanceContext.colorMode]}))}];
  }));
  // Keep the editable project intact even when the exported default is a different theme.
- const editable={...document.config,axes:{...document.config.axes!,selection}};
+ const editable=config.axes?.customThemes?canonicalExportConfig(config):{...document.config,axes:{...document.config.axes!,selection}};
  const output={...document,config:editable,appearanceVariants};
  assertFiniteData(output);return JSON.stringify(output,null,2);
 }
@@ -204,3 +204,4 @@ export function compositionDocumentation(config:ThemeBuilderConfig):string{
  }
  return lines.join("\n");
 }
+import {themeSource,authoredTheme} from './themeSource'

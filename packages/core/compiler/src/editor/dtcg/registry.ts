@@ -125,6 +125,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  const axes=config.axes,selected={...axes.selection},profile=getAlmaFoundationProfile(config.foundations.profile==='ios'?'mobile':config.foundations.profile??'web');
  const {documents,selected:first}=exportAppearances(config,options,'sorted');
  selected.appearance=first.appearanceContext.id;
+ Object.assign(config,themeSource(config,first.appearanceContext.id,true));
  const channels=config.themes.revision?channelInventory(config):undefined
  const tokens:SourceToken[]=[],diagnostics:Registry['diagnostics']=[];
  const add=(metadata:TokenMetadata,type:TokenType,value:unknown,variants?:SourceToken['variants'],extensions?:SourceToken['extensions'])=>tokens.push({metadata,type,value,variants,...extensions?{extensions}:{}});
@@ -289,3 +290,4 @@ export function hexColor(value:string):OklchColorValue{
  if(!/^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(value))return fail('color-literal',value,'Unsupported color source.','Provide canonical DTCG color data or a supported sRGB hex literal.');
  return hexToOklchColor(value);
 }
+import {themeSource} from '../themeSource'

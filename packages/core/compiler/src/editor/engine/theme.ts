@@ -58,6 +58,7 @@ import {
 
 export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string,
   observe?: (appearance: string, checks: import('../contrast').ContrastResult[]) => void, catalog?:import('../recipeCatalog').RecipeCatalog) {
+  config=themeSource(config,previewAppearance,false)
   if (!platformEnabled(config)) config = JSON.parse(JSON.stringify(compilationSource(config)))
   if (!config.axes || !Object.hasOwn(config.axes.appearance, previewAppearance)) {
     throw new Error('Unknown preview appearance.');
@@ -266,7 +267,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     context: config.platform.context ? {...axisResolution.context,platformContext:resolvedPlatform(config,components,foundations)} : axisResolution.context,
   };
   const issues = [
-    ...(config.themes.revision?[...validateThemeOverrides(config,effectiveAliases),...validateThemeParity(schemas)]:[]),
+    ...(config.themes.revision?[...validateThemeOverrides(config,effectiveAliases),...validateThemeParity(schemas,config.axes.customThemes?previewAppearance:undefined)]:[]),
     validateCompositions(config, components, canonicalTheme),
     validate(config, generated),
     validateColorIntegrity(config, generated),
@@ -298,3 +299,4 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     typographyBaseline: generateTypography({ ...axisResolution.typography, calibration: {} }),
   };
 }
+import {themeSource} from '../themeSource'
