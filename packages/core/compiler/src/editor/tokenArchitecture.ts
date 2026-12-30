@@ -510,8 +510,9 @@ export function generateComponentContracts(
       assertBinding(id,ref)
       if(ref.startsWith('component/')&&!ref.startsWith('component/default/archetypes/'))throw Error('Invalid geometry dependency '+value)
       ;(token.density??={})[density]=ref
-      if(density==='default')token.reference=ref
     }
+    // A density override never replaces the fallback inherited by other densities.
+    if(binding.reference)token.reference=binding.reference.replaceAll('.','/')
   }
   return result
 }
