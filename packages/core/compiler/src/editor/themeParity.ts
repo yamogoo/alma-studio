@@ -1,4 +1,4 @@
-import type {ThemeBuilderConfig,ValidationIssue} from './domain'
+import {ALMA_MODULES_ROOT,type ThemeBuilderConfig,type ValidationIssue} from './domain'
 
 export type SemanticField={id:string;type:string}
 export type ThemeSchema=ReadonlyMap<string,readonly SemanticField[]>
@@ -36,7 +36,8 @@ type Contract={
 export function semanticFields(document:Contract):SemanticField[]{
   const fields:SemanticField[]=[]
   function add(rows:Rows,type:string){for(const {id} of rows)fields.push({id,type})}
-  add(document.theme,'color')
+  // Optional module membership varies by appearance. Its role IDs belong to the shared module contract.
+  add(document.theme.filter(row=>!row.id.startsWith(ALMA_MODULES_ROOT+'/')),'color')
   add(document.opacity,'opacity')
   add(document.components,'dimension')
   add(document.themeGeometry,'dimension')

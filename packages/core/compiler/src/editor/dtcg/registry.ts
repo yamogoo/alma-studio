@@ -175,11 +175,12 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  const rows=new Map([...documents].map(([id,document])=>[id,new Map(document.theme.map(row=>[row.id,row]))]));
  const appearanceIds=new Set([...rows.values()].flatMap(theme=>[...theme.keys()]));
  for(const id of [...appearanceIds].sort()){
-  if(!rows.get(selected.appearance)!.has(id))fail('context-membership',id,'Token exists only in some appearances.','Declare stable identities across the selected appearance contexts.');
+  const scoped=id.startsWith(ALMA_MODULES_ROOT+'/')&&[...rows.values()].some(theme=>!theme.has(id))
+  if(!scoped&&!rows.get(selected.appearance)!.has(id))fail('context-membership',id,'Token exists only in some appearances.','Declare stable identities across the selected appearance contexts.');
   const m=contractMetadata(id,'color',config);
   const variants:Record<string,unknown>={},compositions:Record<string,{colorRef:string;opacityRef:string}>={};
   for(const [appearance,d]of documents){
-   const row=rows.get(appearance)!.get(id);if(!row)fail('context-membership',id,`Missing in ${appearance}.`,'Keep source context membership consistent.');
+   const row=rows.get(appearance)!.get(id);if(!row&&scoped)continue;if(!row)fail('context-membership',id,`Missing in ${appearance}.`,'Keep source context membership consistent.');
    const value=row[d.appearanceContext.colorMode];
    variants[appearance]=colorValue(value,appearance,id);
    if(value.opacityRef&&(colorSpace==='srgb'||isMetaColor(value.colorRef)||linkedAlpha(value.colorRef)&&materials.get(appearance)!.resolve(value.colorRef,d.appearanceContext.colorMode).a!==1))compositions[appearance]={colorRef:colorIds.get(value.colorRef)??value.colorRef,opacityRef:value.opacityRef};
@@ -212,6 +213,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
     ...(Object.keys(compositions).length?{'org.alma.colorCompositions':compositions}:{})
   }
   add(m,'color',variants[selected.appearance],{appearance:variants},Object.keys(extensions).length?extensions:undefined);
+  if(scoped)tokens[tokens.length-1]!.appearanceOnly=true
  }
  for (const effect of first.backgroundEffects) {
   const parts=effect.id.split('/');

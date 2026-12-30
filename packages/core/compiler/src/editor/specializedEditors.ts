@@ -1,7 +1,7 @@
 import {gradientsOf} from './gradientRegistry'
 /** Editing aids and commands over the existing schema. No token generation algorithms. */
 import {gradientLayers} from '@alma-tokens/tokens/backgrounds';
-import {colorPrimitiveName,generateColors,generateColorRoles,resolveColorSteps,type ColorToken,type FoundationToken,type SourceColor,type ThemeBuilderConfig}from './domain';
+import {visualModules,colorPrimitiveName,generateColors,generateColorRoles,resolveColorSteps,type ColorToken,type FoundationToken,type SourceColor,type ThemeBuilderConfig}from './domain';
 import {hexToRgb,rgbToOklch} from './engines.ts';
 import type{InspectedToken}from './tokenAuthoring';
 export function foundationUnit(kind:string){return kind==='opacity'?'ratio':/motionDuration|duration/i.test(kind)?'ms':/zIndex|weight|easing|motion$/i.test(kind)?'':'px'}
@@ -143,8 +143,13 @@ export function changeColorScale(config: ThemeBuilderConfig, steps: readonly num
  for (const value of Object.values(themes.stateOverrides ?? {})) modes(value);
  for (const value of Object.values(themes.surfaceBases?.branches ?? {})) modes(value);
  for (const role of themes.extended.roles) for (const value of Object.values(role.values)) if(value)modes(value);
- for (const value of Object.values(themes.modules.code.overrides ?? {})) modes(value);
+ for (const id of [...visualModules,'code'] as const) {
+  for(const pair of Object.values(themes.modules[id]?.overrides??{}))modes(pair)
+ }
  for (const appearance of Object.values(config.axes?.appearance ?? {})) {
+  for(const module of Object.values(appearance.modules??{})){
+   if(module?.overrides)for(const [id,value] of Object.entries(module.overrides))module.overrides[id]=reference(value)
+  }
   for (const [id,value] of Object.entries(appearance.colorOverrides)) appearance.colorOverrides[id] = reference(value);
  }
  for (const product of config.products) for (const token of product.tokens) for (const mode of ['light','dark'] as const) {

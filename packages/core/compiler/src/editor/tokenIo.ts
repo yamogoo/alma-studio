@@ -55,7 +55,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  validateBackgrounds(config);
  const inputs=extensionInputs(config)
  const strictMode=getStrictContrastMode(config.themes),strict=strictMode==='off'?false:strictMode;
- const foundations=generateFoundations(config.foundations),colors=generateColors(config.colors),colorRoles=generateColorRoles(config.colors,colors,axes.appearance[axes.selection.appearance]?.colorMode),resolved=[...colors,...colorRoles],axis=resolveThemeAxes(config,axes,allThemeAliases({...config,products:[]}));
+ const foundations=generateFoundations(config.foundations),colors=generateColors(config.colors),colorRoles=generateColorRoles(config.colors,colors,axes.appearance[axes.selection.appearance]?.colorMode),resolved=[...colors,...colorRoles],axis=resolveThemeAxes(config,axes,allThemeAliases({...config,products:[]},axes.selection.appearance));
  validateThemeColors(config,colorRoles,colors);
  const appearance=sourceAppearance(config,axes.appearance[axis.context.appearance]!),level=contrastLevelFor(strictMode);
  const pairing={strict,strictContrastTarget:config.themes.strictContrastTarget,contrast:config.themes.contrast};

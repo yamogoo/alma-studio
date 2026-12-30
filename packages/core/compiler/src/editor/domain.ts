@@ -1487,6 +1487,34 @@ export function activeCodeRoles(code: ThemeModules["code"]) {
   return code.enabled ? almaCodeRoleSchema.filter(role => !code.removed?.includes(role.id)) : [];
 }
 
+/** Legacy projects inherit the shared settings. Reading an appearance never assigns a module. */
+export function effectiveModules(config:ThemeBuilderConfig,id:string):ThemeModules {
+  const appearance=config.axes?.appearance[id]
+  const source=config.themes.modules
+  if(!appearance)return source
+  if(appearance.sections&&!appearance.sections.includes('modules'))return {version:1,code:{enabled:false}}
+  if(!appearance.modules)return source
+  const result={...source}
+  for(const key of [...visualModules,'code'] as const){
+    const local=appearance.modules[key]
+    if(local===undefined)continue
+    const base=source[key]
+    if(local===null){
+      if(key==='code')result.code={enabled:false}
+      else delete result[key]
+      continue
+    }
+    const overrides={...base?.overrides}
+    for(const [role,ref] of Object.entries(local.overrides??{})){
+      if(!(key==='code'?almaCodeRoleSchema:visualModuleRoles(key)).some(row=>row.id===role)||!ref)throw Error('Invalid module override '+role)
+      overrides[role]={...overrides[role],[appearance.colorMode]:ref}
+    }
+    result[key]={...base,enabled:local.enabled??base?.enabled??false,overrides,
+      ...(key==='code'&&local.removed?{removed:local.removed}:{})}
+  }
+  return result
+}
+
 export function moduleThemeAliases(modules: ThemeModules, steps?: readonly number[]): SemanticAlias[] {
   const code = modules.code
   const aliases:SemanticAlias[] = activeCodeRoles(code).map(({id, label, light, dark}) => {
@@ -1791,18 +1819,18 @@ export function extendedThemeAliases(extended: ThemeExtensions): SemanticAlias[]
   }
   return serializeTokenGraph(custom, true, false);
 }
-export function additionalThemeAliases(config: ThemeBuilderConfig): SemanticAlias[] {
+export function additionalThemeAliases(config: ThemeBuilderConfig, appearance?:string): SemanticAlias[] {
   return [
     ...metaColorAliases(config),
-    ...moduleThemeAliases(config.themes.modules, resolveColorSteps(config.colors)),
+    ...moduleThemeAliases(appearance?effectiveModules(config,appearance):config.themes.modules, resolveColorSteps(config.colors)),
     ...extendedThemeAliases(config.themes.extended),
   ];
 }
 
-export function allThemeAliases(config: ThemeBuilderConfig): SemanticAlias[] {
+export function allThemeAliases(config: ThemeBuilderConfig, appearance?:string): SemanticAlias[] {
   return [
     ...(withoutPreset(config)?[]:canonicalThemeAliases(config.themes.aliases)),
-    ...additionalThemeAliases(config),
+    ...additionalThemeAliases(config,appearance),
     ...brandThemeAliases(config.products ?? []),
   ];
 }

@@ -110,6 +110,11 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
  const definitions=(context:Record<string,string>):Declarations=>{
   const result=new Map<string,string>();
   for(const token of tokens){
+   // Reset inherited custom properties at a nested, disabled appearance boundary.
+   if(token.appearanceOnly&&!Object.hasOwn(token.variants!.appearance!,context.appearance)){
+    result.set(names.get(token.metadata.id)!,'initial')
+    continue
+   }
    const value=contextValue(token,context);
    const products=token.extensions?.['org.alma.colorCompositions'];
    const inputs=isObject(products)?products[context.appearance]:undefined;

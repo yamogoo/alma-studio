@@ -1,3 +1,4 @@
+import {type ThemeModuleId,type ModuleAssignment,type AppearanceSection} from './themeModules'
 import {platformEnabled} from './platformScope'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {inverseReference,metaColorPath} from './metaColors'
@@ -14,7 +15,11 @@ import {resolveLayoutRelationships} from "./archetypeRelationships";
 export type AppearanceModeId=string;
 export type DensityModeId="compact"|"default"|"comfortable";
 export type PlatformModeId="web"|"desktop"|"mobile"|"hmi";
-export interface AppearanceMode {backgroundSources?:Record<string,import('@alma-tokens/tokens/backgrounds').BackgroundSource>;id:AppearanceModeId;label:string;colorMode:"light"|"dark";colorOverrides:Record<string,string>; backgrounds?:Record<string,BackgroundAppearance>; backgroundLayers?:import('@alma-tokens/tokens/backgrounds').BackgroundBindings; inherits?:"light"|"dark";typographyOverrides?:Partial<Pick<ThemeBuilderConfig["typography"],"sansFont"|"displayFont"|"monoFont"|"baseSize"|"lineHeightMode">>}
+export interface AppearanceMode {
+  owner?:{id:string;label:string}
+  sections?:AppearanceSection[]
+  modules?:Partial<Record<ThemeModuleId,ModuleAssignment|null>>
+  backgroundSources?:Record<string,import('@alma-tokens/tokens/backgrounds').BackgroundSource>;id:AppearanceModeId;label:string;colorMode:"light"|"dark";colorOverrides:Record<string,string>; backgrounds?:Record<string,BackgroundAppearance>; backgroundLayers?:import('@alma-tokens/tokens/backgrounds').BackgroundBindings; inherits?:"light"|"dark";typographyOverrides?:Partial<Pick<ThemeBuilderConfig["typography"],"sansFont"|"displayFont"|"monoFont"|"baseSize"|"lineHeightMode">>}
 export interface ThemeConfiguration {platform:PlatformModeId;appearance:AppearanceModeId;density:DensityModeId}
 export interface ThemeAxes {selection:ThemeConfiguration;appearance:Record<string,AppearanceMode>;density:Record<DensityModeId,ThemeDimensionConfig>;platform:Record<PlatformModeId,{minTargetSize:number}>;presets:Array<{id:string;label:string;selection:ThemeConfiguration}>}
 export interface ResolvedThemeAxes {context:ThemeConfiguration;aliases:SemanticAlias[];dimensions:ThemeDimensionConfig;platform:PlatformConstraintToken[];typography:ThemeBuilderConfig["typography"]}

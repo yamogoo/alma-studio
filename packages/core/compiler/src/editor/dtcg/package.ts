@@ -40,17 +40,18 @@ export function prepareRegistry(registry:Registry,options:ExportOptions):Prepare
  const tokens=selectTokens(registry,options),names=resolveNames(tokens,options),files:Record<string,Document>={},baseFiles=new Set<string>();
  const counts={total:tokens.length,layers:{} as Record<string,number>,categories:{} as Record<string,number>};
  for(const t of tokens){const m=t.metadata;counts.layers[m.layer]=(counts.layers[m.layer]??0)+1;counts.categories[m.category]=(counts.categories[m.category]??0)+1;
+  if(t.appearanceOnly)continue
   const filename=m.product?`tokens/products/${fileSegment(m.product)}.tokens.json`:m.family==='typography'||m.family==='typographyConfig'||m.family==='weight'?'tokens/typography.tokens.json':`tokens/${m.layer}.tokens.json`;
   files[filename]??={};put(files[filename]!,names.byId.get(m.id)!,serializeToken(t,t.value,names.byId));baseFiles.add(filename);
  }
  const modifiers:Resolver['modifiers']={};
- // Baseline files hold all identities. A modifier emits only its own changed values;
+ // Only common identities belong in the baseline. A modifier emits only its own changed values;
  // appearance is last because the existing axis can override typography as well as color.
  for(const axis of ['density','platform','viewport','appearance']){
   if (!Object.hasOwn(registry.axes,axis)) continue;
   const definition=registry.axes[axis]!;const contexts:Record<string,Array<{$ref:string}>>={};
   for(const context of definition.contexts){const output:Document={};
-   for(const t of tokens){const variant=t.variants?.[axis]?.[context];if(variant!==undefined&&stableJson(variant)!==stableJson(t.value))put(output,names.byId.get(t.metadata.id)!,serializeToken(t,variant,names.byId));}
+   for(const t of tokens){const variant=t.variants?.[axis]?.[context];if(variant!==undefined&&(t.appearanceOnly||stableJson(variant)!==stableJson(t.value)))put(output,names.byId.get(t.metadata.id)!,serializeToken(t,variant,names.byId));}
    const filename=`tokens/${axis}/${fileSegment(context)}.tokens.json`;
    if(Object.keys(output).length){files[filename]=output;contexts[context]=[{$ref:encodeURI(filename)}];}
    // Empty sources are legal; don't create empty token files or synthetic tokens.
@@ -68,9 +69,13 @@ export function prepareRegistry(registry:Registry,options:ExportOptions):Prepare
  for(const [filename,doc]of Object.entries(files))diagnostics.push(...validateDocument(doc,true).map(d=>({...d,id:filename+':'+d.id})));
  assertValid(diagnostics);return{registry,tokens,names,files,resolver,diagnostics,counts,componentRecipes:publicComponentRecipes(registry,options,tokens,names.byId)};
 }
+function contextTokens(prepared:PreparedPackage,context:Record<string,string>){
+ const appearance=context.appearance??prepared.registry.axes.appearance?.default
+ return prepared.tokens.filter(token=>!token.appearanceOnly||Object.hasOwn(token.variants!.appearance!,appearance))
+}
 export function resolvePackage(prepared:PreparedPackage,context:Record<string,string>={},aliasPolicy:'preserve'|'resolve'='preserve'):Document {
  const doc=resolveSources(prepared.resolver,prepared.files,context);assertValid(validateDocument(doc));
- const expectedIds=new Set(prepared.tokens.map(t=>t.metadata.id));const actual=flatten(doc);
+ const expectedIds=new Set(contextTokens(prepared,context).map(t=>t.metadata.id));const actual=flatten(doc);
  if(actual.size!==expectedIds.size)fail('token-count','registry','Resolved token count differs from source registry.','Repair package composition before export.');
  for(const [path,t]of actual){const meta=t.$extensions?.[EXTENSION];if(!isObject(meta)||!expectedIds.delete(String(meta.id)))fail('identity','registry','Unexpected or repeated stable identity.','Preserve the registry identity extension.',path);}
  if(expectedIds.size)fail('missing-token',[...expectedIds][0]!,'Missing stable identity.','Include all selected source tokens.');
@@ -90,7 +95,7 @@ export function verifyContexts(prepared:PreparedPackage):{combinations:number;to
 function verifyContext(prepared:PreparedPackage,context:Record<string,string>):number {
  let comparisons=0;
   const doc=resolvePackage(prepared,context),resolved=resolveGraph(doc),expected:Document={};
-  for(const t of prepared.tokens)put(expected,prepared.names.byId.get(t.metadata.id)!,serializeToken(t,valueAt(t,context,prepared.registry.axes),prepared.names.byId));
+  for(const t of contextTokens(prepared,context))put(expected,prepared.names.byId.get(t.metadata.id)!,serializeToken(t,valueAt(t,context,prepared.registry.axes),prepared.names.byId));
   const source=resolveGraph(expected);
   for(const [path,token]of source){if(stableJson(token.$value)!==stableJson(resolved.get(path)?.$value))fail('context-equivalence',String(token.$extensions?.[EXTENSION]&&isObject(token.$extensions[EXTENSION])?token.$extensions[EXTENSION].id:path),'Resolver result differs from the source context.','Repair modifier precedence.',path);comparisons++;}
  return comparisons;

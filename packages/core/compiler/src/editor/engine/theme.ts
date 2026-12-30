@@ -77,21 +77,24 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
   }
   const colorRoles = colorsFor(config.axes.appearance[previewAppearance]);
   const resolvedColors = [...colors, ...colorRoles];
-  const effectiveAliases = (() => {
+  const semanticSource = (() => {
     const { settings: _settings, documentVariables: _documentVariables, ...semanticConfig } = config;
     const derived = structuredClone(semanticConfig) as ThemeBuilderConfig;
     if(!withoutPreset(derived)){
       derived.themes.aliases = canonicalThemeAliases(derived.themes.aliases);
       applyAlmaBorderRelationships(derived);
     }
-    return [...derived.themes.aliases, ...additionalThemeAliases(derived)];
+    return derived;
   })();
+  const effectiveAliases = [...semanticSource.themes.aliases,...additionalThemeAliases(semanticSource)]
   function resolveAxes(appearance: string) {
     const axes = config.axes!;
     return resolveThemeAxes(
       config,
       { ...axes, selection: { ...axes.selection, appearance } },
-      effectiveAliases,
+      axes.appearance[appearance]?.modules||axes.appearance[appearance]?.sections
+        ? [...semanticSource.themes.aliases,...additionalThemeAliases(semanticSource,appearance)]
+        : effectiveAliases,
     );
   }
   const axisResolution = resolveAxes(previewAppearance);

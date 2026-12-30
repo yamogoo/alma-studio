@@ -20,6 +20,20 @@ For a new Core 51 project, call `initialize({ revision: 51, starter: 'empty' })`
 
 Reopen a saved project with its draft alone. A starter cannot replace a draft. The compiler checks active references in both scopes and rejects disconnected projects with active consumers. Use `webFiles(registry, options)` for the default token package. Explicit component output requires a connected project.
 
+## Theme and appearance ownership
+
+A theme groups appearances by stable owner ID. The appearance ID selects values, bindings and optional contributions. Changing a label has no effect on a public token path. The shared archetype, element, facet and channel definitions remain in the theme contract. An appearance and its optional Default section both edit that contract.
+
+The appearance axis accepts an optional owner, a list of sections and local module settings. An omitted section list preserves the legacy navigation projection. An explicit empty list has no child sections. The presence of Default, Modules or Extends never implies another section. Navigation does not populate missing fields or change export selection.
+
+Shared module definitions supply defaults. Local settings and role overrides take precedence for the owning appearance. Disabling an assignment retains its settings. Removing it records an explicit exclusion after checking dependent extensions. Module roles with partial membership are emitted only in their active DTCG contexts. Nested CSS boundaries reset missing variables to prevent inheritance from an enclosing appearance. The selected TypeScript values follow the same resolved package.
+
+An extension with an appearance ID is visible only in that scope. Existing global definitions remain shared. Resolve the parent chain before applying the nearest override. Reset exposes the current inherited value. Product overrides remain downstream of this resolution.
+
+### Opening existing projects
+
+The existing axis IDs and bindings remain valid. Legacy paired appearances use the original grouping until an explicit owner is authored. No conversion or writeback is required on open. The editor projects the former Default-first path onto the appropriate appearance without moving tokens. An invalid owner, child section list or incompatible extension source is rejected without modifying the saved input.
+
 ## Capabilities
 
 - **Design Tokens** — foundations, typography, color generation, semantic roles and nested themes.

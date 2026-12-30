@@ -1,3 +1,4 @@
+import {appearanceConfig} from '../themeModules'
 import {requireParity,semanticFields,validateThemeParity,type SemanticField} from '../themeParity'
 import {themeTypography} from '../themeGeometry';
 import {generateTypography} from '../domain';
@@ -12,6 +13,7 @@ import {emptyScopes} from '../themeScopes';
 
 // Compile once per UI definition. The instance tree only carries IDs.
 export function scopeStyles(config:ThemeBuilderConfig) {
+ if(config.axes)config=appearanceConfig(config,config.axes.selection.appearance)
  const primitives=generateColors(config.colors);
  const colors=[...primitives,...generateColorRoles(config.colors,primitives)];
  const scopedRoles = new Set([...Object.keys(config.colors.light?.roles ?? {}), ...Object.keys(config.colors.dark?.roles ?? {})]);

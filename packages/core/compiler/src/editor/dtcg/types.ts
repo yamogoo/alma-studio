@@ -18,7 +18,7 @@ export interface TokenMetadata {
  aliasTarget?: string; provenance: string; legacyIds?: string[];
 }
 export interface AliasValue { alias: string; property?: string[] }
-export interface SourceToken { semanticType?: import('@alma-tokens/core-tokens').TokenTypeId; metadata: TokenMetadata; type: TokenType; value: unknown; variants?: Record<string,Record<string,unknown>>; extensions?: Record<string,unknown> }
+export interface SourceToken { appearanceOnly?:boolean; semanticType?: import('@alma-tokens/core-tokens').TokenTypeId; metadata: TokenMetadata; type: TokenType; value: unknown; variants?: Record<string,Record<string,unknown>>; extensions?: Record<string,unknown> }
 export interface Registry {
  consumerScope?:import('../domain').ThemeBuilderConfig['components']['consumerScope']
  responsive?:Record<string,import('./recipes').ResponsiveRecipe>

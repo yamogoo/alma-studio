@@ -374,6 +374,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  for(const mode of ["default","compact","comfortable"] as const)if(!xlPresent.density[mode])delete (canonical.axes!.density[mode].control as Partial<typeof canonical.components.dimensions.control>).xl;
  initializeControlGeometry(canonical);
  canonical.axes=normalizeThemeAppearances(canonical.axes!);
+ validateAppearanceOwnership(canonical);
  if(assets)canonical.assets=assets;
  if(assetFiles!==undefined)canonical.assetFiles=assetFiles;
  validateAssetFiles(canonical);
@@ -420,4 +421,40 @@ export function normalizeEditorConfig(value:ThemeBuilderConfig,seedDefaults=true
  config.themes.componentOverrides=config.themes.componentOverrides?.filter(token=>token.id.startsWith('theme/default/'));
  config.components.overrides=config.components.overrides.filter(token=>token.id.startsWith('component/default/'));
  return config;
+}
+
+
+function validateAppearanceOwnership(config:ThemeBuilderConfig){
+ const appearances=config.axes!.appearance
+ const owners=new Map<string,string>()
+ for(const mode of Object.values(appearances)){
+  const {sections,owner,modules}=mode
+  if(owner!==undefined){
+   if(!owner||typeof owner.id!=='string'||!owner.id.trim()||typeof owner.label!=='string'||!owner.label.trim()
+    ||owners.has(owner.id)&&owners.get(owner.id)!==owner.label)throw Error('Invalid theme owner '+mode.id)
+   owners.set(owner.id,owner.label)
+  }
+  if(sections!==undefined&&(!Array.isArray(sections)||new Set(sections).size!==sections.length||
+   sections.some(section=>!['appearance','modules','extensions'].includes(section))))throw Error('Invalid appearance sections '+mode.id)
+  if(modules===undefined)continue
+  if(!modules||typeof modules!=='object'||Array.isArray(modules))throw Error('Invalid module assignments '+mode.id)
+  for(const [id,entry] of Object.entries(modules)){
+   const visual=visualModules.find(key=>key===id)
+   if(!visual&&id!=='code')throw Error('Unknown theme module '+id)
+   if(entry===null)continue
+   const roles=new Set<string>((visual?visualModuleRoles(visual):almaCodeRoleSchema).map(role=>role.id))
+   if(typeof entry!=='object'||Array.isArray(entry)||entry.enabled!==undefined&&typeof entry.enabled!=='boolean'
+    ||entry.removed!==undefined&&(visual||!Array.isArray(entry.removed)||entry.removed.some(role=>!roles.has(role)))
+    ||entry.overrides!==undefined&&(!entry.overrides||typeof entry.overrides!=='object'||Array.isArray(entry.overrides)
+      ||Object.entries(entry.overrides).some(([role,value])=>!roles.has(role)||typeof value!=='string'||!value)))
+     throw Error('Invalid module assignment '+id+' in '+mode.id)
+  }
+ }
+ const definitions=config.themes.default?.scopes?.definitions??[]
+ const byId=new Map(definitions.map(def=>[def.id,def]))
+ for(const def of definitions){
+  if(def.appearanceId!==undefined&&!Object.hasOwn(appearances,def.appearanceId))throw Error('Unknown appearance for '+def.id)
+  const parent=def.extends&&byId.get(def.extends)
+  if(parent&&parent.appearanceId&&parent.appearanceId!==def.appearanceId)throw Error('Incompatible extension source '+def.id)
+ }
 }
