@@ -1,4 +1,4 @@
-export {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+export {assertCurrentCore,latestCoreRevision,isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 export * from './editor/workbench/product/contracts/identity'
 export * from './editor/workbench/product/contracts/interactions'
 export * from './editor/workbench/product/contracts/compositionTree'

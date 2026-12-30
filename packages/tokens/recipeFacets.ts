@@ -11,6 +11,16 @@ export const actionVariants = ['inverse','contrast','material','link'] as const
 export const canonicalTreatments = ['solid','outline','transparent'] as const
 const classicVersions = [50,51] as const
 export const latestCoreRevision = classicVersions[classicVersions.length - 1]
+
+/** Read the semantic revision before normalization or persistence. A project
+ * format version, schema version or ProductDS release number cannot replace it. */
+export function assertCurrentCore(config: unknown) {
+  const version = (config as { themes?: { revision?: { version?: unknown } } } | null)?.themes?.revision?.version
+  if (version === latestCoreRevision) return
+  const received = typeof version === 'number' || typeof version === 'string' ? String(version) : 'unknown'
+  throw Error('Unsupported Core ' + received + '. This build requires Core ' + latestCoreRevision + '. The original data was left unchanged.')
+}
+
 export const isClassicVersion = (version: unknown): version is typeof classicVersions[number] =>
   classicVersions.some(revision => version === revision)
 // Core 48 extends bindings while retaining the Core 47 surface vocabulary.

@@ -19,7 +19,7 @@ Use the long-lived `product` branch tracking `origin/product` for ongoing develo
 - Alma owns token identities and relationships, not component implementations or runtime behavior. Consumers remain framework and platform independent.
 - Semantic/Core identities are stable across Foundation profiles. Primitive vocabularies and values are profile-local; changes require versioning at the affected boundary.
 - Preserve authored values, user-owned namespaces and opaque custom metadata. Configuration selects a versioned profile; it must not accidentally change the schema.
-- Preserve semantic Core 44 with editable config 49 and Core 45 with config 50 at their respective revision boundaries. Surface prominence is low/medium/high, based on Low; Control XL is owner-local. Do not alter those contracts as incidental cleanup.
+- Follow [Latest Core Only](.specs/master-prompts/CORE-LATEST-ONLY.md) and [the verification strategy](.specs/master-prompts/TESTING-STRATEGY.md). Use the canonical latestCoreRevision. Keep earlier data, pins and evidence intact. Refuse incompatible inputs before writes. Maintain the owner-local Control XL contract and respect each current owner's prominence levels.
 - MD3 color calculations use external Material Color Utilities. Bind imported tokens explicitly; do not infer new semantics for custom tokens.
 - Components and their exports use descriptive names without CSG/FSG/TE/TB/Ds prefixes.
 - Recipe geometry uses an explicit size axis from the outset (`size.md` when there is one size). Keep `base` for properties independent of size, so adding another size preserves existing token paths.
@@ -45,7 +45,7 @@ The `specs/` directory contains version-controlled implementation specifications
 
 ### Specification workflow
 
-- Read `specs/README.md` and `specs/QUEUE.md` before starting specification-driven work.
+- Read `.specs/README.md`, the linked master prompts and the active batch queue before starting specification-driven work.
 - Follow the implementation order and dependency requirements defined in the specification queue.
 - Read the complete target specification and its explicitly referenced dependencies before implementation.
 - Do not implement unrelated specifications unless they are required dependencies or explicitly requested.

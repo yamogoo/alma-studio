@@ -86,7 +86,7 @@ Alma is under active development. Local checks cover Chromium and macOS desktop 
 
 ## Validation
 
-After the compiler build, run `node packages/core/compiler/scripts/validate.mjs release 47` for the current theme revision. Use `44`, `45` or `46` for a historical preset or supply a trusted editable configuration JSON path. The report goes to stdout. A blocking finding returns a nonzero exit code. The `live` profile skips packaging. The `production` profile checks the default export context. The `release` profile also replays component CSS and compares all exported contexts.
+After the compiler build, run `node packages/core/compiler/scripts/validate.mjs release` for the current Core preset. To validate a trusted editable configuration, append its JSON path. The validator rejects other or unidentified Core revisions. The report goes to stdout. A blocking finding returns a nonzero exit code. The `live` profile skips packaging. The `production` profile checks the default export context. The `release` profile also replays component CSS and compares all exported contexts.
 
 New Studio projects use Core 47. Use `initialize({revision:47})` to select it explicitly. The default ControlSurface intent `neutral` uses the Action color role. The Neutral color role remains available independently. CardSurface uses Solid, Outline and Transparent. The Item profile supports interaction states. Other standard profiles use Default. Material selects a compatible resource without multiplying color paths. Border emphasis remains independent.
 

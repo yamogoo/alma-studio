@@ -1,4 +1,4 @@
-import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+import {assertCurrentCore,isSparseVersion,latestCoreRevision} from '@alma-tokens/tokens/recipe-facets'
 import {controlRoot} from '../controlSlots';
 import {newThemeRevision} from '../themeMigration';
 import { initialInteraction } from '../projectInteraction';
@@ -67,7 +67,7 @@ function almaStarter(config: ThemeBuilderConfig) {
   return config;
 }
 
-export function initialize({ draft, revision, starter }: { starter?: "empty"|"tokens"; revision?:45|46|47|48|49|50|51; draft?: { version: 1 | 2; config: unknown } }) {
+export function initialize({ draft, revision = latestCoreRevision, starter }: { starter?: "empty"|"tokens"; revision?:45|46|47|48|49|50|51; draft?: { version: 1 | 2; config: unknown } }) {
   const presets = systemPresets.map(({ id, name, description, typography, colors, foundations }) => ({
     id,
     name,
@@ -78,7 +78,7 @@ export function initialize({ draft, revision, starter }: { starter?: "empty"|"to
   }));
   if(starter!==undefined){
     if(draft)throw Error('A starter cannot overwrite a saved draft')
-    if(revision!==51||!['empty','tokens'].includes(starter))throw Error('Token starters require Core 51')
+    if(revision!==latestCoreRevision||!['empty','tokens'].includes(starter))throw Error('Token starters require Core '+latestCoreRevision)
   }
   if (!draft) {
     const initial = defaultConfig();
@@ -92,7 +92,7 @@ export function initialize({ draft, revision, starter }: { starter?: "empty"|"to
       const { themes } = preset;
       themes.aliases = [];
       themes.default = {};
-      themes.revision = { version: 51, origin: 'new' };
+      themes.revision = { version: latestCoreRevision, origin: 'new' };
       themes.modules = { version: 1, code: { enabled: false } };
       themes.extended = {
         roles: [],
@@ -120,6 +120,7 @@ export function initialize({ draft, revision, starter }: { starter?: "empty"|"to
     }
     return {config,presets,migrated:false}
   }
+  assertCurrentCore(draft.config)
   const savedConfig = draft.config as ThemeBuilderConfig;
   const restored = normalizeEditorConfig(savedConfig,false);
   const removedSubheadCalibration = ['subhead-lg', 'subhead-md'].some((id) =>

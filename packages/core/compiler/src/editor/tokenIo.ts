@@ -1,5 +1,5 @@
 import {captureDecisions} from './runtimeDecisions'
-import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
+import {assertCurrentCore,isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {shapeManifest} from './shapeAssets'
 import {projectMaterials} from './materialAssets'
 import {semanticFields,validateThemeOverrides,validateThemeParity,requireParity,type SemanticField} from './themeParity'
@@ -177,6 +177,7 @@ export function importTokenDocument(raw:string,options:Parameters<typeof normali
   }
  }
  if(!object(candidate)||!object(candidate.platform)||!object(candidate.foundations)||!object(candidate.themes))throw new Error("Token document configuration is invalid.");
+ assertCurrentCore(candidate);
  const config=normalizeConfig(candidate as unknown as ThemeBuilderConfig,options),document=generateTokenDocument(config),errors=document.issues.filter(issue=>issue.severity==="error");if(errors.length)throw new Error(errors.map(issue=>`${formatTokenPath(issue.path)}: ${issue.message}`).join("\n"));return config;
 }
 
