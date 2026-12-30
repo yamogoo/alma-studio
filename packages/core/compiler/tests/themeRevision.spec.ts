@@ -62,8 +62,8 @@ it('rejects retired prominence without changing the current pin',()=>{
   expect(surfaceAxes('controlSurface',revision)).toEqual(['intent','treatment','state'])
   expect(surfaceAxes('cardSurface',revision)).toEqual(['intent','treatment','material','state'])
   revision.prominence={enabled:true,defaultValue:'low'}
-  expect(()=>surfaceAxes('controlSurface',revision)).toThrow(/Core 52 has no Surface Prominence/)
-  expect(revision.version).toBe(52)
+  expect(()=>surfaceAxes('controlSurface',revision)).toThrow(/Core 53 has no Surface Prominence/)
+  expect(revision.version).toBe(53)
   expect(revision.prominence).toEqual({enabled:true,defaultValue:'low'})
 })
 it('traverses registered steps without assuming equal spacing',()=>{

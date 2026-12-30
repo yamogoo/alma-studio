@@ -1,3 +1,4 @@
+import {withDeclaredColors,validatePresetChoices} from './selectionSources'
 import {referenceWarnings} from './referenceColors'
 import {withAppearanceBindings} from './themeAxes'
 import {captureDecisions} from './runtimeDecisions'
@@ -57,12 +58,13 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  validateBackgrounds(config);
  const inputs=extensionInputs(config)
  const strictMode=getStrictContrastMode(config.themes),strict=strictMode==='off'?false:strictMode;
- const foundations=generateFoundations(config.foundations),colors=generateColors(config.colors,axes.selection.appearance),colorRoles=generateColorRoles(config.colors,colors,axes.appearance[axes.selection.appearance]?.colorMode),resolved=[...colors,...colorRoles],axis=resolveThemeAxes(config,axes,allThemeAliases({...config,products:[]},axes.selection.appearance));
+ const foundations=generateFoundations(config.foundations),colors=generateColors(config.colors,axes.selection.appearance),colorRoles=generateColorRoles(config.colors,colors,axes.appearance[axes.selection.appearance]?.colorMode),resolved=[...colors,...colorRoles],axis=resolveThemeAxes(config,axes,withDeclaredColors(config,axes.selection.appearance,allThemeAliases({...config,products:[]},axes.selection.appearance)));
  validateThemeColors(config,colorRoles,colors);
  const appearance=sourceAppearance(config,axes.appearance[axis.context.appearance]!),level=contrastLevelFor(strictMode);
  const pairing={strict,strictContrastTarget:config.themes.strictContrastTarget,contrast:config.themes.contrast};
  const activeAliases=activeControlAliases(config,axis.aliases);
  const base=resolveTheme(activeAliases,resolved,inputs.statePattern,inputs.stateOverrides,inputs.states,inputs.transparency,config.foundations.alphaSteps,config.platform.controlsBorderContrast,inputs.stateApplications,config.opacity,{...pairing,foundations,baseColors:inputs.surfaceBases,surfaceModel:inputs.surfaceModel,inverseNames:inputs.inverseNames,revision:config.themes.revision}),brands=resolveBrandThemes(config.products,resolved,base,config.foundations.alphaSteps,config.opacity),theme=resolveAppearanceContrast({theme:applyBackgroundAppearance(generateConcreteTheme(config,[...base,...brands],resolved),appearance,foundations,resolved,config.opacity,config.themes.revision),colors:resolved,foundations,opacity:config.opacity},pairing,config),contract=densityContractTokens(generateThemeContract(config),axis.dimensions),components=generateComponentContracts(config,contract),alpha=generateAlphaColors([...base,...brands],resolved);
+ validatePresetChoices(config,axes.selection.appearance,theme)
  const materializer=createColorMaterializer(theme.map(token=>({...token,id:appearancePath(token)})),resolved,foundations,config.opacity);
  for(const token of theme)for(const mode of ["light","dark"]as const)materializer.resolve(appearancePath(token),mode);
  assertFiniteData(config,"config");assertFiniteData(foundations,"foundations");
@@ -138,7 +140,7 @@ export function exportAppearances(config:ThemeBuilderConfig,options:AppearanceEx
   const selected=themeSource({...config,axes:{...axes,selection:{...axes.selection,appearance}}},appearance,true);
   const included=ids.includes(appearance)
   for(const document of appearanceDocuments(selected,included&&!!options.contrast,included&&options.includeRecipes,options.recipeCatalog)){
-   if(config.themes.revision)schemas.set(document.appearanceContext.id,semanticFields(document))
+   if(config.themes.revision)schemas.set(document.appearanceContext.id,semanticFields(document,selected,appearance))
    if(included)documents.set(document.appearanceContext.id,document)
   }
  }

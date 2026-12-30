@@ -16,11 +16,17 @@ DTCG is the primary token interchange format. Consumers can also use CSS, SCSS, 
 
 ## Token authoring without components
 
-For a new Core 52 project, call `initialize({ revision: latestCoreRevision, starter: 'empty' })` to start with foundations, typography and density settings and an empty Themes tree. Use `starter: 'tokens'` to include the editable Classic preset. Both choices persist `components.consumerScope` as `'disconnected'`. They require no component library, component recipes or ProductDS. Omitting the starter preserves the connected defaults, even when the enabled component list is empty.
+For a new Core 53 project, call `initialize({ revision: latestCoreRevision, starter: 'empty' })` to start with foundations, typography and density settings and an empty Themes tree. Use `starter: 'tokens'` to include the editable Classic preset. Both choices persist `components.consumerScope` as `'disconnected'`. They require no component library, component recipes or ProductDS. Omitting the starter preserves the connected defaults, even when the enabled component list is empty.
 
 Reopen a saved project with its draft alone. A starter cannot replace a draft. The compiler checks active references in both scopes and rejects disconnected projects with active consumers. Use `webFiles(registry, options)` for the default token package. Explicit component output requires a connected project.
 
-## Surface paint in Core 52
+## Meta colors and archetype channels
+
+A Meta color belongs to the project. Its display label can change independently of its public key. An unbound custom role stays in the editable configuration until the author supplies a source. The compiler emits only bound roles. Use `reviewMetaEdit` for structural edits and `commitPaintChange` to apply the returned plan to the same unchanged input. Changing a public key requires reviewing references in external clients separately.
+
+Use `selectionTargets` and `selectionSources` to inspect a single archetype and appearance. Submit explicit coordinates to `reviewColorSelection`. The chosen reference stays in the existing appearance or channel binding. Its selection records the source kind and stable identity, owner and target. A newly declared channel without a binding produces no paint. An existing standalone token still requires a value. Removing a selection can either retain an authored binding or remove its contribution after reviewing dependents. Include the intended appearance IDs when exporting a scoped result.
+
+## Surface paint in Core 53
 
 Use `latestCoreRevision` from `@alma-tokens/compiler` for new projects. Keep archived documents and exported inventories intact. A draft with a different revision is rejected before normalization.
 

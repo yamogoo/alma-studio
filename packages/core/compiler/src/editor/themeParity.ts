@@ -1,3 +1,4 @@
+import {withDeclaredColors} from './selectionSources'
 import {ALMA_MODULES_ROOT,type ThemeBuilderConfig,type ValidationIssue} from './domain'
 
 export type SemanticField={id:string;type:string}
@@ -33,11 +34,14 @@ type Contract={
   theme:Rows;colorRoles:readonly {name:string}[];opacity:Rows;components:Rows;themeGeometry:Rows
   typography:Rows;backgroundEffects:Rows;effects?:{tokens:object}
 }
-export function semanticFields(document:Contract):SemanticField[]{
+export function semanticFields(document:Contract,config?:ThemeBuilderConfig,appearance?:string):SemanticField[]{
   const fields:SemanticField[]=[]
   function add(rows:Rows,type:string){for(const {id} of rows)fields.push({id,type})}
   // Optional module membership varies by appearance. Its role IDs belong to the shared module contract.
-  add(document.theme.filter(row=>!row.id.startsWith(ALMA_MODULES_ROOT+'/')),'color')
+  // A sparse contribution on a newly declared channel belongs only to its
+  // chosen appearance. Preserve parity for all previously authored fields.
+  const optional=new Set(config&&appearance?withDeclaredColors(config,appearance,[]).map(row=>row.id):[])
+  add(document.theme.filter(row=>!optional.has(row.id)&&!row.id.startsWith(ALMA_MODULES_ROOT+'/')),'color')
   add(document.opacity,'opacity')
   add(document.components,'dimension')
   add(document.themeGeometry,'dimension')
@@ -59,8 +63,9 @@ export function validateThemeOverrides(config:ThemeBuilderConfig,aliases:Rows){
     issues.push(error('light','theme','Light must be the default implementation'))
   for(const [name,mode] of Object.entries(modes)){
     if(mode.id!==name)issues.push(error(name,'theme','Inconsistent theme identity'))
+    const local=new Set(withDeclaredColors(config,name,[]).map(row=>row.id))
     for(const [id,value] of Object.entries(mode.colorOverrides)){
-      if(!keys.has(id)||typeof value!=='string'||!value)
+      if(!keys.has(id)&&!local.has(id)||typeof value!=='string'||!value)
         issues.push(error(name,id,'Unknown or invalid color override'))
     }
   }

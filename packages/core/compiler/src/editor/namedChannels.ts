@@ -47,7 +47,7 @@ export function channelInventory(config:ThemeBuilderConfig){
          continue
        }
        const pair=role.values[key]
-       if(!pair&&!name)continue
+       if(!pair&&(!name||role.channelIds?.[key]))continue
        if(!pair||typeof pair.light!=='string'||typeof pair.dark!=='string'||!pair.light||!pair.dark)
          throw Error('Expected a color pair at '+path)
        const state=config.themes.stateOverrides?.[path]
@@ -112,7 +112,7 @@ export function transferChannelReferences(config:ThemeBuilderConfig,from:string[
  const {themes,components,axes}=config
  // Presentation metadata may contain a literal token path. Visit only
  // authored binding records for roles and facets, including inactive rows.
- if(themes.revision?.version!==52)visit(themes.extended.roles)
+ if(themes.revision?.version!==53)visit(themes.extended.roles)
  else for(const role of themes.extended.roles){
    visit(role.values)
    visit(role.effect)
@@ -122,7 +122,7 @@ export function transferChannelReferences(config:ThemeBuilderConfig,from:string[
    visit(facet.states)
    visit(facet.matrix?.pairs)
  }
- if(themes.revision?.version===52)visit(themes.revision.appearanceBindings)
+ if(themes.revision?.version===53)visit(themes.revision.appearanceBindings)
  for(const area of [themes.aliases,themes.modules,themes.contrast,themes.gradients,themes.surfaceBases,themes.componentOverrides,themes.default,themes.revision?.relative,themes.stateApplications,
     themes.stateOverrides,themes.transparency.overrides,axes?.appearance,components.recipeOverrides,config.settings?.interaction?.targets,config.products])visit(area)
 }

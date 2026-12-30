@@ -37,7 +37,7 @@ export function selectableMetaRoles(config:ThemeBuilderConfig){
   })
   if(!supportsMetaBindings(config.themes.revision?.version))return palette
   if(config.colors.sources.some(row=>isMetaColor(row.id)))throw Error('Palette ID conflicts with Meta Color path')
-  const keys=Object.keys(meta??{}).map(name=>{
+  const keys=Object.keys(meta??{}).filter(name=>name!=='patterns'&&!!meta?.[name].light&&!!meta[name].dark).map(name=>{
     if(!validMetaName(name)||name in Object.prototype)throw Error('Invalid Meta Color '+name)
     const id=metaColorPath(name)
     return {id,name:id}

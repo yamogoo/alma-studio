@@ -83,7 +83,7 @@ export function prepareToken(config: ThemeBuilderConfig, draft: TokenDraft, colo
     }
     return result(role.id, extendedRoleTokenPath(role,'background'), () => roles.unshift(role));
   }
-  if (!colors.length && !(kind === 'effect' && effect === 'blur')) throw Error('Assign color roles first.');
+  if (!colors.length && kind!=='color' && !(kind === 'effect' && effect === 'blur')) throw Error('Assign color roles first.');
   if (kind === 'gradient') {
     const id = libraryId(label, 'gradient', gradientsOf(config.themes) ?? {});
     const name = label || id.replace('gradient','Gradient').replace('-', ' ');
@@ -96,9 +96,7 @@ export function prepareToken(config: ThemeBuilderConfig, draft: TokenDraft, colo
     const color = colors.find(item => item.name === desired)?.name ?? colors[0]?.name;
     return result(id, effectRoot + id, () => saveEffect(config,id,createEffect(effect,label,color)));
   }
-  const tone = colors.find(item => item.name === key + '/500')?.name ??
-    colors.find(item => item.name.endsWith('/500'))?.name ?? colors[0].name;
-  const rows = [...metaColors(config), {name:key, label, light:tone, dark:tone}];
+  const rows = [...metaColors(config), {id:crypto.randomUUID(),name:key, label, light:'', dark:''}];
   const copy = JSON.parse(JSON.stringify(config)) as ThemeBuilderConfig;
   saveKeyColors(copy, rows);
   validateThemeColors(copy, colors, palette);
@@ -140,7 +138,7 @@ export function prepareColorCopy(config:ThemeBuilderConfig,kind:'color'|'semanti
      if(!Object.hasOwn(rows,id)||Object.hasOwn(rows,name))throw Error('Color definitions changed')
      const entries=metaColorEntries(target).map(([name,value])=>({...value,name}))
      entries.splice(entries.findIndex(r=>r.name===id)+1,0,{
-      ...clone(key),name,label:(key.label||id)+' copy'+name.slice(stem.length),
+      ...clone(key),id:crypto.randomUUID(),name,label:(key.label||id)+' copy'+name.slice(stem.length),
       ...(key.fromSurface?{sourceName:key.sourceName??id}:{})
      })
      saveKeyColors(target,entries)
@@ -148,6 +146,8 @@ export function prepareColorCopy(config:ThemeBuilderConfig,kind:'color'|'semanti
        if(scope.domain==='ui'&&Object.hasOwn(scope.values,id))scope.values[name]=scope.values[id]
      }
      for(const appearance of Object.values(target.axes?.appearance??{})){
+       const alpha=appearance.opacityOverrides
+       if(alpha&&Object.hasOwn(alpha,metaColorPath(id)))alpha[metaColorPath(name)]=alpha[metaColorPath(id)]
        const overrides=appearance.colorOverrides
        if(Object.hasOwn(overrides,metaColorPath(id)))overrides[metaColorPath(name)]=clone(overrides[metaColorPath(id)])
      }

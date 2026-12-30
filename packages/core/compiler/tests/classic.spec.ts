@@ -8,7 +8,7 @@ import {SURFACE_MODEL_ROOT} from '../src/semanticPath'
 it('uses Classic without requiring a Link Meta color',()=>{
  const {config}=initialize({})
  const path=SURFACE_MODEL_ROOT+'/intent/action-link'
- expect(config.themes.revision?.version).toBe(52)
+ expect(config.themes.revision?.version).toBe(53)
  expect(config.themes.surfaceBases!.defaults![path]).toBe('theme/default/meta/color/action')
  expect(metaColors(config).map(r=>r.name)).not.toContain('action-link')
  saveKeyColors(config,[...metaColors(config),{name:'action-link',light:'accent/200',dark:'accent/600'}])
@@ -18,7 +18,7 @@ it('uses Classic without requiring a Link Meta color',()=>{
 
 it('shares the Classic owner graph across the registry, Web and DTCG',()=>{
  const registry=readRegistry(initialize({}).config)
- expect(registry.coreVersion).toBe(52)
+ expect(registry.coreVersion).toBe(53)
  const ids=registry.tokens.map(t=>t.metadata.id)
  expect(ids.filter(id=>id.includes('/controlSurface/')&&/border[A-Z]/.test(id))).toHaveLength(320)
  expect(ids.filter(id=>id.startsWith('theme/default/archetypes/feedback/'))).toHaveLength(28)
@@ -119,7 +119,7 @@ it('recognizes the field and row interaction axes before applying the existing i
 })
 
 it('validates feedback opacity against the active foundation before committing an edit',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const shared=validationPattern(config).error!.background.default!
  const exception={light:'danger/600',dark:'danger/300',opacityRef:'opacity/80'}
  const local={...exception}
@@ -142,7 +142,7 @@ import {buildTheme} from '../src'
 import {feedbackId,inputSurfaceRoot} from '../src/editor/validationPattern'
 
 it('checks supporting text against Page and inherited value ink against the actual interaction fill',()=>{
-  const {config}=initialize({revision:52})
+  const {config}=initialize({revision:53})
   const status=validationPattern(config).warning!
   expect(status.foreground.default!.light).toBe('warning/800')
   expect(status.border.default!.light).toBe('warning/800')

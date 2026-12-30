@@ -1816,6 +1816,7 @@ export function extendedThemeAliases(extended: ThemeExtensions): SemanticAlias[]
     if (!path || (role.interactive && path.split("/")[0] === "card")) continue;
     for (const channel of role.channels) {
       if (channel === "effect"||channel.startsWith("effect-")) continue;
+      if(role.channelIds?.[channel]&&!role.values[channel])continue
       const values = role.values[channel] ?? {
           light: "neutral/500",
           dark: "neutral/500",
@@ -2862,7 +2863,7 @@ export function resolveTheme(
       const projected=model({...alias,id:engineIdentity(alias.id),exportId:alias.exportId?engineIdentity(alias.exportId):undefined})
       // An extension can inherit a public preset channel. The private
       // relationship engine's axis shorthand cannot identify that source.
-      if(pairing.revision?.version===52&&alias.extension==='custom')
+      if(pairing.revision?.version===53&&alias.extension==='custom')
         for(const mode of ['light','dark'] as const)
           if(alias[mode].startsWith('theme/default/archetypes/'))projected[mode]=alias[mode]
       return projected

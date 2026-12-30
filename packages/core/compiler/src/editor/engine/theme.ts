@@ -1,3 +1,4 @@
+import {validatePresetChoices,withDeclaredColors} from '../selectionSources'
 import {referenceWarnings} from '../referenceColors'
 import {withAppearanceBindings} from '../themeAxes'
 import {compilationSource, platformEnabled} from '../platformScope'
@@ -96,9 +97,9 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     return resolveThemeAxes(
       config,
       { ...axes, selection: { ...axes.selection, appearance } },
-      axes.appearance[appearance]?.modules||axes.appearance[appearance]?.sections
+      withDeclaredColors(config,appearance,axes.appearance[appearance]?.modules||axes.appearance[appearance]?.sections
         ? [...semanticSource.themes.aliases,...additionalThemeAliases(semanticSource,appearance)]
-        : effectiveAliases,
+        : effectiveAliases),
     );
   }
   const axisResolution = resolveAxes(previewAppearance);
@@ -168,6 +169,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     );
   }
   const canonicalTheme = resolveAppearance(theme, config.axes!.appearance[previewAppearance]!);
+  validatePresetChoices(config,previewAppearance,canonicalTheme)
   const alphaColors = generateAlphaColors(
     theme,
     resolvedColors,
@@ -227,6 +229,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
           sources.set(key, source);
         }
         tokens = resolveAppearance(source, appearance);
+        validatePresetChoices(config,appearance.id,tokens)
         checks = checkContrast(tokens, appearance);
       }
       if(config.themes.revision)schemas.set(appearance.id,semanticFields({
@@ -234,7 +237,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
         components,themeGeometry,opacity:config.opacity,
         typography:appearance.id===previewAppearance?typography:generateTypography(resolveAxes(appearance.id).typography),
         effects:effectCollection(config,colorsFor(appearance)),backgroundEffects:backgroundEffectTokens(appearance,config.themes.revision)
-      }))
+      },config,appearance.id))
       observe?.(appearance.id,checks.filter(check=>check.mode===appearance.colorMode))
       const problems = checks.filter(
         (check) =>

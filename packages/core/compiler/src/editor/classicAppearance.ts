@@ -76,16 +76,16 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
           map.set(id,alias(id,'theme/default/archetypes/text/disabled/foreground'))
           continue
         }
-        // In Core 52 the supporting text sits on the page, outside the field.
+        // In Core 53 the supporting text sits on the page, outside the field.
         const placeholder=base==='foregroundPlaceholder'
-        const reversed=inverse&&treatment==='solid'&&(placeholder||config.themes.revision?.version!==52)
+        const reversed=inverse&&treatment==='solid'&&(placeholder||config.themes.revision?.version!==53)
         const light=placeholder?'neutral/700':'neutral/800'
         const dark=placeholder?'neutral/200':'neutral/100'
         map.set(id,alias(id,reversed?dark:light,reversed?light:dark))
       }else if(source&&(field||!inverse&&!role)){
         const token=alias(id,source.light,source.dark)
         for(const mode of modes){
-          if(config.themes.revision?.version===52&&(kept.has(source.id)||config.themes.revision.relative?.[source.id]?.[mode]))
+          if(config.themes.revision?.version===53&&(kept.has(source.id)||config.themes.revision.relative?.[source.id]?.[mode]))
             token[`${mode}Origin`]='user'
           token[`${mode}ColorValue`]=source[`${mode}ColorValue`]
           token[`${mode}OpacityRef`]=source[`${mode}OpacityRef`]
@@ -159,7 +159,7 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
 function finishAppearance(config:ThemeBuilderConfig,graph:ContrastGraph,result:ResolvedAlias[]){
   applyChannelMappings(config,{...graph,theme:result},'classic')
   addVisualStates(config,{...graph,theme:result},alias)
-  if(config.themes.revision?.version===52){
+  if(config.themes.revision?.version===53){
     // Use the owning state's ink until the author supplies a local separator.
     // Only actual control states have public paints. Linked states reuse them.
     const separators=result.filter(row=>row.id.startsWith('theme/default/archetypes/controlSurface/')&&
@@ -177,7 +177,7 @@ export function materializeClassic(config:ThemeBuilderConfig,graph:ContrastGraph
   applyChannelMappings(config,graph,'borders')
   const material=createColorMaterializer(result,graph.colors,graph.foundations,graph.opacity)
   for(const row of result)for(const mode of modes){
-    if(row[`${mode}Hex`]&&!(config.themes.revision?.version===52&&config.themes.revision.relative))continue
+    if(row[`${mode}Hex`]&&!(config.themes.revision?.version===53&&config.themes.revision.relative))continue
     const {r,g,b}=material.resolve(row.id,mode)
     const hex='#'+[r,g,b].map(c=>Math.round(c*255).toString(16).padStart(2,'0')).join('')
     if(row[`${mode}Hex`]?.toLowerCase()!==hex)row[`${mode}Hex`]=hex

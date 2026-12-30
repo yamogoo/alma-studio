@@ -169,7 +169,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  const colorIds=new Map(first.colors.map(t=>[t.name,`colors/primitive/${t.name}`]));for(const t of first.colorRoles)colorIds.set(t.name,`colors/roles/${t.name}`);
  const materials=new Map([...documents].map(([a,d])=>[a,createColorMaterializer(d.theme.map(t=>({id:t.id,light:t.light.colorRef,dark:t.dark.colorRef,lightColorValue:t.light,darkColorValue:t.dark})),[...d.colors,...d.colorRoles],d.foundations,d.opacity)]));
  if(options.onMaterial)for(const [id,material] of materials)options.onMaterial(id,material,documents.get(id)!.appearanceContext.colorMode);
- const linkedAlpha=(ref:string)=>isMetaColor(ref)||config.themes.revision?.version===52&&(archetypeColorPath(ref)||ref.startsWith('#'))
+ const linkedAlpha=(ref:string)=>isMetaColor(ref)||config.themes.revision?.version===53&&(archetypeColorPath(ref)||ref.startsWith('#'))
  const colorValue=(v:{colorRef:string;opacityRef?:string},appearance:string,id:string)=>{
   const target=colorIds.get(v.colorRef)??v.colorRef;
   if(!v.opacityRef)return v.colorRef.startsWith('#')?colorLiteral(v.colorRef):alias(target);

@@ -70,3 +70,5 @@ export {removeReferenceScale,colorConsumers,originalPath,scalePath,addOriginal,c
  type ReferenceScale,type ScaleSnapshot,type ScaleReview,type ScaleDraft} from '@alma-tokens/core-tokens/scale-contract'
 
 export {reviewSurfaceRetirement,applySurfaceDecisions} from './editor/surfaceRetirement'
+export * from './editor/metaRoleReview'
+export * from './editor/paintSelection'

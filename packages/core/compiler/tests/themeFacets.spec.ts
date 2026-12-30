@@ -6,7 +6,7 @@ import {setVariantValue,updateVisualPolicy,visualId,facetSchema} from '../src/ed
 import {enableAxis,attachOption,attachPair,contextPath,facetCoordinates,renameOption} from '../src/editor/themeFacets'
 
 it('projects only reviewed pairs across old and new elements without changing the preset default',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const rail=createArchetype(config,'Rail')
  const thumb=addElement(config,rail,'Thumb',['background','border'],'neutral/100')
  const track=addElement(config,rail,'Track',['background'],'neutral/200')
@@ -47,7 +47,7 @@ it('projects only reviewed pairs across old and new elements without changing th
 },90000)
 
 it('keeps reversed creation sparse and rejects invalid imports before applying the matrix',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const owner='theme/default/archetypes/scrollbar'
  enableAxis(config,owner,'treatment')
  const tinted=attachOption(config,owner,'treatment','Tinted','')
@@ -61,7 +61,7 @@ it('keeps reversed creation sparse and rejects invalid imports before applying t
 },60000)
 
 it('rejects imported copies containing a second identity and preserves the original axis after invalid writes',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const rail=createArchetype(config,'Rail')
  const thumb=addElement(config,rail,'Thumb',['background'],'neutral/100')
  enableAxis(config,rail,'intent')

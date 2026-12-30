@@ -8,7 +8,7 @@ import {reuseTheme} from '../src/editor/themeReuse'
 import {tokenClosure} from '../src/editor/dtcg/tokenClosure'
 
 it.each([false,true])('keeps a scalar token addressable through shared axes, treatment first = %s',reverse=>{
- const {config}=initialize({revision:52,starter:'empty'})
+ const {config}=initialize({revision:53,starter:'empty'})
  const id=createColorToken(config,'Signal',reverse?'#123456':'neutral/100')
  const original=generateTokenDocument(config).theme
  expect(original).toHaveLength(1)
@@ -47,7 +47,7 @@ it.each([false,true])('keeps a scalar token addressable through shared axes, tre
 },60000)
 
 it('retains the removable authored parts of a preset table',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const id=addElement(config,scrollRoot,'Marker',['border'],'neutral/100')
  const removed=removeElement(config,id)
  expect(removed.themes.extended.facets![scrollRoot].elements).toEqual([scrollRoot+'/track',scrollRoot+'/thumb'])

@@ -25,18 +25,30 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   if(withoutPreset(config))return aliases
   validateSurfaces(config)
   const rev=config.themes.revision
-  const definitions=rev.version===52?intentDefinitions(config,'controlSurface').filter(d=>d.operation!=='add'):systemIntents(config,'controlSurface')
+  // The intent template is a palette seed. Apply the semantic binding in
+  // the existing per-channel pass, after the template has been created.
+  function templates(owner:'controlSurface'|'cardSurface'){
+    const system=systemIntents(config,owner)
+    if(rev.version!==53)return system
+    return intentDefinitions(config,owner).filter(row=>row.operation!=='add').map(row=>{
+      if(!isMetaColor(row.roleName))return row
+      const seed=system.find(source=>source.id===row.sourceId)
+      if(!seed||!('roleName' in seed))throw Error('Missing intent template '+row.name)
+      return {...row,roleName:String(seed.roleName)}
+    })
+  }
+  const definitions=templates('controlSurface')
   const controlTreatments=activeTreatments(rev,'controlSurface')
-  const cardTreatment=(id:string)=>rev.version!==52||activeTreatments(rev,semanticAxes(id).intent==='item'?'itemSurface':'cardSurface').some(t=>t===semanticAxes(id).treatment)
+  const cardTreatment=(id:string)=>rev.version!==53||activeTreatments(rev,semanticAxes(id).intent==='item'?'itemSurface':'cardSurface').some(t=>t===semanticAxes(id).treatment)
   const active=new Set(definitions.filter(d=>d.active).map(d=>d.name))
-  const card=rev.version===52?intentDefinitions(config,'cardSurface').filter(d=>d.operation!=='add'):systemIntents(config,'cardSurface')
+  const card=templates('cardSurface')
   const cardNames=new Set(card.filter(row=>row.active).map(row=>row.name))
   const sparse=isSparseVersion(config.themes.revision.version)
   const result=aliases.filter(row=>{
     if(sparse && row.id.includes('/treatment/subtle/') && (row.id.startsWith('card/intent/')||row.id.startsWith(SURFACE_MODEL_ROOT+'/')))return false
     if(row.id.startsWith('card/intent/'))return cardNames.has(semanticAxes(row.id).intent)&&cardTreatment(row.id)
     if(!row.id.startsWith(SURFACE_MODEL_ROOT+'/'))return true
-    if(rev.version===52&&!controlTreatments.some(t=>t===semanticAxes(row.id).treatment))return false
+    if(rev.version===53&&!controlTreatments.some(t=>t===semanticAxes(row.id).treatment))return false
     const name=semanticAxes(row.id).intent
     return name && active.has(name==='neutralInverse'?'neutral-inverse':name)
   })
@@ -91,7 +103,7 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
     if(!operations.length)continue
     // Current active definitions include overrides. Compare the seed against
     // its original role so an override also reaches intents derived from it.
-    const system=rev.version===52?systemIntents(config,owner):owner==='controlSurface'?definitions:card
+    const system=rev.version===53?systemIntents(config,owner):owner==='controlSurface'?definitions:card
     const seeds=result.filter(a=>a.id.startsWith(prefix))
     for(const def of operations){
       const source=system.find(d=>d.id===def.sourceId)!
@@ -110,12 +122,12 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
           if(meta && isMetaColor(selected)){
             const key=meta.get(selected)
             if(!key)throw Error('Missing Meta Color '+selected)
-            const {roleId}=roleStep(key[mode])
+            const {roleId,kind}=roleStep(key[mode])
             const base=meta.get(seed[mode])?.[mode]??seed[mode]
             // A channel-specific binding wins. Otherwise only the background
             // takes the key's tone. The recipe still owns the other seed tones.
             const exact=!!local||id.endsWith('/background')
-            row[mode]=exact?key[mode]:roleId+'/'+roleStep(base).stepId
+            row[mode]=exact?key[mode]:kind==='roleStep'?roleId+'/'+roleStep(base).stepId:seed[mode]
             // Preserve the seed origin for inherited tones so contrast policy can adjust them.
             if(exact)row[mode==='light'?'lightOrigin':'darkOrigin']='user'
             continue

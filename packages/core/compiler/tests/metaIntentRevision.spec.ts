@@ -68,11 +68,19 @@ it('uses scoped Meta backgrounds, keeps base tones and gives explicit channels p
   expect(seeds('alma-frost-light')(root)).toEqual(['accent/300','accent/300','accent/500'])
   delete control.bindings
   const registry=readRegistry(config)
-  expect(registry.coreVersion).toBe(52)
+  expect(registry.coreVersion).toBe(53)
   const paths=registry.tokens.map(t=>t.metadata.id).filter(p=>p.includes('/intent/featured/'))
-  expect(paths.filter(p=>p.includes('/cardSurface/'))).toHaveLength(144)
-  expect(paths.filter(p=>p.includes('/controlSurface/'))).toHaveLength(30)
-  expect(new Set(paths).size).toBe(174)
+  // Compare exact paths to the current source intents, including all owned
+  // derived borders. Card and Control have distinct channel inventories.
+  const sourceKeys=registry.tokens.map(t=>t.metadata.id)
+  for(const [owner,source,count] of [['cardSurface','neutral',108],['controlSurface','action',70]] as const){
+    const from='/'+owner+'/intent/'+source+'/'
+    const to='/'+owner+'/intent/featured/'
+    const expected=sourceKeys.filter(id=>id.includes(from)).map(id=>id.replace(from,to))
+    expect(expected).toHaveLength(count)
+    expect(paths.filter(id=>id.includes(to)).sort()).toEqual(expected.sort())
+  }
+  expect(new Set(paths).size).toBe(178)
   expect(JSON.stringify(registry.surfaceContracts)).toContain(ref)
   const options={prefix:'alma'}
   const prepared=prepareRegistry(registry,options)

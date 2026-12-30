@@ -93,7 +93,7 @@ it('rejects invalid placeholder sources, legacy envelopes and writes through loc
 })
 
 it('retains the exception in ProductDS and evaluates the same transient snapshot without editing the project',()=>{
-  const {config}=initialize({revision:52})
+  const {config}=initialize({revision:53})
   const registry=readRegistry(config,'oklch',{appearanceIds:['light']})
   const styles=registry.componentRecipes!.find(row=>row.id==='Button')!.styles
   const color=selectRecipeStyles(styles,{},['disabled']).root.color
@@ -112,7 +112,7 @@ it('retains the exception in ProductDS and evaluates the same transient snapshot
 
 
 it('compiles only assigned Classic destinations and retains independent content, focus, validation and intent',()=>{
-  const {config}=initialize({revision:52})
+  const {config}=initialize({revision:53})
   const input=config.themes.revision!.input!
   input.intents={debug:'info',error:'danger'}
   const field=()=>configuredRecipe(config,RECIPES.find(row=>row.id==='Input')!).styles
@@ -162,7 +162,7 @@ it('compiles only assigned Classic destinations and retains independent content,
 
 
 it('round trips predicates as editable metadata with inactive dependencies scoped to the owning recipe',()=>{
-  const {config}=initialize({revision:52})
+  const {config}=initialize({revision:53})
   const ref='theme/default/archetypes/text/secondary/foreground'
   const exception={...narrow,set:{root:{color:{token:ref}}}}
   const registry=readRegistry(config,'oklch',{appearanceIds:['light']})

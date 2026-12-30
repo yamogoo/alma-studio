@@ -8,7 +8,7 @@ import {resetAppearanceReference} from '../src/editor/tokenAuthoringMutations'
 import {tokenClosure} from '../src/editor/dtcg/tokenClosure'
 
 function fixture(){
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const rail=createArchetype(config,'Rail')
  const thumb=addElement(config,rail,'Thumb',['background','border'],'neutral/100')
  const track=addElement(config,rail,'Track',['background'],'neutral/200')

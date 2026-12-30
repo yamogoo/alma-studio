@@ -68,7 +68,7 @@ function almaStarter(config: ThemeBuilderConfig) {
   return config;
 }
 
-export function initialize({ draft, revision = latestCoreRevision, starter, platformEnabled }: { platformEnabled?:boolean; starter?: "empty"|"tokens"; revision?:45|46|47|48|49|50|52; draft?: { version: 1 | 2; config: unknown } }) {
+export function initialize({ draft, revision = latestCoreRevision, starter, platformEnabled }: { platformEnabled?:boolean; starter?: "empty"|"tokens"; revision?:45|46|47|48|49|50|53; draft?: { version: 1 | 2; config: unknown } }) {
   const presets = systemPresets.map(({ id, name, description, typography, colors, foundations }) => ({
     id,
     name,

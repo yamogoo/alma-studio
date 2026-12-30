@@ -1,5 +1,5 @@
 import {extendedRoleTokenPath,type ThemeBuilderConfig} from './domain'
-import {appearanceOwner,authoredTheme,themeChoices,unboundChannels} from './themeLifecycle'
+import {appearanceOwner,authoredTheme,themeChoices,requiredBindings} from './themeLifecycle'
 import {generateTokenDocument} from './tokenIo'
 import type {AppearanceMode} from './themeAxes'
 import {semanticFields} from './themeParity'
@@ -16,7 +16,7 @@ function compatible(config:ThemeBuilderConfig,source:AppearanceMode,target:Appea
  const axes=config.axes!
  const from=authoredTheme(axes,source.id)
  const to=authoredTheme(axes,target.id)
- if(to&&unboundChannels(to,target).length)return false
+ if(to&&requiredBindings(to,target).length)return false
  if(!from&&to)return false
  if(from&&to){
   const paths=new Set(to.roles.flatMap(role=>role.channels.map(key=>extendedRoleTokenPath(role,key))))
@@ -35,7 +35,7 @@ export function reviewThemeDeletion(scope:Scope,id:string){
  const {config,consumers}=scope
  const axes=config.axes!
  const modes=entries(config).filter(mode=>appearanceOwner(mode).id===id)
- if(!modes.length||config.themes.revision?.version!==52)throw Error('Choose an editable local theme')
+ if(!modes.length||config.themes.revision?.version!==53)throw Error('Choose an editable local theme')
  const removed=new Set(modes.map(mode=>mode.id))
  const blockers=new Set<string>()
  const uses:Use[]=[]

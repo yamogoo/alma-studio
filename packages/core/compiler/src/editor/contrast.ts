@@ -57,7 +57,7 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig,co
   }
   for(const path of tokens.keys())if(path.startsWith(root)||path.startsWith(SURFACE_MODEL_ROOT+'/')){
     const local=relationshipModelPath(path).slice(path.startsWith(SURFACE_MODEL_ROOT+'/')?'theme/default/models/'.length:root.length),owner=local.split("/")[0];
-    if(coreVersion===52&&owner==='feedback'){
+    if(coreVersion===53&&owner==='feedback'){
       if(path.endsWith('/foreground'))add(path,contrastPath('page/background'),'text')
       if(path.endsWith('/border'))add(path,contrastPath('page/background'),'nonText')
     }
@@ -73,7 +73,7 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig,co
         backdrops[path]=sparse&&(owner==='itemSurface'||path===root+'cardSurface/intent/item/treatment/solid/state/default/background')&&tokens.has(panel)
           ?panel:contrastPath('page/background');
       }
-      if(coreVersion===52&&owner==='inputSurface'){
+      if(coreVersion===53&&owner==='inputSurface'){
         if(path.endsWith('/border'))add(path,contrastPath('page/background'),'nonText',semanticAxes(path).state==='disabled')
         if(path.endsWith('/foregroundSubtle')){
           add(path,contrastPath('page/background'),'text',semanticAxes(path).state==='disabled')
@@ -154,7 +154,7 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig,co
       }
     }
   }
-  // Core 52 derives InputSurface from the saved internal field slots even in
+  // Core 53 derives InputSurface from the saved internal field slots even in
   // a standalone project. Their backdrop is independent of the UI catalog.
   for(const [path,token] of tokens){
     if(path.startsWith(inputRoot)&&/^(?:treatment\/[^/]+\/)?(?:container|value)\/state\/[^/]+\//.test(path.slice(inputRoot.length)))
@@ -658,14 +658,14 @@ export function resolveAppearanceContrast(graph: ContrastGraph, options: Foregro
   // field content and Item foregrounds are eligible for correction.
   const editable=classic.filter(({id})=>!id.includes('/state/disabled/')&&(
     id.startsWith(root+'inputSurface/')&&(/foreground(Placeholder|Subtle)$/.test(id)
-      ||config.themes.revision?.version===52&&id.endsWith('/foreground'))
+      ||config.themes.revision?.version===53&&id.endsWith('/foreground'))
     ||id.startsWith(root+'itemSurface/')&&id.endsWith('/foreground')
   )&&!config.themes.revision?.relative?.[id]).map(row=>row.id)
   const coreVersion=config.themes.revision.version
   const context={...graph,theme:classic,coreVersion}
   const level=options.strict==='AAA'?'AAA':'AA'
   const fixes=findContrastCorrections(context,options.contrast,editable,['light','dark'],level,'foreground')
-  if(coreVersion===52){
+  if(coreVersion===53){
     const edges=classic.filter(({id})=>id.startsWith(root+'inputSurface/')&&id.endsWith('/border')
       &&!id.includes('/state/disabled/')&&!config.themes.revision?.relative?.[id]).map(row=>row.id)
     fixes.push(...findContrastCorrections(context,options.contrast,edges,['light','dark'],level,'sameRoleBorder'))

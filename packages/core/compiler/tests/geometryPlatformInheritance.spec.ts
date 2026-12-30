@@ -4,7 +4,7 @@ import {geometryRoot,enableAxis,moveOption,attachOption,renameOption,geometryPat
 import {reviewFacetOption} from '../src/editor/themeRemoval'
 
 it('projects explicit density changes only onto the selected Geometry coordinates and protects local Platform users',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const owner=geometryRoot+'control'
  const axis='variant-intent'
  enableAxis(config,owner,axis,'Intent')
@@ -27,7 +27,7 @@ it('projects explicit density changes only onto the selected Geometry coordinate
 },60000)
 
 it('projects new elements and channels from the registered records and resets to the latest shared source',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const owner=geometryRoot+'control'
  const source=owner+'/leading/size/md/gap'
  const other=owner+'/trailing/size/md/gap'
@@ -50,7 +50,7 @@ it('projects new elements and channels from the registered records and resets to
 },60000)
 
 it('reapplies dormant Platform data to an extended Geometry schema by path after reordering',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  // Panel is registered in SIZE_OWNERS but has no stock rows in this preset.
  const owner=geometryRoot+'panel'
  const axis='variant-placement'

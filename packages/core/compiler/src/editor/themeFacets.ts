@@ -199,7 +199,7 @@ export function assertMatrix(owner:string,matrix:ThemeMatrix){
    if(!Object.values(matrix.pairs).some(pair=>pair[name]===choice))throw Error('Incomplete '+name+' '+choice)
 }
 function update(config:ThemeBuilderConfig,id:string,edit:(matrix:ThemeMatrix)=>string){
- if(config.themes.revision?.version!==52)throw Error('Theme axes require Core 52')
+ if(config.themes.revision?.version!==53)throw Error('Theme axes require Core 53')
  const geometry=id.startsWith(geometryRoot)
  const owner=geometry?id:facetOwner(config,id)
  if(/^theme\/default\/archetypes\/(controlSurface|itemSurface|cardSurface|inputSurface)$/.test(owner))

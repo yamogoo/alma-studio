@@ -1,6 +1,6 @@
 import type {ThemeBuilderConfig,ThemeExtensions} from './domain'
 import {authoredTheme,blankSource} from './themeSource'
-export {authoredTheme,unboundChannels} from './themeSource'
+export {authoredTheme,unboundChannels,requiredBindings} from './themeSource'
 import {normalizedName,attachOption,enableAxis,initialContext} from './themeFacets'
 import {createArchetype,createColorToken,addElement} from './themeDefinitions'
 import type {AppearanceMode,ThemeAxes} from './themeAxes'
@@ -25,7 +25,7 @@ export function themeChoices(axes:ThemeAxes){
 export function addTheme(config:ThemeBuilderConfig,name:string,selected:string[]){
  const axes=config.axes!
  const label=name.trim()
- if(config.themes.revision?.version!==52||!normalizedName(label)||/[\x00-\x1f/]/.test(label)||
+ if(config.themes.revision?.version!==53||!normalizedName(label)||/[\x00-\x1f/]/.test(label)||
     Object.values(axes.appearance).some(mode=>normalizedName(appearanceOwner(mode).label)===normalizedName(label)))
   throw Error('Choose a unique theme name')
  const options=themeChoices(axes)

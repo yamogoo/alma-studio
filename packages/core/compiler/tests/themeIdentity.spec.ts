@@ -10,7 +10,7 @@ import type {ThemeBuilderConfig} from '../src/editor/domain'
 const reopen=(config:ThemeBuilderConfig)=>initialize({draft:{version:2,config:JSON.parse(JSON.stringify(config))}}).config
 
 it('preserves imported channel overrides including former defaults and path-like text',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const id='theme/default/archetypes/cardSurface'
  const names={foreground:'Text',foregroundLow:'Primary',background:'media',border:'component.theme.border'}
  editDefinition(config,id).names=names
@@ -26,7 +26,7 @@ it('preserves imported channel overrides including former defaults and path-like
 },30000)
 
 it('keeps canonical graph edges, public names, aliases, recipes and pinned product overrides across presentation edits',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const text='archetypes/text',source='theme/default/'+text+'/primary/foreground'
  const icon='theme/default/archetypes/icon/primary/foreground'
  const rail=createArchetype(config,'Rail')

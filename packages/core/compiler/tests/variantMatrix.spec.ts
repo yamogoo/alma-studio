@@ -6,7 +6,7 @@ import {writeGeometryReference,resetGeometryReference} from '../src/editor/geome
 import {setVariantValue,updateVisualPolicy,visualId} from '../src/editor/visualStates'
 
 it('projects sparse coordinates without aliasing names or changing sibling and state addresses',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const rail=createArchetype(config,'Rail')
  const thumb=addElement(config,rail,'Thumb',['background','border'],'neutral/100')
  const track=addElement(config,rail,'Track',['background'],'neutral/200')
@@ -42,7 +42,7 @@ it('projects sparse coordinates without aliasing names or changing sibling and s
 },90000)
 
 it('keeps Gap variants separate from numeric Gap, with independent density overrides and reset',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const owner=geometryRoot+'view'
  const base=owner+'/gap/size/md'
  enableAxis(config,owner,'variant-gap','Gap')
@@ -62,7 +62,7 @@ it('keeps Gap variants separate from numeric Gap, with independent density overr
 
 import {copyCoordinateSettings} from '../src/editor/themeReuse'
 it('preserves independent state edits and stable names when duplicating a coordinate',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const rail=createArchetype(config,'Variant rail')
  const thumb=addElement(config,rail,'Thumb',['background'],'neutral/100')
  const base=thumb+'/background'

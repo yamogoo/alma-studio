@@ -181,7 +181,7 @@ function reviewProduct(product:Product,path:string,owner:SurfaceOwner,axis:strin
 export function reviewSurfaceSelection(input:RoleScope,owner:SurfaceOwner,selection:SurfaceSelection,replacement?:string){
  const config=structuredClone(input.config)
  const rev=config.themes.revision
- if(rev?.version!==52)throw Error('Choose Core 52 before changing available surfaces')
+ if(rev?.version!==53)throw Error('Choose Core 53 before changing available surfaces')
  const current=availableSurface(config,owner)
  const layer=rev.surfaces??={}
  const patch=layer[owner]??={}

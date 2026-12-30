@@ -96,44 +96,44 @@
         "products": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model54"
+            "$ref": "#/$defs/model63"
           }
         },
         "components": {
-          "$ref": "#/$defs/model62"
+          "$ref": "#/$defs/model71"
         },
         "opacity": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model134"
+            "$ref": "#/$defs/model143"
           }
         },
         "axes": {
-          "$ref": "#/$defs/model135"
+          "$ref": "#/$defs/model144"
         },
         "migrationIssues": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model152"
+            "$ref": "#/$defs/model194"
           }
         },
         "compatibility": {
-          "$ref": "#/$defs/model153"
+          "$ref": "#/$defs/model195"
         },
         "relationships": {
-          "$ref": "#/$defs/model159"
+          "$ref": "#/$defs/model201"
         },
         "themes": {
-          "$ref": "#/$defs/model183"
+          "$ref": "#/$defs/model225"
         },
         "assetFiles": {
-          "$ref": "#/$defs/model335"
+          "$ref": "#/$defs/model353"
         },
         "modules": {
-          "$ref": "#/$defs/model349"
+          "$ref": "#/$defs/model367"
         },
         "platformRecovery": {
-          "$ref": "#/$defs/model350"
+          "$ref": "#/$defs/model368"
         }
       },
       "additionalProperties": false,
@@ -1578,8 +1578,11 @@
     "model46": {
       "type": "object",
       "properties": {
-        "distribution": {
+        "referenceScales": {
           "$ref": "#/$defs/model47"
+        },
+        "distribution": {
+          "$ref": "#/$defs/model56"
         },
         "profile": {
           "enum": [
@@ -1604,7 +1607,7 @@
           "description": "Extra role tones for direct bindings, outside the interactive state scale."
         },
         "recovery": {
-          "$ref": "#/$defs/model48"
+          "$ref": "#/$defs/model57"
         },
         "step": {
           "enum": [
@@ -1615,7 +1618,7 @@
         "sources": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model51"
+            "$ref": "#/$defs/model60"
           }
         },
         "roles": {
@@ -1623,10 +1626,10 @@
           "description": "Optional family bindings over the original source roles and recovered aliases."
         },
         "light": {
-          "$ref": "#/$defs/model52"
+          "$ref": "#/$defs/model61"
         },
         "dark": {
-          "$ref": "#/$defs/model53"
+          "$ref": "#/$defs/model62"
         }
       },
       "additionalProperties": false,
@@ -1637,6 +1640,174 @@
       ]
     },
     "model47": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "scales": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model48"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "scales"
+      ]
+    },
+    "model48": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "scopes": {
+          "$ref": "#/$defs/model49"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "key",
+        "label",
+        "scopes"
+      ]
+    },
+    "model49": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model50"
+      }
+    },
+    "model50": {
+      "type": "object",
+      "properties": {
+        "recipe": {
+          "$ref": "#/$defs/model51"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "generated": {
+          "$ref": "#/$defs/model54"
+        },
+        "overrides": {
+          "$ref": "#/$defs/model8"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "generated",
+        "overrides"
+      ]
+    },
+    "model51": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "$ref": "#/$defs/model52"
+        },
+        "mode": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "inputs": {
+          "$ref": "#/$defs/model8"
+        },
+        "parameters": {
+          "$ref": "#/$defs/model53"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "mode",
+        "inputs",
+        "parameters"
+      ]
+    },
+    "model52": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "adapterVersion": {
+          "type": "string"
+        },
+        "upstream": {
+          "type": "string"
+        },
+        "parameterVersion": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "adapterVersion",
+        "upstream",
+        "parameterVersion"
+      ]
+    },
+    "model53": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        ]
+      }
+    },
+    "model54": {
+      "type": "object",
+      "properties": {
+        "families": {
+          "$ref": "#/$defs/model55"
+        },
+        "baseColorIndex": {
+          "type": "number"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "families"
+      ]
+    },
+    "model55": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model8"
+      }
+    },
+    "model56": {
       "type": "object",
       "properties": {
         "type": {
@@ -1666,7 +1837,7 @@
         "type"
       ]
     },
-    "model48": {
+    "model57": {
       "type": "object",
       "properties": {
         "version": {
@@ -1684,13 +1855,13 @@
         "roles": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model49"
+            "$ref": "#/$defs/model58"
           }
         },
         "palettes": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model50"
+            "$ref": "#/$defs/model59"
           }
         },
         "unresolved": {
@@ -1709,7 +1880,7 @@
         "unresolved"
       ]
     },
-    "model49": {
+    "model58": {
       "type": "object",
       "properties": {
         "name": {
@@ -1725,7 +1896,7 @@
         "sourceRef"
       ]
     },
-    "model50": {
+    "model59": {
       "type": "object",
       "properties": {
         "name": {
@@ -1784,11 +1955,23 @@
         "roleConfidence"
       ]
     },
-    "model51": {
+    "model60": {
       "type": "object",
       "properties": {
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "referenceOnly": {
+          "enum": [
+            false,
+            true
+          ]
+        },
         "distribution": {
-          "$ref": "#/$defs/model47"
+          "$ref": "#/$defs/model56"
         },
         "algorithm": {
           "enum": [
@@ -1827,7 +2010,7 @@
         "role"
       ]
     },
-    "model52": {
+    "model61": {
       "type": "object",
       "properties": {
         "roles": {
@@ -1836,7 +2019,7 @@
       },
       "additionalProperties": false
     },
-    "model53": {
+    "model62": {
       "type": "object",
       "properties": {
         "roles": {
@@ -1845,7 +2028,7 @@
       },
       "additionalProperties": false
     },
-    "model54": {
+    "model63": {
       "type": "object",
       "properties": {
         "id": {
@@ -1860,13 +2043,13 @@
         "tokens": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model55"
+            "$ref": "#/$defs/model64"
           }
         },
         "components": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model58"
+            "$ref": "#/$defs/model67"
           }
         }
       },
@@ -1878,7 +2061,7 @@
         "tokens"
       ]
     },
-    "model55": {
+    "model64": {
       "type": "object",
       "properties": {
         "id": {
@@ -1891,10 +2074,10 @@
           "const": "color"
         },
         "light": {
-          "$ref": "#/$defs/model56"
+          "$ref": "#/$defs/model65"
         },
         "dark": {
-          "$ref": "#/$defs/model57"
+          "$ref": "#/$defs/model66"
         }
       },
       "additionalProperties": false,
@@ -1906,7 +2089,7 @@
         "dark"
       ]
     },
-    "model56": {
+    "model65": {
       "type": "object",
       "properties": {
         "ref": {
@@ -1921,7 +2104,7 @@
         "ref"
       ]
     },
-    "model57": {
+    "model66": {
       "type": "object",
       "properties": {
         "ref": {
@@ -1936,7 +2119,7 @@
         "ref"
       ]
     },
-    "model58": {
+    "model67": {
       "type": "object",
       "properties": {
         "origin": {
@@ -1948,7 +2131,7 @@
           ]
         },
         "semantic": {
-          "$ref": "#/$defs/model59"
+          "$ref": "#/$defs/model68"
         },
         "id": {
           "type": "string"
@@ -1960,7 +2143,7 @@
           "type": "number"
         },
         "density": {
-          "$ref": "#/$defs/model61"
+          "$ref": "#/$defs/model70"
         }
       },
       "additionalProperties": false,
@@ -1968,7 +2151,7 @@
         "id"
       ]
     },
-    "model59": {
+    "model68": {
       "type": "object",
       "properties": {
         "canonicalPath": {
@@ -1986,7 +2169,7 @@
         "axes": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model60"
+            "$ref": "#/$defs/model69"
           }
         },
         "channel": {
@@ -2002,7 +2185,7 @@
         "channel"
       ]
     },
-    "model60": {
+    "model69": {
       "type": "object",
       "properties": {
         "axis": {
@@ -2027,7 +2210,7 @@
         "value"
       ]
     },
-    "model61": {
+    "model70": {
       "type": "object",
       "properties": {
         "compact": {
@@ -2042,11 +2225,11 @@
       },
       "additionalProperties": false
     },
-    "model62": {
+    "model71": {
       "type": "object",
       "properties": {
         "variants": {
-          "$ref": "#/$defs/model63"
+          "$ref": "#/$defs/model72"
         },
         "consumerScope": {
           "enum": [
@@ -2054,14 +2237,14 @@
           ]
         },
         "recipeOverrides": {
-          "$ref": "#/$defs/model72"
+          "$ref": "#/$defs/model81"
         },
         "card": {
-          "$ref": "#/$defs/model86",
+          "$ref": "#/$defs/model95",
           "description": "Versioned optional concrete Card contract; separate from Core surface archetypes."
         },
         "dimensions": {
-          "$ref": "#/$defs/model90"
+          "$ref": "#/$defs/model99"
         },
         "enabled": {
           "type": "array",
@@ -2072,11 +2255,11 @@
         "overrides": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model58"
+            "$ref": "#/$defs/model67"
           }
         },
         "materialization": {
-          "$ref": "#/$defs/model133"
+          "$ref": "#/$defs/model142"
         }
       },
       "additionalProperties": false,
@@ -2086,14 +2269,14 @@
         "overrides"
       ]
     },
-    "model63": {
+    "model72": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model64"
+        "$ref": "#/$defs/model73"
       }
     },
-    "model64": {
+    "model73": {
       "type": "object",
       "properties": {
         "version": {
@@ -2102,10 +2285,10 @@
           ]
         },
         "axes": {
-          "$ref": "#/$defs/model65"
+          "$ref": "#/$defs/model74"
         },
         "pairs": {
-          "$ref": "#/$defs/model68"
+          "$ref": "#/$defs/model77"
         }
       },
       "additionalProperties": false,
@@ -2114,19 +2297,19 @@
         "pairs"
       ]
     },
-    "model65": {
+    "model74": {
       "type": "object",
       "properties": {
         "intent": {
-          "$ref": "#/$defs/model66"
+          "$ref": "#/$defs/model75"
         },
         "treatment": {
-          "$ref": "#/$defs/model66"
+          "$ref": "#/$defs/model75"
         }
       },
       "additionalProperties": false
     },
-    "model66": {
+    "model75": {
       "type": "object",
       "properties": {
         "display": {
@@ -2145,7 +2328,7 @@
           "$ref": "#/$defs/model8"
         },
         "inactive": {
-          "$ref": "#/$defs/model67"
+          "$ref": "#/$defs/model76"
         }
       },
       "additionalProperties": false,
@@ -2155,7 +2338,7 @@
         "labels"
       ]
     },
-    "model67": {
+    "model76": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
@@ -2165,14 +2348,14 @@
         ]
       }
     },
-    "model68": {
+    "model77": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model69"
+        "$ref": "#/$defs/model78"
       }
     },
-    "model69": {
+    "model78": {
       "type": "object",
       "properties": {
         "rowId": {
@@ -2182,7 +2365,7 @@
           "type": "string"
         },
         "copy": {
-          "$ref": "#/$defs/model70"
+          "$ref": "#/$defs/model79"
         },
         "intent": {
           "type": "string"
@@ -2198,14 +2381,14 @@
         "treatment"
       ]
     },
-    "model70": {
+    "model79": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model71"
+        "$ref": "#/$defs/model80"
       }
     },
-    "model71": {
+    "model80": {
       "type": "object",
       "properties": {
         "light": {
@@ -2227,7 +2410,7 @@
         "dark"
       ]
     },
-    "model72": {
+    "model81": {
       "type": "object",
       "properties": {
         "version": {
@@ -2237,7 +2420,7 @@
           ]
         },
         "appearances": {
-          "$ref": "#/$defs/model73"
+          "$ref": "#/$defs/model82"
         }
       },
       "additionalProperties": false,
@@ -2246,31 +2429,31 @@
         "appearances"
       ]
     },
-    "model73": {
+    "model82": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model74"
+        "$ref": "#/$defs/model83"
       }
     },
-    "model74": {
+    "model83": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
         "type": "array",
         "items": {
-          "$ref": "#/$defs/model75"
+          "$ref": "#/$defs/model84"
         }
       }
     },
-    "model75": {
+    "model84": {
       "type": "object",
       "properties": {
         "when": {
-          "$ref": "#/$defs/model76"
+          "$ref": "#/$defs/model85"
         },
         "set": {
-          "$ref": "#/$defs/model77"
+          "$ref": "#/$defs/model86"
         },
         "locked": {
           "enum": [
@@ -2283,16 +2466,16 @@
         "condition": {
           "anyOf": [
             {
-              "$ref": "#/$defs/model82"
+              "$ref": "#/$defs/model91"
             },
             {
-              "$ref": "#/$defs/model83"
+              "$ref": "#/$defs/model92"
             },
             {
-              "$ref": "#/$defs/model84"
+              "$ref": "#/$defs/model93"
             },
             {
-              "$ref": "#/$defs/model85"
+              "$ref": "#/$defs/model94"
             }
           ]
         }
@@ -2303,21 +2486,21 @@
         "set"
       ]
     },
-    "model76": {
+    "model85": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
         "type": "string"
       }
     },
-    "model77": {
+    "model86": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model78"
+        "$ref": "#/$defs/model87"
       }
     },
-    "model78": {
+    "model87": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
@@ -2329,18 +2512,18 @@
             "type": "number"
           },
           {
-            "$ref": "#/$defs/model79"
+            "$ref": "#/$defs/model88"
           },
           {
-            "$ref": "#/$defs/model80"
+            "$ref": "#/$defs/model89"
           },
           {
-            "$ref": "#/$defs/model81"
+            "$ref": "#/$defs/model90"
           }
         ]
       }
     },
-    "model79": {
+    "model88": {
       "type": "object",
       "properties": {
         "token": {
@@ -2355,7 +2538,7 @@
         "token"
       ]
     },
-    "model80": {
+    "model89": {
       "type": "object",
       "properties": {
         "input": {
@@ -2367,7 +2550,7 @@
         "input"
       ]
     },
-    "model81": {
+    "model90": {
       "type": "object",
       "properties": {
         "op": {
@@ -2392,13 +2575,13 @@
                 "type": "number"
               },
               {
-                "$ref": "#/$defs/model79"
+                "$ref": "#/$defs/model88"
               },
               {
-                "$ref": "#/$defs/model80"
+                "$ref": "#/$defs/model89"
               },
               {
-                "$ref": "#/$defs/model81"
+                "$ref": "#/$defs/model90"
               }
             ]
           }
@@ -2410,7 +2593,7 @@
         "args"
       ]
     },
-    "model82": {
+    "model91": {
       "type": "object",
       "properties": {
         "equals": {
@@ -2435,7 +2618,7 @@
         "equals"
       ]
     },
-    "model83": {
+    "model92": {
       "type": "object",
       "properties": {
         "all": {
@@ -2443,16 +2626,16 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "#/$defs/model82"
+                "$ref": "#/$defs/model91"
               },
               {
-                "$ref": "#/$defs/model83"
+                "$ref": "#/$defs/model92"
               },
               {
-                "$ref": "#/$defs/model84"
+                "$ref": "#/$defs/model93"
               },
               {
-                "$ref": "#/$defs/model85"
+                "$ref": "#/$defs/model94"
               }
             ]
           }
@@ -2463,7 +2646,7 @@
         "all"
       ]
     },
-    "model84": {
+    "model93": {
       "type": "object",
       "properties": {
         "any": {
@@ -2471,16 +2654,16 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "#/$defs/model82"
+                "$ref": "#/$defs/model91"
               },
               {
-                "$ref": "#/$defs/model83"
+                "$ref": "#/$defs/model92"
               },
               {
-                "$ref": "#/$defs/model84"
+                "$ref": "#/$defs/model93"
               },
               {
-                "$ref": "#/$defs/model85"
+                "$ref": "#/$defs/model94"
               }
             ]
           }
@@ -2491,22 +2674,22 @@
         "any"
       ]
     },
-    "model85": {
+    "model94": {
       "type": "object",
       "properties": {
         "not": {
           "anyOf": [
             {
-              "$ref": "#/$defs/model82"
+              "$ref": "#/$defs/model91"
             },
             {
-              "$ref": "#/$defs/model83"
+              "$ref": "#/$defs/model92"
             },
             {
-              "$ref": "#/$defs/model84"
+              "$ref": "#/$defs/model93"
             },
             {
-              "$ref": "#/$defs/model85"
+              "$ref": "#/$defs/model94"
             }
           ]
         }
@@ -2516,7 +2699,7 @@
         "not"
       ]
     },
-    "model86": {
+    "model95": {
       "type": "object",
       "properties": {
         "version": {
@@ -2526,7 +2709,7 @@
           "type": "string"
         },
         "density": {
-          "$ref": "#/$defs/model87"
+          "$ref": "#/$defs/model96"
         }
       },
       "additionalProperties": false,
@@ -2536,17 +2719,17 @@
         "density"
       ]
     },
-    "model87": {
+    "model96": {
       "type": "object",
       "properties": {
         "compact": {
-          "$ref": "#/$defs/model88"
+          "$ref": "#/$defs/model97"
         },
         "default": {
-          "$ref": "#/$defs/model88"
+          "$ref": "#/$defs/model97"
         },
         "comfortable": {
-          "$ref": "#/$defs/model88"
+          "$ref": "#/$defs/model97"
         }
       },
       "additionalProperties": false,
@@ -2556,17 +2739,17 @@
         "comfortable"
       ]
     },
-    "model88": {
+    "model97": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model89"
+          "$ref": "#/$defs/model98"
         },
         "md": {
-          "$ref": "#/$defs/model89"
+          "$ref": "#/$defs/model98"
         },
         "lg": {
-          "$ref": "#/$defs/model89"
+          "$ref": "#/$defs/model98"
         }
       },
       "additionalProperties": false,
@@ -2576,7 +2759,7 @@
         "lg"
       ]
     },
-    "model89": {
+    "model98": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -2647,77 +2830,77 @@
         "radius"
       ]
     },
-    "model90": {
+    "model99": {
       "type": "object",
       "properties": {
         "view": {
-          "$ref": "#/$defs/model91"
-        },
-        "sidebar": {
-          "$ref": "#/$defs/model95"
-        },
-        "stack": {
-          "$ref": "#/$defs/model98"
-        },
-        "inline": {
           "$ref": "#/$defs/model100"
         },
-        "separator": {
-          "$ref": "#/$defs/model102"
-        },
-        "accessibility": {
+        "sidebar": {
           "$ref": "#/$defs/model104"
         },
-        "panel": {
-          "$ref": "#/$defs/model106"
+        "stack": {
+          "$ref": "#/$defs/model107"
         },
-        "card": {
-          "$ref": "#/$defs/model108"
+        "inline": {
+          "$ref": "#/$defs/model109"
         },
-        "modal": {
-          "$ref": "#/$defs/model108"
-        },
-        "message": {
-          "$ref": "#/$defs/model110"
-        },
-        "inlineLabel": {
+        "separator": {
           "$ref": "#/$defs/model111"
         },
-        "popover": {
-          "$ref": "#/$defs/model112"
+        "accessibility": {
+          "$ref": "#/$defs/model113"
         },
-        "tooltip": {
-          "$ref": "#/$defs/model114"
-        },
-        "sheet": {
+        "panel": {
           "$ref": "#/$defs/model115"
         },
-        "item": {
-          "$ref": "#/$defs/model116"
+        "card": {
+          "$ref": "#/$defs/model117"
         },
-        "field": {
-          "$ref": "#/$defs/model118"
+        "modal": {
+          "$ref": "#/$defs/model117"
         },
-        "track": {
+        "message": {
+          "$ref": "#/$defs/model119"
+        },
+        "inlineLabel": {
           "$ref": "#/$defs/model120"
         },
-        "icon": {
-          "$ref": "#/$defs/model122"
+        "popover": {
+          "$ref": "#/$defs/model121"
         },
-        "indicator": {
+        "tooltip": {
+          "$ref": "#/$defs/model123"
+        },
+        "sheet": {
           "$ref": "#/$defs/model124"
         },
+        "item": {
+          "$ref": "#/$defs/model125"
+        },
+        "field": {
+          "$ref": "#/$defs/model127"
+        },
+        "track": {
+          "$ref": "#/$defs/model129"
+        },
+        "icon": {
+          "$ref": "#/$defs/model131"
+        },
+        "indicator": {
+          "$ref": "#/$defs/model133"
+        },
         "thumb": {
-          "$ref": "#/$defs/model126"
+          "$ref": "#/$defs/model135"
         },
         "thumbnail": {
-          "$ref": "#/$defs/model128"
+          "$ref": "#/$defs/model137"
         },
         "scrollbar": {
-          "$ref": "#/$defs/model130"
+          "$ref": "#/$defs/model139"
         },
         "control": {
-          "$ref": "#/$defs/model131"
+          "$ref": "#/$defs/model140"
         }
       },
       "additionalProperties": false,
@@ -2746,17 +2929,17 @@
         "control"
       ]
     },
-    "model91": {
+    "model100": {
       "type": "object",
       "properties": {
         "shell": {
-          "$ref": "#/$defs/model92"
+          "$ref": "#/$defs/model101"
         },
         "primary": {
-          "$ref": "#/$defs/model93"
+          "$ref": "#/$defs/model102"
         },
         "secondary": {
-          "$ref": "#/$defs/model94"
+          "$ref": "#/$defs/model103"
         }
       },
       "additionalProperties": false,
@@ -2766,7 +2949,7 @@
         "secondary"
       ]
     },
-    "model92": {
+    "model101": {
       "type": "object",
       "properties": {
         "padding": {
@@ -2816,7 +2999,7 @@
         "radius"
       ]
     },
-    "model93": {
+    "model102": {
       "type": "object",
       "properties": {
         "radius": {
@@ -2845,7 +3028,7 @@
         "radius"
       ]
     },
-    "model94": {
+    "model103": {
       "type": "object",
       "properties": {
         "padding": {
@@ -2895,11 +3078,11 @@
         "radius"
       ]
     },
-    "model95": {
+    "model104": {
       "type": "object",
       "properties": {
         "mode": {
-          "$ref": "#/$defs/model96"
+          "$ref": "#/$defs/model105"
         }
       },
       "additionalProperties": false,
@@ -2907,11 +3090,11 @@
         "mode"
       ]
     },
-    "model96": {
+    "model105": {
       "type": "object",
       "properties": {
         "default": {
-          "$ref": "#/$defs/model97"
+          "$ref": "#/$defs/model106"
         }
       },
       "additionalProperties": false,
@@ -2919,7 +3102,7 @@
         "default"
       ]
     },
-    "model97": {
+    "model106": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -2969,17 +3152,17 @@
         "radius"
       ]
     },
-    "model98": {
+    "model107": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model99"
+          "$ref": "#/$defs/model108"
         },
         "md": {
-          "$ref": "#/$defs/model99"
+          "$ref": "#/$defs/model108"
         },
         "lg": {
-          "$ref": "#/$defs/model99"
+          "$ref": "#/$defs/model108"
         }
       },
       "additionalProperties": false,
@@ -2989,7 +3172,7 @@
         "lg"
       ]
     },
-    "model99": {
+    "model108": {
       "type": "object",
       "properties": {
         "gap": {
@@ -3018,17 +3201,17 @@
         "gap"
       ]
     },
-    "model100": {
+    "model109": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model101"
+          "$ref": "#/$defs/model110"
         },
         "md": {
-          "$ref": "#/$defs/model101"
+          "$ref": "#/$defs/model110"
         },
         "lg": {
-          "$ref": "#/$defs/model101"
+          "$ref": "#/$defs/model110"
         }
       },
       "additionalProperties": false,
@@ -3038,7 +3221,7 @@
         "lg"
       ]
     },
-    "model101": {
+    "model110": {
       "type": "object",
       "properties": {
         "gap": {
@@ -3067,14 +3250,14 @@
         "gap"
       ]
     },
-    "model102": {
+    "model111": {
       "type": "object",
       "properties": {
         "default": {
-          "$ref": "#/$defs/model103"
+          "$ref": "#/$defs/model112"
         },
         "thin": {
-          "$ref": "#/$defs/model103"
+          "$ref": "#/$defs/model112"
         }
       },
       "additionalProperties": false,
@@ -3083,7 +3266,7 @@
         "thin"
       ]
     },
-    "model103": {
+    "model112": {
       "type": "object",
       "properties": {
         "borderWidth": {
@@ -3112,11 +3295,11 @@
         "borderWidth"
       ]
     },
-    "model104": {
+    "model113": {
       "type": "object",
       "properties": {
         "focusRing": {
-          "$ref": "#/$defs/model105"
+          "$ref": "#/$defs/model114"
         }
       },
       "additionalProperties": false,
@@ -3124,7 +3307,7 @@
         "focusRing"
       ]
     },
-    "model105": {
+    "model114": {
       "type": "object",
       "properties": {
         "borderWidth": {
@@ -3174,17 +3357,17 @@
         "offset"
       ]
     },
-    "model106": {
+    "model115": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model107"
+          "$ref": "#/$defs/model116"
         },
         "md": {
-          "$ref": "#/$defs/model107"
+          "$ref": "#/$defs/model116"
         },
         "lg": {
-          "$ref": "#/$defs/model107"
+          "$ref": "#/$defs/model116"
         }
       },
       "additionalProperties": false,
@@ -3194,7 +3377,7 @@
         "lg"
       ]
     },
-    "model107": {
+    "model116": {
       "type": "object",
       "properties": {
         "paddingInlineStart": {
@@ -3286,493 +3469,493 @@
         "radius"
       ]
     },
-    "model108": {
-      "type": "object",
-      "properties": {
-        "sm": {
-          "$ref": "#/$defs/model109"
-        },
-        "md": {
-          "$ref": "#/$defs/model109"
-        },
-        "lg": {
-          "$ref": "#/$defs/model109"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "sm",
-        "md",
-        "lg"
-      ]
-    },
-    "model109": {
-      "type": "object",
-      "properties": {
-        "padding": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "radius": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "padding",
-        "radius"
-      ]
-    },
-    "model110": {
-      "type": "object",
-      "properties": {
-        "paddingInline": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "paddingBlock": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "gap": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "radius": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "paddingInline",
-        "paddingBlock",
-        "gap",
-        "radius"
-      ]
-    },
-    "model111": {
-      "type": "object",
-      "properties": {
-        "paddingInline": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "paddingBlock": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "gap": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "radius": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "paddingInline",
-        "paddingBlock",
-        "gap",
-        "radius"
-      ]
-    },
-    "model112": {
-      "type": "object",
-      "properties": {
-        "sm": {
-          "$ref": "#/$defs/model113"
-        },
-        "md": {
-          "$ref": "#/$defs/model113"
-        },
-        "lg": {
-          "$ref": "#/$defs/model113"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "sm",
-        "md",
-        "lg"
-      ]
-    },
-    "model113": {
-      "type": "object",
-      "properties": {
-        "paddingInline": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "paddingBlock": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "radius": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "paddingInline",
-        "paddingBlock",
-        "radius"
-      ]
-    },
-    "model114": {
-      "type": "object",
-      "properties": {
-        "paddingInline": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "paddingBlock": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "radius": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "paddingInline",
-        "paddingBlock",
-        "radius"
-      ]
-    },
-    "model115": {
-      "type": "object",
-      "properties": {
-        "padding": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        },
-        "radius": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^radius/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^spacing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^sizing/.*$"
-            },
-            {
-              "type": "string",
-              "pattern": "^strokeWidth/.*$"
-            }
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "padding",
-        "radius"
-      ]
-    },
-    "model116": {
-      "type": "object",
-      "properties": {
-        "sm": {
-          "$ref": "#/$defs/model117"
-        },
-        "md": {
-          "$ref": "#/$defs/model117"
-        },
-        "lg": {
-          "$ref": "#/$defs/model117"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "sm",
-        "md",
-        "lg"
-      ]
-    },
     "model117": {
+      "type": "object",
+      "properties": {
+        "sm": {
+          "$ref": "#/$defs/model118"
+        },
+        "md": {
+          "$ref": "#/$defs/model118"
+        },
+        "lg": {
+          "$ref": "#/$defs/model118"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "model118": {
+      "type": "object",
+      "properties": {
+        "padding": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "padding",
+        "radius"
+      ]
+    },
+    "model119": {
+      "type": "object",
+      "properties": {
+        "paddingInline": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "paddingBlock": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "gap": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "paddingInline",
+        "paddingBlock",
+        "gap",
+        "radius"
+      ]
+    },
+    "model120": {
+      "type": "object",
+      "properties": {
+        "paddingInline": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "paddingBlock": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "gap": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "paddingInline",
+        "paddingBlock",
+        "gap",
+        "radius"
+      ]
+    },
+    "model121": {
+      "type": "object",
+      "properties": {
+        "sm": {
+          "$ref": "#/$defs/model122"
+        },
+        "md": {
+          "$ref": "#/$defs/model122"
+        },
+        "lg": {
+          "$ref": "#/$defs/model122"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "model122": {
+      "type": "object",
+      "properties": {
+        "paddingInline": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "paddingBlock": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "paddingInline",
+        "paddingBlock",
+        "radius"
+      ]
+    },
+    "model123": {
+      "type": "object",
+      "properties": {
+        "paddingInline": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "paddingBlock": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "paddingInline",
+        "paddingBlock",
+        "radius"
+      ]
+    },
+    "model124": {
+      "type": "object",
+      "properties": {
+        "padding": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        },
+        "radius": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^radius/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^spacing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^sizing/.*$"
+            },
+            {
+              "type": "string",
+              "pattern": "^strokeWidth/.*$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "padding",
+        "radius"
+      ]
+    },
+    "model125": {
+      "type": "object",
+      "properties": {
+        "sm": {
+          "$ref": "#/$defs/model126"
+        },
+        "md": {
+          "$ref": "#/$defs/model126"
+        },
+        "lg": {
+          "$ref": "#/$defs/model126"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sm",
+        "md",
+        "lg"
+      ]
+    },
+    "model126": {
       "type": "object",
       "properties": {
         "height": {
@@ -3906,17 +4089,17 @@
         "radius"
       ]
     },
-    "model118": {
+    "model127": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model119"
+          "$ref": "#/$defs/model128"
         },
         "md": {
-          "$ref": "#/$defs/model119"
+          "$ref": "#/$defs/model128"
         },
         "lg": {
-          "$ref": "#/$defs/model119"
+          "$ref": "#/$defs/model128"
         }
       },
       "additionalProperties": false,
@@ -3926,7 +4109,7 @@
         "lg"
       ]
     },
-    "model119": {
+    "model128": {
       "type": "object",
       "properties": {
         "gap": {
@@ -3955,17 +4138,17 @@
         "gap"
       ]
     },
-    "model120": {
+    "model129": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model121"
+          "$ref": "#/$defs/model130"
         },
         "md": {
-          "$ref": "#/$defs/model121"
+          "$ref": "#/$defs/model130"
         },
         "lg": {
-          "$ref": "#/$defs/model121"
+          "$ref": "#/$defs/model130"
         }
       },
       "additionalProperties": false,
@@ -3975,7 +4158,7 @@
         "lg"
       ]
     },
-    "model121": {
+    "model130": {
       "type": "object",
       "properties": {
         "thickness": {
@@ -4004,17 +4187,17 @@
         "thickness"
       ]
     },
-    "model122": {
+    "model131": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model123"
+          "$ref": "#/$defs/model132"
         },
         "md": {
-          "$ref": "#/$defs/model123"
+          "$ref": "#/$defs/model132"
         },
         "lg": {
-          "$ref": "#/$defs/model123"
+          "$ref": "#/$defs/model132"
         }
       },
       "additionalProperties": false,
@@ -4024,7 +4207,7 @@
         "lg"
       ]
     },
-    "model123": {
+    "model132": {
       "type": "object",
       "properties": {
         "size": {
@@ -4053,17 +4236,17 @@
         "size"
       ]
     },
-    "model124": {
+    "model133": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model125"
+          "$ref": "#/$defs/model134"
         },
         "md": {
-          "$ref": "#/$defs/model125"
+          "$ref": "#/$defs/model134"
         },
         "lg": {
-          "$ref": "#/$defs/model125"
+          "$ref": "#/$defs/model134"
         }
       },
       "additionalProperties": false,
@@ -4073,7 +4256,7 @@
         "lg"
       ]
     },
-    "model125": {
+    "model134": {
       "type": "object",
       "properties": {
         "size": {
@@ -4144,17 +4327,17 @@
         "radius"
       ]
     },
-    "model126": {
+    "model135": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model127"
+          "$ref": "#/$defs/model136"
         },
         "md": {
-          "$ref": "#/$defs/model127"
+          "$ref": "#/$defs/model136"
         },
         "lg": {
-          "$ref": "#/$defs/model127"
+          "$ref": "#/$defs/model136"
         }
       },
       "additionalProperties": false,
@@ -4164,7 +4347,7 @@
         "lg"
       ]
     },
-    "model127": {
+    "model136": {
       "type": "object",
       "properties": {
         "crossAxisSize": {
@@ -4235,17 +4418,17 @@
         "radius"
       ]
     },
-    "model128": {
+    "model137": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model129"
+          "$ref": "#/$defs/model138"
         },
         "md": {
-          "$ref": "#/$defs/model129"
+          "$ref": "#/$defs/model138"
         },
         "lg": {
-          "$ref": "#/$defs/model129"
+          "$ref": "#/$defs/model138"
         }
       },
       "additionalProperties": false,
@@ -4255,7 +4438,7 @@
         "lg"
       ]
     },
-    "model129": {
+    "model138": {
       "type": "object",
       "properties": {
         "size": {
@@ -4305,7 +4488,7 @@
         "radius"
       ]
     },
-    "model130": {
+    "model139": {
       "type": "object",
       "properties": {
         "thickness": {
@@ -4355,20 +4538,20 @@
         "gutterPadding"
       ]
     },
-    "model131": {
+    "model140": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model132"
+          "$ref": "#/$defs/model141"
         },
         "md": {
-          "$ref": "#/$defs/model132"
+          "$ref": "#/$defs/model141"
         },
         "lg": {
-          "$ref": "#/$defs/model132"
+          "$ref": "#/$defs/model141"
         },
         "xl": {
-          "$ref": "#/$defs/model132"
+          "$ref": "#/$defs/model141"
         }
       },
       "additionalProperties": false,
@@ -4379,7 +4562,7 @@
         "xl"
       ]
     },
-    "model132": {
+    "model141": {
       "type": "object",
       "properties": {
         "height": {
@@ -4554,7 +4737,7 @@
         "radius"
       ]
     },
-    "model133": {
+    "model142": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
@@ -4565,7 +4748,7 @@
         ]
       }
     },
-    "model134": {
+    "model143": {
       "type": "object",
       "properties": {
         "id": {
@@ -4581,25 +4764,34 @@
         "reference"
       ]
     },
-    "model135": {
+    "model144": {
       "type": "object",
       "properties": {
+        "customThemes": {
+          "$ref": "#/$defs/model145"
+        },
+        "appearanceTemplates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model170"
+          }
+        },
         "selection": {
-          "$ref": "#/$defs/model136"
+          "$ref": "#/$defs/model171"
         },
         "appearance": {
-          "$ref": "#/$defs/model137"
+          "$ref": "#/$defs/model172"
         },
         "density": {
-          "$ref": "#/$defs/model148"
+          "$ref": "#/$defs/model190"
         },
         "platform": {
-          "$ref": "#/$defs/model149"
+          "$ref": "#/$defs/model191"
         },
         "presets": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model151"
+            "$ref": "#/$defs/model193"
           }
         }
       },
@@ -4612,7 +4804,605 @@
         "presets"
       ]
     },
-    "model136": {
+    "model145": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model146"
+      }
+    },
+    "model146": {
+      "type": "object",
+      "properties": {
+        "facets": {
+          "$ref": "#/$defs/model147",
+          "description": "Sparse authoring metadata, scoped to a stable definition, never a display label."
+        },
+        "tables": {
+          "$ref": "#/$defs/model155"
+        },
+        "archetypes": {
+          "$ref": "#/$defs/model157"
+        },
+        "organization": {
+          "$ref": "#/$defs/model162",
+          "description": "Editor organization only. Membership never changes a token's exported identity."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model165"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "roles"
+      ]
+    },
+    "model147": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model148"
+      }
+    },
+    "model148": {
+      "type": "object",
+      "properties": {
+        "parent": {
+          "type": "string"
+        },
+        "matrix": {
+          "$ref": "#/$defs/model73"
+        },
+        "states": {
+          "$ref": "#/$defs/model149"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model149": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "active": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "hover",
+              "disabled",
+              "pressed",
+              "selected",
+              "focused"
+            ]
+          }
+        },
+        "rows": {
+          "$ref": "#/$defs/model150"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "active"
+      ]
+    },
+    "model150": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model151"
+      }
+    },
+    "model151": {
+      "type": "object",
+      "properties": {
+        "hover": {
+          "$ref": "#/$defs/model152"
+        },
+        "disabled": {
+          "$ref": "#/$defs/model152"
+        },
+        "pressed": {
+          "$ref": "#/$defs/model152"
+        },
+        "selected": {
+          "$ref": "#/$defs/model152"
+        },
+        "focused": {
+          "$ref": "#/$defs/model152"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model152": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pattern": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "locked": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "values": {
+          "$ref": "#/$defs/model153"
+        },
+        "copy": {
+          "$ref": "#/$defs/model79"
+        },
+        "initialized": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "independent": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "source": {
+          "enum": [
+            "hover",
+            "default",
+            "disabled",
+            "pressed",
+            "selected",
+            "focused"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "independent"
+      ]
+    },
+    "model153": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model154"
+      }
+    },
+    "model154": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "type": "string"
+        },
+        "dark": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model155": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model156"
+      }
+    },
+    "model156": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "names": {
+          "$ref": "#/$defs/model8"
+        },
+        "channels": {
+          "$ref": "#/$defs/model8"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model157": {
+      "type": "object",
+      "properties": {
+        "controlSurface": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/model158"
+                  },
+                  {
+                    "$ref": "#/$defs/model160"
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/model158"
+                  },
+                  {
+                    "$ref": "#/$defs/model161"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "cardSurface": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/model158"
+                  },
+                  {
+                    "$ref": "#/$defs/model160"
+                  }
+                ]
+              },
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/model158"
+                  },
+                  {
+                    "$ref": "#/$defs/model161"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "model158": {
+      "type": "object",
+      "properties": {
+        "roleRef": {
+          "type": "string"
+        },
+        "bindings": {
+          "$ref": "#/$defs/model159",
+          "description": "Per mode, then treatment.channel. Core 48 also accepts explicit canonical Meta Color paths."
+        }
+      },
+      "additionalProperties": false
+    },
+    "model159": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/model8"
+        },
+        "dark": {
+          "$ref": "#/$defs/model8"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model160": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "add"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "base": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "id",
+        "name",
+        "base"
+      ]
+    },
+    "model161": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "override"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "id"
+      ]
+    },
+    "model162": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model163"
+          }
+        },
+        "archetypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model164"
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "sections"
+      ]
+    },
+    "model163": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model164"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "groups"
+      ]
+    },
+    "model164": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "tokens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "tokens"
+      ]
+    },
+    "model165": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "const": "background"
+              },
+              {
+                "const": "foreground"
+              },
+              {
+                "const": "border"
+              },
+              {
+                "const": "effect"
+              },
+              {
+                "type": "string",
+                "pattern": "^background-.*$"
+              },
+              {
+                "type": "string",
+                "pattern": "^foreground-.*$"
+              },
+              {
+                "type": "string",
+                "pattern": "^border-.*$"
+              },
+              {
+                "type": "string",
+                "pattern": "^effect-.*$"
+              }
+            ]
+          }
+        },
+        "channelIds": {
+          "$ref": "#/$defs/model8"
+        },
+        "channelEffects": {
+          "$ref": "#/$defs/model166"
+        },
+        "effect": {
+          "$ref": "#/$defs/model167"
+        },
+        "interactive": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "statePattern": {
+          "const": "alma-default"
+        },
+        "values": {
+          "$ref": "#/$defs/model168"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "path",
+        "channels",
+        "interactive",
+        "statePattern",
+        "values"
+      ]
+    },
+    "model166": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "$ref": "#/$defs/model167"
+      }
+    },
+    "model167": {
+      "type": "object",
+      "properties": {
+        "hover": {
+          "$ref": "#/$defs/model154"
+        },
+        "default": {
+          "$ref": "#/$defs/model154"
+        },
+        "disabled": {
+          "$ref": "#/$defs/model154"
+        },
+        "pressed": {
+          "$ref": "#/$defs/model154"
+        },
+        "selected": {
+          "$ref": "#/$defs/model154"
+        },
+        "focused": {
+          "$ref": "#/$defs/model154"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model168": {
+      "type": "object",
+      "properties": {
+        "background": {
+          "$ref": "#/$defs/model169"
+        },
+        "foreground": {
+          "$ref": "#/$defs/model169"
+        },
+        "border": {
+          "$ref": "#/$defs/model169"
+        },
+        "effect": {
+          "$ref": "#/$defs/model169"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model169": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "type": "string"
+        },
+        "dark": {
+          "type": "string"
+        },
+        "lightOpacityRef": {
+          "type": "string"
+        },
+        "darkOpacityRef": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "light",
+        "dark"
+      ]
+    },
+    "model170": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "colorMode": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "colorMode"
+      ]
+    },
+    "model171": {
       "type": "object",
       "properties": {
         "platform": {
@@ -4641,18 +5431,50 @@
         "density"
       ]
     },
-    "model137": {
+    "model172": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model138"
+        "$ref": "#/$defs/model173"
       }
     },
-    "model138": {
+    "model173": {
       "type": "object",
       "properties": {
+        "owner": {
+          "$ref": "#/$defs/model174"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "appearance",
+              "modules",
+              "extensions"
+            ]
+          }
+        },
+        "localSections": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "modules",
+              "extensions"
+            ]
+          },
+          "description": "Newly created sections do not opt into legacy project-wide contributions."
+        },
+        "colorSelections": {
+          "$ref": "#/$defs/model175"
+        },
+        "opacityOverrides": {
+          "$ref": "#/$defs/model178"
+        },
+        "modules": {
+          "$ref": "#/$defs/model179"
+        },
         "backgroundSources": {
-          "$ref": "#/$defs/model139"
+          "$ref": "#/$defs/model181"
         },
         "id": {
           "type": "string"
@@ -4670,10 +5492,10 @@
           "$ref": "#/$defs/model8"
         },
         "backgrounds": {
-          "$ref": "#/$defs/model142"
+          "$ref": "#/$defs/model184"
         },
         "backgroundLayers": {
-          "$ref": "#/$defs/model145"
+          "$ref": "#/$defs/model187"
         },
         "inherits": {
           "enum": [
@@ -4682,7 +5504,7 @@
           ]
         },
         "typographyOverrides": {
-          "$ref": "#/$defs/model147"
+          "$ref": "#/$defs/model189"
         }
       },
       "additionalProperties": false,
@@ -4693,21 +5515,226 @@
         "colorOverrides"
       ]
     },
-    "model139": {
+    "model174": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ]
+    },
+    "model175": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/model176"
+          },
+          {
+            "$ref": "#/$defs/model177"
+          }
+        ]
+      }
+    },
+    "model176": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "original",
+            "step",
+            "role"
+          ]
+        },
+        "sourceId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "sourceId"
+      ]
+    },
+    "model177": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "base": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "targetId",
+        "base"
+      ]
+    },
+    "model178": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
         "anyOf": [
           {
-            "$ref": "#/$defs/model140"
+            "const": "inherit"
           },
           {
-            "$ref": "#/$defs/model141"
+            "const": "opaque"
+          },
+          {
+            "type": "string",
+            "pattern": "^alpha/-?[0-9]+(?:\\.[0-9]+)?$"
           }
         ]
       }
     },
-    "model140": {
+    "model179": {
+      "type": "object",
+      "properties": {
+        "dataVisualization": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/model180"
+            }
+          ]
+        },
+        "diagram": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/model180"
+            }
+          ]
+        },
+        "timeline": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/model180"
+            }
+          ]
+        },
+        "spatialEditor": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/model180"
+            }
+          ]
+        },
+        "richText": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/model180"
+            }
+          ]
+        },
+        "map": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/model180"
+            }
+          ]
+        },
+        "instrumentation": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/model180"
+            }
+          ]
+        },
+        "nodeGraph": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/model180"
+            }
+          ]
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/model180"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "model180": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "overrides": {
+          "$ref": "#/$defs/model8"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model181": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/model182"
+          },
+          {
+            "$ref": "#/$defs/model183"
+          }
+        ]
+      }
+    },
+    "model182": {
       "type": "object",
       "properties": {
         "type": {
@@ -4726,7 +5753,7 @@
         "ref"
       ]
     },
-    "model141": {
+    "model183": {
       "type": "object",
       "properties": {
         "type": {
@@ -4745,14 +5772,14 @@
         "ref"
       ]
     },
-    "model142": {
+    "model184": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model143"
+        "$ref": "#/$defs/model185"
       }
     },
-    "model143": {
+    "model185": {
       "type": "object",
       "properties": {
         "opacity": {
@@ -4760,7 +5787,7 @@
           "description": "Maximum alpha; existing more transparent states retain their opacity."
         },
         "intentOpacity": {
-          "$ref": "#/$defs/model144"
+          "$ref": "#/$defs/model186"
         },
         "blur": {
           "type": "string",
@@ -4769,7 +5796,7 @@
       },
       "additionalProperties": false
     },
-    "model144": {
+    "model186": {
       "type": "object",
       "properties": {
         "action": {
@@ -4778,100 +5805,100 @@
       },
       "additionalProperties": false
     },
-    "model145": {
+    "model187": {
       "type": "object",
       "properties": {
         "card": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "tooltip": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "overlay": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "surface/solid": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "surface/subtle": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "surface/transparent": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "surface/outline": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "canvas": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "page": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "view": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "sidebar": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "panel": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "modal": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "popover": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "message": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "thumbnail": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "track": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "thumb": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "indicator": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "highlight": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "scrollbar": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "button/solid": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "button/subtle": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "button/transparent": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "button/outline": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "input/solid": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "input/subtle": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "input/transparent": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         },
         "input/outline": {
-          "$ref": "#/$defs/model146"
+          "$ref": "#/$defs/model188"
         }
       },
       "additionalProperties": false
     },
-    "model146": {
+    "model188": {
       "type": "object",
       "properties": {
         "gradient": {
@@ -4883,7 +5910,7 @@
       },
       "additionalProperties": false
     },
-    "model147": {
+    "model189": {
       "type": "object",
       "properties": {
         "sansFont": {
@@ -4909,17 +5936,17 @@
       },
       "additionalProperties": false
     },
-    "model148": {
+    "model190": {
       "type": "object",
       "properties": {
         "compact": {
-          "$ref": "#/$defs/model90"
+          "$ref": "#/$defs/model99"
         },
         "default": {
-          "$ref": "#/$defs/model90"
+          "$ref": "#/$defs/model99"
         },
         "comfortable": {
-          "$ref": "#/$defs/model90"
+          "$ref": "#/$defs/model99"
         }
       },
       "additionalProperties": false,
@@ -4929,20 +5956,20 @@
         "comfortable"
       ]
     },
-    "model149": {
+    "model191": {
       "type": "object",
       "properties": {
         "desktop": {
-          "$ref": "#/$defs/model150"
+          "$ref": "#/$defs/model192"
         },
         "mobile": {
-          "$ref": "#/$defs/model150"
+          "$ref": "#/$defs/model192"
         },
         "web": {
-          "$ref": "#/$defs/model150"
+          "$ref": "#/$defs/model192"
         },
         "hmi": {
-          "$ref": "#/$defs/model150"
+          "$ref": "#/$defs/model192"
         }
       },
       "additionalProperties": false,
@@ -4953,7 +5980,7 @@
         "hmi"
       ]
     },
-    "model150": {
+    "model192": {
       "type": "object",
       "properties": {
         "minTargetSize": {
@@ -4965,7 +5992,7 @@
         "minTargetSize"
       ]
     },
-    "model151": {
+    "model193": {
       "type": "object",
       "properties": {
         "id": {
@@ -4975,7 +6002,7 @@
           "type": "string"
         },
         "selection": {
-          "$ref": "#/$defs/model136"
+          "$ref": "#/$defs/model171"
         }
       },
       "additionalProperties": false,
@@ -4985,7 +6012,7 @@
         "selection"
       ]
     },
-    "model152": {
+    "model194": {
       "type": "object",
       "properties": {
         "id": {
@@ -5012,50 +6039,50 @@
         "message"
       ]
     },
-    "model153": {
+    "model195": {
       "type": "object",
       "properties": {
         "layoutGeometry": {
-          "$ref": "#/$defs/model90"
+          "$ref": "#/$defs/model99"
         },
         "retiredGeometry": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model58"
+            "$ref": "#/$defs/model67"
           }
         },
         "sidebarGeometry": {
           "$ref": "#/$defs/model7"
         },
         "sidebarAppearance": {
-          "$ref": "#/$defs/model154"
+          "$ref": "#/$defs/model196"
         },
         "controlSurfaceTransitions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model156"
+            "$ref": "#/$defs/model198"
           }
         },
         "surfaceProminenceV2": {
-          "$ref": "#/$defs/model157"
+          "$ref": "#/$defs/model199"
         },
         "surfaceToneModelV3": {
-          "$ref": "#/$defs/model158"
+          "$ref": "#/$defs/model200"
         }
       },
       "additionalProperties": false
     },
-    "model154": {
+    "model196": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
         "type": "array",
         "items": {
-          "$ref": "#/$defs/model155"
+          "$ref": "#/$defs/model197"
         }
       }
     },
-    "model155": {
+    "model197": {
       "type": "object",
       "properties": {
         "lightOrigin": {
@@ -5075,7 +6102,7 @@
           ]
         },
         "semantic": {
-          "$ref": "#/$defs/model59"
+          "$ref": "#/$defs/model68"
         },
         "lightOpacityRef": {
           "type": "string"
@@ -5120,7 +6147,7 @@
         "dark"
       ]
     },
-    "model156": {
+    "model198": {
       "type": "object",
       "properties": {
         "baseline": {
@@ -5139,7 +6166,7 @@
         "records"
       ]
     },
-    "model157": {
+    "model199": {
       "type": "object",
       "properties": {
         "version": {
@@ -5155,7 +6182,7 @@
         "entries"
       ]
     },
-    "model158": {
+    "model200": {
       "type": "object",
       "properties": {
         "version": {
@@ -5165,7 +6192,7 @@
         "previousBaseAliases": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model155"
+            "$ref": "#/$defs/model197"
           }
         }
       },
@@ -5175,14 +6202,14 @@
         "previousBaseAliases"
       ]
     },
-    "model159": {
+    "model201": {
       "type": "object",
       "properties": {
         "layout": {
-          "$ref": "#/$defs/model160"
+          "$ref": "#/$defs/model202"
         },
         "content": {
-          "$ref": "#/$defs/model176"
+          "$ref": "#/$defs/model218"
         }
       },
       "additionalProperties": false,
@@ -5191,17 +6218,17 @@
         "content"
       ]
     },
-    "model160": {
+    "model202": {
       "type": "object",
       "properties": {
         "compact": {
-          "$ref": "#/$defs/model161"
+          "$ref": "#/$defs/model203"
         },
         "default": {
-          "$ref": "#/$defs/model161"
+          "$ref": "#/$defs/model203"
         },
         "comfortable": {
-          "$ref": "#/$defs/model161"
+          "$ref": "#/$defs/model203"
         }
       },
       "additionalProperties": false,
@@ -5211,23 +6238,23 @@
         "comfortable"
       ]
     },
-    "model161": {
+    "model203": {
       "type": "object",
       "properties": {
         "base": {
-          "$ref": "#/$defs/model162"
+          "$ref": "#/$defs/model204"
         },
         "sidebar": {
-          "$ref": "#/$defs/model164"
+          "$ref": "#/$defs/model206"
         },
         "panel": {
-          "$ref": "#/$defs/model167"
+          "$ref": "#/$defs/model209"
         },
         "modal": {
-          "$ref": "#/$defs/model169"
+          "$ref": "#/$defs/model211"
         },
         "composition": {
-          "$ref": "#/$defs/model171"
+          "$ref": "#/$defs/model213"
         }
       },
       "additionalProperties": false,
@@ -5239,17 +6266,17 @@
         "composition"
       ]
     },
-    "model162": {
+    "model204": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model163"
+          "$ref": "#/$defs/model205"
         },
         "md": {
-          "$ref": "#/$defs/model163"
+          "$ref": "#/$defs/model205"
         },
         "lg": {
-          "$ref": "#/$defs/model163"
+          "$ref": "#/$defs/model205"
         }
       },
       "additionalProperties": false,
@@ -5259,7 +6286,7 @@
         "lg"
       ]
     },
-    "model163": {
+    "model205": {
       "type": "object",
       "properties": {
         "paddingInline": {
@@ -5330,11 +6357,11 @@
         "radius"
       ]
     },
-    "model164": {
+    "model206": {
       "type": "object",
       "properties": {
         "mode": {
-          "$ref": "#/$defs/model165"
+          "$ref": "#/$defs/model207"
         }
       },
       "additionalProperties": false,
@@ -5342,11 +6369,11 @@
         "mode"
       ]
     },
-    "model165": {
+    "model207": {
       "type": "object",
       "properties": {
         "default": {
-          "$ref": "#/$defs/model166"
+          "$ref": "#/$defs/model208"
         }
       },
       "additionalProperties": false,
@@ -5354,7 +6381,7 @@
         "default"
       ]
     },
-    "model166": {
+    "model208": {
       "type": "object",
       "properties": {
         "isRounded": {
@@ -5448,17 +6475,17 @@
         "radiusOffset"
       ]
     },
-    "model167": {
+    "model209": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model168"
+          "$ref": "#/$defs/model210"
         },
         "md": {
-          "$ref": "#/$defs/model168"
+          "$ref": "#/$defs/model210"
         },
         "lg": {
-          "$ref": "#/$defs/model168"
+          "$ref": "#/$defs/model210"
         }
       },
       "additionalProperties": false,
@@ -5468,7 +6495,7 @@
         "lg"
       ]
     },
-    "model168": {
+    "model210": {
       "type": "object",
       "properties": {
         "paddingInlineEndOffset": {
@@ -5516,17 +6543,17 @@
         "radiusOffset"
       ]
     },
-    "model169": {
+    "model211": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model170"
+          "$ref": "#/$defs/model212"
         },
         "md": {
-          "$ref": "#/$defs/model170"
+          "$ref": "#/$defs/model212"
         },
         "lg": {
-          "$ref": "#/$defs/model170"
+          "$ref": "#/$defs/model212"
         }
       },
       "additionalProperties": false,
@@ -5536,7 +6563,7 @@
         "lg"
       ]
     },
-    "model170": {
+    "model212": {
       "type": "object",
       "properties": {
         "paddingInlineOffset": {
@@ -5574,14 +6601,14 @@
         "radiusOffset"
       ]
     },
-    "model171": {
+    "model213": {
       "type": "object",
       "properties": {
         "stack": {
-          "$ref": "#/$defs/model172"
+          "$ref": "#/$defs/model214"
         },
         "inline": {
-          "$ref": "#/$defs/model174"
+          "$ref": "#/$defs/model216"
         }
       },
       "additionalProperties": false,
@@ -5590,17 +6617,17 @@
         "inline"
       ]
     },
-    "model172": {
+    "model214": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model173"
+          "$ref": "#/$defs/model215"
         },
         "md": {
-          "$ref": "#/$defs/model173"
+          "$ref": "#/$defs/model215"
         },
         "lg": {
-          "$ref": "#/$defs/model173"
+          "$ref": "#/$defs/model215"
         }
       },
       "additionalProperties": false,
@@ -5610,7 +6637,7 @@
         "lg"
       ]
     },
-    "model173": {
+    "model215": {
       "type": "object",
       "properties": {
         "gap": {
@@ -5639,17 +6666,17 @@
         "gap"
       ]
     },
-    "model174": {
+    "model216": {
       "type": "object",
       "properties": {
         "sm": {
-          "$ref": "#/$defs/model175"
+          "$ref": "#/$defs/model217"
         },
         "md": {
-          "$ref": "#/$defs/model175"
+          "$ref": "#/$defs/model217"
         },
         "lg": {
-          "$ref": "#/$defs/model175"
+          "$ref": "#/$defs/model217"
         }
       },
       "additionalProperties": false,
@@ -5659,7 +6686,7 @@
         "lg"
       ]
     },
-    "model175": {
+    "model217": {
       "type": "object",
       "properties": {
         "gap": {
@@ -5688,14 +6715,14 @@
         "gap"
       ]
     },
-    "model176": {
+    "model218": {
       "type": "object",
       "properties": {
         "card": {
-          "$ref": "#/$defs/model177"
+          "$ref": "#/$defs/model219"
         },
         "popover": {
-          "$ref": "#/$defs/model179"
+          "$ref": "#/$defs/model221"
         }
       },
       "additionalProperties": false,
@@ -5704,11 +6731,11 @@
         "popover"
       ]
     },
-    "model177": {
+    "model219": {
       "type": "object",
       "properties": {
         "contentNeutralBase": {
-          "$ref": "#/$defs/model178"
+          "$ref": "#/$defs/model220"
         },
         "solidToneOffset": {
           "enum": [
@@ -5736,7 +6763,7 @@
         "borderToneOffset"
       ]
     },
-    "model178": {
+    "model220": {
       "type": "object",
       "properties": {
         "light": {
@@ -5752,11 +6779,11 @@
         "dark"
       ]
     },
-    "model179": {
+    "model221": {
       "type": "object",
       "properties": {
         "surfaceAnchors": {
-          "$ref": "#/$defs/model180"
+          "$ref": "#/$defs/model222"
         },
         "panelToneOffset": {
           "enum": [
@@ -5773,14 +6800,14 @@
         "surfaceAnchors"
       ]
     },
-    "model180": {
+    "model222": {
       "type": "object",
       "properties": {
         "default": {
-          "$ref": "#/$defs/model181"
+          "$ref": "#/$defs/model223"
         },
         "inverse": {
-          "$ref": "#/$defs/model182"
+          "$ref": "#/$defs/model224"
         }
       },
       "additionalProperties": false,
@@ -5789,7 +6816,7 @@
         "inverse"
       ]
     },
-    "model181": {
+    "model223": {
       "type": "object",
       "properties": {
         "light": {
@@ -5805,7 +6832,7 @@
         "dark"
       ]
     },
-    "model182": {
+    "model224": {
       "type": "object",
       "properties": {
         "light": {
@@ -5821,17 +6848,17 @@
         "dark"
       ]
     },
-    "model183": {
+    "model225": {
       "type": "object",
       "properties": {
         "revision": {
-          "$ref": "#/$defs/model184"
+          "$ref": "#/$defs/model226"
         },
         "surfaceMaterials": {
-          "$ref": "#/$defs/model225"
+          "$ref": "#/$defs/model267"
         },
         "gradients": {
-          "$ref": "#/$defs/model243"
+          "$ref": "#/$defs/model285"
         },
         "validator": {
           "enum": [
@@ -5840,48 +6867,48 @@
           ]
         },
         "contrast": {
-          "$ref": "#/$defs/model250"
+          "$ref": "#/$defs/model292"
         },
         "aliases": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model155"
+            "$ref": "#/$defs/model197"
           }
         },
         "componentOverrides": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model155"
+            "$ref": "#/$defs/model197"
           }
         },
         "default": {
-          "$ref": "#/$defs/model252"
+          "$ref": "#/$defs/model294"
         },
         "metaColors": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model283"
+            "$ref": "#/$defs/model322"
           },
           "description": "Input from projects saved before Key Colors."
         },
         "surfaceBases": {
-          "$ref": "#/$defs/model284"
+          "$ref": "#/$defs/model323"
         },
         "surfaceModel": {
           "anyOf": [
             {
-              "$ref": "#/$defs/model288"
+              "$ref": "#/$defs/model326"
             },
             {
-              "$ref": "#/$defs/model295"
+              "$ref": "#/$defs/model333"
             }
           ]
         },
         "modules": {
-          "$ref": "#/$defs/model301"
+          "$ref": "#/$defs/model339"
         },
         "extended": {
-          "$ref": "#/$defs/model304"
+          "$ref": "#/$defs/model146"
         },
         "states": {
           "type": "array",
@@ -5897,13 +6924,13 @@
           }
         },
         "statePattern": {
-          "$ref": "#/$defs/model324"
+          "$ref": "#/$defs/model342"
         },
         "stateOverrides": {
-          "$ref": "#/$defs/model293"
+          "$ref": "#/$defs/model331"
         },
         "stateApplications": {
-          "$ref": "#/$defs/model329"
+          "$ref": "#/$defs/model347"
         },
         "strictContrast": {
           "enum": [
@@ -5928,7 +6955,7 @@
           "description": "Legacy configuration input; migrated to strictContrast."
         },
         "transparency": {
-          "$ref": "#/$defs/model330"
+          "$ref": "#/$defs/model348"
         }
       },
       "additionalProperties": false,
@@ -5941,27 +6968,27 @@
         "transparency"
       ]
     },
-    "model184": {
+    "model226": {
       "type": "object",
       "properties": {
         "borderPattern": {
-          "$ref": "#/$defs/model185"
+          "$ref": "#/$defs/model227"
         },
         "borderBindings": {
-          "$ref": "#/$defs/model186"
+          "$ref": "#/$defs/model228"
         },
         "surfaces": {
           "allOf": [
             {
-              "$ref": "#/$defs/model187"
+              "$ref": "#/$defs/model229"
             },
             {
-              "$ref": "#/$defs/model189"
+              "$ref": "#/$defs/model231"
             }
           ]
         },
         "input": {
-          "$ref": "#/$defs/model195"
+          "$ref": "#/$defs/model237"
         },
         "version": {
           "enum": [
@@ -5971,17 +6998,17 @@
             48,
             49,
             50,
-            52
+            53
           ]
         },
         "manualInverse": {
-          "$ref": "#/$defs/model204"
+          "$ref": "#/$defs/model246"
         },
         "content": {
-          "$ref": "#/$defs/model205"
+          "$ref": "#/$defs/model247"
         },
         "relative": {
-          "$ref": "#/$defs/model206"
+          "$ref": "#/$defs/model248"
         },
         "origin": {
           "enum": [
@@ -5990,7 +7017,7 @@
           ]
         },
         "generation": {
-          "$ref": "#/$defs/model210"
+          "$ref": "#/$defs/model252"
         },
         "intentReplacements": {
           "$ref": "#/$defs/model8"
@@ -6010,18 +7037,18 @@
           "description": "Original provenance, independent of the user protection applied during 45 → 46."
         },
         "appearanceBindings": {
-          "$ref": "#/$defs/model219"
+          "$ref": "#/$defs/model261"
         },
         "actionBackgroundLimit": {
-          "$ref": "#/$defs/model222"
+          "$ref": "#/$defs/model264"
         },
         "prominence": {
           "anyOf": [
             {
-              "$ref": "#/$defs/model223"
+              "$ref": "#/$defs/model265"
             },
             {
-              "$ref": "#/$defs/model224"
+              "$ref": "#/$defs/model266"
             }
           ]
         }
@@ -6032,7 +7059,7 @@
         "origin"
       ]
     },
-    "model185": {
+    "model227": {
       "type": "object",
       "properties": {
         "medium": {
@@ -6050,7 +7077,7 @@
       },
       "additionalProperties": false
     },
-    "model186": {
+    "model228": {
       "type": "object",
       "properties": {
         "button": {
@@ -6078,25 +7105,25 @@
       },
       "additionalProperties": false
     },
-    "model187": {
+    "model229": {
       "type": "object",
       "properties": {
         "controlSurface": {
-          "$ref": "#/$defs/model188"
+          "$ref": "#/$defs/model230"
         },
         "cardSurface": {
-          "$ref": "#/$defs/model188"
+          "$ref": "#/$defs/model230"
         },
         "itemSurface": {
-          "$ref": "#/$defs/model188"
+          "$ref": "#/$defs/model230"
         },
         "inputSurface": {
-          "$ref": "#/$defs/model188"
+          "$ref": "#/$defs/model230"
         }
       },
       "additionalProperties": false
     },
-    "model188": {
+    "model230": {
       "type": "object",
       "properties": {
         "intents": {
@@ -6118,59 +7145,59 @@
       },
       "additionalProperties": false
     },
-    "model189": {
+    "model231": {
       "type": "object",
       "properties": {
         "controlSurface": {
           "allOf": [
             {
-              "$ref": "#/$defs/model188"
+              "$ref": "#/$defs/model230"
             },
             {
-              "$ref": "#/$defs/model190"
+              "$ref": "#/$defs/model232"
             }
           ]
         }
       },
       "additionalProperties": false
     },
-    "model190": {
+    "model232": {
       "type": "object",
       "properties": {
         "selectionIntent": {
           "type": "string"
         },
         "states": {
-          "$ref": "#/$defs/model191"
+          "$ref": "#/$defs/model233"
         },
         "rows": {
-          "$ref": "#/$defs/model193"
+          "$ref": "#/$defs/model235"
         }
       },
       "additionalProperties": false
     },
-    "model191": {
+    "model233": {
       "type": "object",
       "properties": {
         "hover": {
-          "$ref": "#/$defs/model192"
+          "$ref": "#/$defs/model234"
         },
         "disabled": {
-          "$ref": "#/$defs/model192"
+          "$ref": "#/$defs/model234"
         },
         "pressed": {
-          "$ref": "#/$defs/model192"
+          "$ref": "#/$defs/model234"
         },
         "selected": {
-          "$ref": "#/$defs/model192"
+          "$ref": "#/$defs/model234"
         },
         "focused": {
-          "$ref": "#/$defs/model192"
+          "$ref": "#/$defs/model234"
         }
       },
       "additionalProperties": false
     },
-    "model192": {
+    "model234": {
       "type": "object",
       "properties": {
         "initialized": {
@@ -6201,94 +7228,94 @@
         "independent"
       ]
     },
-    "model193": {
+    "model235": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model194"
+        "$ref": "#/$defs/model236"
       }
     },
-    "model194": {
+    "model236": {
       "type": "object",
       "properties": {
         "solid": {
-          "$ref": "#/$defs/model191"
+          "$ref": "#/$defs/model233"
         },
         "transparent": {
-          "$ref": "#/$defs/model191"
+          "$ref": "#/$defs/model233"
         },
         "outline": {
-          "$ref": "#/$defs/model191"
+          "$ref": "#/$defs/model233"
         }
       },
       "additionalProperties": false
     },
-    "model195": {
+    "model237": {
       "type": "object",
       "properties": {
         "intents": {
           "$ref": "#/$defs/model8"
         },
         "assignments": {
-          "$ref": "#/$defs/model196"
+          "$ref": "#/$defs/model238"
         },
         "defaults": {
-          "$ref": "#/$defs/model198"
+          "$ref": "#/$defs/model240"
         }
       },
       "additionalProperties": false
     },
-    "model196": {
+    "model238": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model197"
+        "$ref": "#/$defs/model239"
       }
     },
-    "model197": {
+    "model239": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model198"
+        "$ref": "#/$defs/model240"
       }
     },
-    "model198": {
+    "model240": {
       "type": "object",
       "properties": {
         "error": {
-          "$ref": "#/$defs/model199"
+          "$ref": "#/$defs/model241"
         },
         "warning": {
-          "$ref": "#/$defs/model199"
+          "$ref": "#/$defs/model241"
         },
         "success": {
-          "$ref": "#/$defs/model199"
+          "$ref": "#/$defs/model241"
         },
         "info": {
-          "$ref": "#/$defs/model199"
+          "$ref": "#/$defs/model241"
         }
       },
       "additionalProperties": false
     },
-    "model199": {
+    "model241": {
       "type": "object",
       "properties": {
         "message": {
-          "$ref": "#/$defs/model200"
+          "$ref": "#/$defs/model242"
         },
         "fill": {
-          "$ref": "#/$defs/model200"
+          "$ref": "#/$defs/model242"
         },
         "value": {
-          "$ref": "#/$defs/model200"
+          "$ref": "#/$defs/model242"
         },
         "boundary": {
-          "$ref": "#/$defs/model200"
+          "$ref": "#/$defs/model242"
         }
       },
       "additionalProperties": false
     },
-    "model200": {
+    "model242": {
       "type": "object",
       "properties": {
         "source": {
@@ -6300,7 +7327,7 @@
           ]
         },
         "shifts": {
-          "$ref": "#/$defs/model201"
+          "$ref": "#/$defs/model243"
         },
         "channel": {
           "enum": [
@@ -6310,15 +7337,15 @@
           ]
         },
         "local": {
-          "$ref": "#/$defs/model202"
+          "$ref": "#/$defs/model244"
         },
         "overrides": {
-          "$ref": "#/$defs/model202"
+          "$ref": "#/$defs/model244"
         }
       },
       "additionalProperties": false
     },
-    "model201": {
+    "model243": {
       "type": "object",
       "properties": {
         "hover": {
@@ -6333,25 +7360,25 @@
       },
       "additionalProperties": false
     },
-    "model202": {
+    "model244": {
       "type": "object",
       "properties": {
         "hover": {
-          "$ref": "#/$defs/model203"
+          "$ref": "#/$defs/model245"
         },
         "default": {
-          "$ref": "#/$defs/model203"
+          "$ref": "#/$defs/model245"
         },
         "pressed": {
-          "$ref": "#/$defs/model203"
+          "$ref": "#/$defs/model245"
         },
         "focused": {
-          "$ref": "#/$defs/model203"
+          "$ref": "#/$defs/model245"
         }
       },
       "additionalProperties": false
     },
-    "model203": {
+    "model245": {
       "type": "object",
       "properties": {
         "light": {
@@ -6370,7 +7397,7 @@
         "dark"
       ]
     },
-    "model204": {
+    "model246": {
       "type": "object",
       "properties": {
         "light": {
@@ -6388,7 +7415,7 @@
       },
       "additionalProperties": false
     },
-    "model205": {
+    "model247": {
       "type": "object",
       "properties": {
         "base": {
@@ -6403,40 +7430,40 @@
       },
       "additionalProperties": false
     },
-    "model206": {
+    "model248": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model207"
+        "$ref": "#/$defs/model249"
       }
     },
-    "model207": {
+    "model249": {
       "type": "object",
       "properties": {
         "light": {
           "anyOf": [
             {
-              "$ref": "#/$defs/model208"
+              "$ref": "#/$defs/model250"
             },
             {
-              "$ref": "#/$defs/model209"
+              "$ref": "#/$defs/model251"
             }
           ]
         },
         "dark": {
           "anyOf": [
             {
-              "$ref": "#/$defs/model208"
+              "$ref": "#/$defs/model250"
             },
             {
-              "$ref": "#/$defs/model209"
+              "$ref": "#/$defs/model251"
             }
           ]
         }
       },
       "additionalProperties": false
     },
-    "model208": {
+    "model250": {
       "type": "object",
       "properties": {
         "mode": {
@@ -6455,7 +7482,7 @@
         "ref"
       ]
     },
-    "model209": {
+    "model251": {
       "type": "object",
       "properties": {
         "mode": {
@@ -6479,32 +7506,32 @@
         "opacityShift"
       ]
     },
-    "model210": {
+    "model252": {
       "type": "object",
       "properties": {
         "controlSurface": {
-          "$ref": "#/$defs/model211"
+          "$ref": "#/$defs/model253"
         },
         "cardSurface": {
-          "$ref": "#/$defs/model211"
+          "$ref": "#/$defs/model253"
         },
         "components": {
-          "$ref": "#/$defs/model213"
+          "$ref": "#/$defs/model255"
         },
         "patterns": {
-          "$ref": "#/$defs/model215"
+          "$ref": "#/$defs/model257"
         }
       },
       "additionalProperties": false
     },
-    "model211": {
+    "model253": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model212"
+        "$ref": "#/$defs/model254"
       }
     },
-    "model212": {
+    "model254": {
       "type": "object",
       "properties": {
         "enabled": {
@@ -6522,14 +7549,14 @@
       },
       "additionalProperties": false
     },
-    "model213": {
+    "model255": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model214"
+        "$ref": "#/$defs/model256"
       }
     },
-    "model214": {
+    "model256": {
       "type": "object",
       "properties": {
         "supported": {
@@ -6544,19 +7571,19 @@
       },
       "additionalProperties": false
     },
-    "model215": {
+    "model257": {
       "type": "object",
       "properties": {
         "default": {
-          "$ref": "#/$defs/model216"
+          "$ref": "#/$defs/model258"
         },
         "inverse": {
-          "$ref": "#/$defs/model216"
+          "$ref": "#/$defs/model258"
         }
       },
       "additionalProperties": false
     },
-    "model216": {
+    "model258": {
       "type": "object",
       "properties": {
         "direction": {
@@ -6566,15 +7593,15 @@
           ]
         },
         "offsets": {
-          "$ref": "#/$defs/model217"
+          "$ref": "#/$defs/model259"
         },
         "channels": {
-          "$ref": "#/$defs/model218"
+          "$ref": "#/$defs/model260"
         }
       },
       "additionalProperties": false
     },
-    "model217": {
+    "model259": {
       "type": "object",
       "properties": {
         "hover": {
@@ -6595,36 +7622,36 @@
       },
       "additionalProperties": false
     },
-    "model218": {
+    "model260": {
       "type": "object",
       "properties": {
         "background": {
-          "$ref": "#/$defs/model217"
+          "$ref": "#/$defs/model259"
         },
         "foreground": {
-          "$ref": "#/$defs/model217"
+          "$ref": "#/$defs/model259"
         },
         "border": {
-          "$ref": "#/$defs/model217"
+          "$ref": "#/$defs/model259"
         }
       },
       "additionalProperties": false
     },
-    "model219": {
+    "model261": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model220"
+        "$ref": "#/$defs/model262"
       }
     },
-    "model220": {
+    "model262": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model221"
+        "$ref": "#/$defs/model263"
       }
     },
-    "model221": {
+    "model263": {
       "type": "object",
       "properties": {
         "colorRef": {
@@ -6632,6 +7659,11 @@
         },
         "opacityRef": {
           "type": "string"
+        },
+        "local": {
+          "enum": [
+            true
+          ]
         }
       },
       "additionalProperties": false,
@@ -6639,7 +7671,7 @@
         "colorRef"
       ]
     },
-    "model222": {
+    "model264": {
       "type": "object",
       "properties": {
         "light": {
@@ -6651,7 +7683,7 @@
       },
       "additionalProperties": false
     },
-    "model223": {
+    "model265": {
       "type": "object",
       "properties": {
         "enabled": {
@@ -6663,7 +7695,7 @@
         "enabled"
       ]
     },
-    "model224": {
+    "model266": {
       "type": "object",
       "properties": {
         "enabled": {
@@ -6682,32 +7714,32 @@
         "defaultValue"
       ]
     },
-    "model225": {
+    "model267": {
       "type": "object",
       "properties": {
         "materials": {
-          "$ref": "#/$defs/model226"
+          "$ref": "#/$defs/model268"
         },
         "modes": {
-          "$ref": "#/$defs/model232"
+          "$ref": "#/$defs/model274"
         },
         "materialRecipes": {
-          "$ref": "#/$defs/model236"
+          "$ref": "#/$defs/model278"
         },
         "components": {
-          "$ref": "#/$defs/model240"
+          "$ref": "#/$defs/model282"
         }
       },
       "additionalProperties": false
     },
-    "model226": {
+    "model268": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model227"
+        "$ref": "#/$defs/model269"
       }
     },
-    "model227": {
+    "model269": {
       "type": "object",
       "properties": {
         "layers": {
@@ -6748,13 +7780,13 @@
           ]
         },
         "procedure": {
-          "$ref": "#/$defs/model228"
+          "$ref": "#/$defs/model270"
         },
         "mesh": {
-          "$ref": "#/$defs/model229"
+          "$ref": "#/$defs/model271"
         },
         "bindings": {
-          "$ref": "#/$defs/model230"
+          "$ref": "#/$defs/model272"
         },
         "refraction": {
           "type": "number"
@@ -6766,7 +7798,7 @@
           "type": "number"
         },
         "blur": {
-          "$ref": "#/$defs/model231"
+          "$ref": "#/$defs/model273"
         },
         "saturation": {
           "type": "number"
@@ -6777,7 +7809,7 @@
       },
       "additionalProperties": false
     },
-    "model228": {
+    "model270": {
       "type": "object",
       "properties": {
         "algorithm": {
@@ -6826,7 +7858,7 @@
       },
       "additionalProperties": false
     },
-    "model229": {
+    "model271": {
       "type": "object",
       "properties": {
         "colors": {
@@ -6856,7 +7888,7 @@
       },
       "additionalProperties": false
     },
-    "model230": {
+    "model272": {
       "type": "object",
       "properties": {
         "blur": {
@@ -6868,7 +7900,7 @@
       },
       "additionalProperties": false
     },
-    "model231": {
+    "model273": {
       "type": "object",
       "properties": {
         "value": {
@@ -6884,45 +7916,45 @@
         "unit"
       ]
     },
-    "model232": {
+    "model274": {
       "type": "object",
       "properties": {
         "light": {
-          "$ref": "#/$defs/model233"
+          "$ref": "#/$defs/model275"
         },
         "dark": {
-          "$ref": "#/$defs/model233"
+          "$ref": "#/$defs/model275"
         }
       },
       "additionalProperties": false
     },
-    "model233": {
+    "model275": {
       "type": "object",
       "properties": {
         "materials": {
-          "$ref": "#/$defs/model234"
+          "$ref": "#/$defs/model276"
         }
       },
       "additionalProperties": false
     },
-    "model234": {
+    "model276": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model235"
+        "$ref": "#/$defs/model277"
       }
     },
-    "model235": {
+    "model277": {
       "type": "object",
       "properties": {
         "procedure": {
-          "$ref": "#/$defs/model228"
+          "$ref": "#/$defs/model270"
         },
         "mesh": {
-          "$ref": "#/$defs/model229"
+          "$ref": "#/$defs/model271"
         },
         "bindings": {
-          "$ref": "#/$defs/model230"
+          "$ref": "#/$defs/model272"
         },
         "refraction": {
           "type": "number"
@@ -6934,7 +7966,7 @@
           "type": "number"
         },
         "blur": {
-          "$ref": "#/$defs/model231"
+          "$ref": "#/$defs/model273"
         },
         "saturation": {
           "type": "number"
@@ -6945,40 +7977,40 @@
       },
       "additionalProperties": false
     },
-    "model236": {
+    "model278": {
       "type": "object",
       "properties": {
         "Surface": {
-          "$ref": "#/$defs/model237"
+          "$ref": "#/$defs/model279"
         },
         "Popover": {
-          "$ref": "#/$defs/model237"
+          "$ref": "#/$defs/model279"
         },
         "Sidebar": {
-          "$ref": "#/$defs/model237"
+          "$ref": "#/$defs/model279"
         },
         "Button": {
-          "$ref": "#/$defs/model237"
+          "$ref": "#/$defs/model279"
         }
       },
       "additionalProperties": false
     },
-    "model237": {
+    "model279": {
       "type": "object",
       "properties": {
         "material": {
           "type": "string"
         },
         "overrides": {
-          "$ref": "#/$defs/model238"
+          "$ref": "#/$defs/model280"
         },
         "locked": {
-          "$ref": "#/$defs/model239"
+          "$ref": "#/$defs/model281"
         }
       },
       "additionalProperties": false
     },
-    "model238": {
+    "model280": {
       "type": "object",
       "properties": {
         "refraction": {
@@ -6991,7 +8023,7 @@
           "type": "number"
         },
         "blur": {
-          "$ref": "#/$defs/model231"
+          "$ref": "#/$defs/model273"
         },
         "saturation": {
           "type": "number"
@@ -7002,7 +8034,7 @@
       },
       "additionalProperties": false
     },
-    "model239": {
+    "model281": {
       "type": "object",
       "properties": {
         "material": {
@@ -7050,34 +8082,34 @@
       },
       "additionalProperties": false
     },
-    "model240": {
+    "model282": {
       "type": "object",
       "properties": {
         "Surface": {
-          "$ref": "#/$defs/model241"
+          "$ref": "#/$defs/model283"
         },
         "Popover": {
-          "$ref": "#/$defs/model241"
+          "$ref": "#/$defs/model283"
         },
         "Sidebar": {
-          "$ref": "#/$defs/model241"
+          "$ref": "#/$defs/model283"
         },
         "Button": {
-          "$ref": "#/$defs/model241"
+          "$ref": "#/$defs/model283"
         }
       },
       "additionalProperties": false
     },
-    "model241": {
+    "model283": {
       "type": "object",
       "properties": {
         "defaults": {
-          "$ref": "#/$defs/model242"
+          "$ref": "#/$defs/model284"
         }
       },
       "additionalProperties": false
     },
-    "model242": {
+    "model284": {
       "type": "object",
       "properties": {
         "material": {
@@ -7086,14 +8118,14 @@
       },
       "additionalProperties": false
     },
-    "model243": {
+    "model285": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model244"
+        "$ref": "#/$defs/model286"
       }
     },
-    "model244": {
+    "model286": {
       "type": "object",
       "properties": {
         "name": {
@@ -7102,17 +8134,17 @@
         "layers": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model245"
+            "$ref": "#/$defs/model287"
           }
         },
         "idle": {
-          "$ref": "#/$defs/model247"
+          "$ref": "#/$defs/model289"
         },
         "states": {
-          "$ref": "#/$defs/model248"
+          "$ref": "#/$defs/model290"
         },
         "motion": {
-          "$ref": "#/$defs/model247"
+          "$ref": "#/$defs/model289"
         }
       },
       "additionalProperties": false,
@@ -7121,7 +8153,7 @@
         "layers"
       ]
     },
-    "model245": {
+    "model287": {
       "type": "object",
       "properties": {
         "type": {
@@ -7152,7 +8184,7 @@
         "stops": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model246"
+            "$ref": "#/$defs/model288"
           }
         }
       },
@@ -7165,7 +8197,7 @@
         "stops"
       ]
     },
-    "model246": {
+    "model288": {
       "type": "object",
       "properties": {
         "color": {
@@ -7185,7 +8217,7 @@
         "opacity"
       ]
     },
-    "model247": {
+    "model289": {
       "type": "object",
       "properties": {
         "x": {
@@ -7215,49 +8247,49 @@
         "easing"
       ]
     },
-    "model248": {
+    "model290": {
       "type": "object",
       "properties": {
         "hover": {
-          "$ref": "#/$defs/model249"
+          "$ref": "#/$defs/model291"
         },
         "disabled": {
-          "$ref": "#/$defs/model249"
+          "$ref": "#/$defs/model291"
         },
         "pressed": {
-          "$ref": "#/$defs/model249"
+          "$ref": "#/$defs/model291"
         },
         "selected": {
-          "$ref": "#/$defs/model249"
+          "$ref": "#/$defs/model291"
         },
         "focused": {
-          "$ref": "#/$defs/model249"
+          "$ref": "#/$defs/model291"
         }
       },
       "additionalProperties": false
     },
-    "model249": {
+    "model291": {
       "type": "object",
       "properties": {
         "layers": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model245"
+            "$ref": "#/$defs/model287"
           }
         },
         "motion": {
-          "$ref": "#/$defs/model247"
+          "$ref": "#/$defs/model289"
         }
       },
       "additionalProperties": false
     },
-    "model250": {
+    "model292": {
       "type": "object",
       "properties": {
         "pairs": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model251"
+            "$ref": "#/$defs/model293"
           }
         },
         "backdrops": {
@@ -7270,7 +8302,7 @@
         "backdrops"
       ]
     },
-    "model251": {
+    "model293": {
       "type": "object",
       "properties": {
         "id": {
@@ -7313,34 +8345,34 @@
         "kind"
       ]
     },
-    "model252": {
+    "model294": {
       "type": "object",
       "properties": {
         "geometry": {
-          "$ref": "#/$defs/model253"
+          "$ref": "#/$defs/model295"
         },
         "surfaceEffects": {
-          "$ref": "#/$defs/model262"
+          "$ref": "#/$defs/model166"
         },
         "elevationEffects": {
-          "$ref": "#/$defs/model262"
+          "$ref": "#/$defs/model166"
         },
         "meta": {
-          "$ref": "#/$defs/model265"
+          "$ref": "#/$defs/model304"
         },
         "bindings": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model155"
+            "$ref": "#/$defs/model197"
           }
         },
         "scopes": {
-          "$ref": "#/$defs/model275"
+          "$ref": "#/$defs/model314"
         }
       },
       "additionalProperties": false
     },
-    "model253": {
+    "model295": {
       "type": "object",
       "properties": {
         "cornerGeometry": {
@@ -7354,29 +8386,29 @@
           ]
         },
         "shapes": {
-          "$ref": "#/$defs/model254"
+          "$ref": "#/$defs/model296"
         },
         "typography": {
-          "$ref": "#/$defs/model257"
+          "$ref": "#/$defs/model299"
         }
       },
       "additionalProperties": false
     },
-    "model254": {
+    "model296": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model255"
+        "$ref": "#/$defs/model297"
       }
     },
-    "model255": {
+    "model297": {
       "type": "object",
       "properties": {
         "ref": {
           "type": "string"
         },
         "parameters": {
-          "$ref": "#/$defs/model256"
+          "$ref": "#/$defs/model298"
         }
       },
       "additionalProperties": false,
@@ -7384,7 +8416,7 @@
         "ref"
       ]
     },
-    "model256": {
+    "model298": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
@@ -7398,29 +8430,29 @@
         ]
       }
     },
-    "model257": {
+    "model299": {
       "type": "object",
       "properties": {
         "base": {
           "allOf": [
             {
-              "$ref": "#/$defs/model258"
+              "$ref": "#/$defs/model300"
             },
             {
-              "$ref": "#/$defs/model259"
+              "$ref": "#/$defs/model301"
             }
           ]
         },
         "roles": {
-          "$ref": "#/$defs/model260"
+          "$ref": "#/$defs/model302"
         },
         "sizes": {
-          "$ref": "#/$defs/model260"
+          "$ref": "#/$defs/model302"
         }
       },
       "additionalProperties": false
     },
-    "model258": {
+    "model300": {
       "type": "object",
       "properties": {
         "scale": {
@@ -7440,7 +8472,7 @@
       },
       "additionalProperties": false
     },
-    "model259": {
+    "model301": {
       "type": "object",
       "properties": {
         "fontFamily": {
@@ -7455,14 +8487,14 @@
       },
       "additionalProperties": false
     },
-    "model260": {
+    "model302": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model261"
+        "$ref": "#/$defs/model303"
       }
     },
-    "model261": {
+    "model303": {
       "type": "object",
       "properties": {
         "fontFamily": {
@@ -7483,79 +8515,36 @@
       },
       "additionalProperties": false
     },
-    "model262": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": {
-        "$ref": "#/$defs/model263"
-      }
-    },
-    "model263": {
-      "type": "object",
-      "properties": {
-        "hover": {
-          "$ref": "#/$defs/model264"
-        },
-        "default": {
-          "$ref": "#/$defs/model264"
-        },
-        "disabled": {
-          "$ref": "#/$defs/model264"
-        },
-        "pressed": {
-          "$ref": "#/$defs/model264"
-        },
-        "selected": {
-          "$ref": "#/$defs/model264"
-        },
-        "focused": {
-          "$ref": "#/$defs/model264"
-        }
-      },
-      "additionalProperties": false
-    },
-    "model264": {
-      "type": "object",
-      "properties": {
-        "light": {
-          "type": "string"
-        },
-        "dark": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false
-    },
-    "model265": {
+    "model304": {
       "type": "object",
       "properties": {
         "gradient": {
-          "$ref": "#/$defs/model243"
+          "$ref": "#/$defs/model285"
         },
         "effects": {
-          "$ref": "#/$defs/model266"
+          "$ref": "#/$defs/model305"
         },
         "color": {
           "allOf": [
             {
-              "$ref": "#/$defs/model269"
+              "$ref": "#/$defs/model308"
             },
             {
-              "$ref": "#/$defs/model271"
+              "$ref": "#/$defs/model310"
             }
           ]
         }
       },
       "additionalProperties": false
     },
-    "model266": {
+    "model305": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model267"
+        "$ref": "#/$defs/model306"
       }
     },
-    "model267": {
+    "model306": {
       "type": "object",
       "properties": {
         "label": {
@@ -7569,10 +8558,10 @@
           ]
         },
         "light": {
-          "$ref": "#/$defs/model268"
+          "$ref": "#/$defs/model307"
         },
         "dark": {
-          "$ref": "#/$defs/model268"
+          "$ref": "#/$defs/model307"
         },
         "level": {
           "type": "string",
@@ -7594,7 +8583,7 @@
         "dark"
       ]
     },
-    "model268": {
+    "model307": {
       "type": "object",
       "properties": {
         "x": {
@@ -7626,14 +8615,14 @@
         "color"
       ]
     },
-    "model269": {
+    "model308": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model270"
+        "$ref": "#/$defs/model309"
       }
     },
-    "model270": {
+    "model309": {
       "type": "object",
       "properties": {
         "light": {
@@ -7642,23 +8631,26 @@
         "dark": {
           "type": "string"
         },
+        "id": {
+          "type": "string"
+        },
         "lightOpacityRef": {
           "type": "string"
         },
         "darkOpacityRef": {
           "type": "string"
         },
-        "sourceName": {
+        "label": {
           "type": "string"
         },
-        "label": {
+        "sourceName": {
           "type": "string"
         },
         "description": {
           "type": "string"
         },
         "fromSurface": {
-          "$ref": "#/$defs/model204"
+          "$ref": "#/$defs/model246"
         }
       },
       "additionalProperties": false,
@@ -7667,20 +8659,20 @@
         "dark"
       ]
     },
-    "model271": {
+    "model310": {
       "type": "object",
       "properties": {
         "patterns": {
-          "$ref": "#/$defs/model272"
+          "$ref": "#/$defs/model311"
         }
       },
       "additionalProperties": false
     },
-    "model272": {
+    "model311": {
       "type": "object",
       "properties": {
         "validation": {
-          "$ref": "#/$defs/model273"
+          "$ref": "#/$defs/model312"
         }
       },
       "additionalProperties": false,
@@ -7688,35 +8680,35 @@
         "validation"
       ]
     },
-    "model273": {
+    "model312": {
       "type": "object",
       "properties": {
         "error": {
-          "$ref": "#/$defs/model274"
+          "$ref": "#/$defs/model313"
         },
         "warning": {
-          "$ref": "#/$defs/model274"
+          "$ref": "#/$defs/model313"
         },
         "success": {
-          "$ref": "#/$defs/model274"
+          "$ref": "#/$defs/model313"
         },
         "info": {
-          "$ref": "#/$defs/model274"
+          "$ref": "#/$defs/model313"
         }
       },
       "additionalProperties": false
     },
-    "model274": {
+    "model313": {
       "type": "object",
       "properties": {
         "background": {
-          "$ref": "#/$defs/model202"
+          "$ref": "#/$defs/model244"
         },
         "foreground": {
-          "$ref": "#/$defs/model202"
+          "$ref": "#/$defs/model244"
         },
         "border": {
-          "$ref": "#/$defs/model202"
+          "$ref": "#/$defs/model244"
         }
       },
       "additionalProperties": false,
@@ -7726,20 +8718,20 @@
         "border"
       ]
     },
-    "model275": {
+    "model314": {
       "type": "object",
       "properties": {
         "definitions": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model276"
+            "$ref": "#/$defs/model315"
           }
         },
         "rootThemes": {
-          "$ref": "#/$defs/model277"
+          "$ref": "#/$defs/model316"
         },
         "instances": {
-          "$ref": "#/$defs/model278"
+          "$ref": "#/$defs/model317"
         }
       },
       "additionalProperties": false,
@@ -7749,14 +8741,17 @@
         "instances"
       ]
     },
-    "model276": {
+    "model315": {
       "type": "object",
       "properties": {
+        "appearanceId": {
+          "type": "string"
+        },
         "borderPattern": {
-          "$ref": "#/$defs/model185"
+          "$ref": "#/$defs/model227"
         },
         "geometry": {
-          "$ref": "#/$defs/model253"
+          "$ref": "#/$defs/model295"
         },
         "id": {
           "type": "string"
@@ -7785,7 +8780,7 @@
         "values"
       ]
     },
-    "model277": {
+    "model316": {
       "type": "object",
       "properties": {
         "ui": {
@@ -7797,53 +8792,53 @@
       },
       "additionalProperties": false
     },
-    "model278": {
+    "model317": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model279"
+        "$ref": "#/$defs/model318"
       }
     },
-    "model279": {
+    "model318": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model280"
+        "$ref": "#/$defs/model319"
       }
     },
-    "model280": {
+    "model319": {
       "type": "object",
       "properties": {
         "ui": {
           "anyOf": [
             {
-              "$ref": "#/$defs/model281"
+              "$ref": "#/$defs/model320"
             },
             {
-              "$ref": "#/$defs/model282"
+              "$ref": "#/$defs/model321"
             }
           ]
         },
         "syntax": {
           "anyOf": [
             {
-              "$ref": "#/$defs/model281"
+              "$ref": "#/$defs/model320"
             },
             {
-              "$ref": "#/$defs/model282"
+              "$ref": "#/$defs/model321"
             }
           ]
         }
       },
       "additionalProperties": false
     },
-    "model281": {
+    "model320": {
       "type": "object",
       "properties": {
         "mode": {
           "enum": [
-            "root",
-            "inherit"
+            "inherit",
+            "root"
           ]
         }
       },
@@ -7852,7 +8847,7 @@
         "mode"
       ]
     },
-    "model282": {
+    "model321": {
       "type": "object",
       "properties": {
         "mode": {
@@ -7868,9 +8863,12 @@
         "themeId"
       ]
     },
-    "model283": {
+    "model322": {
       "type": "object",
       "properties": {
+        "id": {
+          "type": "string"
+        },
         "name": {
           "type": "string"
         },
@@ -7884,7 +8882,7 @@
           "type": "string"
         },
         "fromSurface": {
-          "$ref": "#/$defs/model204"
+          "$ref": "#/$defs/model246"
         },
         "lightOpacityRef": {
           "type": "string"
@@ -7906,7 +8904,7 @@
         "dark"
       ]
     },
-    "model284": {
+    "model323": {
       "type": "object",
       "properties": {
         "defaults": {
@@ -7914,13 +8912,13 @@
           "description": "Default bindings sit below authored branches, including the all-Surface scope."
         },
         "offsets": {
-          "$ref": "#/$defs/model285"
+          "$ref": "#/$defs/model324"
         },
         "version": {
           "const": 1
         },
         "branches": {
-          "$ref": "#/$defs/model287"
+          "$ref": "#/$defs/model153"
         }
       },
       "additionalProperties": false,
@@ -7929,14 +8927,14 @@
         "branches"
       ]
     },
-    "model285": {
+    "model324": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model286"
+        "$ref": "#/$defs/model325"
       }
     },
-    "model286": {
+    "model325": {
       "type": "object",
       "properties": {
         "light": {
@@ -7948,14 +8946,7 @@
       },
       "additionalProperties": false
     },
-    "model287": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": {
-        "$ref": "#/$defs/model264"
-      }
-    },
-    "model288": {
+    "model326": {
       "type": "object",
       "properties": {
         "version": {
@@ -7978,16 +8969,16 @@
           "maxItems": 3
         },
         "medium": {
-          "$ref": "#/$defs/model289"
+          "$ref": "#/$defs/model327"
         },
         "low": {
-          "$ref": "#/$defs/model290"
+          "$ref": "#/$defs/model328"
         },
         "protectedSources": {
-          "$ref": "#/$defs/model291"
+          "$ref": "#/$defs/model329"
         },
         "legacyFigmaValues": {
-          "$ref": "#/$defs/model292"
+          "$ref": "#/$defs/model330"
         }
       },
       "additionalProperties": false,
@@ -7998,7 +8989,7 @@
         "low"
       ]
     },
-    "model289": {
+    "model327": {
       "type": "object",
       "properties": {
         "source": {
@@ -8022,7 +9013,7 @@
         "metric"
       ]
     },
-    "model290": {
+    "model328": {
       "type": "object",
       "properties": {
         "source": {
@@ -8050,14 +9041,14 @@
         "metric"
       ]
     },
-    "model291": {
+    "model329": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model222"
+        "$ref": "#/$defs/model264"
       }
     },
-    "model292": {
+    "model330": {
       "type": "object",
       "properties": {
         "version": {
@@ -8072,11 +9063,11 @@
         "previousAliases": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model155"
+            "$ref": "#/$defs/model197"
           }
         },
         "previousStateOverrides": {
-          "$ref": "#/$defs/model293"
+          "$ref": "#/$defs/model331"
         }
       },
       "additionalProperties": false,
@@ -8085,14 +9076,14 @@
         "variableIds"
       ]
     },
-    "model293": {
+    "model331": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model294"
+        "$ref": "#/$defs/model332"
       }
     },
-    "model294": {
+    "model332": {
       "type": "object",
       "properties": {
         "light": {
@@ -8130,7 +9121,7 @@
         "dark"
       ]
     },
-    "model295": {
+    "model333": {
       "type": "object",
       "properties": {
         "version": {
@@ -8162,7 +9153,7 @@
           "const": "palette-position"
         },
         "tones": {
-          "$ref": "#/$defs/model296",
+          "$ref": "#/$defs/model334",
           "description": "Low adjusts the base input; Medium and High are offsets from the resulting Low."
         },
         "borderToneOffset": {
@@ -8170,13 +9161,13 @@
           "description": "Shared Border offset from each resolved Background; authored Border colors take precedence."
         },
         "overrides": {
-          "$ref": "#/$defs/model297"
+          "$ref": "#/$defs/model335"
         },
         "protectedSources": {
-          "$ref": "#/$defs/model291"
+          "$ref": "#/$defs/model329"
         },
         "legacyFigmaValues": {
-          "$ref": "#/$defs/model292"
+          "$ref": "#/$defs/model330"
         }
       },
       "additionalProperties": false,
@@ -8190,7 +9181,7 @@
         "overrides"
       ]
     },
-    "model296": {
+    "model334": {
       "type": "object",
       "properties": {
         "medium": {
@@ -8210,26 +9201,26 @@
         "high"
       ]
     },
-    "model297": {
+    "model335": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model298"
+        "$ref": "#/$defs/model336"
       }
     },
-    "model298": {
+    "model336": {
       "type": "object",
       "properties": {
         "tones": {
-          "$ref": "#/$defs/model299"
+          "$ref": "#/$defs/model337"
         },
         "treatments": {
-          "$ref": "#/$defs/model300"
+          "$ref": "#/$defs/model338"
         }
       },
       "additionalProperties": false
     },
-    "model299": {
+    "model337": {
       "type": "object",
       "properties": {
         "medium": {
@@ -8244,45 +9235,45 @@
       },
       "additionalProperties": false
     },
-    "model300": {
+    "model338": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model299"
+        "$ref": "#/$defs/model337"
       }
     },
-    "model301": {
+    "model339": {
       "type": "object",
       "properties": {
         "version": {
           "const": 1
         },
         "code": {
-          "$ref": "#/$defs/model302"
+          "$ref": "#/$defs/model340"
         },
         "dataVisualization": {
-          "$ref": "#/$defs/model303"
+          "$ref": "#/$defs/model341"
         },
         "diagram": {
-          "$ref": "#/$defs/model303"
+          "$ref": "#/$defs/model341"
         },
         "timeline": {
-          "$ref": "#/$defs/model303"
+          "$ref": "#/$defs/model341"
         },
         "spatialEditor": {
-          "$ref": "#/$defs/model303"
+          "$ref": "#/$defs/model341"
         },
         "richText": {
-          "$ref": "#/$defs/model303"
+          "$ref": "#/$defs/model341"
         },
         "map": {
-          "$ref": "#/$defs/model303"
+          "$ref": "#/$defs/model341"
         },
         "instrumentation": {
-          "$ref": "#/$defs/model303"
+          "$ref": "#/$defs/model341"
         },
         "nodeGraph": {
-          "$ref": "#/$defs/model303"
+          "$ref": "#/$defs/model341"
         }
       },
       "additionalProperties": false,
@@ -8291,7 +9282,7 @@
         "code"
       ]
     },
-    "model302": {
+    "model340": {
       "type": "object",
       "properties": {
         "enabled": {
@@ -8307,7 +9298,7 @@
           }
         },
         "overrides": {
-          "$ref": "#/$defs/model287"
+          "$ref": "#/$defs/model153"
         }
       },
       "additionalProperties": false,
@@ -8315,7 +9306,7 @@
         "enabled"
       ]
     },
-    "model303": {
+    "model341": {
       "type": "object",
       "properties": {
         "enabled": {
@@ -8325,7 +9316,7 @@
           ]
         },
         "overrides": {
-          "$ref": "#/$defs/model287"
+          "$ref": "#/$defs/model153"
         }
       },
       "additionalProperties": false,
@@ -8333,525 +9324,7 @@
         "enabled"
       ]
     },
-    "model304": {
-      "type": "object",
-      "properties": {
-        "facets": {
-          "$ref": "#/$defs/model305",
-          "description": "Sparse authoring metadata, scoped to a stable definition, never a display label."
-        },
-        "tables": {
-          "$ref": "#/$defs/model311"
-        },
-        "archetypes": {
-          "$ref": "#/$defs/model313"
-        },
-        "organization": {
-          "$ref": "#/$defs/model318",
-          "description": "Editor organization only. Membership never changes a token's exported identity."
-        },
-        "roles": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/model321"
-          }
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "roles"
-      ]
-    },
-    "model305": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": {
-        "$ref": "#/$defs/model306"
-      }
-    },
-    "model306": {
-      "type": "object",
-      "properties": {
-        "parent": {
-          "type": "string"
-        },
-        "matrix": {
-          "$ref": "#/$defs/model64"
-        },
-        "states": {
-          "$ref": "#/$defs/model307"
-        },
-        "elements": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "label": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false
-    },
-    "model307": {
-      "type": "object",
-      "properties": {
-        "enabled": {
-          "enum": [
-            false,
-            true
-          ]
-        },
-        "active": {
-          "type": "array",
-          "items": {
-            "enum": [
-              "hover",
-              "disabled",
-              "pressed",
-              "selected",
-              "focused"
-            ]
-          }
-        },
-        "rows": {
-          "$ref": "#/$defs/model308"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "enabled",
-        "active"
-      ]
-    },
-    "model308": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": {
-        "$ref": "#/$defs/model309"
-      }
-    },
-    "model309": {
-      "type": "object",
-      "properties": {
-        "hover": {
-          "$ref": "#/$defs/model310"
-        },
-        "disabled": {
-          "$ref": "#/$defs/model310"
-        },
-        "pressed": {
-          "$ref": "#/$defs/model310"
-        },
-        "selected": {
-          "$ref": "#/$defs/model310"
-        },
-        "focused": {
-          "$ref": "#/$defs/model310"
-        }
-      },
-      "additionalProperties": false
-    },
-    "model310": {
-      "type": "object",
-      "properties": {
-        "targets": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "pattern": {
-          "enum": [
-            false,
-            true
-          ]
-        },
-        "locked": {
-          "enum": [
-            false,
-            true
-          ]
-        },
-        "values": {
-          "$ref": "#/$defs/model287"
-        },
-        "copy": {
-          "$ref": "#/$defs/model70"
-        },
-        "initialized": {
-          "enum": [
-            false,
-            true
-          ]
-        },
-        "independent": {
-          "enum": [
-            false,
-            true
-          ]
-        },
-        "source": {
-          "enum": [
-            "hover",
-            "default",
-            "disabled",
-            "pressed",
-            "selected",
-            "focused"
-          ]
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "independent"
-      ]
-    },
-    "model311": {
-      "type": "object",
-      "properties": {},
-      "additionalProperties": {
-        "$ref": "#/$defs/model312"
-      }
-    },
-    "model312": {
-      "type": "object",
-      "properties": {
-        "label": {
-          "type": "string"
-        },
-        "names": {
-          "$ref": "#/$defs/model8"
-        },
-        "channels": {
-          "$ref": "#/$defs/model8"
-        }
-      },
-      "additionalProperties": false
-    },
-    "model313": {
-      "type": "object",
-      "properties": {
-        "controlSurface": {
-          "type": "array",
-          "items": {
-            "anyOf": [
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/$defs/model314"
-                  },
-                  {
-                    "$ref": "#/$defs/model316"
-                  }
-                ]
-              },
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/$defs/model314"
-                  },
-                  {
-                    "$ref": "#/$defs/model317"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        "cardSurface": {
-          "type": "array",
-          "items": {
-            "anyOf": [
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/$defs/model314"
-                  },
-                  {
-                    "$ref": "#/$defs/model316"
-                  }
-                ]
-              },
-              {
-                "allOf": [
-                  {
-                    "$ref": "#/$defs/model314"
-                  },
-                  {
-                    "$ref": "#/$defs/model317"
-                  }
-                ]
-              }
-            ]
-          }
-        }
-      },
-      "additionalProperties": false
-    },
-    "model314": {
-      "type": "object",
-      "properties": {
-        "roleRef": {
-          "type": "string"
-        },
-        "bindings": {
-          "$ref": "#/$defs/model315",
-          "description": "Per mode, then treatment.channel. Core 48 also accepts explicit canonical Meta Color paths."
-        }
-      },
-      "additionalProperties": false
-    },
-    "model315": {
-      "type": "object",
-      "properties": {
-        "light": {
-          "$ref": "#/$defs/model8"
-        },
-        "dark": {
-          "$ref": "#/$defs/model8"
-        }
-      },
-      "additionalProperties": false
-    },
-    "model316": {
-      "type": "object",
-      "properties": {
-        "operation": {
-          "const": "add"
-        },
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "base": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "operation",
-        "id",
-        "name",
-        "base"
-      ]
-    },
-    "model317": {
-      "type": "object",
-      "properties": {
-        "operation": {
-          "const": "override"
-        },
-        "id": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "operation",
-        "id"
-      ]
-    },
-    "model318": {
-      "type": "object",
-      "properties": {
-        "version": {
-          "const": 1
-        },
-        "sections": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/model319"
-          }
-        },
-        "archetypes": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/model320"
-          }
-        },
-        "excluded": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "version",
-        "sections"
-      ]
-    },
-    "model319": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "groups": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/model320"
-          }
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "label",
-        "groups"
-      ]
-    },
-    "model320": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "tokens": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "label",
-        "tokens"
-      ]
-    },
-    "model321": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "path": {
-          "type": "string"
-        },
-        "channels": {
-          "type": "array",
-          "items": {
-            "anyOf": [
-              {
-                "const": "background"
-              },
-              {
-                "const": "foreground"
-              },
-              {
-                "const": "border"
-              },
-              {
-                "const": "effect"
-              },
-              {
-                "type": "string",
-                "pattern": "^background-.*$"
-              },
-              {
-                "type": "string",
-                "pattern": "^foreground-.*$"
-              },
-              {
-                "type": "string",
-                "pattern": "^border-.*$"
-              },
-              {
-                "type": "string",
-                "pattern": "^effect-.*$"
-              }
-            ]
-          }
-        },
-        "channelIds": {
-          "$ref": "#/$defs/model8"
-        },
-        "channelEffects": {
-          "$ref": "#/$defs/model262"
-        },
-        "effect": {
-          "$ref": "#/$defs/model263"
-        },
-        "interactive": {
-          "enum": [
-            false,
-            true
-          ]
-        },
-        "statePattern": {
-          "const": "alma-default"
-        },
-        "values": {
-          "$ref": "#/$defs/model322"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "label",
-        "path",
-        "channels",
-        "interactive",
-        "statePattern",
-        "values"
-      ]
-    },
-    "model322": {
-      "type": "object",
-      "properties": {
-        "background": {
-          "$ref": "#/$defs/model323"
-        },
-        "foreground": {
-          "$ref": "#/$defs/model323"
-        },
-        "border": {
-          "$ref": "#/$defs/model323"
-        },
-        "effect": {
-          "$ref": "#/$defs/model323"
-        }
-      },
-      "additionalProperties": false
-    },
-    "model323": {
-      "type": "object",
-      "properties": {
-        "light": {
-          "type": "string"
-        },
-        "dark": {
-          "type": "string"
-        },
-        "lightOpacityRef": {
-          "type": "string"
-        },
-        "darkOpacityRef": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "light",
-        "dark"
-      ]
-    },
-    "model324": {
+    "model342": {
       "type": "object",
       "properties": {
         "strategy": {
@@ -8880,15 +9353,15 @@
           "description": "Absent in pinned configurations with seed-relative state offsets."
         },
         "toneOffsets": {
-          "$ref": "#/$defs/model217",
+          "$ref": "#/$defs/model259",
           "description": "Independent palette offsets from Default, shared by all Surface variants."
         },
         "channelToneOffsets": {
-          "$ref": "#/$defs/model325",
+          "$ref": "#/$defs/model343",
           "description": "Overrides of the shared state pattern for individual color channels."
         },
         "treatmentPatterns": {
-          "$ref": "#/$defs/model326",
+          "$ref": "#/$defs/model344",
           "description": "Independent Surface state generation for each treatment. Unset entries inherit the previous shared pattern."
         }
       },
@@ -8900,37 +9373,37 @@
         "disabledOpacity"
       ]
     },
-    "model325": {
+    "model343": {
       "type": "object",
       "properties": {
         "foreground": {
-          "$ref": "#/$defs/model217"
+          "$ref": "#/$defs/model259"
         },
         "border": {
-          "$ref": "#/$defs/model217"
+          "$ref": "#/$defs/model259"
         }
       },
       "additionalProperties": false
     },
-    "model326": {
+    "model344": {
       "type": "object",
       "properties": {
         "solid": {
-          "$ref": "#/$defs/model327"
+          "$ref": "#/$defs/model345"
         },
         "subtle": {
-          "$ref": "#/$defs/model327"
+          "$ref": "#/$defs/model345"
         },
         "transparent": {
-          "$ref": "#/$defs/model327"
+          "$ref": "#/$defs/model345"
         },
         "outline": {
-          "$ref": "#/$defs/model327"
+          "$ref": "#/$defs/model345"
         }
       },
       "additionalProperties": false
     },
-    "model327": {
+    "model345": {
       "type": "object",
       "properties": {
         "strategy": {
@@ -8941,10 +9414,10 @@
           ]
         },
         "toneOffsets": {
-          "$ref": "#/$defs/model328"
+          "$ref": "#/$defs/model346"
         },
         "channelToneOffsets": {
-          "$ref": "#/$defs/model325"
+          "$ref": "#/$defs/model343"
         },
         "foregroundToneOffset": {
           "type": "number",
@@ -8961,7 +9434,7 @@
         "toneOffsets"
       ]
     },
-    "model328": {
+    "model346": {
       "type": "object",
       "properties": {
         "hover": {
@@ -8989,7 +9462,7 @@
         "focused"
       ]
     },
-    "model329": {
+    "model347": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
@@ -8999,23 +9472,23 @@
         ]
       }
     },
-    "model330": {
+    "model348": {
       "type": "object",
       "properties": {
         "preset": {
           "enum": [
             "custom",
-            "subtle",
             "opaque",
+            "subtle",
             "layered",
             "glass"
           ]
         },
         "categoryRules": {
-          "$ref": "#/$defs/model331"
+          "$ref": "#/$defs/model349"
         },
         "overrides": {
-          "$ref": "#/$defs/model333"
+          "$ref": "#/$defs/model351"
         }
       },
       "additionalProperties": false,
@@ -9025,14 +9498,14 @@
         "overrides"
       ]
     },
-    "model331": {
+    "model349": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model332"
+        "$ref": "#/$defs/model350"
       }
     },
-    "model332": {
+    "model350": {
       "type": "object",
       "properties": {
         "light": {
@@ -9066,14 +9539,14 @@
       },
       "additionalProperties": false
     },
-    "model333": {
+    "model351": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model334"
+        "$ref": "#/$defs/model352"
       }
     },
-    "model334": {
+    "model352": {
       "type": "object",
       "properties": {
         "light": {
@@ -9107,17 +9580,17 @@
       },
       "additionalProperties": false
     },
-    "model335": {
+    "model353": {
       "type": "object",
       "properties": {
         "animations": {
-          "$ref": "#/$defs/model336"
+          "$ref": "#/$defs/model354"
         },
         "shapes": {
-          "$ref": "#/$defs/model339"
+          "$ref": "#/$defs/model357"
         },
         "materials": {
-          "$ref": "#/$defs/model343"
+          "$ref": "#/$defs/model361"
         },
         "folders": {
           "type": "array",
@@ -9126,10 +9599,10 @@
           }
         },
         "images": {
-          "$ref": "#/$defs/model346"
+          "$ref": "#/$defs/model364"
         },
         "datasets": {
-          "$ref": "#/$defs/model347"
+          "$ref": "#/$defs/model365"
         }
       },
       "additionalProperties": false,
@@ -9139,21 +9612,21 @@
         "datasets"
       ]
     },
-    "model336": {
+    "model354": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
         "allOf": [
           {
-            "$ref": "#/$defs/model337"
+            "$ref": "#/$defs/model355"
           },
           {
-            "$ref": "#/$defs/model338"
+            "$ref": "#/$defs/model356"
           }
         ]
       }
     },
-    "model337": {
+    "model355": {
       "type": "object",
       "properties": {
         "folder": {
@@ -9180,7 +9653,7 @@
         "folder"
       ]
     },
-    "model338": {
+    "model356": {
       "type": "object",
       "properties": {
         "name": {
@@ -9207,14 +9680,14 @@
         "version"
       ]
     },
-    "model339": {
+    "model357": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model340"
+        "$ref": "#/$defs/model358"
       }
     },
-    "model340": {
+    "model358": {
       "type": "object",
       "properties": {
         "version": {
@@ -9251,7 +9724,7 @@
           ]
         },
         "parameters": {
-          "$ref": "#/$defs/model256"
+          "$ref": "#/$defs/model298"
         },
         "scale": {
           "enum": [
@@ -9263,10 +9736,10 @@
           ]
         },
         "content": {
-          "$ref": "#/$defs/model341"
+          "$ref": "#/$defs/model359"
         },
         "vector": {
-          "$ref": "#/$defs/model342"
+          "$ref": "#/$defs/model360"
         }
       },
       "additionalProperties": false,
@@ -9279,7 +9752,7 @@
         "scale"
       ]
     },
-    "model341": {
+    "model359": {
       "type": "object",
       "properties": {
         "x": {
@@ -9303,7 +9776,7 @@
         "height"
       ]
     },
-    "model342": {
+    "model360": {
       "type": "object",
       "properties": {
         "points": {
@@ -9323,7 +9796,7 @@
           }
         },
         "viewBox": {
-          "$ref": "#/$defs/model341"
+          "$ref": "#/$defs/model359"
         },
         "fillRule": {
           "enum": [
@@ -9342,14 +9815,14 @@
         "fillRule"
       ]
     },
-    "model343": {
+    "model361": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model344"
+        "$ref": "#/$defs/model362"
       }
     },
-    "model344": {
+    "model362": {
       "type": "object",
       "properties": {
         "version": {
@@ -9362,10 +9835,10 @@
           "type": "string"
         },
         "preset": {
-          "$ref": "#/$defs/model227"
+          "$ref": "#/$defs/model269"
         },
         "appearances": {
-          "$ref": "#/$defs/model345"
+          "$ref": "#/$defs/model363"
         },
         "folder": {
           "type": "string"
@@ -9394,40 +9867,40 @@
         "folder"
       ]
     },
-    "model345": {
+    "model363": {
       "type": "object",
       "properties": {
         "light": {
-          "$ref": "#/$defs/model235"
+          "$ref": "#/$defs/model277"
         },
         "dark": {
-          "$ref": "#/$defs/model235"
+          "$ref": "#/$defs/model277"
         }
       },
       "additionalProperties": false
     },
-    "model346": {
+    "model364": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
-        "$ref": "#/$defs/model337"
+        "$ref": "#/$defs/model355"
       }
     },
-    "model347": {
+    "model365": {
       "type": "object",
       "properties": {},
       "additionalProperties": {
         "allOf": [
           {
-            "$ref": "#/$defs/model337"
+            "$ref": "#/$defs/model355"
           },
           {
-            "$ref": "#/$defs/model348"
+            "$ref": "#/$defs/model366"
           }
         ]
       }
     },
-    "model348": {
+    "model366": {
       "type": "object",
       "properties": {
         "name": {
@@ -9443,7 +9916,7 @@
         "content"
       ]
     },
-    "model349": {
+    "model367": {
       "type": "object",
       "properties": {
         "paperShaders": {
@@ -9515,7 +9988,7 @@
       },
       "additionalProperties": false
     },
-    "model350": {
+    "model368": {
       "type": "object",
       "properties": {
         "version": {
@@ -9531,7 +10004,7 @@
         "rows": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/model351"
+            "$ref": "#/$defs/model369"
           }
         }
       },
@@ -9541,14 +10014,14 @@
         "rows"
       ]
     },
-    "model351": {
+    "model369": {
       "type": "object",
       "properties": {
         "previous": {
-          "$ref": "#/$defs/model58"
+          "$ref": "#/$defs/model67"
         },
         "baseline": {
-          "$ref": "#/$defs/model58"
+          "$ref": "#/$defs/model67"
         }
       },
       "additionalProperties": false,

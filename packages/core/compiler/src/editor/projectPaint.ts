@@ -30,7 +30,7 @@ function paintIntent(revision?:Revision){
  return isSparseVersion(revision?.version)?'neutral':'action'
 }
 function paintChannels(revision:Revision){
- return ['background','foreground','border',...revision?.version===52?['borderSeparator']:[]]
+ return ['background','foreground','border',...revision?.version===53?['borderSeparator']:[]]
 }
 export function paintPalette(resolve:(id:string,mode:ThemeMode)=>FiniteRGBA,mode:ThemeMode,revision?:Revision){
  const output:Record<string,string>={};

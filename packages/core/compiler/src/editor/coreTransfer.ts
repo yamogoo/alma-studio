@@ -11,7 +11,7 @@ import {assertValid} from './dtcg/validator'
 import {assertSafeEditableConfig,parseTokenJson} from './importSafety'
 import {importTokenDocument} from './tokenIo'
 
-// Classic 52 reads the neutral InputSurface source from legacy authoring
+// Classic 53 reads the neutral InputSurface source from legacy authoring
 // slots. Only transport the shared channels consumed by classicAppearance.
 function surfacePaths(){
   const pairs=new Map<string,string>()

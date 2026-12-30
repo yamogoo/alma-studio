@@ -3,7 +3,7 @@ import {initialize,generateTokenDocument,readRegistry,productArtifact,webFiles} 
 import {defaultDirectory,editDirectory,effectiveDirectory,validateDirectory,treeRoot,type TreeEdit} from '../src/editor/themeTree'
 
 it('validates moves and preserves membership order through rename, ungroup and reopen',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const items=['text','icon','thumbnail'].map(value=>({value:'archetypes/'+value,label:value}))
  const directory=defaultDirectory([{id:'content',label:'Content',standalone:false,items}],[])
  const group='group/content',folder='group/new',sub='group/sub'
@@ -31,7 +31,7 @@ it('validates moves and preserves membership order through rename, ungroup and r
 },60000)
 
 it('restores a preset name without reseeding, moving or changing its authored choices',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const id='archetypes/controlSurface'
  const path='theme/default/'+id
  const custom='themes/extends/child'
@@ -54,7 +54,7 @@ it('restores a preset name without reseeding, moving or changing its authored ch
 },30000)
 
 it('keeps public IDs and Button output identical after moving, renaming and resetting ControlSurface',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const id='archetypes/controlSurface',base='group/base',nested='group/nested'
  const items=[{value:id,label:'ControlSurface'}]
  const names=new Map([[base,'Base Surfaces'],[id,'ControlSurface']])
@@ -89,7 +89,7 @@ import {createArchetype,addElement,removeElement} from '../src/editor/themeDefin
 import {updateVisualPolicy,visualId} from '../src/editor/visualStates'
 import {enableAxis,attachOption,contextPath} from '../src/editor/themeFacets'
 it('protects links into an element in active and dormant matrices',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const rail=createArchetype(config,'Rail')
  const thumb=addElement(config,rail,'Thumb',['background'],'neutral/100')
  const track=addElement(config,rail,'Track',['background'],'neutral/300')
@@ -121,7 +121,7 @@ it('protects links into an element in active and dormant matrices',()=>{
 
 import {reviewThemeRemoval} from '../src/editor/themeRemoval'
 it('reviews group removal against external aliases and never deletes an external consumer',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const rail=createArchetype(config,'Rail')
  const thumb=addElement(config,rail,'Thumb',['background'],'neutral/100')
  const group='group/rail'

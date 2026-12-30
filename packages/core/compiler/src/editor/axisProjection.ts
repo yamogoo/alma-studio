@@ -34,7 +34,7 @@ export function removalScopes(config:ThemeBuilderConfig,current:string,axis:Vari
 export function projectAxis(config:ThemeBuilderConfig,{owner,axis,preferred,survivors}:RemovalChoice):Projection {
  const source=ownerMatrix(config,owner)
  const domain=source?.axes[axis]
- if(!source||!domain||config.themes.revision?.version!==52)throw Error('Missing editable axis '+owner+' · '+axis)
+ if(!source||!domain||config.themes.revision?.version!==53)throw Error('Missing editable axis '+owner+' · '+axis)
  assertMatrix(owner,source)
  const conflicts:string[]=[]
  const target:ThemeMatrix={version:2,axes:structuredClone(source.axes),pairs:{}}

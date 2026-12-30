@@ -3,7 +3,7 @@ import {borderPattern} from './borderPattern';
 import {shapeBindings} from './shapeAssets'
 import {themeTypography} from './themeGeometry';
 import {visualModules,visualModuleRoles,almaCodeRoleSchema,moduleThemeAliases,resolveColorSteps,type ThemeBuilderConfig,type ThemeMode} from './domain';
-import {metaColors,metaColorEntries,validateKeyShifts,validateKeyBindings} from './metaColors';
+import {boundMeta,metaColors,metaColorEntries,validateKeyShifts,validateKeyBindings} from './metaColors';
 import {emptyScopes,themeRegistry,type ThemeDefinition,type ThemeRegistry,type ThemeScopes} from './themeScopes';
 import {luminance,parse} from './contrast';
 
@@ -30,13 +30,13 @@ export function scopeRegistry(config:ThemeBuilderConfig, colors:readonly {name:s
  const aliases=moduleThemeAliases(config.themes.modules,resolveColorSteps(config.colors));
  const builtins:ThemeDefinition[]=[];
  for(const mode of ['light','dark'] as const) {
-  builtins.push({id:mode,domain:'ui',name:mode==='light'?'Light':'Dark',values:Object.fromEntries([...metaColors(config).map(row=>[row.name,row[mode]]),...aliases.filter(r=>r.extension!=='code').map(row=>[row.id,row[mode]])])});
+  builtins.push({id:mode,domain:'ui',name:mode==='light'?'Light':'Dark',values:Object.fromEntries([...metaColors(config).filter(boundMeta).map(row=>[row.name,row[mode]]),...aliases.filter(r=>r.extension!=='code').map(row=>[row.id,row[mode]])])});
   builtins.push({id:mode==='light'?'day':'night',domain:'syntax',name:mode==='light'?'Day':'Night',
     values:Object.fromEntries(aliases.filter(r=>r.extension==='code').map(row=>[row.id,row[mode]]))});
  }
  const registry=themeRegistry(builtins,activeSyntaxScopes(config,scopes),new Set(colors.map(row=>row.name)));
  const roles=colors.filter(row=>'sourceRef' in row);
- const available=new Set((roles.length?roles:colors).map(row=>row.name));
+ const available=new Set(colors.filter(row=>!roles.length||'sourceRef' in row||/^(seed|scale)\//.test(row.name)).map(row=>row.name));
  for(const theme of scopes.definitions)if(theme.domain==='ui'){
   const effective=registry.values(theme);
   validateKeyShifts(config,uiMode(registry,theme),Object.fromEntries(Object.entries(effective).filter(([key])=>!key.includes('/')).map(([name,value])=>[name,value.ref])),available,theme.name);
@@ -46,7 +46,8 @@ export function scopeRegistry(config:ThemeBuilderConfig, colors:readonly {name:s
 
 // Check the proposed document before changing history or compiling an export.
 export function validateThemeColors(config:ThemeBuilderConfig,roles:readonly {name:string}[],palette:readonly {name:string}[]) {
- validateKeyBindings(config,roles);
+ const references=palette.filter(row=>/^(seed|scale)\//.test(row.name))
+ validateKeyBindings(config,[...roles,...references]);
  if(config.themes.default?.scopes)scopeRegistry(config,[...palette,...roles]);
 }
 
@@ -60,6 +61,7 @@ export function uiThemeConfig(config:ThemeBuilderConfig,registry:ThemeRegistry,t
  const {color:values}=registry.authoring(theme.id);
  const draft=JSON.parse(JSON.stringify(config)) as ThemeBuilderConfig;
  for(const [name,color] of metaColorEntries(draft)) {
+  if(!boundMeta(color))continue
   color[mode]=values[name].ref;
   if(color.fromSurface && values[name].from!==mode)delete color.fromSurface[mode];
  }

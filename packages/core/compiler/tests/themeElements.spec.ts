@@ -9,7 +9,7 @@ import type {ThemeBuilderConfig} from '../src/editor/domain'
 
 const reopen=(config:ThemeBuilderConfig)=>initialize({draft:{version:2,config:JSON.parse(JSON.stringify(config))}}).config
 it('keeps element identity on rename and move, rebases only internal edges on duplicate',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const rail=createArchetype(config,'Rail')
  const thumb=addElement(config,rail,'Thumb',['background','border'],'neutral/100')
  const track=addElement(config,rail,'Track',['background'],'neutral/200')
@@ -47,7 +47,7 @@ it('keeps element identity on rename and move, rebases only internal edges on du
 },90000)
 
 it('renames, reorders, resets and copies Scrollbar without modifying preset bindings',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const thumb=scrollRoot+'/thumb',track=scrollRoot+'/track'
  const renamed=editElement(config,thumb,'rename','Slider').config
  const moved=editElement(renamed,thumb,'up').config
@@ -69,7 +69,7 @@ it('renames, reorders, resets and copies Scrollbar without modifying preset bind
 },60000)
 
 it('ignores path-shaped display names during dependency review and retains actual dormant edges',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const rail=createArchetype(config,'Rail')
  const thumb=addElement(config,rail,'Thumb',['background'],'neutral/100')
  const ink=thumb+'/background'

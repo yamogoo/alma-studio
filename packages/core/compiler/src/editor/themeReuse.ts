@@ -121,7 +121,7 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
  const facets=ext.facets??={}
  const next=structuredClone(directory)
  const container=next.find(item=>item.tokens.includes(id))
- if(!facets||!container||id===treeRoot||candidate.themes.revision?.version!==52)throw Error('Choose an editable archetype')
+ if(!facets||!container||id===treeRoot||candidate.themes.revision?.version!==53)throw Error('Choose an editable archetype')
  const ids=new Map<string,string>()
  const groups=new Map(next.map(g=>[g.id,g]))
  const linked=action==='extend'
@@ -237,7 +237,7 @@ export function editElement(input:ThemeBuilderConfig,id:string,action:ElementEdi
  const ext=config.themes.extended
  const members=authoredParts(config,owner)??definitionPaths(owner,config.themes.aliases.map(a=>a.exportId??a.id))
  const index=members.indexOf(id)
- if(config.themes.revision?.version!==52||owner===id||index<0)throw Error('Missing element '+id)
+ if(config.themes.revision?.version!==53||owner===id||index<0)throw Error('Missing element '+id)
  const schema:ArchetypeFacets=(ext.facets??={})[owner]??={}
  if(action==='up'||action==='down'){
    const next=index+(action==='up'?-1:1)
@@ -331,7 +331,7 @@ export function moveElement(input:ThemeBuilderConfig,id:string,destination:strin
  const config=structuredClone(input)
  const {facets,tables}=config.themes.extended
  const from=facets?.[owner],to=facets?.[destination]
- if(config.themes.revision?.version!==52||owner===destination||
+ if(config.themes.revision?.version!==53||owner===destination||
     !owner.startsWith(customRoot)||!destination.startsWith(customRoot)||
     !from?.elements?.includes(id)||!to?.elements||!tables?.[id]?.channels)
    throw Error('Choose a different editable multipart archetype')

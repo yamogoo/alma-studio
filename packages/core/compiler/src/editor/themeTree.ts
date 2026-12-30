@@ -55,7 +55,7 @@ export function effectiveDirectory(config:ThemeBuilderConfig,defaults:ThemeDirec
  return [{...saved[0],tokens:[...saved[0].tokens,...extra.map(item=>item.value)]},...saved.slice(1)]
 }
 export function editDirectory(config:ThemeBuilderConfig,directory:ThemeDirectory,items:TreeItem[],edit:TreeEdit,presetNames?:ReadonlyMap<string,string>){
- if(config.themes.revision?.version!==52)throw Error('Editable groups require Core 52')
+ if(config.themes.revision?.version!==53)throw Error('Editable groups require Core 53')
  const next=directory.map(group=>({...group,tokens:[...group.tokens]}))
  const index=new Map(next.map(group=>[group.id,group]))
  const entries=new Map(items.map(item=>[item.value,item.label]))

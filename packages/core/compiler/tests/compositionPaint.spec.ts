@@ -32,8 +32,8 @@ it('projects only registered paint and its varying dependencies, preserving zero
     .toThrow('Missing paired appearance dark')
 })
 
-it('preserves the Core 52 registry and default export, including the original public names', () => {
-  const registry = readRegistry(initialize({revision:52}).config)
+it('preserves the Core 53 registry and default export, including the original public names', () => {
+  const registry = readRegistry(initialize({revision:53}).config)
   const options = {prefix:'test'}
   const original = renderTokens(registry, options)
   const candidate = renderTokens(registry, options, 'referenced', true)

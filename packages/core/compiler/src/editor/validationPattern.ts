@@ -59,7 +59,7 @@ export function createValidation(config:ThemeBuilderConfig) {
         const direction=mode==='light'?1:-1
         const step=Number(meta[role][mode].split('/').at(-1))
         // The shared Default edge must also contrast with the pressed Outline fill.
-        const lightWarning=config.themes.revision?.version===52&&role==='warning'&&mode==='light'
+        const lightWarning=config.themes.revision?.version===53&&role==='warning'&&mode==='light'
         const offset=channel==='background'?-4:lightWarning?3:channel==='foreground'?2:1
         return role+'/'+moveScaleStep(step,direction*(offset+(state==='default'?0:state==='pressed'?2:1)),steps)
       }
@@ -85,7 +85,7 @@ export function validatePattern(config:ThemeBuilderConfig){
     check(path,rows,states)
     for(const [state,paint] of Object.entries(rows)){
       check(path+'.'+state,paint,['light','dark','opacityRef'])
-      if(config.themes.revision!.version>=52&&paint.opacityRef!==undefined&&
+      if(config.themes.revision!.version>=53&&paint.opacityRef!==undefined&&
          !config.foundations.alphaSteps.some(step=>paint.opacityRef==='opacity/'+step))
         throw Error('Invalid Validation opacity '+path+'.'+state+'.opacityRef')
       for(const mode of ['light','dark'] as const)

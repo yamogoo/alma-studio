@@ -21,7 +21,7 @@ const ownerPath=(id:string)=>id.startsWith(customRoot)?id:'theme/default/'+id
 
 /** Review on a detached snapshot. Do not retain a registry in the editor. */
 export function reviewThemeRemoval({config,directory,id,consumers,replace={}}:RemovalScope){
- if(config.themes.revision?.version!==52||id===treeRoot)throw Error('Choose an editable tree entry')
+ if(config.themes.revision?.version!==53||id===treeRoot)throw Error('Choose an editable tree entry')
  validateDirectory(directory)
  const groups=new Map(directory.map(g=>[g.id,g]))
  if(!directory.some(g=>g.tokens.includes(id)))throw Error('Unknown entry '+id)
@@ -200,7 +200,7 @@ export function reviewThemeRestore({config,directory,id}:RemovalScope){
  const conflicts:string[]=[]
  const paths:string[]=[]
  validateDirectory(directory)
- if(config.themes.revision?.version!==52||!org?.excluded?.includes(root))throw Error('Missing preset exclusion '+root)
+ if(config.themes.revision?.version!==53||!org?.excluded?.includes(root))throw Error('Missing preset exclusion '+root)
  if(directory.some(g=>g.tokens.includes(id))||ext.facets?.[root])conflicts.push('Occupied archetype ID '+id)
  const label=id.split('/').at(-1)!.toLowerCase()
  if(directory[0].tokens.some(key=>(directory.find(g=>g.id===key)?.label??ext.facets?.[ownerPath(key)]?.label)?.replaceAll(' ','').toLowerCase()===label))
@@ -242,7 +242,7 @@ export function reviewFacetOption({config,owner,axis,key,action,consumers}:Facet
   const geometry=owner.startsWith(geometryRoot)
   const matrix=ownerMatrix(next,owner)
   const domain=matrix?.axes[axis]
-  if(config.themes.revision?.version!==52||!matrix||!domain?.choices.includes(key)||domain.initial===key)
+  if(config.themes.revision?.version!==53||!matrix||!domain?.choices.includes(key)||domain.initial===key)
     throw Error('Choose a non-default option')
   if(!['disable','detach','delete','restore'].includes(action))throw Error('Unknown option action')
   assertMatrix(owner,matrix)

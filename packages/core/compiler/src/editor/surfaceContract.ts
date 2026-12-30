@@ -50,11 +50,11 @@ export function surfaceContracts(config:ThemeBuilderConfig){
     }:{}),
     tooltip:{root:'theme/default/archetypes/tooltip',intents:['inverse'] as const,defaultIntent:'inverse' as const,
       channels:['background','foreground','border']},
-    controlSurface:{...shared,...(revision.version===52?{treatments:activeTreatments(revision,'controlSurface')}:{}),...extensions('controlSurface'),root:CONTROL_SURFACE_ROOT,axes:surfaceAxes('controlSurface',revision),
+    controlSurface:{...shared,...(revision.version===53?{treatments:activeTreatments(revision,'controlSurface')}:{}),...extensions('controlSurface'),root:CONTROL_SURFACE_ROOT,axes:surfaceAxes('controlSurface',revision),
       channels:classic?['background','foreground','border']:['background','foreground','border','effect'],intents:intents('controlSurface'),
       ...(sparse?{defaultIntent:'neutral',sources:Object.fromEntries(intentDefinitions(config,'controlSurface').map(d=>[d.name,d.roleRef]))}:
         {prominence:{...capability,supported:true,values:activeLevels(revision),transition:'reviewProminence',requiresChangeSet:true}})},
-    cardSurface:{...shared,...(revision.version===52?{treatments:activeTreatments(revision,'cardSurface')}:{}),...extensions('cardSurface'),root:CARD_SURFACE_ROOT,axes:surfaceAxes('cardSurface',revision),
+    cardSurface:{...shared,...(revision.version===53?{treatments:activeTreatments(revision,'cardSurface')}:{}),...extensions('cardSurface'),root:CARD_SURFACE_ROOT,axes:surfaceAxes('cardSurface',revision),
       channels:classic?['background','foreground','foreground.low','border','effect','material']:sparse?['background','foreground','border','effect','material']:['background','foreground','border'],intents:intents('cardSurface').filter(name=>!classic||name!=='item'),
       ...(sparse?{statesByIntent:Object.fromEntries(intents('cardSurface').filter(name=>!classic||name!=='item').map(name=>[name,cardStates(name,config.themes.states,revision.version)]))}:{}),
       materials:['none',...Object.keys(presets(projectMaterials(config)??{}))],

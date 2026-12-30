@@ -1,4 +1,4 @@
-import {initialContext,authoredParts,ownsFacetPath,baseElement,facetOwner,scrollRoot,assertMatrix,inactivePart,matrixChannels,type ThemeMatrix} from './themeFacets'
+import {contextOf,initialContext,authoredParts,ownsFacetPath,baseElement,facetOwner,scrollRoot,assertMatrix,inactivePart,matrixChannels,type ThemeMatrix} from './themeFacets'
 import type {ControlState, PaintRow} from './intentPolicy'
 import type {ThemeBuilderConfig,ThemeMode,ResolvedAlias} from './domain'
 import type {ContrastGraph} from './contrast'
@@ -23,7 +23,7 @@ export interface ThemeTable {
   channels?:Record<string,string>
 }
 export function editDefinition(config:ThemeBuilderConfig,id:string){
-  if(config.themes.revision?.version!==52)throw Error('Editable definitions require Core 52')
+  if(config.themes.revision?.version!==53)throw Error('Editable definitions require Core 53')
   return (config.themes.extended.tables??={})[id]??={}
 }
 // Follow the same element suffix as the linked paint coordinates. Omitting
@@ -76,7 +76,7 @@ export {scrollRoot,facetOwner,facetSchema} from './themeFacets'
 export function assertFacetOwners(config:ThemeBuilderConfig){
  const {tables,facets}=config.themes.extended
  if(!tables&&!facets)return
- if(config.themes.revision?.version!==52)throw Error('Editable definitions require Core 52')
+ if(config.themes.revision?.version!==53)throw Error('Editable definitions require Core 53')
  const seen=new Set<string>()
  for(const [key,entry] of Object.entries(tables??{})){
    if(Object.keys(entry).some(field=>!['names','channels','label'].includes(field)))
@@ -172,7 +172,13 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
       throw Error('Missing or stateful visual owner '+owner)
     const partOf=(base:string)=>extra.get(base)??visualPart(base)
     if(facet.matrix){
-      const contextual=matrixChannels(facet.matrix,bases,extra,partOf,alias)
+      const mode=config.axes?.appearance[config.axes.selection.appearance]
+      const firstPair=initialContext(facet.matrix)
+      const contextual=matrixChannels(facet.matrix,bases.filter(row=>{
+        if(mode?.colorSelections?.[row.id])return false
+        const context=contextOf(facet.matrix,row.id)
+        return !context||context===firstPair
+      }),extra,partOf,alias)
       const first=initialContext(facet.matrix)
       if(first)for(const base of bases)extra.set(base.id,partOf(base.id)+'/'+first)
       for(const token of contextual){
@@ -288,7 +294,7 @@ export function definitionPaths(owner:string,paths:readonly string[]){
 }
 
 export function updateVisualPolicy(config:ThemeBuilderConfig,owner:string,change:(p:VisualStates)=>void){
-  if(config.themes.revision?.version!==52)throw Error('Editable definitions require Core 52')
+  if(config.themes.revision?.version!==53)throw Error('Editable definitions require Core 53')
   const root=facetOwner(config,owner)
   const schema=(config.themes.extended.facets??={})[root]??={}
   const policy:VisualStates=structuredClone(schema.states??{enabled:false,active:[]})

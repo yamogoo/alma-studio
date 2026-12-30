@@ -6,7 +6,7 @@ import {reviewAxisRemoval} from '../src/editor/axisRemoval'
 import {projectAxis,removalScopes} from '../src/editor/axisProjection'
 
 function setup(){
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const owner=createArchetype(config,'Rail')
  const base=addElement(config,owner,'Thumb',['background'],'neutral/100')+'/background'
  addElement(config,owner,'Track',['background'],'neutral/300')
@@ -63,7 +63,7 @@ it('promotes one reviewed row to scalar and preserves its complete paint',()=>{
 },90000)
 
 it('preserves the numeric geometry channel when projecting a local Gap axis',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const owner=geometryRoot+'view'
  const axis='variant-gap'
  enableAxis(config,owner,axis,'Gap')
@@ -81,7 +81,7 @@ import {initialContext} from '../src/editor/themeFacets'
 import {updateVisualPolicy,setVariantValue,visualId} from '../src/editor/visualStates'
 
 it.each(['controlSurface','itemSurface','cardSurface','inputSurface'])('keeps named initial pairs while authoring a local axis on %s',family=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const id='archetypes/'+family
  const before=JSON.stringify(config)
  const {candidate, id:owner}=reuseTheme({config,directory:[{id:treeRoot,label:'Root',tokens:[id]}],id,action:family==='cardSurface'?'duplicate':'extend',label:'New '+family})
@@ -99,7 +99,7 @@ it.each(['controlSurface','itemSurface','cardSurface','inputSurface'])('keeps na
 },120000)
 
 it('projects a named preset dimension without changing the owner or its remaining states',()=>{
- const {config}=initialize({revision:52})
+ const {config}=initialize({revision:53})
  const id='archetypes/cardSurface'
  const {candidate,id:owner}=reuseTheme({config,directory:[{id:treeRoot,label:'Root',tokens:[id]}],id,action:'duplicate',label:'Local panels'})
  const plan=reviewAxisRemoval({config:candidate,choices:[{owner,axis:'intent'}],reviewed:true})

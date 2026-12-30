@@ -11,7 +11,8 @@ import type {SemanticAlias, ThemeBuilderConfig} from './domain';
 export const requiredMetaColors=['action','neutral','accent','success','danger','warning','info',...actionVariants.map(key=>'action-'+key)]
 export const mandatoryColors=(config:ThemeBuilderConfig)=>withoutPreset(config)?[]:isClassicVersion(config.themes.revision?.version)
   ? requiredMetaColors.filter(name=>name!=='action-link') : requiredMetaColors
-export type MetaColor = {name: string; sourceName?:string; label?:string; description?:string; fromSurface?:Partial<Record<'light'|'dark',boolean>>; lightOpacityRef?:string; darkOpacityRef?:string; light: string; dark: string};
+/** The public key is the record key. Identity survives reviewed key changes. */
+export type MetaColor = {id?:string; name: string; sourceName?:string; label?:string; description?:string; fromSurface?:Partial<Record<'light'|'dark',boolean>>; lightOpacityRef?:string; darkOpacityRef?:string; light: string; dark: string};
 export * from './keyColorReference';
 const keyName=(role:string)=>role.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase());
 export function surfaceColors(config:ThemeBuilderConfig):MetaColor[] {
@@ -86,9 +87,22 @@ export function metaColorEntries(config:ThemeBuilderConfig){
   )
 }
 
+export function metaIdentity(row:Pick<MetaColor,'id'|'name'>) {
+  return row.id ?? 'meta:'+row.name
+}
+export function boundMeta(row:Omit<MetaColor,'name'>) {
+  return !(row.id && row.light==='' && row.dark==='')
+}
 export function metaColors(config: ThemeBuilderConfig): MetaColor[] {
   const rows=config.themes.default?.meta?.color;
   if(!rows)return [];
+  const identities=new Set<string>()
+  for(const [name,row] of metaColorEntries(config)){
+    const id=metaIdentity({...row,name})
+    if(typeof id!=='string'||!id.trim()||identities.has(id))throw Error('Invalid or duplicate Meta Color identity '+id)
+    if(!boundMeta(row)&&mandatoryColors(config).includes(name))throw Error('Required Meta Color '+name+' needs a source')
+    identities.add(id)
+  }
   const defaults=new Map(surfaceColors(config).map(row=>[row.name,row]));
   if(isSparseVersion(config.themes.revision?.version)){
     const action=rows.action
@@ -123,6 +137,7 @@ export function saveKeyColors(config:ThemeBuilderConfig, rows:MetaColor[]) {
     for(const name of Object.keys(config.themes.default?.meta?.color??{}))
       if(!names.has(name)&&used.has(metaColorPath(name)))throw Error('Choose a replacement for '+name)
     for(const row of rows){
+      if(!boundMeta(row))continue
       roleStep(row.light)
       roleStep(row.dark)
     }
@@ -212,6 +227,7 @@ function rewriteReferences(config:ThemeBuilderConfig, replace:(ref:string)=>stri
     if(t.revision)visit(mode.backgroundSources)
   }
   if(t.revision){
+    visit(t.revision.input)
     visit(t.revision.relative)
     visit(t.revision.appearanceBindings)
     visit(t.contrast?.pairs)
@@ -232,7 +248,12 @@ function moveKey(config:ThemeBuilderConfig,name:string,next:string){
   }
   for(const theme of config.themes.default?.scopes?.definitions??[])
     if(theme.domain==='ui')rekey(theme.values,name,next)
-  for(const mode of Object.values(config.axes?.appearance??{}))rekey(mode.colorOverrides,from,to)
+  for(const mode of Object.values(config.axes?.appearance??{})){
+    rekey(mode.colorOverrides,from,to)
+    rekey(mode.opacityOverrides,from,to)
+  }
+  rekey(config.themes.transparency.overrides,from,to)
+  for(const bindings of Object.values(config.themes.revision?.appearanceBindings??{}))rekey(bindings,from,to)
   rekey(config.themes.contrast?.backdrops,from,to)
   for(const group of config.themes.extended.organization?.sections.flatMap(section=>section.groups)??[]){
     if(group.tokens.includes('color:'+name))moves.push(()=>{
@@ -250,8 +271,9 @@ export function renameKeyColor(config:ThemeBuilderConfig,name:string,next:string
     next==='prototype'||next in Object.prototype||Object.hasOwn(rows,next))throw Error('Invalid Key Color rename')
   moveKey(config,name,next)
   const row=rows[name]
-  rows[next]={...row,sourceName:row.sourceName??name}
-  delete rows[name]
+  const renamed={...row,id:metaIdentity({...row,name}),sourceName:row.sourceName??name}
+  config.themes.default!.meta!.color=Object.fromEntries(Object.entries(rows).map(([key,value])=>
+    key===name?[next,renamed]:[key,value])) as typeof rows
 }
 
 export function replaceKeyColor(config:ThemeBuilderConfig,name:string,replacement?:string) {
@@ -282,7 +304,7 @@ export function offsetStep(key:string, source:string, steps:readonly number[], o
 /** A shared color points only to a palette or role stop. The consumer owns its opacity. */
 export function metaColorAliases(config: ThemeBuilderConfig): SemanticAlias[] {
   const names = new Set<string>();
-  return metaColors(config).map(({name, label, light, dark, lightOpacityRef, darkOpacityRef, fromSurface}) => {
+  return metaColors(config).filter(boundMeta).map(({name, label, light, dark, lightOpacityRef, darkOpacityRef, fromSurface}) => {
     if (isClassicVersion(config.themes.revision?.version)&&name==='patterns'||!validMetaName(name) || names.has(name)) throw new Error('Invalid or duplicate Key Color name '+name);
     names.add(name);
     try { roleStep(light); roleStep(dark); } catch {
@@ -323,6 +345,7 @@ export function metaColorUses(config: ThemeBuilderConfig): Map<string, Set<strin
     if((['light','dark'] as const).some(mode=>resolveBaseColor(surfaceBases,path,mode)?.reference===ref))visit(ref,path);
   }
   if(config.themes.revision){
+    visit(config.themes.revision.input,'input')
     visit(config.themes.revision.relative,'relative')
     if(!withoutPreset(config)&&isSparseVersion(config.themes.revision.version)&&(!config.themes.revision.manualInverse?.light||!config.themes.revision.manualInverse?.dark))
       visit(metaColorPath('action'),metaColorPath('action-inverse'))
@@ -370,9 +393,9 @@ export function validateKeyBindings(config:ThemeBuilderConfig, roles:readonly {n
   const colors=metaColors(config);
   const available=new Set(roles.map(r=>r.name));
   for(const path of metaColorUses(config).keys()) {
-    if(!colors.some(color=>metaColorPath(color.name)===path)) throw Error('Missing key '+path);
+    if(!colors.some(color=>boundMeta(color)&&metaColorPath(color.name)===path)) throw Error('Missing key '+path);
   }
   for(const mode of ['light','dark'] as const) {
-    validateKeyShifts(config,mode,Object.fromEntries(colors.map(c=>[c.name,c[mode]])),available,mode);
+    validateKeyShifts(config,mode,Object.fromEntries(colors.filter(boundMeta).map(c=>[c.name,c[mode]])),available,mode);
   }
 }

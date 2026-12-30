@@ -60,7 +60,7 @@ it('migrates only a reviewed revision and validates a portable control, input an
  const {generated}=buildTheme(config,'light')
  const rules=productRules(config,generated,product)
  expect(rules.version).toBe(2)
- expect(rules.core).toBe(52)
+ expect(rules.core).toBe(53)
  expect(rules.recipes.Button.facets.intent).toEqual(['accent','danger'])
  expect(rules.recipes.Button.facets.prominence).toBeUndefined()
  const delivery=productDelivery(rules,{viewport:1024,container:320,pointer:true,touch:true,keyboard:true,supported:['Sheet','Popover']},config)

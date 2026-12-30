@@ -54,8 +54,8 @@ export function configurationRoles(core:ThemeBuilderConfig) {
 // A ProductDS can replace a token in a linked rule, but cannot create
 // a new selector, remove a lock, or copy a whole inherited recipe.
 function applyRecipePatch(config:ThemeBuilderConfig,patch:RecipeOverrides){
-  if(config.themes.revision?.version!==52||config.components.consumerScope==='disconnected')
-    throw Error('A ProductDS recipe patch requires connected Core 52')
+  if(config.themes.revision?.version!==53||config.components.consumerScope==='disconnected')
+    throw Error('A ProductDS recipe patch requires connected Core 53')
   validateRecipeBindings(patch)
   const seen=new Set<string>()
   for(const [appearance,owners] of Object.entries(patch.appearances)){

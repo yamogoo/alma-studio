@@ -1,7 +1,7 @@
 import {type ThemeModuleId,type ModuleAssignment,type AppearanceSection} from './themeModules'
 import {platformEnabled} from './platformScope'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
-import {inverseReference,metaColorPath} from './metaColors'
+import {inverseReference,metaColorPath,isMetaColor} from './metaColors'
 import { themeTypography } from './themeGeometry';
 import {readingProfile} from './typographyMigration'
 import { densityReference } from '@alma-tokens/core-tokens/product';
@@ -20,6 +20,7 @@ export interface AppearanceMode {
   sections?:AppearanceSection[]
   /** Newly created sections do not opt into legacy project-wide contributions. */
   localSections?:Array<'modules'|'extensions'>
+  colorSelections?:Record<string,import('./selectionSources').PaintChoice>
   opacityOverrides?:Record<string,import('./domain').AlphaSelection>
   modules?:Partial<Record<ThemeModuleId,ModuleAssignment|null>>
   backgroundSources?:Record<string,import('@alma-tokens/tokens/backgrounds').BackgroundSource>;id:AppearanceModeId;label:string;colorMode:"light"|"dark";colorOverrides:Record<string,string>; backgrounds?:Record<string,BackgroundAppearance>; backgroundLayers?:import('@alma-tokens/tokens/backgrounds').BackgroundBindings; inherits?:"light"|"dark";typographyOverrides?:Partial<Pick<ThemeBuilderConfig["typography"],"sansFont"|"displayFont"|"monoFont"|"baseSize"|"lineHeightMode">>}
@@ -83,7 +84,14 @@ export function resolveThemeAxes(config:ThemeBuilderConfig,axes:ThemeAxes,aliase
  const geometry=config.themes.default?.geometry;
  const typography=geometry?themeTypography(foundation,[{id:'default',geometry}]).effective:foundation;
  const source=clone(axes.density[context.density]),dimensions=config.relationships?resolveLayoutRelationships(source,config.relationships,context.density):source;
- return{context,aliases:aliases.map(alias=>({...alias,[appearance.colorMode]:colorOverrides[alias.id]??alias[appearance.colorMode],[`${appearance.colorMode}Origin`]:colorOverrides[alias.id]!==undefined?"user":alias[`${appearance.colorMode}Origin`]})),dimensions,platform:!platformEnabled(config)?[]:[{id:"platform/interaction/minTargetSize",type:"number",value:axes.platform[context.platform].minTargetSize}],typography};
+ return{context,aliases:aliases.map(alias=>{
+   const mode=appearance.colorMode
+   const alpha=appearance.opacityOverrides?.[alias.id]??base?.opacityOverrides?.[alias.id]
+   const opacity=isMetaColor(alias.id)&&alpha?.startsWith('alpha/')?alpha.replace('alpha/','opacity/'):undefined
+   return {...alias,[mode]:colorOverrides[alias.id]??alias[mode],
+     ...(opacity?{[`${mode}OpacityRef`]:opacity}:{}),
+     [`${mode}Origin`]:colorOverrides[alias.id]!==undefined?'user':alias[`${mode}Origin`]}
+  }),dimensions,platform:!platformEnabled(config)?[]:[{id:"platform/interaction/minTargetSize",type:"number",value:axes.platform[context.platform].minTargetSize}],typography};
 }
 
 export function applyConfigurationPreset(axes:ThemeAxes,presetId:string):void{const preset=axes.presets.find(item=>item.id===presetId);if(preset)axes.selection={...preset.selection}}

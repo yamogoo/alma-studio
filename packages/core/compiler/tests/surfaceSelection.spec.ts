@@ -4,7 +4,7 @@ import {expect,it} from 'vitest'
 import {definition,emptyProduct,intentDefinitions,availableSurface,buildTheme,controlPaintState,initialize,previewControlRow,readRegistry,reviewSurfaceSelection,
   validateSurfaces,type SurfaceSelection} from '../src'
 
-const {config}=initialize({revision:52})
+const {config}=initialize({revision:53})
 const control='controlSurface'
 const owner=(selection:SurfaceSelection)=>{
  const next=structuredClone(config)
