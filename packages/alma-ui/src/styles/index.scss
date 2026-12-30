@@ -9,6 +9,7 @@
 @use "./extensions";
 @use "./catalog";
 @use "./recipes/popover";
+@use "../../../tokens/scss/recipes/dialog";
 
 :root {
   font-family: var(--#{$prefix}-typography-body-md-fontfamily);

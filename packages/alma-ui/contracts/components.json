@@ -5745,6 +5745,10 @@
           "type": "String",
           "required": false
         },
+        "closeLabel": {
+          "type": "String",
+          "required": false
+        },
         "contentClass": {
           "type": "String",
           "required": false
@@ -5791,19 +5795,25 @@
           "Button"
         ],
         "modules": [
+          "src/composables/useAlmaTheme",
           "src/composables/useScopedTeleport"
         ],
         "packages": [
           "@alma-tokens/tokens/prefix",
-          "@ark-ui/vue/dialog"
+          "@alma-tokens/tokens/recipe-facets",
+          "@ark-ui/vue/dialog",
+          "vue"
         ]
       },
       "tokens": [
         "--alma-color-dialog-bg",
         "--alma-color-dialog-border",
+        "--alma-color-elevation-high-bg",
+        "--alma-color-overlay-bg",
         "--alma-color-popover-default-bg",
         "--alma-color-popover-default-border",
         "--alma-color-scrim-bg",
+        "--alma-color-text-primary-fg",
         "--alma-color-text-secondary-fg",
         "--alma-motion-pattern-dialog-enter-duration",
         "--alma-motion-pattern-dialog-enter-easing",
@@ -5818,11 +5828,28 @@
         "--alma-motion-pattern-sheet-exit-duration",
         "--alma-motion-pattern-sheet-exit-easing",
         "--alma-shadow-dialog",
+        "--alma-sizing-archetype-separator-default-borderwidth",
+        "--alma-sizing-container-sm-maxwidth",
+        "--alma-sizing-container-sm-paddinginline",
         "--alma-sizing-dialog-width",
+        "--alma-sizing-elevation-3",
+        "--alma-sizing-elevation-4",
         "--alma-sizing-panel-contentinset",
         "--alma-sizing-panel-radius",
+        "--alma-sizing-radius-5",
+        "--alma-sizing-spacing-4",
         "--alma-sizing-strokewidth-2",
+        "--alma-typography-body-md-fontfamily",
+        "--alma-typography-body-md-fontsize",
+        "--alma-typography-body-md-fontweight",
+        "--alma-typography-body-md-letterspacing",
+        "--alma-typography-body-md-lineheight",
         "--alma-typography-title-md-fontsize",
+        "--alma-typography-title-sm-fontfamily",
+        "--alma-typography-title-sm-fontsize",
+        "--alma-typography-title-sm-fontweight",
+        "--alma-typography-title-sm-letterspacing",
+        "--alma-typography-title-sm-lineheight",
         "--alma-zindex-4",
         "--alma-zindex-5"
       ],
@@ -5907,10 +5934,13 @@
       "tokens": [
         "--alma-color-dialog-bg",
         "--alma-color-dialog-border",
+        "--alma-color-elevation-high-bg",
+        "--alma-color-overlay-bg",
         "--alma-color-popover-default-bg",
         "--alma-color-popover-default-border",
         "--alma-color-scrim-bg",
         "--alma-color-separator-strong-border",
+        "--alma-color-text-primary-fg",
         "--alma-color-text-secondary-fg",
         "--alma-motion-pattern-dialog-enter-duration",
         "--alma-motion-pattern-dialog-enter-easing",
@@ -5926,14 +5956,30 @@
         "--alma-motion-pattern-sheet-exit-easing",
         "--alma-shadow-dialog",
         "--alma-sizing-archetype-control-md-height",
+        "--alma-sizing-archetype-separator-default-borderwidth",
+        "--alma-sizing-container-sm-maxwidth",
+        "--alma-sizing-container-sm-paddinginline",
         "--alma-sizing-dialog-width",
+        "--alma-sizing-elevation-3",
+        "--alma-sizing-elevation-4",
         "--alma-sizing-panel-contentinset",
         "--alma-sizing-panel-radius",
+        "--alma-sizing-radius-5",
         "--alma-sizing-radius-full",
         "--alma-sizing-spacing-2",
         "--alma-sizing-spacing-4",
         "--alma-sizing-strokewidth-2",
+        "--alma-typography-body-md-fontfamily",
+        "--alma-typography-body-md-fontsize",
+        "--alma-typography-body-md-fontweight",
+        "--alma-typography-body-md-letterspacing",
+        "--alma-typography-body-md-lineheight",
         "--alma-typography-title-md-fontsize",
+        "--alma-typography-title-sm-fontfamily",
+        "--alma-typography-title-sm-fontsize",
+        "--alma-typography-title-sm-fontweight",
+        "--alma-typography-title-sm-letterspacing",
+        "--alma-typography-title-sm-lineheight",
         "--alma-zindex-4",
         "--alma-zindex-5"
       ]

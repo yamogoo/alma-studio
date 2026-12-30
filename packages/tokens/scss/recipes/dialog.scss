@@ -1,0 +1,51 @@
+@use "../prefix" as *;
+
+// Opt-in Web composition. This file is compiled with the kit, outside token exports.
+.#{$prefix}-dialog__backdrop[data-dialog-surface] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--#{$prefix}-zindex-4);
+  background-color: var(--#{$prefix}-color-composition-overlay-bg, var(--#{$prefix}-color-overlay-bg));
+  backdrop-filter: var(--#{$prefix}-effect-background-overlay-filter, none);
+}
+
+.#{$prefix}-dialog__positioner[data-dialog-surface] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--#{$prefix}-zindex-5);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: var(--#{$prefix}-sizing-composition-dialog-inset, var(--#{$prefix}-sizing-container-sm-paddinginline));
+}
+
+.#{$prefix}-dialog__content[data-dialog-surface] {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(100%, var(--#{$prefix}-sizing-container-sm-maxwidth));
+  max-height: 90dvh;
+  overflow: auto;
+  gap: var(--#{$prefix}-sizing-composition-dialog-gap, var(--#{$prefix}-sizing-spacing-4));
+  padding: var(--#{$prefix}-sizing-composition-dialog-inset, var(--#{$prefix}-sizing-container-sm-paddinginline));
+  border-radius: var(--#{$prefix}-sizing-composition-dialog-radius, var(--#{$prefix}-sizing-radius-5));
+  border: var(--#{$prefix}-sizing-archetype-separator-default-borderwidth) solid var(--#{$prefix}-color-composition-dialog-border, var(--#{$prefix}-color-dialog-border));
+  color: var(--#{$prefix}-color-text-primary-fg);
+  background-color: var(--#{$prefix}-color-composition-dialog-bg, var(--#{$prefix}-color-dialog-bg));
+  backdrop-filter: var(--#{$prefix}-effect-background-modal-filter, none);
+  box-shadow: 0 var(--#{$prefix}-sizing-elevation-3) var(--#{$prefix}-sizing-elevation-4) var(--#{$prefix}-color-elevation-high-bg);
+
+  .#{$prefix}-dialog__title {
+    margin: 0;
+    font: var(--#{$prefix}-typography-title-sm-fontweight) var(--#{$prefix}-typography-title-sm-fontsize) /
+      var(--#{$prefix}-typography-title-sm-lineheight) var(--#{$prefix}-typography-title-sm-fontfamily);
+    letter-spacing: var(--#{$prefix}-typography-title-sm-letterspacing);
+  }
+  .#{$prefix}-dialog__description {
+    margin: 0;
+    color: var(--#{$prefix}-color-text-secondary-fg);
+    font: var(--#{$prefix}-typography-body-md-fontweight) var(--#{$prefix}-typography-body-md-fontsize) /
+      var(--#{$prefix}-typography-body-md-lineheight) var(--#{$prefix}-typography-body-md-fontfamily);
+    letter-spacing: var(--#{$prefix}-typography-body-md-letterspacing);
+  }
+}

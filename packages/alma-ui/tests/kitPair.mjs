@@ -1,6 +1,8 @@
 import { chromium } from 'playwright'
 import { build } from 'vite'
 import { build as bundle } from 'esbuild'
+import { join } from 'node:path'
+import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { initialize, latestCoreRevision, readRegistry, webFiles } from '@alma-tokens/compiler'
@@ -17,20 +19,36 @@ export async function pair(component) {
       output: { format: 'iife', name: 'Pair', inlineDynamicImports: true },
     },
   } })
+  // A clean installation uses the same fixture copied outside the workspace.
+  const consumer = process.env.ALMA_KIT_CONSUMER
+  const source = join(consumer ?? '../shadcn/tests', component + '.fixture.tsx')
+  const stylesheet = consumer
+    ? createRequire(source).resolve('@alma-tokens/shadcn/styles.css')
+    : '../shadcn/dist/styles.css'
   const react = await bundle({
-    entryPoints: ['../shadcn/tests/' + component + '.fixture.tsx'],
+    entryPoints: [source],
     bundle: true, globalName: 'Pair', write: false, jsx: 'automatic', metafile: true,
     define: { 'process.env.NODE_ENV': '"production"' },
   })
   const imports = Object.keys(react.metafile.inputs)
+  const included = Object.entries(react.metafile.outputs).flatMap(([, output]) =>
+    Object.entries(output.inputs).filter(([, detail]) => detail.bytesInOutput).map(([file]) => file))
+  if (consumer) {
+    assert.ok(included.some(file => file.includes('/@alma-tokens/shadcn/dist/')))
+    assert.ok(!included.some(file => /tailwindcss|alma-ui|@alma-tokens\/compiler|@vue\//.test(file)))
+    console.log('Isolated consumer', component, included.length, 'modules')
+  }
+  if (component === 'dialog' || component === 'select') {
+    assert.ok(included.some(file => file.includes('/@base-ui/react/' + component + '/')))
+  }
   assert.ok(!imports.some(file => file.includes('/vue/') || file.includes('@radix-ui/')))
   const kits = {
-    react: { script: react.outputFiles[0].text, css: await readFile('../shadcn/dist/styles.css', 'utf8') },
+    react: { script: react.outputFiles[0].text, css: await readFile(stylesheet, 'utf8') },
     vue: {
       script: output.find(f => f.type === 'chunk').code,
       base: output.find(f => f.fileName.endsWith('.css')).source,
-      css: [files['components/' + component + '.css'],
-        files['overrides/' + component + '.css']].join('\n'),
+      css: [...(component === 'dialog' ? ['button', 'select'] : [component]).flatMap(id =>
+        [files['components/' + id + '.css'], files['overrides/' + id + '.css']])].join('\n'),
     },
   }
   async function mount(page, kit, examples) {

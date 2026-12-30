@@ -1,4 +1,4 @@
-import { DirectionProvider } from '@base-ui/react/direction-provider'
+import { DirectionProvider } from '@alma-tokens/shadcn'
 import { flushSync } from 'react-dom'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
