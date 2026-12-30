@@ -1,3 +1,4 @@
+import {compilationSource, platformEnabled} from '../platformScope'
 import {withoutPreset} from '../consumerScope'
 import {effectCollection} from '../metaEffects'
 import {semanticFields,validateThemeOverrides,validateThemeParity,type SemanticField} from '../themeParity'
@@ -56,6 +57,7 @@ import {
 
 export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string,
   observe?: (appearance: string, checks: import('../contrast').ContrastResult[]) => void) {
+  if (!platformEnabled(config)) config = JSON.parse(JSON.stringify(compilationSource(config)))
   if (!config.axes || !Object.hasOwn(config.axes.appearance, previewAppearance)) {
     throw new Error('Unknown preview appearance.');
   }

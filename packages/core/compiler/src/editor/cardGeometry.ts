@@ -1,12 +1,10 @@
+import {CARD_DENSITIES,CARD_PROPERTIES,CARD_SIZES} from './cardContract';
+export * from './cardContract';
 import {cardPadding} from '@alma-tokens/core-tokens/product';
 import {generateAlmaFoundations} from '@alma-tokens/foundations';
 import {createThemeAxes} from './themeAxes';
 import type {GeometryReference,ThemeBuilderConfig,ThemeDimensionConfig} from './domain';
 
-export const CARD_GEOMETRY_CONTRACT_VERSION='1.0.0';
-export const CARD_SIZES=['sm','md','lg'] as const;
-export const CARD_DENSITIES=['default','compact','comfortable'] as const;
-export const CARD_PROPERTIES=['paddingInline','paddingBlock','radius'] as const;
 export interface CardGeometryConfig {
  version:1;
  profile:string;

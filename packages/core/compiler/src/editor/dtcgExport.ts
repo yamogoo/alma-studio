@@ -1,3 +1,4 @@
+import {compilationSource, platformEnabled} from './platformScope'
 import {hexToOklchColor} from '@alma-tokens/colors';
 import {getAlmaFoundationProfile} from '@alma-tokens/foundations';
 import {type DocumentVariables} from '../documentVariables';
@@ -81,12 +82,12 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
   delete config.typography.calibration?.["subhead-md"];
   }
   config.axes = normalizeThemeAppearances(config.axes ?? createThemeAxes(config.components.dimensions,config.foundations.profile));
-  const working = JSON.parse(JSON.stringify(config)) as ThemeBuilderConfig;
+  const working = JSON.parse(JSON.stringify(compilationSource(config))) as ThemeBuilderConfig;
   working.settings = {...working.settings!, includeSemanticAxis: true};
   working.axes = normalizeThemeAppearances(working.axes ?? createThemeAxes(working.components.dimensions,working.foundations.profile));
   const axes = working.axes;
   const selected = {...axes.selection};
-  if (!axes.appearance[selected.appearance] || !axes.density[selected.density] || !axes.platform[selected.platform]) throw new Error('Invalid selected theme axes.');
+  if (!axes.appearance[selected.appearance] || !axes.density[selected.density] || (platformEnabled(working) && !axes.platform[selected.platform])) throw new Error('Invalid selected theme axes.');
   const profile = getAlmaFoundationProfile(config.foundations.profile === 'ios' ? 'mobile' : config.foundations.profile ?? 'web');
   const {documents,selected:selectedDocument} = exportAppearances(working,options);
   validate(selectedDocument);
@@ -148,12 +149,12 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
     density.contexts[id] = [output];
   }
   const platform: Modifier = {contexts: Object.create(null), default: selected.platform};
-  for (const [id, value] of Object.entries(axes.platform)) {
+  if(platformEnabled(working)) for (const [id, value] of Object.entries(axes.platform)) {
     const output = tree();
     put(output, 'platform/interaction/minTargetSize', 'dimension', dimension(value.minTargetSize));
     platform.contexts[id] = [output];
   }
-  const modifiers:Record<string,Modifier> = {appearance, density, platform};
+  const modifiers:Record<string,Modifier> = {appearance, density, ...(platformEnabled(working) && {platform})};
   const documentSelections=addDocumentSources(config.documentVariables,modifiers,base);
   const index: Record<string, {path: string; type: string; contexts: string[]}> = Object.create(null);
   function indexSource(source: Source, context: string, prefix: string[] = []) {
@@ -185,7 +186,9 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
         'Apply sets and the selected modifier contexts in resolutionOrder. Merge token trees by path; preserve $value aliases and property $ref objects.',
         'Token aliases use dot paths; the index maps them to original slash paths. Percent escapes in names are reversible.',
         'Resolve property pointers against the combined token tree, following chained aliases before reading color components. Never flatten references in source files.',
-        'All appearance, density and platform contexts are exported. Product namespaces coexist in each tree and inherit from default through aliases.',
+        platformEnabled(working)
+          ? 'All appearance, density and platform contexts are exported. Product namespaces coexist in each tree and inherit from default through aliases.'
+          : 'Appearance and density contexts are exported. Inactive Platform settings remain in the editable config.',
         'To reproduce generation, use the exact producer versions and the complete config, including inactive settings, overrides and relationships. Import this file into Theme Builder to edit.',
         'Document variables are mirrored under figma/<collection>/<original path> with independent document:* modifiers. Original values of every type remain in config.documentVariables; types outside DTCG (STRING/BOOLEAN) remain opaque metadata.',
         'Alma owns token relationships only. Optional component namespaces are contracts; they do not prescribe rendering or behavior.',

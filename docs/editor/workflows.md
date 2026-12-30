@@ -6,6 +6,14 @@ Studio is a separate checkout under `apps/`. Open **Version history** to name th
 
 **Settings** groups project platforms, accessibility and appearance alongside device preferences. Find output options in **Export**. **Config** shows inherited values and local edits. Reset a field to resume inheritance. Product JSON containing settings can be imported into a product pinned to the same Core revision.
 
+### Optional Platform guidance
+
+New projects enable Platform by default. Clear **Enable Platform** to start with standalone Geometry. Older projects without this choice keep their previous behavior. Platform stays accessible in Core when guidance is off.
+
+For an existing Core draft, open **Platform** and toggle **Enable Platform**. Review the affected paths, values in each density, dependent recipes and interaction target before applying. **Keep references** preserves aliases. **Copy value** stores the resolved measurement only when all densities agree. Cancel discards the proposal. Apply saves the settings and Geometry changes together. Undo and Redo operate on the whole change.
+
+Standalone builds keep density, appearance, typography and Geometry while omitting the target axis and its checks. The editable project retains the previous profile. When restoring it, review any conflicting Geometry paths. **Keep edits** retains the independent binding for that path. **Restore profile link** restores the prior binding. Existing ProductDS revisions keep their pinned Core.
+
 ### Desktop and Codex
 
 With a private Studio checkout and Tauri 2 prerequisites, run `pnpm desktop:dev` in `apps/alma-tokens-builder`. On macOS, `pnpm desktop:build --bundles app` creates a local application. Keep a saved copy of your project before switching machines. A local working copy and a saved file can diverge. Resolve external changes before saving again.

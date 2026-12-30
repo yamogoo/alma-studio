@@ -1,3 +1,4 @@
+import {compilationSource, platformEnabled} from '../platformScope'
 import {withoutPreset} from '../consumerScope'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {carryDecisions} from '../runtimeDecisions'
@@ -115,9 +116,10 @@ export function colorScaleTokens(colors:readonly ColorToken[],roles:readonly Col
 export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|'srgb-linked'='oklch',options:AppearanceExportOptions & {
   onMaterial?:(appearance:string,material:ReturnType<typeof createColorMaterializer>,mode:'light'|'dark')=>void
  }={}):Registry {
- assertFiniteData(input,'config');
+ const source=compilationSource(input);
+ assertFiniteData(source,'config');
  // Vue drafts may be proxies. Clone the JSON configuration without retaining reactivity.
- const config=JSON.parse(JSON.stringify(input)) as ThemeBuilderConfig;config.settings={...config.settings!,includeSemanticAxis:true};
+ const config=JSON.parse(JSON.stringify(source)) as ThemeBuilderConfig;config.settings={...config.settings!,includeSemanticAxis:true};
  config.axes=normalizeThemeAppearances(config.axes??createThemeAxes(config.components.dimensions,config.foundations.profile));
  projectContext(config);
  const axes=config.axes,selected={...axes.selection},profile=getAlmaFoundationProfile(config.foundations.profile==='ios'?'mobile':config.foundations.profile??'web');
@@ -250,11 +252,12 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
   }));
   add(meta(t.id,'typographyConfig','typography',p.at(-1)!,'semantic',p.slice(2,-1)),isFont?'fontFamily':'dimension',isFont?t.value:dimension(Number(t.value)),{appearance});
  }
- const platform=Object.fromEntries(Object.entries(axes.platform).filter(([id])=>!config.platform.context||id===selected.platform).map(([p,v])=>[p,dimension(v.minTargetSize)]));add(meta('platform/interaction/minTargetSize','platform','platform','minTargetSize','semantic',['interaction']),'dimension',platform[selected.platform],{platform});
+ const platform=platformEnabled(config)?Object.fromEntries(Object.entries(axes.platform).filter(([id])=>!config.platform.context||id===selected.platform).map(([p,v])=>[p,dimension(v.minTargetSize)])):undefined;
+ if(platform)add(meta('platform/interaction/minTargetSize','platform','platform','minTargetSize','semantic',['interaction']),'dimension',platform[selected.platform],{platform});
  for(const d of documents.values())if(!('sourceAppearance' in d.appearanceContext))for(const issue of d.issues)diagnostics.push({severity:issue.severity,code:'source-validation',id:issue.path,message:issue.message,correction:'Resolve the source graph diagnostic before export.'});
  for(const t of tokens)if(t.metadata.sourcePath.includes('violete'))diagnostics.push({severity:'warning',code:'legacy-spelling',id:t.metadata.id,message:'Source palette name is violete; its public spelling is violet.',correction:'Public-name collision detection rejects a separately authored violet palette.'});
  if(config.documentVariables?.variables.some(v=>!v.managed))diagnostics.push({severity:'info',code:'opaque-document',id:'documentVariables',message:'Figma snapshot variables are not the generated semantic registry.',correction:'Use Document variables export for opaque raw snapshots; no ownership is inferred.'});
- diagnostics.push({severity:'info',code:'viewport-equivalence',id:'typography',message:'Desktop and Mobile use identical source metrics; no viewport calibration exists in this model.',correction:'Consumer chooses viewport explicitly; Foundation breakpoints remain metadata.'});
+ if(platform)diagnostics.push({severity:'info',code:'viewport-equivalence',id:'typography',message:'Desktop and Mobile use identical source metrics; no viewport calibration exists in this model.',correction:'Consumer chooses viewport explicitly; Foundation breakpoints remain metadata.'});
  const backgrounds=backgroundCollection(config,Object.fromEntries([...documents.keys()].map(id=>[id,axes.appearance[id]?.backgroundLayers])));
  for(const token of tokens){
   token.semanticType=ownedType(token.metadata,token.type);
@@ -276,7 +279,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
   for(const path of references)diagnostics.push({code:'material-token',severity:'error',id:path,message:'Unresolved material token '+path,correction:'Select a compatible token.'})
  }
  const corners=cornerGeometry(config)
- const registry:Registry={tokens,...(config.components.consumerScope&&{consumerScope:config.components.consumerScope}),...(corners?.enabled&&{cornerGeometry:corners}),...(shapes&&{shapes}),...(channels?.size?{channels:Object.fromEntries(channels)}:{}),...(config.themes.revision&&!withoutPreset(config)?{borderContracts:borderContracts(config.themes.revision),surfaceContracts:surfaceContracts(config)}:{}),interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},platform:{default:selected.platform,contexts:Object.keys(platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
+ const registry:Registry={tokens,...(config.components.consumerScope&&{consumerScope:config.components.consumerScope}),...(corners?.enabled&&{cornerGeometry:corners}),...(shapes&&{shapes}),...(channels?.size?{channels:Object.fromEntries(channels)}:{}),...(config.themes.revision&&!withoutPreset(config)?{borderContracts:borderContracts(config.themes.revision),surfaceContracts:surfaceContracts(config)}:{}),interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},...(platform&&{platform:{default:selected.platform,contexts:Object.keys(platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}})},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
  carryDecisions(registry,documents.values());
  return registry;
 }

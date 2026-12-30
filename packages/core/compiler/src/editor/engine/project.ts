@@ -1,3 +1,4 @@
+import {readingProfile} from '../typographyMigration'
 import {assertCurrentCore,isSparseVersion,latestCoreRevision} from '@alma-tokens/tokens/recipe-facets'
 import {tokenInputs} from '../consumerScope';
 import {newThemeRevision} from '../themeMigration';
@@ -67,7 +68,7 @@ function almaStarter(config: ThemeBuilderConfig) {
   return config;
 }
 
-export function initialize({ draft, revision = latestCoreRevision, starter }: { starter?: "empty"|"tokens"; revision?:45|46|47|48|49|50|51; draft?: { version: 1 | 2; config: unknown } }) {
+export function initialize({ draft, revision = latestCoreRevision, starter, platformEnabled }: { platformEnabled?:boolean; starter?: "empty"|"tokens"; revision?:45|46|47|48|49|50|51; draft?: { version: 1 | 2; config: unknown } }) {
   const presets = systemPresets.map(({ id, name, description, typography, colors, foundations }) => ({
     id,
     name,
@@ -76,6 +77,16 @@ export function initialize({ draft, revision = latestCoreRevision, starter }: { 
     colors: { sources: colors?.sources.slice(0, 4) ?? [] },
     foundations: { profile: foundations?.profile },
   }));
+  if (platformEnabled !== undefined && (draft || revision !== latestCoreRevision || typeof platformEnabled !== 'boolean'))
+    throw Error('Platform choice requires a new current project. Review changes to saved drafts first.')
+  function created(config:ThemeBuilderConfig) {
+    if (platformEnabled === false) {
+      config.platformRecovery = {version:1,rows:[],readingProfile:config.typography.readingProfile}
+      config.typography.readingProfile = readingProfile(config)
+      config.platform.enabled = false
+    } else if (platformEnabled) config.platform.enabled = true
+    return {config,presets,migrated:false}
+  }
   if(starter!==undefined){
     if(draft)throw Error('A starter cannot overwrite a saved draft')
     if(revision!==latestCoreRevision||!['empty','tokens'].includes(starter))throw Error('Token starters require Core '+latestCoreRevision)
@@ -103,11 +114,10 @@ export function initialize({ draft, revision = latestCoreRevision, starter }: { 
       themes.transparency.overrides = {};
       delete themes.surfaceBases;
       preset.schemaVersion = 50;
-      return { config: normalizeEditorConfig(preset, false), presets, migrated: false };
+      return created(normalizeEditorConfig(preset, false));
     }
     const config = revision === 45 || revision === 46 || isSparseVersion(revision) ? newThemeRevision(preset, revision) : preset;
-    if (starter === 'tokens') return {config:tokenInputs(config),presets,migrated:false}
-    return {config,presets,migrated:false}
+    return created(starter === 'tokens' ? tokenInputs(config) : config)
   }
   assertCurrentCore(draft.config)
   const savedConfig = draft.config as ThemeBuilderConfig;

@@ -1,3 +1,4 @@
+import {platformEnabled} from './platformScope'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {inverseReference,metaColorPath} from './metaColors'
 import { themeTypography } from './themeGeometry';
@@ -70,7 +71,7 @@ export function resolveThemeAxes(config:ThemeBuilderConfig,axes:ThemeAxes,aliase
  const geometry=config.themes.default?.geometry;
  const typography=geometry?themeTypography(foundation,[{id:'default',geometry}]).effective:foundation;
  const source=clone(axes.density[context.density]),dimensions=config.relationships?resolveLayoutRelationships(source,config.relationships,context.density):source;
- return{context,aliases:aliases.map(alias=>({...alias,[appearance.colorMode]:colorOverrides[alias.id]??alias[appearance.colorMode],[`${appearance.colorMode}Origin`]:colorOverrides[alias.id]!==undefined?"user":alias[`${appearance.colorMode}Origin`]})),dimensions,platform:[{id:"platform/interaction/minTargetSize",type:"number",value:axes.platform[context.platform].minTargetSize}],typography};
+ return{context,aliases:aliases.map(alias=>({...alias,[appearance.colorMode]:colorOverrides[alias.id]??alias[appearance.colorMode],[`${appearance.colorMode}Origin`]:colorOverrides[alias.id]!==undefined?"user":alias[`${appearance.colorMode}Origin`]})),dimensions,platform:!platformEnabled(config)?[]:[{id:"platform/interaction/minTargetSize",type:"number",value:axes.platform[context.platform].minTargetSize}],typography};
 }
 
 export function applyConfigurationPreset(axes:ThemeAxes,presetId:string):void{const preset=axes.presets.find(item=>item.id===presetId);if(preset)axes.selection={...preset.selection}}

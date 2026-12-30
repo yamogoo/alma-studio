@@ -67,7 +67,7 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
   const name=cssName(publicPath);
   owners.set(name,id);names.set(id,name);
  }
- const axes=['density','platform','viewport','appearance'];
+ const axes=['density','platform','viewport','appearance'].filter(axis=>Object.hasOwn(registry.axes,axis));
  const defaults=Object.fromEntries(axes.map(axis=>[axis,registry.axes[axis]!.default]));
  const contextValue=(t:SourceToken,context:Record<string,string>)=>{
   let value=t.value;

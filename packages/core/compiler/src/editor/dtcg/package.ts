@@ -47,6 +47,7 @@ export function prepareRegistry(registry:Registry,options:ExportOptions):Prepare
  // Baseline files hold all identities. A modifier emits only its own changed values;
  // appearance is last because the existing axis can override typography as well as color.
  for(const axis of ['density','platform','viewport','appearance']){
+  if (!Object.hasOwn(registry.axes,axis)) continue;
   const definition=registry.axes[axis]!;const contexts:Record<string,Array<{$ref:string}>>={};
   for(const context of definition.contexts){const output:Document={};
    for(const t of tokens){const variant=t.variants?.[axis]?.[context];if(variant!==undefined&&stableJson(variant)!==stableJson(t.value))put(output,names.byId.get(t.metadata.id)!,serializeToken(t,variant,names.byId));}

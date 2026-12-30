@@ -1,3 +1,4 @@
+import {platformEnabled} from './platformScope'
 import {isSemanticTypographyId,legacyTypographyBindings,typographyRoles,getModernIdeTypographyPreset} from '@alma-tokens/typography'
 import type {ThemeBuilderConfig,TypographyCalibration} from './domain'
 
@@ -43,6 +44,11 @@ export function migrateTypography(config:ThemeBuilderConfig){
 }
 
 export function readingProfile(config:ThemeBuilderConfig){
+  if (!platformEnabled(config)) {
+    const profile = config.typography.readingProfile
+    if (!profile) throw Error('Select a typography reading profile before disabling Platform')
+    return profile
+  }
   const carrier=config.platform.carrier
   return carrier==='hmi'?'hmi' as const:carrier==='mobile'||config.foundations.profile==='ios'?'touch' as const:'desktop' as const
 }

@@ -1,3 +1,4 @@
+import {platformEnabled} from './platformScope'
 import {geometryContext,geometryPath,geometryRoot,activeContext,assertMatrix} from './themeFacets'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
@@ -14,7 +15,8 @@ import {deriveSurfaceBorders} from './surfaceBorder';
 import {colorChannels,surfaceStateStrategy} from './surfaceModel';
 import {interactiveBaseBranches} from "./interactiveInheritance";
 import {isUnassignedColorRole} from './colorRole';
-import {CARD_GEOMETRY_CONTRACT_VERSION,CARD_DENSITIES,CARD_PROPERTIES,CARD_SIZES,effectiveCardGeometry} from './cardGeometry';
+import {CARD_GEOMETRY_CONTRACT_VERSION,CARD_DENSITIES,CARD_PROPERTIES,CARD_SIZES} from './cardContract';
+import {effectiveCardGeometry} from './cardGeometry';
 import {retiredGeometry} from "../layoutMigration";
 import {compositionAppearance} from "./composition";
 import {canonicalTreatments,LEGACY_COLOR_TREATMENTS as COLOR_TREATMENTS} from '@alma-tokens/tokens/recipe-facets'
@@ -499,7 +501,7 @@ export function generateComponentContracts(
     }
     if(local.size)throw Error('Undeclared geometry coordinate '+local.keys().next().value)
   }
-  for(const [path,binding] of Object.entries(config.platform.context?.geometry??{})){
+  for(const [path,binding] of Object.entries(platformEnabled(config) ? config.platform.context?.geometry ?? {} : {})){
     const id=path.replaceAll('.','/')
     const token=result.find(t=>t.id===id)
     if(!token||!id.startsWith('component/default/archetypes/')||!tokenKind(id))throw Error('Unsupported platform geometry '+path)

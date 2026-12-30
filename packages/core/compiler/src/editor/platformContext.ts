@@ -1,3 +1,4 @@
+import {platformEnabled} from './platformScope'
 import {getAlmaFoundationProfile} from '@alma-tokens/foundations'
 import {platformProfile,platformTarget,type PlatformContext,type ResolvedPlatformContext} from '@alma-tokens/core-tokens/product'
 import {formatTokenPath} from '@alma-tokens/core-tokens/token-path'
@@ -27,6 +28,7 @@ function adapt(current:object,previous:object,next:object) {
 
 /** Operates on applyConfiguration's working copy only. A preview uses the same entry point. */
 export function configurePlatform(config:ThemeBuilderConfig,source:PlatformContext) {
+  if(!platformEnabled(config))throw Error('Review and enable Platform before configuring a target')
   if(!config.axes)throw Error('Platform requires initialized theme axes')
   const profile=profileFor(source.name)
   const {target}=platformTarget(profile,source)
@@ -66,6 +68,7 @@ export function configurePlatform(config:ThemeBuilderConfig,source:PlatformConte
 }
 
 export function resolvedPlatform(config:ThemeBuilderConfig,tokens:ComponentToken[],foundations:FoundationToken[]):ResolvedPlatformContext|undefined {
+  if(!platformEnabled(config))return
   const source=config.platform.context
   if(!source)return
   const profile=profileFor(source.name)

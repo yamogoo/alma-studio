@@ -11,6 +11,11 @@ import type {PlatformContext} from '@alma-tokens/core-tokens/product'
  * live in CSS so the normal theme and density scopes can still override them. */
 export function compilePlatform(source:PlatformContext,prefix:string,base?:ThemeBuilderConfig){
   const config=base?structuredClone(base):defaultConfig()
+  // The target was explicitly supplied for this build only.
+  if(config.platform.enabled===false){
+    config.platform.enabled=true
+    delete config.platformRecovery
+  }
   config.axes??=createThemeAxes(config.components.dimensions,config.foundations.profile)
   const {context,foundations}=configurePlatform(config,source)
   const names=new Map<string,string>()

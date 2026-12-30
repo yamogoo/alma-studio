@@ -1,3 +1,5 @@
+export {reviewPlatformChange, type PlatformReview} from './editor/platformReview'
+export {platformEnabled} from './editor/platformScope'
 export {tokenRegistry, registryTypeScript} from './tokens'
 export {assertCurrentCore,latestCoreRevision,isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 export * from './editor/workbench/product/contracts/identity'

@@ -1,3 +1,4 @@
+import {platformEnabled} from './platformScope'
 import {disconnected,withoutPreset} from './consumerScope'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {migrateTypography} from './typographyMigration'
@@ -707,6 +708,8 @@ export interface ThemeBuilderConfig {
     includeSemanticAxis?: boolean;
   };
   platform: {
+    /** Missing on legacy projects, which always have an active platform. */
+    enabled?: boolean;
     context?: import('@alma-tokens/core-tokens/product').PlatformContext;
     target: PlatformId;
     adapter: FrameworkId;
@@ -857,6 +860,11 @@ export interface ThemeBuilderConfig {
   };
   assetFiles?: import('./assetPacks').AssetFiles;
   modules?: import('./moduleRegistry').ModuleSettings;
+  platformRecovery?: {
+    version: 1;
+    readingProfile?: 'touch'|'hmi'|'desktop';
+    rows: {previous?: ComponentToken; baseline: ComponentToken}[];
+  };
 }
 
 export function canonicalScaleReference(reference: string, availableSteps?: readonly number[]): string {
@@ -2807,6 +2815,7 @@ function intrinsicThemeContract(
 export function generatePlatformContract(
   config: ThemeBuilderConfig,
 ): PlatformConstraintToken[] {
+  if (!platformEnabled(config)) return [];
   return [
     {
       id: "platform/interaction/minTargetSize",
@@ -4362,6 +4371,7 @@ export function validateInteractionTarget(
   config: ThemeBuilderConfig,
   foundations: FoundationToken[],
 ): ValidationIssue[] {
+  if (!platformEnabled(config)) return [];
   const project=config.settings?.interaction;
   if(project && project.output!=='Legacy')return activeTargets(project).flatMap(t=>{
     const size=minimum(t);

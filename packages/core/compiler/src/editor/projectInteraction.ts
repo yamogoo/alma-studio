@@ -1,3 +1,4 @@
+import {platformEnabled} from './platformScope'
 import {validCurve} from './workbench/motion/rules';
 export {validCurve};
 import type { ThemeBuilderConfig } from './domain'
@@ -108,6 +109,10 @@ export function validateInteraction(project:Interaction){
 // Derive legacy platform tokens in the working copy only. The document keeps
 // the original axes and scalar, including values that predate project settings.
 export function projectContext(config:ThemeBuilderConfig,id?:string){
+  if(!platformEnabled(config)){
+    if(id)throw Error('Select a Platform target for this preview')
+    return
+  }
   const project=config.settings?.interaction;
   if(project&&id&&!activeTargets(project,id).length)throw Error('Unknown preview target '+id);
   if(!project||project.output==='Legacy')return;
