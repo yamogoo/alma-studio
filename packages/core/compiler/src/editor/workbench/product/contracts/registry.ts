@@ -1,8 +1,13 @@
 import {accessibilityContract} from './interactions'
-import {coverage,type PartTree} from './coverage'
+import {coverage as legacyCoverage,type PartTree,type Target} from './coverage'
 import {identityProperties} from './identity'
-import {componentId,componentContract,categoryFor,validateComponentGraph,type FunctionalCategory} from './uiKit'
+import {componentId,componentContract,categoryFor,validateComponentGraph} from './uiKit'
 import type {Catalog,Layer} from './model'
+
+export interface CatalogDiscovery {
+  categoryFor:(name:string)=>string
+  coverage:readonly Target[]
+}
 
 interface Behavior {
   symbol:string; version:string; parts:string[]; props:string[]; events:string[]
@@ -58,8 +63,10 @@ const visualization={
 
 /** One discovery projection over the effective Catalog and the supplied renderer manifest.
  * Logical anatomy never grants slots beyond those allowed by the active adapter. */
-export function componentRegistry(catalog:Catalog,manifest:ComponentManifest){
-  const names=new Set([...Object.keys(manifest.components),...Object.values(catalog).map(e=>e.name),'Tree','SplitView'])
+export function componentRegistry(catalog:Catalog,manifest:ComponentManifest,discovery?:CatalogDiscovery){
+  const coverage=discovery?.coverage??legacyCoverage
+  const classify=discovery?.categoryFor??categoryFor
+  const names=new Set([...Object.keys(manifest.components),...Object.values(catalog).map(e=>e.name),...(discovery?[]:['Tree','SplitView'])])
   // Aliases describe discovery, never override the canonical owner's anatomy.
   const targets=new Map(coverage.map(row=>[row[4]??row[0],row]))
   for(const row of coverage)if(!row[4])targets.set(row[0],row)
@@ -79,7 +86,7 @@ export function componentRegistry(catalog:Catalog,manifest:ComponentManifest){
     const impl=manifest.components[name] as Implementation|undefined
     const entry=catalog[id]
     const contract=entry&&componentContract(id,entry)
-    const category:FunctionalCategory=contract?.category??(impl?categoryFor(name):target?.[1]??categoryFor(name))
+    const category=contract?.category??(impl?classify(name):target?.[1]??classify(name))
     const mapping=(manifest.behavior.consumers[name]??[]).map(binding=>{
       const provider=manifest.behavior.providers[binding.path]
       if(!provider?.version||binding.used.some(part=>!provider.parts.includes(part)))throw Error('Invalid behavior mapping · '+name)

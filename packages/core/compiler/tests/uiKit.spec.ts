@@ -32,3 +32,9 @@ it('describes both Field.default purposes independently of the adapter renderer'
  ])
  expect(componentContract('button',button).constraints.slotContracts).toBeUndefined()
 })
+
+it('uses only supplied anatomy even when names overlap a pinned catalog',()=>{
+ const entry={...button,structure:{...button.structure!,presentation:{category:'Commands'}}}
+ expect(componentContract('button',entry)).toMatchObject({category:'Commands',archetype:[],anatomy:['root','leading']})
+ expect(componentContract('button',button).archetype).toContain('control')
+})

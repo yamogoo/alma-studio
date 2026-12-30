@@ -65,3 +65,12 @@ it('exposes adapter naming and focus requirements without promoting planned cont
  expect(rows.find(r=>r.name==='Button')?.accessibility?.requiredName).toBe('label')
  expect(rows.filter(r=>r.lifecycle==='planned').every(r=>!r.accessibility)).toBe(true)
 })
+
+it('isolates contributed coverage and taxonomy from legacy discovery and other projects',()=>{
+ const manifest={components:{},behavior:{providers:{},consumers:{}},referenceAliases:{}}
+ const categoryFor=()=>{throw Error('Unexpected classification')}
+ expect(componentRegistry({},manifest,{coverage:[],categoryFor})).toEqual([])
+ const rows=componentRegistry({},manifest,{coverage:[['Sample','Custom','Fixture',['Root','Label']]],categoryFor})
+ expect(rows.map(row=>[row.id,row.category])).toEqual([['sample','Custom']])
+ expect(componentRegistry({},manifest,{coverage:[],categoryFor})).toEqual([])
+})

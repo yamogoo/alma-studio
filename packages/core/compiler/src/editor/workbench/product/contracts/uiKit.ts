@@ -1,50 +1,26 @@
-import {RECIPES} from '../../../tokenArchitecture'
+import legacy from './compatibility/discovery.json'
 import type {Catalog,CatalogEntry} from './model'
 
-/** Classification only. No axis, renderer or slot compatibility follows from a category. */
-export const functionalCategories = {
-  Actions:'Button ButtonGroup IconButton InfoButton SplitButton',
-  Inputs:'Input InputGroup InputOTP InputStepper NumberInput PasswordInput SearchField SearchInput Textarea TextInput ValueField',
-  Selection:'Checkbox LabeledCheckbox NativeSelect RadioButton RadioGroup SegmentedControl Select Slider Switch Toggle ToggleGroup',
-  Pickers:'Calendar ColorInput ColorPicker ColorPickerSlider DatePicker LocaleSelector OpacityInput ThemePicker',
-  Forms:'Field Form Label Questionnaire StaticField ValuesGroup',
-  Navigation:'Router RouteTrigger Breadcrumb Carousel HistoryPanel Link MainMenu MainMenuItem NavigationMenu Pagination Tab Tabs',
-  Menus:'Command ContextMenu Menu MenuContainer MenuStack MenuSectionHeader MenuItem Menubar',
-  Overlays:'ActionSheet ActionSheetHeader AlertDialog Dialog Drawer HoverCard Popover Sheet Tooltip',
-  Disclosure:'Accordion AccordionContent AccordionItem AccordionSection AccordionTrigger Collapsible TraceCollapsible TraceCollapsibleContent TraceCollapsibleTrigger',
-  Feedback:'ActionMessage ActionMessageProvider Alert Badge EmptyStateBlock Notice NotificationSheet NotificationSheetContent NotificationSheetHeader NotificationSheetProvider ProgressBar Skeleton Spinner SplashScreen',
-  'Data Display':'Attachment Avatar Code CodeBlock CodeBlockContent Kbd Marker MetaInfo Tag',
-  Sidebar:'Sidebar SidebarContainer SidebarSeparator',
-  Panel:'Panel PanelContainer',
-  List:'List ListContainer ListStack ListGroup ListSectionHeader ListItem ListSeparator',
-  Item:'Item ItemContainer ItemContent ItemInfo ItemControl ItemControlContainer',
-  'Data Collections':'DataTable Table VirtualList Tree TreeContainer TreeStack TreeSectionHeader TreeItem',
-  Layout:'SpatialLayer PageTransition AspectRatio Container Content Footer Group GroupHeader Inline Inset Layout Resizable ResizableHandle ResizablePanel ResizablePanelGroup ScrollView Section SectionHeader Separator Spacer Stack SplitView',
-  Surfaces:'Card CardAction CardContent CardDescription CardFooter CardHeader CardTitle InteractiveCard PreviewArea Surface SurfaceHeader',
-  Typography:'Text',
-  Media:'Lottie AlmaBrand Image LogoThumbnail',
-  'Visual Primitives':'Shape Icon ColorSwatch Swatch',
-  Visualization:'Chart PalettePreview PaletteStripItem PaletteSwatch RangeBar ScaleBar SwatchPreview',
-  Editors:'ZoomCanvas',
-  'AI & Conversation':'Bubble Message MessageScroller Trace TraceDescription TraceIcon TraceLine TraceTitle',
-  'Application Patterns':'LoginForm RegistrationForm',
-  Utilities:'AnimatedContainer Beam Direction',
-} as const
+/** Pinned callers without discovery metadata retain the original vocabulary. */
+export const functionalCategories=legacy.functionalCategories
 export type FunctionalCategory=keyof typeof functionalCategories
 export {componentId} from './model'
 
-const classification=new Map<string,FunctionalCategory>()
-for(const [category,names] of Object.entries(functionalCategories)){
-  for(const name of names.split(' ')){
-    if(classification.has(name))throw Error('Duplicate functional category for '+name)
-    classification.set(name,category as FunctionalCategory)
+export function classifyComponents<K extends string>(categories:Record<K,string>){
+  const classification=new Map<string,K>()
+  for(const category of Object.keys(categories) as K[]){
+    for(const name of categories[category].split(' ')){
+      if(classification.has(name))throw Error('Duplicate functional category for '+name)
+      classification.set(name,category)
+    }
+  }
+  return (name:string)=>{
+    const category=classification.get(name)
+    if(!category)throw Error('Unclassified component '+name)
+    return category
   }
 }
-export function categoryFor(name:string){
-  const category=classification.get(name)
-  if(!category)throw Error('Unclassified component '+name)
-  return category
-}
+export const categoryFor=classifyComponents(functionalCategories)
 
 // A Field used as a control host and a Field used to compose form anatomy
 // share one outlet. Its semantic purpose is selected by the authoring source.
@@ -59,21 +35,28 @@ export function fieldSlotContract(host:string,outlet:string,id?:FieldSlotContrac
   if(host==='field' && outlet==='default')return Object.values(fieldSlotContracts).find(contract=>contract.id===id)
 }
 
+interface RecipeAnatomy {
+  geometry:readonly string[]
+  appearance:readonly string[]
+  anatomy:readonly string[]
+}
 export interface ComponentStructure {
+  presentation?:{category:string;recipe?:RecipeAnatomy}
   purpose:string
   dependencies:string[]
   inherits?:string
   capabilities:string[]
   relations:{kind:string;target:string}[]
 }
-const recipes=new Map(RECIPES.map(recipe=>[recipe.id.toLowerCase(),recipe]))
+const legacyRecipes:Readonly<Record<string,RecipeAnatomy>>=legacy.recipes
 const states=new Set(['state','selected','disabled','invalid','success','warning','busy','loading','readonly','active','pressed','expanded','checked'])
 
 /** Project the effective catalog, including its filtered axes, rather than caching a second inventory. */
 export function componentContract(id:string,entry:CatalogEntry){
   const structure=entry.structure
   if(!structure||!structure.purpose.trim())throw Error('Missing component structure '+id)
-  const recipe=recipes.get(id.toLowerCase())
+  const presentation=structure.presentation
+  const recipe=presentation?presentation.recipe:legacyRecipes[id.toLowerCase()]
   const facets=Object.keys(entry.axes).filter(key=>!states.has(key))
   const stateChannels=Object.keys(entry.axes).filter(key=>states.has(key))
   const slots=Object.keys(entry.outlets)
@@ -83,7 +66,7 @@ export function componentContract(id:string,entry:CatalogEntry){
   if(entry.passesThemes)capabilities.add('theme provider')
   if(entry.themeDomains?.length)capabilities.add('theme consumer')
   for(const axis of Object.values(entry.axes))if(axis.capability)capabilities.add(axis.capability.id)
-  return {id,name:entry.name,category:categoryFor(entry.name),function:structure.purpose,
+  return {id,name:entry.name,category:presentation?.category??categoryFor(entry.name),function:structure.purpose,
     archetype:[...new Set([...(recipe?.geometry??[]),...(recipe?.appearance??[])])],
     extends:structure.inherits?[structure.inherits]:[],
     anatomy:[...new Set(['root',...recipe?.anatomy??[],...slots])],slots,
