@@ -1,10 +1,10 @@
 import {expect,it} from 'vitest'
-import {applyConfiguration,buildTheme,compilePlatform,defaultConfig,emptyProduct,newThemeRevision,normalizeEditorConfig,productRules,readRegistry,type PlatformContext} from '../src'
+import {applyConfiguration,buildTheme,compilePlatform,emptyProduct,initialize,normalizeEditorConfig,productRules,readRegistry,type PlatformContext} from '../src'
 import {resolveProduct} from '@alma-tokens/core-tokens/product'
 import {resolveStates} from '../src/editor/projectInteraction'
 import {resolvedPlatform} from '../src/editor/platformContext'
 
-const core=newThemeRevision(normalizeEditorConfig(defaultConfig()))
+const core=initialize({}).config
 const path='component.default.archetypes.control.size.md.height'
 const authored:PlatformContext={name:'hmi',capabilities:{keyboard:true,rotary:true},interaction:{minTargetSize:64},
   geometry:{[path]:{reference:'sizing.7',density:{compact:'sizing.6'}}}}
@@ -48,9 +48,9 @@ it('retains authored references when changing the selected build profile',()=>{
 })
 
 it('pins an explicit build context independently of the recipe format',()=>{
-  const config=applyConfiguration(normalizeEditorConfig(defaultConfig()),{platform:authored})
+  const config=applyConfiguration(structuredClone(core),{platform:authored})
   const rules=productRules(config,buildTheme(config,'light').generated,emptyProduct())
-  expect(rules.version).toBe(1)
+  expect(rules.version).toBe(2)
   expect(Object.keys(rules.profiles)).toEqual(['hmi'])
   expect(()=>resolveProduct(rules,{viewport:500,platform:'mobile'})).toThrow(/separate build/)
 },60000)

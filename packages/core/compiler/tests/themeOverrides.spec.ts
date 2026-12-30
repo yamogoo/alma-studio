@@ -3,7 +3,7 @@ import {initialize,compileThemeOverrides,applyConfiguration} from '../src'
 import {themeDelta} from '../src/editor/themeOverrides'
 
 const pin={revisionId:'core-01',version:'1.0.0'}
-const core=initialize({revision:45}).config
+const core=initialize({}).config
 const before=JSON.stringify(core)
 it('compiles sparse product settings on a pinned revision without altering another product',()=>{
  const blank=compileThemeOverrides(core,pin)

@@ -3,7 +3,7 @@ import {initialize} from '../src'
 import {editProject} from '../src/editor/engine/edit'
 
 it('updates the Card relationship and its platform value in the same edit',()=>{
- const original=initialize({revision:45}).config
+ const original=initialize({}).config
  const config=structuredClone(original)
  const prior=original.relationships!.content.card.borderToneOffset
  const value=prior===1?0:1

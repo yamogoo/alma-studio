@@ -3,7 +3,7 @@ import {resolveCorner,cornerGeometry,mergeCorners,cornerCss} from '@alma-tokens/
 import {initialize,normalizeEditorConfig,readRegistry} from '../src'
 import {applyConfiguration,type ConfigurationPatch} from '../src/editor/configuration'
 it('validates falsy corner patches in ProductDS and preview without changing the Core pin',()=>{
- const {config}=initialize({revision:47})
+ const {config}=initialize({})
  config.foundations.cornerGeometry={enabled:true,curvature:2}
  const before=structuredClone(config)
  for(const value of [false,0,'']){

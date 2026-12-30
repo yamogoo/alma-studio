@@ -87,10 +87,13 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   // Inherit configuration before the state resolver. Never alias a sibling's resolved color.
   for(const owner of ['controlSurface','cardSurface'] as const){
     const prefix=(owner==='controlSurface'?SURFACE_MODEL_ROOT:'card')+'/intent/'
-    const system=owner==='controlSurface'?definitions:card
+    const operations=intentDefinitions(config,owner).filter(def=>def.operation&&def.active)
+    if(!operations.length)continue
+    // Current active definitions include overrides. Compare the seed against
+    // its original role so an override also reaches intents derived from it.
+    const system=rev.version===51?systemIntents(config,owner):owner==='controlSurface'?definitions:card
     const seeds=result.filter(a=>a.id.startsWith(prefix))
-    for(const def of intentDefinitions(config,owner)){
-      if(!def.operation||!def.active)continue
+    for(const def of operations){
       const source=system.find(d=>d.id===def.sourceId)!
       const original=sparse&&'roleName' in source?source.roleName:system.find(d=>d.id===source.roleRef)!.name
       const template=source.name==='neutral-inverse'&&seeds.some(r=>r.id.startsWith(prefix+'neutralInverse/'))?'neutralInverse':source.name

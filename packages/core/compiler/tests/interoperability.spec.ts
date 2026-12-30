@@ -5,7 +5,7 @@ import {validateDocument} from '../src/editor/dtcg/validator'
 import {EXTENSION,type Registry} from '../src/editor/dtcg/types'
 
 it('checks extended round trips against the selected contract and exposes scoped read-only MCP queries',()=>{
- const registry=readRegistry(initialize({revision:45}).config)
+ const registry=readRegistry(initialize({}).config)
  const model=prepareRegistry(registry,{prefix:'alma'})
  const context={appearance:registry.axes.appearance.contexts.at(-1)!}
  const before=stableJson(resolvePackage(model,context))

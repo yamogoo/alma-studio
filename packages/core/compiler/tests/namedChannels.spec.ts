@@ -5,7 +5,7 @@ import {registryTypeScript} from '../src/editor/dtcg/typescript'
 import {semanticFields,validateThemeParity} from '../src/editor/themeParity'
 import {exportAppearances} from '../src/editor/tokenIo'
 
-const core=initialize({revision:45}).config
+const core=initialize({}).config
 const role=newRole('tile','Tile')
 const child=newRole('tile/header','Header')
 core.themes.extended.roles.push(role,child)

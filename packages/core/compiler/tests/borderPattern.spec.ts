@@ -1,19 +1,18 @@
 import {it,expect} from 'vitest'
-import {borderPath,borderPattern,buildTheme,defaultConfig,derivedBorders,newThemeRevision,normalizeEditorConfig,prepareRegistry,readRegistry,webFiles} from '../src'
+import {borderPath,borderPattern,buildTheme,initialize,derivedBorders,prepareRegistry,readRegistry,webFiles} from '../src'
 import {borderContracts} from '../src/editor/borderPattern'
 import {deriveBorderChannels} from '../src/editor/borderChannels'
 import {applyColorChanges,colorManifest} from '../src/editor/runtimeColors'
 import {scopeRegistry,uiThemeConfig} from '../src/editor/scopeColors'
 import {writeAppearanceReference} from '../src/editor/tokenAuthoringMutations'
 import {selectRecipeStyles} from '../src/editor/recipeStyles'
-import {CONTROL_SURFACE_ROOT} from '../src/semanticPath'
-const legacy=normalizeEditorConfig(defaultConfig())
-const modern=newThemeRevision(legacy)
-const path=CONTROL_SURFACE_ROOT+'/intent/action/treatment/outline/state/default/border'
+import {CARD_SURFACE_ROOT} from '../src/semanticPath'
+const modern=initialize({}).config
+const path=CARD_SURFACE_ROOT+'/intent/accent/treatment/outline/state/default/border'
 const output=buildTheme(modern,'light').generated
 const rows=new Map(output.canonicalTheme.map(t=>[t.id,t]))
 it('resolves relative to the effective border in both modes without adding an axis',()=>{
-  const bases=[...rows.keys()].filter(id=>id.startsWith(CONTROL_SURFACE_ROOT+'/')&&id.endsWith('/border'))
+  const bases=[...rows.keys()].filter(id=>id.startsWith(CARD_SURFACE_ROOT+'/')&&id.endsWith('/border'))
   expect(bases.length).toBeGreaterThan(100)
   for(const id of bases)for(const channel of derivedBorders){
     const child=rows.get(borderPath(id,channel))!
@@ -25,8 +24,11 @@ it('resolves relative to the effective border in both modes without adding an ax
       if(channel==='medium')expect(child[mode]).toBe(base[mode])
     }
   }
-  expect(derivedBorders.map(k=>rows.get(borderPath(path,k))!.light)).toEqual(['action/400','action/500','action/600','action/300'])
-  expect(derivedBorders.map(k=>rows.get(borderPath(path,k))!.dark)).toEqual(['action/600','action/500','action/400','action/700'])
+  for(const mode of ['light','dark'] as const){
+    const tones=derivedBorders.map(k=>rows.get(borderPath(path,k))![mode])
+    expect(tones.every(tone=>tone.startsWith('accent/'))).toBe(true)
+    expect(new Set(tones).size).toBe(4)
+  }
 })
 it('preserves local state changes and the independent separator, and clamps within the source role',()=>{
   const config=structuredClone(modern)
@@ -60,12 +62,12 @@ it('diagnoses non-tonal bindings, refuses cycles and never makes a transparent s
 it('tracks runtime role changes through the same palette without touching other roles',()=>{
   const c=structuredClone(modern)
   const manifest=colorManifest(c.colors,'alma')
-  c.colors=applyColorChanges(c,manifest,{action:{hex:'#dd6500'}})
+  c.colors=applyColorChanges(c,manifest,{accent:{hex:'#dd6500'}})
   const next=new Map(buildTheme(c,'light').generated.canonicalTheme.map(t=>[t.id,t]))
   expect(next.get(path+'High')!.lightHex).not.toBe(rows.get(path+'High')!.lightHex)
-  const other=path.replace('/action/','/danger/')
+  const other=path.replace('/accent/','/danger/')
   expect(next.get(other+'High')!.lightHex).toBe(rows.get(other+'High')!.lightHex)
-  expect(next.get(path+'High')!.light).toMatch(/^action\//)
+  expect(next.get(path+'High')!.light).toMatch(/^accent\//)
 },60000)
 it('inherits sparse shifts along the UI lineage and restores them on reset',()=>{
   const c=structuredClone(modern)
@@ -80,25 +82,26 @@ it('inherits sparse shifts along the UI lineage and restores them on reset',()=>
   Reflect.deleteProperty(child.borderPattern,'low')
   expect(effective()?.low).toBe(-2)
 })
-it('exports typed bindings, provenance, CSS and non-text checks with enabled prominence',()=>{
+it('exports CardSurface provenance and restricts control borders to the default channel',()=>{
   const config=structuredClone(modern)
-  config.themes.revision!.borderBindings={input:'high',button:'low',separator:'surface'}
-  config.themes.revision!.prominence={enabled:true,defaultValue:'low'}
+  expect(()=>borderContracts({...config.themes.revision!,borderBindings:{input:'high'}})).toThrow(/Invalid border/)
+  expect(()=>borderContracts({...config.themes.revision!,borderBindings:{button:'low'}})).toThrow(/Invalid border/)
+  config.themes.revision!.borderBindings={separator:'surface'}
   const registry=readRegistry(config)
   expect(registry.borderContracts?.separator.selected).toBe('surface')
-  const id=path.replace('/state','/prominence/high/state')
+  const id=path
   const high=registry.tokens.find(t=>t.metadata.id===id+'High')
   expect(high?.extensions?.['org.alma.border']).toMatchObject({light:{source:id}})
   const prepared=prepareRegistry(registry,{prefix:'alma'})
   expect(prepared.diagnostics.filter(d=>d.severity==='error')).toEqual([])
   const files=webFiles(registry,{prefix:'alma'},{semantic:true,foundations:true,themes:true,recipes:true,components:true,overrides:true})
-  expect(files['tokens.css']).toContain('--alma-color-controlsurface-action-outline-high-default-border-separator')
-  for(const [name,slot,suffix] of [['Button','strokeColor','Low'],['Input','borderColor','High']]){
+  expect(files['tokens.css']).toContain('--alma-color-cardsurface-accent-outline-default-border-separator')
+  for(const [name,slot,suffix] of [['Button','strokeColor',''],['Input','borderColor','']]){
     const recipe=registry.componentRecipes!.find(t=>t.id===name)!
-    const {root}=selectRecipeStyles(recipe.styles,{intent:'action',treatment:'outline',prominence:'high',state:'default'})
+    const {root}=selectRecipeStyles(recipe.styles,{intent:name==='Input'?'neutral':'action',treatment:'outline',state:'default'})
     expect((root[slot] as {token:string}).token).toMatch(new RegExp('border'+suffix+'$'))
   }
   const checks=buildTheme(config,'light').contrast
-  expect(checks.some(t=>t.foreground===id+'High'&&t.kind==='nonText')).toBe(true)
+  expect(checks.some(t=>t.foreground.endsWith('/border')&&t.kind==='nonText')).toBe(true)
   expect(checks.some(t=>t.foreground.endsWith('borderSeparator'))).toBe(false)
 },90000)

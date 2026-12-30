@@ -13,13 +13,16 @@ const extension=(owner:IntentOwner)=>({
   base:owner==='cardSurface'?'neutral':'action',roleRef:ref,
 })
 const path='theme/default/archetypes/controlSurface/intent/featured/treatment/'
-it('uses qualified keys only on opt-in revisions and keeps sparse treatment channels local',()=>{
-  const pinned=initialize({revision:47}).config
+it('requires declared Meta keys and keeps sparse treatment channels local',()=>{
+  const pinned=initialize({}).config
   pinned.themes.extended.archetypes={controlSurface:[extension('controlSurface')]}
   expect(()=>intentDefinitions(pinned,'controlSurface')).toThrow(/Invalid Meta Color Role/)
-  const {config}=initialize({revision:48})
+  const {config}=initialize({})
   saveKeyColors(config,[...metaColors(config),{name:'promo',light:'accent/300',dark:'warning/700'}])
   config.themes.extended.archetypes={controlSurface:[extension('controlSurface')],cardSurface:[extension('cardSurface')]}
+  config.themes.revision!.surfaces={controlSurface:{
+    treatments:['solid','outline','transparent'],states:{focused:{independent:true}},
+  }}
   const axes=config.axes!
   for(const mode of ['light','dark'] as const){
     const scoped=resolveThemeAxes(config,{...axes,selection:{...axes.selection,appearance:mode}},allThemeAliases(config))
@@ -33,7 +36,7 @@ it('uses qualified keys only on opt-in revisions and keeps sparse treatment chan
         const channels=['background','foreground','border'].map(channel=>aliases.find(r=>
           r.id.startsWith(prefix+'/intent/featured/treatment/'+treatment+'/')&&r.id.endsWith('/'+channel))![mode])
         const foreground=card?(light?900:100):(light?800:200)
-        const border=card?(outline?(light?800:200):(light?100:800)):(outline?500:(light?300:700))
+        const border=card?(outline?(light?800:200):(light?100:800)):500
         expect(channels).toEqual([light?300:700,foreground,border].map(step=>palette+step))
       }
     }
@@ -59,14 +62,14 @@ it('uses qualified keys only on opt-in revisions and keeps sparse treatment chan
 },120000)
 
 it('keeps a qualified ControlSurface border binding independent of background derivation',()=>{
-  const {config}=initialize({revision:48})
+  const {config}=initialize({})
   saveKeyColors(config,[...metaColors(config),{name:'promo',light:'accent/300',dark:'warning/700'}])
   const bindings:Record<string,string>={'solid.border':metaColorPath('success')}
   const control={...extension('controlSurface'),bindings:{light:bindings}}
   config.themes.extended.archetypes={controlSurface:[control]}
   const borders=()=>generateTokenDocument(config).theme.filter(t=>t.id.startsWith(path+'solid/state/')&&t.id.endsWith('/border'))
   const bound=borders()
-  expect(bound).toHaveLength(6)
+  expect(bound).toHaveLength(5)
   expect(bound.find(t=>t.id.includes('/state/default/'))!.light.colorRef).toBe(metaColors(config).find(r=>r.name==='success')!.light)
   for(const token of bound)expect(token.light.colorRef).toMatch(/^success\//)
   delete control.bindings.light['solid.border']

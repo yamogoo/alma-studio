@@ -3,14 +3,14 @@ import {buildTheme,initialize} from '../src'
 import {contrastRegistry,createContrastEvaluator} from '../src/editor/contrast'
 
 const root='theme/default/archetypes/cardSurface/intent/'
-const item=root+'item/treatment/solid/state/default/'
+const item='theme/default/archetypes/itemSurface/intent/item/treatment/solid/state/default/'
 const panel=root+'panel/treatment/solid/state/default/'
-for(const revision of [47,48] as const)it('checks Item text on Panel on Core '+revision,()=>{
-  const {config}=initialize({revision})
+it('checks Item text against the active Panel backdrop',()=>{
+  const {config}=initialize({})
   config.colors.sources.find(s=>s.id==='action')!.hex='#426781'
   const {generated:g}=buildTheme(config,'light')
   const graph={theme:g.canonicalTheme,colors:[...g.colors,...g.colorRoles],foundations:g.foundations,opacity:config.opacity}
-  const registry=contrastRegistry(graph.theme)
+  const registry=contrastRegistry(graph.theme,undefined,config.themes.revision!.version)
   expect(registry.backdrops[item+'background']).toBe(panel+'background')
   const token=graph.theme.find(t=>t.id===item+'foreground')!
   expect(token.light).toBe('neutral/950')

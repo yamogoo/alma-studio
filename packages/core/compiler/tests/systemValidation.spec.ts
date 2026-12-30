@@ -2,7 +2,7 @@ import {it,expect} from 'vitest'
 import {initialize,validateSystem,compareValidation,requiredContrastIssue,textContrastMinimum,targetSizeStatus,type AuditInput} from '../src'
 
 function source():AuditInput{
- return {config:initialize({revision:45}).config,profile:'live',revision:'working',scope:'core',coreRevision:'45'}
+ return {config:initialize({}).config,profile:'live',revision:'working',scope:'core',coreRevision:'51'}
 }
 it('keeps actual colors, ratio, mode, exemptions and independent checks on a detached snapshot',()=>{
  const input=source()
@@ -32,8 +32,8 @@ it('blocks dependents when a real registry loses a referenced token and rejects 
  expect(compareValidation(report,report).added).toEqual([])
  expect(()=>compareValidation(report,{...report,scope:'other'})).toThrow()
 },90000)
-it('retains pinned provenance, resolves the historic registry and checks recipe samples',()=>{
- const input={...source(),config:initialize({}).config,coreRevision:'44',revision:'rev-9',scope:'store',profile:'product' as const,
+it('retains pinned provenance, resolves the current registry and checks recipe samples',()=>{
+ const input={...source(),revision:'rev-9',scope:'store',profile:'product' as const,
  productIssues:[{code:'slot',address:'slot.a',reason:'Missing required child'}]}
  const report=validateSystem(input,r=>r)
  expect(report.coverage.export?.status).toBe('pass')
@@ -41,7 +41,7 @@ it('retains pinned provenance, resolves the historic registry and checks recipe 
  expect(report.recipes.length).toBeGreaterThan(0)
  expect(report.coverage.recipes?.range).toBe('representative')
  expect(report.findings.some(f=>f.path==='slot.a'&&f.blocking)).toBe(true)
- expect(report.coreRevision).toBe('44')
+ expect(report.coreRevision).toBe('51')
 },90000)
 it('keeps WCAG text and target policies distinct and refuses unknown required contrast',()=>{
  expect(textContrastMinimum(23,400,'AA')).toBe(4.5)

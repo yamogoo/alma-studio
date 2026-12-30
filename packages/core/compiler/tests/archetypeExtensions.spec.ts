@@ -2,7 +2,7 @@ import {expect,it} from 'vitest'
 import {initialize,buildTheme,readRegistry,normalizeEditorConfig,registryStylesheet,reviewExtensions,intentDefinitions,buttonIntents,
   productRules,emptyProduct,generateTokenDocument,type IntentExtension} from '../src'
 import {exportAppearances} from '../src/editor/tokenIo'
-const config=initialize({revision:45}).config
+const config=initialize({}).config
 const featured:IntentExtension={operation:'add',id:'intent-featured',name:'featured',base:'neutral',roleRef:'accent'}
 const premium:IntentExtension={operation:'add',id:'intent-premium',name:'premium',base:'action'}
 const card='cardSurface'
@@ -40,10 +40,11 @@ it('propagates live bindings and stable IDs across modes, recipes, registry, Pro
  for(const [mode,doc] of documents){
    expect(doc.issues.filter(i=>i.severity==='error')).toEqual([])
    const match=doc.theme.find(t=>t.id.endsWith('/intent/premium/treatment/solid/state/default/background'))!
-   expect(JSON.stringify(match[mode==='dark'?'dark':'light'])).toContain(mode==='dark'?'danger/':'success/')
+   expect(JSON.stringify(match[copy.axes!.appearance[mode].colorMode])).toContain(copy.axes!.appearance[mode].colorMode==='dark'?'danger/':'success/')
    for(const recipe of doc.componentRecipes!){
      const intents=Object.keys(recipe.styles.variants.intent??{})
-     if(['Button','Input','SegmentedControl'].includes(recipe.id))expect(intents).toContain('premium')
+     if(recipe.id==='Input')expect(intents).not.toContain('premium')
+     if(['Button','SegmentedControl'].includes(recipe.id))expect(intents).toContain('premium')
      if(['Card','InteractiveCard'].includes(recipe.id))expect(intents).toContain('featured')
    }
  }

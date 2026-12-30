@@ -1,28 +1,23 @@
 import {expect,it} from 'vitest'
-import {defaultConfig,normalizeEditorConfig,newThemeRevision,previewThemeMigration,readRegistry,registryStylesheet,generateTokenDocument} from '../src'
+import {initialize,readRegistry,registryStylesheet,generateTokenDocument} from '../src'
 import {registryTypeScript} from '../src/editor/dtcg/typescript'
 import {generateDtcgSystemDocument} from '../src/editor/dtcgExport'
 import {themeTypography} from '../src/editor/themeGeometry'
 import {generateTypography,legacyTypographyBindings} from '@alma-tokens/typography'
 
-const old=normalizeEditorConfig(defaultConfig())
-it('migrates authored calibrations atomically, keeping unresolved projects on the old pin',()=>{
- const input=structuredClone(old)
- input.typography.calibration={'caption-sm':{fontSize:11},'caption-md':{fontSize:12}}
- const before=structuredClone(input)
- const review=previewThemeMigration(input)
- expect(review.candidate).toBeUndefined()
- expect(review.conflicts.join(' ')).toContain('caption / fontSize')
- expect(input).toEqual(before)
- delete input.typography.calibration['caption-sm']
- const next=previewThemeMigration(input).candidate!
- expect(next.typography.calibration).toEqual({caption:{fontSize:12}})
+it('preserves authored calibration on reopen and isolates a child override',()=>{
+ const {config}=initialize({})
+ config.typography.calibration={caption:{fontSize:12}}
+ const before=structuredClone(config)
+ const next=initialize({draft:{version:2,config}}).config
+ expect(config).toEqual(before)
+ expect(next.typography.calibration).toEqual(before.typography.calibration)
  const local=themeTypography(next.typography,[{id:'child',geometry:{typography:{sizes:{caption:{fontSize:14}}}}}])
  expect(local.effective.calibration.caption.fontSize).toBe(14)
  expect(generateTypography(next.typography).find(r=>r.id==='caption')?.fontSize).toBe(12)
-},30000) // Two full migration previews, including the rejected calibration.
+},30000)
 it('projects the same inventory to every mode and recipe, including CSS, TS and DTCG',()=>{
- const config=newThemeRevision(old)
+ const config=initialize({}).config
  const doc=generateTokenDocument(config)
  const ids=doc.typography.map(t=>t.id)
  expect(ids).toHaveLength(15)

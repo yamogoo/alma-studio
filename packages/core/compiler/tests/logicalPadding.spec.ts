@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { defaultConfig, newThemeRevision, normalizeEditorConfig, productRules, emptyProduct, buildTheme } from '../src'
+import { initialize, normalizeEditorConfig, productRules, emptyProduct, buildTheme } from '../src'
 import { logicalPadding, selectRecipeStyles } from '../src/editor/recipeStyles'
 import { resolveProduct } from '@alma-tokens/core-tokens/product'
 import { configuredRecipe } from '../src/editor/componentRecipes'
@@ -14,17 +14,15 @@ it('preserves authored sides, expressions, and explicit zeros within each select
   expect(rule.paddingBlock).toBe(expression)
 })
 
-it('converts a copy and preserves the historical recipe and the density calibration',()=>{
-  const old=normalizeEditorConfig(defaultConfig())
-  old.components.recipeOverrides={version:1,appearances:{light:{Input:[{when:{size:'md'},set:{root:{
-    paddingBlock:'9px',paddingBlockEnd:'3px',paddingInline:{token:'spacing/6'},
+it('preserves authored logical sides and density calibration across a project reopen',()=>{
+  const {config}=initialize({})
+  config.components.recipeOverrides={version:1,appearances:{light:{Input:[{when:{size:'md'},set:{root:{
+    paddingBlockStart:'9px',paddingBlockEnd:'3px',paddingInlineStart:{token:'spacing/6'},paddingInlineEnd:{token:'spacing/6'},
   }}}]}}}
-  const next=newThemeRevision(old)
-  expect(old.components.recipeOverrides.appearances.light.Input[0].set.root.paddingBlock).toBe('9px')
-  const migrated=structuredClone(old.axes!.density)
-  for(const density of Object.values(migrated))
-    for(const control of Object.values(density.control))control.borderWidth='strokeWidth/1'
-  expect(next.axes!.density).toEqual(migrated)
+  const before=structuredClone(config)
+  const next=initialize({draft:{version:2,config}}).config
+  expect(config).toEqual(before)
+  expect(next.axes!.density).toEqual(before.axes!.density)
   expect(normalizeEditorConfig(next).components.recipeOverrides).toEqual(next.components.recipeOverrides)
   for(const recipe of RECIPES){
     const styles=configuredRecipe(next,recipe).styles
@@ -42,14 +40,15 @@ it('converts a copy and preserves the historical recipe and the density calibrat
   expect(contentHeight).toBe(properties['input.lineHeight'].value+12+2*properties['root.borderWidth'].value)
 },30000)
 
-it('retains the published Select trigger base and projects only the logical sides on upgrade',()=>{
-  const old=normalizeEditorConfig(defaultConfig())
+it('projects logical sides on the current Select trigger without editing the shared recipe',()=>{
+  const {config}=initialize({})
   const select=RECIPES.find(row=>row.id==='Select')!
-  const current=selectRecipeStyles(configuredRecipe(old,select).styles).trigger
-  expect(current).toMatchObject({borderWidth:0,paddingInline:{token:'spacing/6'},borderRadius:{token:'radius/2'},
-    background:{token:'theme/default/models/surface/intent/neutral/treatment/solid/prominence/low/state/default/background'}})
-  expect(selectRecipeStyles(configuredRecipe(newThemeRevision(old),select).styles).trigger).toEqual(logicalPadding(current))
-},30000)
+  const before=structuredClone(select.styles)
+  const current=selectRecipeStyles(configuredRecipe(config,select).styles).trigger
+  expect(current).toMatchObject({paddingInlineStart:{token:'spacing/6'},paddingInlineEnd:{token:'spacing/6'}})
+  expect(current).toEqual(logicalPadding(current))
+  expect(select.styles).toEqual(before)
+})
 
 it('preserves CSS shorthands owned by trusted profile declarations',async()=>{
   const {migrateRecipePadding}=await import('../src/editor/recipeStyles')

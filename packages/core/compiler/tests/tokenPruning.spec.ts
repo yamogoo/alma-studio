@@ -6,7 +6,7 @@ import {alias,type Registry,type SourceToken} from '../src/editor/dtcg/types'
 import {registryTypeScript} from '../src/editor/dtcg/typescript'
 
 it('keeps public Input states across axes and removes unconsumed Surface paths only in the artifact',()=>{
- const config=initialize({revision:45}).config
+ const config=initialize({}).config
  const core=readRegistry(config)
  const full={...core,componentRecipes:core.componentRecipes!.filter(r=>r.id==='Input')}
  const before=JSON.stringify(full)

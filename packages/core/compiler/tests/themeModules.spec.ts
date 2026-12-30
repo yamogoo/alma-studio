@@ -5,7 +5,7 @@ import {scopeRegistry,syntaxDeclarations,syntaxWarnings} from '../src/editor/sco
 import {generateColorRoles,generateColors} from '../src/editor/domain'
 import {newRole} from '../src/editor/themeTokens'
 
-const config=initialize({revision:45}).config
+const config=initialize({}).config
 const palette=generateColors(config.colors)
 const colors=[...palette,...generateColorRoles(config.colors,palette)]
 const keyword='code/syntax/keyword',background='code/surface/background'
