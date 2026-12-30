@@ -26,7 +26,16 @@ export function referenceTokens(colors:Colors,appearance:string):ColorToken[]{
  for(const scale of colors.referenceScales.scales){
   const entry=scale.scopes[appearance]??scale.scopes['']
   if(!entry)continue
-  for(const {key,value} of effectiveSteps(entry)){
+  const families=entry.generated?.families
+  if(!families||!Object.keys(families).length)throw Error('Missing committed output for scale '+scale.key+' · '+appearance)
+  const steps=effectiveSteps(entry)
+  if(!steps.length||Object.values(families).some(steps=>!Object.keys(steps).length))
+   throw Error('Missing committed steps for scale '+scale.key+' · '+appearance)
+  for(const key of Object.keys(entry.overrides)){
+   if(!steps.some(step=>step.key===key))throw Error('Missing committed color '+scalePath(scale,key))
+  }
+  for(const {key,value} of steps){
+   if(!/^[a-z0-9-]+\/[a-z0-9-]+$/i.test(key)||typeof value!=='string')throw Error('Invalid scale step '+scalePath(scale,key))
    const nativeKey=key.slice(key.lastIndexOf('/')+1)
    add({id:scale.id+'/'+key,name:scalePath(scale,key),step:/^\d+$/.test(nativeKey)?Number(nativeKey):0,
     hex:previewHex(value),nativeKey,nativeValue:value})

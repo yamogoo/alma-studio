@@ -212,6 +212,7 @@ function rewriteReferences(config:ThemeBuilderConfig, replace:(ref:string)=>stri
     if(t.revision)visit(mode.backgroundSources)
   }
   if(t.revision){
+    visit(t.revision.relative)
     visit(t.revision.appearanceBindings)
     visit(t.contrast?.pairs)
     visit(t.contrast?.backdrops)

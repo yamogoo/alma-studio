@@ -60,6 +60,18 @@ export function prepareRegistry(registry:Registry,options:ExportOptions):Prepare
   modifiers[axis]={contexts,default:definition.default};
  }
  const resolver:Resolver={$schema:'https://www.designtokens.org/schemas/2025.10/resolver.json',version:'2025.10',sets:{base:{sources:[...baseFiles].sort().map(file=>({$ref:encodeURI(file)}))}},modifiers,resolutionOrder:[{$ref:'#/sets/base'},...Object.keys(modifiers).map(axis=>({$ref:`#/modifiers/${axis}`}))]};
+ // DTCG modifiers require at least two contexts. A selected single
+ // appearance is a fixed final overlay, after the remaining axes.
+ const appearance=modifiers.appearance
+ if(appearance&&Object.keys(appearance.contexts).length===1){
+  const sources=Object.values(appearance.contexts)[0]!
+  delete modifiers.appearance
+  resolver.resolutionOrder.pop()
+  if(sources.length){
+   resolver.sets.appearance={sources}
+   resolver.resolutionOrder.push({$ref:'#/sets/appearance'})
+  }
+ }
  const sourcesByLength=[...tokens].sort((a,b)=>b.metadata.id.length-a.metadata.id.length);
  const diagnostics=[...new Map([...registry.diagnostics,...names.diagnostics,...validateResolverStructure(resolver)].map(d=>{
   const token=sourcesByLength.find(t=>d.id===t.metadata.id||d.id.startsWith(t.metadata.id+'/'));
@@ -74,7 +86,10 @@ function contextTokens(prepared:PreparedPackage,context:Record<string,string>){
  return prepared.tokens.filter(token=>!token.appearanceOnly||Object.hasOwn(token.variants!.appearance!,appearance))
 }
 export function resolvePackage(prepared:PreparedPackage,context:Record<string,string>={},aliasPolicy:'preserve'|'resolve'='preserve'):Document {
- const doc=resolveSources(prepared.resolver,prepared.files,context);assertValid(validateDocument(doc));
+ const selection={...context}
+ const axis=prepared.registry.axes.appearance
+ if(axis?.contexts.length===1&&selection.appearance===axis.contexts[0])delete selection.appearance
+ const doc=resolveSources(prepared.resolver,prepared.files,selection);assertValid(validateDocument(doc));
  const expectedIds=new Set(contextTokens(prepared,context).map(t=>t.metadata.id));const actual=flatten(doc);
  if(actual.size!==expectedIds.size)fail('token-count','registry','Resolved token count differs from source registry.','Repair package composition before export.');
  for(const [path,t]of actual){const meta=t.$extensions?.[EXTENSION];if(!isObject(meta)||!expectedIds.delete(String(meta.id)))fail('identity','registry','Unexpected or repeated stable identity.','Preserve the registry identity extension.',path);}

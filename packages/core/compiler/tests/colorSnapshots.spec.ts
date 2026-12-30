@@ -123,3 +123,64 @@ it('uses unique seed IDs in public CSS even when Classic shares the gray palette
  colors.sources.at(-1)!.label='Green'
  expect(css()).toEqual(before)
 })
+
+import {tokenRegistry,prepareRegistry,resolvePackage,registryTypeScript} from '../src/tokens'
+it('delivers a single selected appearance with no invented sibling or one-context modifier',()=>{
+ const {config}=initialize({starter:'empty',platformEnabled:false})
+ const [id]=addTheme(config,'Canvas',['light'])
+ const source=addOriginal(config.colors,'Spring','#BAD940')
+ editThemeStructure(config,id,{kind:'color',label:'Direct'})
+ const mode=config.axes!.appearance[id]
+ mode.colorOverrides[unboundChannels(authoredTheme(config.axes!,id)!,mode)[0]]=originalPath(source)
+ const registry=tokenRegistry(config,'oklch',{appearanceIds:[id]})
+ const pkg=prepareRegistry(registry,{prefix:'alma'})
+ expect(pkg.resolver.modifiers.appearance).toBeUndefined()
+ expect(resolvePackage(pkg,{appearance:id})).toEqual(resolvePackage(pkg))
+ expect(()=>resolvePackage(pkg,{appearance:'absent'})).toThrow()
+ expect(registryTypeScript(registry,{prefix:'alma'})).toContain('seed')
+})
+
+it('does not enroll an existing same-named role or either of two archetypes',()=>{
+ const {config}=initialize({starter:'empty',platformEnabled:false})
+ const [id]=addTheme(config,'Canvas',['light'])
+ editThemeStructure(config,id,{kind:'color',label:'Grass'})
+ for(const label of ['Rail','Other'])editThemeStructure(config,id,{kind:'archetype',label})
+ const state=()=>JSON.stringify([config.axes,config.components,config.themes,generateColorRoles(config.colors)])
+ const before=state()
+ const seed=addOriginal(config.colors,'Grass','#BAD940')
+ for(const label of ['Garden','Second']){
+  const plan=reviewScale(config.colors,{label,scope:id,provider:'identity',mode:'light',inputs:{seed:seed.id},parameters:{}},[provider])
+  applyScale(config.colors,plan)
+  expect(()=>reviewScale(config.colors,{label,id:plan.scale.id,scope:id,provider:'identity',mode:'light',inputs:{seed:plan.scale.id},parameters:{}},[provider])).toThrow(/source/)
+ }
+ expect(state()).toBe(before)
+ const saved=JSON.stringify(config.colors)
+ const broken={...provider,generate:()=>{throw Error('Generation failed')}}
+ expect(()=>changeOriginal(config.colors,seed.id,'#123456',[broken])).toThrow(/failed/)
+ expect(JSON.stringify(config.colors)).toBe(saved)
+})
+
+it('projects local steps only in their mapped appearance without a fallback to a sibling',()=>{
+ const {config}=initialize({starter:'empty',platformEnabled:false})
+ const [light,dark]=addTheme(config,'Canvas',['light','dark'])
+ const plan=reviewScale(config.colors,{label:'Garden',scope:dark,manual:{low:'#112233'}})
+ applyScale(config.colors,plan)
+ const path=scalePath(plan.scale,'manual/low')
+ const registry=tokenRegistry(config,'oklch',{appearanceIds:[light,dark]})
+ const pkg=prepareRegistry(registry,{prefix:'alma'})
+ const token=registry.tokens.find(t=>t.metadata.id==='colors/primitive/'+path)!
+ expect(token.appearanceOnly).toBe(true)
+ expect(Object.keys(token.variants!.appearance!)).toEqual([dark])
+ expect(JSON.stringify(resolvePackage(pkg,{appearance:light}))).not.toContain('garden')
+ expect(JSON.stringify(resolvePackage(pkg,{appearance:dark}))).toContain('garden')
+})
+
+it('reports missing committed steps in their affected scope only',()=>{
+ const {config}=initialize({starter:'empty',platformEnabled:false})
+ const [light,dark]=addTheme(config,'Canvas',['light','dark'])
+ const plan=reviewScale(config.colors,{label:'Garden',scope:dark,manual:{low:'#112233'}})
+ applyScale(config.colors,plan)
+ config.colors.referenceScales!.scales[0].scopes[dark].generated.families.manual={}
+ expect(()=>tokenRegistry(config,'oklch',{appearanceIds:[light]})).not.toThrow()
+ expect(()=>tokenRegistry(config,'oklch',{appearanceIds:[dark]})).toThrow(/Missing committed steps for scale garden/)
+})

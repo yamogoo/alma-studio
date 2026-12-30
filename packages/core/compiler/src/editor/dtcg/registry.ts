@@ -146,8 +146,11 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
   }
   for(const [id,token] of byId){
    const values=projected.flatMap(([appearance,rows])=>rows.has(id)?[[appearance,rows.get(id)!.value] as const]:[])
-   if(values.length&&values.length!==documents.size)throw Error('Missing scale output in selected appearances · '+id)
-   if(new Set(values.map(([,value])=>JSON.stringify(value))).size>1)token.variants={appearance:Object.fromEntries(values)}
+   // An explicitly mapped local scale does not declare values for siblings.
+   // Preserve the absence in the same scoped projection used by Code Colors.
+   if(values.length&&values.length!==documents.size)token.appearanceOnly=true
+   if(token.appearanceOnly||new Set(values.map(([,value])=>JSON.stringify(value))).size>1)
+    token.variants={appearance:Object.fromEntries(values)}
   }
  }
  if (config.colors.light || config.colors.dark) {
