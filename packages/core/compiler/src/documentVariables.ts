@@ -128,3 +128,53 @@ export function mergeDocumentVariables(authored:DocumentVariables|undefined,live
   })]
  };
 }
+
+/** Change only document-local identities. Public names, canonical paths and
+ * authored values are independent of collection, mode and variable IDs. */
+export function remapDocumentVariables(source:DocumentVariables,allocate:(kind:'collection'|'mode'|'variable')=>string):DocumentVariables{
+  const fresh=new Set<string>()
+  const reserve=(kind:Parameters<typeof allocate>[0])=>{
+    const id=allocate(kind)
+    if(!id||fresh.has(id))throw Error('Duplicate destination '+kind+' ID '+id)
+    fresh.add(id)
+    return id
+  }
+  function allocateIds<T>(rows:T[],key:(row:T)=>string,kind:Parameters<typeof allocate>[0]){
+    const ids=new Map<string,string>()
+    for(const row of rows){
+      const id=key(row)
+      if(typeof id!=='string'||!id||ids.has(id))throw Error('Invalid or duplicate '+kind+' ID '+id)
+      ids.set(id,reserve(kind))
+    }
+    return ids
+  }
+  const collections=allocateIds(source.collections,row=>row.id,'collection')
+  const variables=allocateIds(source.variables,row=>row.id,'variable')
+  const names=new Map(source.collections.map(row=>[row.id,row.name]))
+  const publicNames=new Set<string>()
+  const modeIds=new Map<string,Map<string,string>>()
+  const resolve=(map:Map<string,string>,key:string,kind:string)=>{
+    const value=map.get(key)
+    if(!value)throw Error('Missing '+kind+' reference '+key)
+    return value
+  }
+  return {
+    collections:source.collections.map(row=>{
+      const modes=allocateIds(row.modes,mode=>mode.modeId,'mode')
+      modeIds.set(row.id,modes)
+      return {...row,id:collections.get(row.id)!,defaultModeId:resolve(modes,row.defaultModeId,'default mode'),
+        modes:row.modes.map(mode=>({...mode,modeId:modes.get(mode.modeId)!}))}
+    }),
+    variables:source.variables.map(row=>{
+      const collectionId=resolve(collections,row.collectionId,'collection')
+      const path=key(names.get(row.collectionId)!,row.name)
+      if(publicNames.has(path))throw Error('Duplicate variable path '+row.name)
+      publicNames.add(path)
+      const modes=modeIds.get(row.collectionId)!
+      const valuesByMode=Object.fromEntries(Object.entries(row.valuesByMode).map(([id,value])=>[
+        resolve(modes,id,'mode'),rewriteVariableAliases(value,key=>resolve(variables,key,'variable')),
+      ]))
+      return {...row,id:variables.get(row.id)!,collectionId,valuesByMode}
+    }),
+  }
+}

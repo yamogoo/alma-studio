@@ -36,8 +36,12 @@ assert.ok(realpathSync(join(cwd, 'node_modules', compiler.name)).startsWith(real
 write('graph.json', graph)
 write('project.json', JSON.stringify(initialize({}).config))
 write('compile.ts', `
-import {tokenRegistry, registryStylesheet, registryTypeScript, prepareRegistry, resolvePackage,
+import {exportCoreTokens, stageCoreTokens, tokenRegistry, registryStylesheet, registryTypeScript, prepareRegistry, resolvePackage,
   type ThemeBuilderConfig} from '@alma-tokens/compiler/tokens'
+export function transfer(project: ThemeBuilderConfig) {
+  const raw = exportCoreTokens(project)
+  return stageCoreTokens(raw, {platformEnabled:true}).config
+}
 export function compile(project: ThemeBuilderConfig) {
   const registry = tokenRegistry(project)
   const options = {prefix:'alma'}
@@ -62,8 +66,12 @@ assert.equal(inputs.length, 2)
 assert.ok(inputs.some(file=>file.endsWith('/@alma-tokens/compiler/dist/tokens.js')))
 write('run.mjs', `
 import {readFileSync, writeFileSync} from 'node:fs'
-import {compile} from './engine.mjs'
-const {css,typed,dtcg,count} = compile(JSON.parse(readFileSync('project.json')))
+import assert from 'node:assert/strict'
+import {compile, transfer} from './engine.mjs'
+const project = JSON.parse(readFileSync('project.json'))
+const output = compile(project)
+assert.deepEqual(compile(transfer(project)), output, 'Standalone transfer changed outputs')
+const {css,typed,dtcg,count} = output
 if (!count || !css || !typed || !Object.keys(dtcg).length) throw Error('Empty export')
 writeFileSync('tokens.css',css)
 writeFileSync('tokens.ts',typed)

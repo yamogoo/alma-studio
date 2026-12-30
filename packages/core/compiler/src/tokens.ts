@@ -4,6 +4,7 @@ import {readRegistry} from './editor/dtcg/registry'
 import type {AppearanceExportOptions} from './editor/tokenIo'
 
 export type {ThemeBuilderConfig}
+export {exportCoreTokens,stageCoreTokens} from './editor/coreTransfer'
 export {registryStylesheet} from './editor/dtcg/css'
 export {registryTypeScript} from './editor/dtcg/typescript'
 export {prepareRegistry, resolvePackage, buildPackage, exportDiagnostics} from './editor/dtcg/package'
