@@ -6,7 +6,7 @@ import { ark } from '@ark-ui/vue/factory'
 import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import {useAlmaTheme} from '../../../composables/useAlmaTheme'
-import {cardState,useCardIntent,useCardSurface,type CardTreatment} from '../../../composables/cardSurface'
+import {cardState,useCardIntent,useCardSurface} from '../../../composables/cardSurface'
 import MaterialLayer from '../surface/MaterialLayer.vue'
 import {useMaterial} from '../../../composables/material'
 import { computed, useAttrs } from 'vue'
@@ -19,7 +19,8 @@ const props = withDefaults(
     href?: string
     intent?: string
     material?: string
-    treatment?: CardTreatment | (string & {})
+    /** Preset treatment or the treatment of an explicitly registered interactive pair. */
+    treatment?: string
     /** Controlled selection, independent of keyboard focus. */
     selected?: boolean
     disabled?: boolean

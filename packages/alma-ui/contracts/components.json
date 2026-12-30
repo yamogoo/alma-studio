@@ -1946,7 +1946,6 @@
         {
           "path": "@ark-ui/vue/select",
           "used": [
-            "Root",
             "Label",
             "Control",
             "Trigger",
@@ -13673,6 +13672,7 @@
         ],
         "modules": [
           "src/components/forms/select/SearchableSelectItem.vue",
+          "src/components/forms/select/SelectRoot.vue",
           "src/components/layout/field/context",
           "src/composables/useAlmaTheme",
           "src/composables/useOverlayNavigation",
