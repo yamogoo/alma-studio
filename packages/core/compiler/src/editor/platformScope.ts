@@ -22,7 +22,10 @@ export function compilationSource(config: ThemeBuilderConfig) {
     ...config,
     platformRecovery: undefined,
     platform: {enabled:false, adapter, controlsBorderContrast, cardContrast, cardBorderContrast, layoutBorderContrast},
-    axes: {appearance:axes.appearance, density:axes.density, selection:{appearance,density}, presets:[]},
+    axes: {
+      appearance:axes.appearance, density:axes.density, selection:{appearance,density}, presets:[],
+      ...(axes.customThemes!==undefined?{customThemes:axes.customThemes}:{}),
+    },
     settings: settings && {
       persistLocalConfig:settings.persistLocalConfig,
       syncStyles:settings.syncStyles,

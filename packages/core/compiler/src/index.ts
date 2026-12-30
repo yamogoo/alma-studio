@@ -64,3 +64,4 @@ export { productArtifact, dependencyIndex, traceDependencies, type ProductUsage,
 export * from './editor/dtcg/interoperability'
 export * from './editor/appearanceSections'
 export * from './editor/themeLifecycle'
+export * from './editor/themeDeletion'

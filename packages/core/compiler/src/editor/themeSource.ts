@@ -23,6 +23,15 @@ export function blankSource(config:ThemeBuilderConfig,extended:ThemeExtensions):
 export function themeSource(config:ThemeBuilderConfig,id:string,strict:boolean):ThemeBuilderConfig{
  const axes=config.axes
  if(!axes?.customThemes)return config
+ // A zero-theme workspace still previews project foundations and typography.
+ // The temporary resolver context exists only during this preview.
+ if(!strict&&!id&&!Object.keys(axes.appearance).length){
+  const source=blankSource(config,{roles:[]})
+  source.axes={...axes,selection:{...axes.selection,appearance:id},presets:[],appearance:{
+   [id]:{id,label:'',colorMode:config.platform.previewMode,sections:[],colorOverrides:{}}
+  }}
+  return source
+ }
  const mode=axes.appearance[id]
  if(!mode)throw Error('Select a theme appearance before building')
  const schema=authoredTheme(axes,id)

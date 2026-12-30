@@ -121,8 +121,10 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
 /** Generate each source once. Export-only appearances never enter editable axes or presets. */
 export function exportAppearances(config:ThemeBuilderConfig,options:AppearanceExportOptions={},order:'authored'|'sorted'='authored'){
  const axes=normalizeThemeAppearances(config.axes??createThemeAxes(config.components.dimensions,config.foundations.profile));
- const current=axes.appearance[axes.selection.appearance];
- if(!current||!Object.hasOwn(axes.appearance,axes.selection.appearance))throw new Error(`Unknown appearance context ${axes.selection.appearance}`);
+ const selectedId=axes.selection.appearance||(axes.customThemes&&options.appearanceIds?.[0])
+ if(!selectedId&&axes.customThemes)throw Error('Select a theme appearance before building')
+ const current=axes.appearance[selectedId||''];
+ if(!current||!Object.hasOwn(axes.appearance,selectedId||''))throw new Error(`Unknown appearance context ${axes.selection.appearance}`);
  const requested=options.appearanceIds;
  if(requested!==undefined&&(!Array.isArray(requested)||!requested.length||requested.some(id=>typeof id!=='string'||!Object.hasOwn(axes.appearance,id))))throw new Error('Select at least one valid theme for export.');
  // Filter outputs only. Inherited appearances still need their unselected parent for resolution.
@@ -179,7 +181,9 @@ export function importTokenDocument(raw:string,options:Parameters<typeof normali
  }
  if(!object(candidate)||!object(candidate.platform)||!object(candidate.foundations)||!object(candidate.themes))throw new Error("Token document configuration is invalid.");
  assertCurrentCore(candidate);
- const config=normalizeConfig(candidate as unknown as ThemeBuilderConfig,options),document=generateTokenDocument(config),errors=document.issues.filter(issue=>issue.severity==="error");if(errors.length)throw new Error(errors.map(issue=>`${formatTokenPath(issue.path)}: ${issue.message}`).join("\n"));return config;
+ const config=normalizeConfig(candidate as unknown as ThemeBuilderConfig,options)
+ if(config.axes?.customThemes&&!config.axes.selection.appearance)return config
+ const document=generateTokenDocument(config),errors=document.issues.filter(issue=>issue.severity==="error");if(errors.length)throw new Error(errors.map(issue=>`${formatTokenPath(issue.path)}: ${issue.message}`).join("\n"));return config;
 }
 
 /** CSS custom-property references preserve composition relationships, including in SCSS. */

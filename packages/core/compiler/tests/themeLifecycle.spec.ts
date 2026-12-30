@@ -72,3 +72,30 @@ it('rejects mixed schemas without disturbing the current production selection',(
  expect(()=>exportTokenDocument(config,{appearanceIds:[one,two]})).toThrow(/parity/i)
  expect(config.axes!.selection.appearance).toBe('light')
 })
+
+it('resolves a local role into an element per appearance with no dependency on the Default entry',()=>{
+ const config=initialize({starter:'empty',platformEnabled:false}).config
+ const [light,dark]=addTheme(config,'Canvas',['light','dark'])
+ const edit=(command:Parameters<typeof editThemeStructure>[2])=>editThemeStructure(config,light,command)
+ edit({kind:'color',label:'Signal'})
+ const owner=edit({kind:'archetype',label:'Rail'})
+ edit({kind:'element',owner,label:'Track',channels:['background']})
+ edit({kind:'variant',owner,label:'Quiet',axis:'intent'})
+ const axes=config.axes!
+ const [signal,track]=unboundChannels(authoredTheme(axes,light)!,axes.appearance[light])
+ for(const [id,value] of [[light,'neutral/100'],[dark,'neutral/800']]){
+  axes.appearance[id].colorOverrides={[signal]:value,[track]:signal}
+  const generated=buildTheme(config,id).generated.canonicalTheme
+  expect(generated.find(t=>t.id===signal)?.[axes.appearance[id].colorMode]).toBe(value)
+  expect(generated.find(t=>t.id===track)?.[axes.appearance[id].colorMode]).toBe(signal)
+ }
+ const output=()=>JSON.stringify(readRegistry(config,'srgb',{appearanceIds:[light,dark]}).tokens)
+ const before=output()
+ axes.appearance[light].sections=['appearance']
+ expect(output()).toBe(before)
+ axes.appearance[light].sections=[]
+ expect(output()).toBe(before)
+ const restored=importTokenDocument(exportTokenDocument(config,{appearanceIds:[light,dark]}))
+ expect(restored.axes!.appearance[dark].colorOverrides).toEqual(axes.appearance[dark].colorOverrides)
+ expect(restored.axes!.appearance[light].sections).toEqual([])
+})
