@@ -48,7 +48,7 @@ export interface ThemeRevision {
   convertedSlots?:string[]
   /** Original provenance, independent of the user protection applied during 45 → 46. */
   unknownOutlineOrigins?: string[]
-  appearanceBindings?:Record<string,Record<string,{colorRef:string;opacityRef?:string}>>
+  appearanceBindings?:Record<string,Record<string,{colorRef:string;opacityRef?:string;local?:true}>>
   actionBackgroundLimit?:Partial<Record<'light'|'dark',string>>
   prominence?:{enabled:false}|{enabled:true;defaultValue:'low'|'high'}
 }

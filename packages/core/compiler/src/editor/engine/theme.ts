@@ -1,3 +1,4 @@
+import {withAppearanceBindings} from '../themeAxes'
 import {compilationSource, platformEnabled} from '../platformScope'
 import {withoutPreset} from '../consumerScope'
 import {effectCollection} from '../metaEffects'
@@ -103,25 +104,28 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     aliases: ReturnType<typeof resolveAxes>['aliases'],
     palette = resolvedColors,
     strict: typeof strictPolicy = strictPolicy,
+    id = previewAppearance,
   ) {
+    const source=withAppearanceBindings(config,id)
+    const effective=source===config?inputs:extensionInputs(source)
     const defaultTheme = resolveTheme(
       activeControlAliases(config,aliases),
       palette,
-      inputs.statePattern,
-      inputs.stateOverrides,
-      inputs.states,
-      inputs.transparency,
+      effective.statePattern,
+      effective.stateOverrides,
+      effective.states,
+      effective.transparency,
       config.foundations.alphaSteps,
       config.platform.controlsBorderContrast,
-      inputs.stateApplications,
+      effective.stateApplications,
       config.opacity,
       {
         strict,
         strictContrastTarget,
         contrast: contrastConfig,
         foundations,
-        baseColors: inputs.surfaceBases,
-        surfaceModel: inputs.surfaceModel, inverseNames:inputs.inverseNames,revision: config.themes.revision,
+        baseColors: effective.surfaceBases,
+        surfaceModel: effective.surfaceModel, inverseNames:effective.inverseNames,revision: source.themes.revision,
       },
     );
     return [
@@ -157,7 +161,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
         opacity: config.opacity,
       },
       { strict, strictContrastTarget, contrast: contrastConfig },
-      config,
+      withAppearanceBindings(config,appearance.id),
     );
   }
   const canonicalTheme = resolveAppearance(theme, config.axes!.appearance[previewAppearance]!);
@@ -206,7 +210,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
   const schemas=new Map<string,SemanticField[]>()
   function collectValidationErrors() {
     const keyFor = (aliases: typeof axisResolution.aliases, mode: AppearanceMode) =>
-      JSON.stringify([aliases, config.colors[mode.colorMode]?.roles]);
+      JSON.stringify([aliases, config.colors[mode.colorMode]?.roles,mode.opacityOverrides,config.themes.revision?.appearanceBindings?.[mode.id]]);
     const sources = new Map([[keyFor(axisResolution.aliases, config.axes!.appearance[previewAppearance]), theme]]);
     return Object.values(config.axes!.appearance).flatMap((appearance) => {
       let tokens = canonicalTheme,
@@ -216,7 +220,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
           key = keyFor(aliases, appearance);
         let source = sources.get(key);
         if (!source) {
-          source = generateTheme(aliases, [...colors, ...colorsFor(appearance)]);
+          source = generateTheme(aliases, [...colors, ...colorsFor(appearance)],strictPolicy,appearance.id);
           sources.set(key, source);
         }
         tokens = resolveAppearance(source, appearance);

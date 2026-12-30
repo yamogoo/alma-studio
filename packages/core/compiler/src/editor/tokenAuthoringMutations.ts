@@ -1,3 +1,4 @@
+import {localAppearance} from './themeAxes'
 import {visualRow,visualBase,setVariantValue} from './visualStates'
 import {archetypeColorPath,isClassicChannel,keyColorReference} from './keyColorReference';
 import { assertBinding, tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
@@ -6,19 +7,32 @@ import type {ResolvedAlias,ThemeBuilderConfig,ThemeMode} from './domain';
 import {appearanceMapping,isExplicitValue,configuredForegroundOverride,setInteractiveValue,resetInteractiveValue,resetAppearanceMapping} from './interactiveInheritance';
 import {appearancePath} from './tokenArchitecture';
 import {semanticAxes,SURFACE_MODEL_ROOT} from '../semanticPath';
-export function appearanceColorIsOverridden(config:ThemeBuilderConfig,path:string,mode:ThemeMode):boolean {
+export function appearanceColorIsOverridden(config:ThemeBuilderConfig,path:string,mode:ThemeMode,appearanceId?:string):boolean {
+ const local=localAppearance(config,appearanceId,mode)
+ if(local)return !!config.themes.revision?.appearanceBindings?.[local.id]?.[path]?.local||Object.hasOwn(local.colorOverrides,path)
  if(config.themes.revision?.version===51&&config.themes.revision.relative?.[path]?.[mode])return true
  if(visualRow(config,path)?.values?.[visualBase(path)]?.[mode])return true
  const override=appearanceMapping(config,path,mode)??config.themes.stateOverrides?.[path];
  return isExplicitValue(override,mode)||Boolean(configuredForegroundOverride(config,path,mode));
 }
-export function appearanceIsOverridden(config:ThemeBuilderConfig,path:string,mode:ThemeMode):boolean {
- return appearanceColorIsOverridden(config,path,mode)||Boolean(config.themes.transparency.overrides[path]?.[mode]);
+export function appearanceIsOverridden(config:ThemeBuilderConfig,path:string,mode:ThemeMode,appearanceId?:string):boolean {
+ const local=localAppearance(config,appearanceId,mode)
+ return appearanceColorIsOverridden(config,path,mode,appearanceId)||Boolean(local?local.opacityOverrides?.[path]:config.themes.transparency.overrides[path]?.[mode]);
 }
-export function writeAppearanceReference(config:ThemeBuilderConfig,token:ResolvedAlias,mode:ThemeMode,reference:string){
+export function writeAppearanceReference(config:ThemeBuilderConfig,token:ResolvedAlias,mode:ThemeMode,reference:string,appearanceId?:string){
  reference=keyColorReference(reference);
  if(token.borderDerivation)throw Error('Edit the base Border or its pattern')
  const identity=appearancePath(token);
+ const local=localAppearance(config,appearanceId,mode)
+ if(local){
+  if(config.themes.revision?.version===51&&archetypeColorPath(identity)){
+   const bindings=config.themes.revision.appearanceBindings??={}
+   const patch=bindings[local.id]??={}
+   const opacityRef=patch[identity]?.opacityRef
+   patch[identity]={colorRef:reference,local:true,...opacityRef?{opacityRef}:{}}
+  }else local.colorOverrides[token.id]=reference
+  return
+ }
  if(visualRow(config,identity))return setVariantValue(config,identity,mode,reference)
  const revision=config.themes.revision
  if(revision?.version===51&&archetypeColorPath(identity)&&
@@ -40,7 +54,15 @@ export function writeAppearanceReference(config:ThemeBuilderConfig,token:Resolve
   else config.themes.componentOverrides.push(record)}
  record[mode]=reference;record[`${mode}Origin`]='user';
 }
-export function resetAppearanceReference(config:ThemeBuilderConfig,path:string,mode:ThemeMode,resetOpacity=true){
+export function resetAppearanceReference(config:ThemeBuilderConfig,path:string,mode:ThemeMode,resetOpacity=true,appearanceId?:string){
+ const local=localAppearance(config,appearanceId,mode)
+ if(local){
+  const patch=config.themes.revision?.appearanceBindings?.[local.id]
+  if(patch?.[path]?.local)delete patch[path]
+  delete local.colorOverrides[path]
+  if(resetOpacity)delete local.opacityOverrides?.[path]
+  return
+ }
  if(visualRow(config,path))return setVariantValue(config,path,mode)
  const revision=config.themes.revision
  const mappings=revision?.relative

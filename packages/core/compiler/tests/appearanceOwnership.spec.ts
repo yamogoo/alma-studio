@@ -1,3 +1,6 @@
+import {buildTheme} from '../src'
+import {appearancePath} from '../src/editor/tokenArchitecture'
+import {writeAppearanceReference,resetAppearanceReference,appearanceIsOverridden} from '../src/editor/tokenAuthoringMutations'
 import {createArchetype,addElement} from '../src/editor/themeDefinitions'
 import {enableAxis,attachOption} from '../src/editor/themeFacets'
 import {exportAppearances} from '../src/editor/tokenIo'
@@ -115,3 +118,25 @@ it('rejects invalid layout and ownership metadata on reopen',()=>{
   {id:'child',name:'Child',domain:'ui',appearanceId:'light',extends:'local',values:{}})
  expect(()=>normalizeEditorConfig(draft)).toThrow('Incompatible extension source')
 })
+
+it('isolates a local channel binding from a sibling with the same color mode',()=>{
+ const draft=structuredClone(config)
+ const owner=createArchetype(draft,'Dock')
+ const target=addElement(draft,owner,'Badge',['foreground'],'neutral/100')+'/foreground'
+ const id='alma-frost-light'
+ const initial=buildTheme(draft,id).generated.canonicalTheme.find(row=>appearancePath(row)===target)!
+ writeAppearanceReference(draft,initial,'light','neutral/700',id)
+ draft.axes!.appearance[id].opacityOverrides={[target]:'alpha/48'}
+ const reopened=normalizeEditorConfig(JSON.parse(JSON.stringify(draft)))
+ expect(appearanceIsOverridden(reopened,target,'light',id)).toBe(true)
+ const docs=exportAppearances(reopened,{appearanceIds:[id,'light']}).documents
+ const color=(key:string)=>docs.get(key)!.theme.find(row=>row.id===target)!.light
+ expect(color('light').colorRef).toBe('neutral/100')
+ expect(color(id).colorRef).toBe('neutral/700')
+ expect(color(id).opacityRef).toBeTruthy()
+ const current=buildTheme(reopened,id).generated.canonicalTheme.find(row=>appearancePath(row)===target)!
+ expect(current.light).toBe('neutral/700')
+ resetAppearanceReference(reopened,target,'light',true,id)
+ expect(appearanceIsOverridden(reopened,target,'light',id)).toBe(false)
+ expect(buildTheme(reopened,id).generated.canonicalTheme.find(row=>appearancePath(row)===target)!.light).toBe(initial.light)
+},90000)

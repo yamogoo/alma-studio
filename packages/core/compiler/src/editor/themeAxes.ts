@@ -18,6 +18,7 @@ export type PlatformModeId="web"|"desktop"|"mobile"|"hmi";
 export interface AppearanceMode {
   owner?:{id:string;label:string}
   sections?:AppearanceSection[]
+  opacityOverrides?:Record<string,import('./domain').AlphaSelection>
   modules?:Partial<Record<ThemeModuleId,ModuleAssignment|null>>
   backgroundSources?:Record<string,import('@alma-tokens/tokens/backgrounds').BackgroundSource>;id:AppearanceModeId;label:string;colorMode:"light"|"dark";colorOverrides:Record<string,string>; backgrounds?:Record<string,BackgroundAppearance>; backgroundLayers?:import('@alma-tokens/tokens/backgrounds').BackgroundBindings; inherits?:"light"|"dark";typographyOverrides?:Partial<Pick<ThemeBuilderConfig["typography"],"sansFont"|"displayFont"|"monoFont"|"baseSize"|"lineHeightMode">>}
 export interface ThemeConfiguration {platform:PlatformModeId;appearance:AppearanceModeId;density:DensityModeId}
@@ -82,3 +83,36 @@ export function resolveThemeAxes(config:ThemeBuilderConfig,axes:ThemeAxes,aliase
 export function applyConfigurationPreset(axes:ThemeAxes,presetId:string):void{const preset=axes.presets.find(item=>item.id===presetId);if(preset)axes.selection={...preset.selection}}
 export function densityContractTokens(tokens:ThemeContractToken[],dimensions:ThemeDimensionConfig):ThemeContractToken[]{return tokens.map(token=>{if(token.id.startsWith("component/default/archetypes/card/"))return token;const marker="component/default/archetypes/";if(!token.id.startsWith(marker))return token;const reference=geometryModelPath(token.id.slice(marker.length)).split("/").reduce<unknown>((value,key)=>value&&typeof value==="object"?(value as Record<string,unknown>)[key]:undefined,dimensions);return typeof reference==="string"?{...token,reference}:token})}
 export function migrateThemeAxesDimensions(axes:ThemeAxes,fallback:ThemeDimensionConfig,profile:FoundationProfileId="web"):void{for(const densityId of["compact","default","comfortable"]as const){const current=axes.density[densityId] as Partial<ThemeDimensionConfig>&{container?:ThemeDimensionConfig["card"]};const replacement=remap(fallback,densityId==="compact"?-1:densityId==="comfortable"?1:0,profile);for(const key of Object.keys(replacement)as Array<keyof ThemeDimensionConfig>)if(current[key])Object.assign(replacement,{[key]:clone(current[key])});if(current.container)replacement.card=clone(current.container);axes.density[densityId]=replacement}}
+
+
+/** Additional appearances can share a color mode without sharing authored edits. */
+export function localAppearance(config:ThemeBuilderConfig,id:string|undefined,mode:'light'|'dark'){
+ const appearance=id&&config.axes?.appearance[id]
+ return appearance&&appearance.colorMode===mode&&appearance.id!==mode?appearance:undefined
+}
+
+/** Project sparse local values into the existing channel and opacity contracts. */
+export function withAppearanceBindings(config:ThemeBuilderConfig,id:string):ThemeBuilderConfig{
+ const appearance=config.axes?.appearance[id]
+ const bindings=config.themes.revision?.appearanceBindings?.[id]
+ if(!appearance||!bindings&&!appearance.opacityOverrides)return config
+ const mode=appearance.colorMode
+ const themes={...config.themes}
+ if(bindings&&themes.revision){
+  const relative={...themes.revision.relative}
+  for(const [path,value] of Object.entries(bindings)){
+   if(!value.local)continue
+   const opacity=appearance.opacityOverrides?.[path]
+   const opacityRef=opacity&&opacity!=='inherit'?opacity:value.opacityRef
+   relative[path]={...relative[path],[mode]:{mode:'manual',ref:value.colorRef,...opacityRef?{opacityRef}:{}}}
+  }
+  themes.revision={...themes.revision,relative}
+ }
+ if(appearance.opacityOverrides){
+  const overrides={...themes.transparency.overrides}
+  for(const [path,value] of Object.entries(appearance.opacityOverrides))overrides[path]={...overrides[path],[mode]:value}
+  themes.transparency={...themes.transparency,overrides}
+ }
+ const axes=config.axes!
+ return {...config,themes,axes:{...axes,selection:{...axes.selection,appearance:id}}}
+}

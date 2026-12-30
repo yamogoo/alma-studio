@@ -68,6 +68,18 @@ export function reviewThemeRemoval({config,directory,id,consumers,replace={}}:Re
     changes.push(at+' · '+ref+' ('+samples.get(ref)?.join(', ')+') → '+to+' ('+samples.get(to)?.join(', ')+')')
     return to
   }
+  for(const [id,mode] of Object.entries(next.axes?.appearance??{})){
+    const patch=next.themes.revision?.appearanceBindings?.[id]
+    for(const [path,binding] of Object.entries(patch??{})){
+      if(inside(path))delete patch![path]
+      else binding.colorRef=replaceColor(binding.colorRef,path+' · '+id)
+    }
+    for(const path of Object.keys(mode.opacityOverrides??{}))if(inside(path))delete mode.opacityOverrides![path]
+    for(const [path,value] of Object.entries(mode.colorOverrides)){
+      if(inside(path))delete mode.colorOverrides[path]
+      else mode.colorOverrides[path]=replaceColor(value,path+' · '+id)
+    }
+  }
   const relationships=next.themes.revision!.relative??{}
   for(const [path,modes] of Object.entries(relationships)){
     if(inside(path))continue

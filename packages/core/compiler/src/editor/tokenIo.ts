@@ -1,3 +1,4 @@
+import {withAppearanceBindings} from './themeAxes'
 import {captureDecisions} from './runtimeDecisions'
 import {assertCurrentCore,isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {shapeManifest} from './shapeAssets'
@@ -49,7 +50,7 @@ export function generateTokenDocument(config:ThemeBuilderConfig,includeRecipes=t
 
 function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,includeRecipes=true,catalog?:AppearanceExportOptions["recipeCatalog"]){
  const axes=normalizeThemeAppearances(config.axes??createThemeAxes(config.components.dimensions,config.foundations.profile));
- config={...config,axes};
+ config=withAppearanceBindings({...config,axes},axes.selection.appearance);
  if(config.themes.revision)requireParity(validateThemeOverrides(config,allThemeAliases({...config,products:[]})))
  validateTokenBindings(config);
  validateBackgrounds(config);

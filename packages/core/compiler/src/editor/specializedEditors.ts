@@ -147,6 +147,7 @@ export function changeColorScale(config: ThemeBuilderConfig, steps: readonly num
   for(const pair of Object.values(themes.modules[id]?.overrides??{}))modes(pair)
  }
  for (const appearance of Object.values(config.axes?.appearance ?? {})) {
+  for(const binding of Object.values(themes.revision?.appearanceBindings?.[appearance.id]??{}))binding.colorRef=reference(binding.colorRef)
   for(const module of Object.values(appearance.modules??{})){
    if(module?.overrides)for(const [id,value] of Object.entries(module.overrides))module.overrides[id]=reference(value)
   }
