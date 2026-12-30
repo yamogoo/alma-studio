@@ -40,7 +40,7 @@ Run `pnpm analyze:core` and open `.reports/core.html` to explore module sizes wi
 | `docs/` | Technical documentation |
 | `AGENTS.md` | Agent development instructions |
 
-The public checkout contains the generators, headless Core, Vue runtime and styles. The independent private checkout under `apps/` supplies Studio. Keep commits separate. Use `pnpm verify:generators` for distribution checks and `node scripts/check-boundaries.mjs` to verify import boundaries. Use sequential package tests and cap Vitest and Playwright at two workers each during batch verification.
+The public checkout contains the generators, headless Core, Vue runtime and styles. The independent private checkout under `apps/` supplies Studio. Keep commits separate. Use `pnpm verify:generators` for distribution checks and `node scripts/check-boundaries.mjs` to verify import boundaries. Use sequential package tests and keep the total across Vitest and Playwright at two workers or fewer during batch verification.
 
 ### Vue package name
 
@@ -49,3 +49,16 @@ The Vue implementation lives in `packages/alma-ui`. Import `@alma-tokens/alma-ui
 ### Web and gateway
 
 Run `pnpm build:web` from the workspace root with Studio present. From the builder directory, run `pnpm landing:build` after building the compiler. Deploy only `landing-dist/` for the gateway. Set `ALMA_WEB_URL` to Web Studio or serve it at `/studio/`. Set `ALMA_LANDING_URL` for canonical and social URLs. Use `ALMA_RELEASE_MANIFEST` for trusted stable installer metadata at build time. An absent release leaves Web Studio accessible and downloads unavailable. Run `pnpm landing:preview` and `pnpm landing:test` to check the page locally.
+
+### Verify the Vue package offline
+
+Build the compiler and Vue styles first. Use a populated pnpm cache and a local Playwright Chromium installation. The package ships Vue single-file components with imported prop types. Include TypeScript alongside the Vue plugin in the consuming application's build dependencies. Set `moduleResolution` to `Bundler` in the application's `tsconfig.json` so imported prop types resolve through package exports.
+
+```sh
+pnpm --filter @alma-tokens/compiler build
+pnpm --filter @alma-tokens/alma-ui build
+node scripts/verify-token-consumer.mjs
+node packages/alma-ui/tests/consumer.browser.mjs
+```
+
+The consumer checks pack workspace dependencies into local archives. The Vue check uses a temporary application outside the checkout. It tests a custom component with exported tokens, adds AlmaUI and a scoped icon, then removes both from the application and rebuilds the same component. The checks print the temporary paths for inspection.

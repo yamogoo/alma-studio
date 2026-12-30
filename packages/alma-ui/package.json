@@ -4,6 +4,15 @@
   "private": true,
   "type": "module",
   "main": "src/index.ts",
+  "files": [
+    "src",
+    "contracts",
+    "dist/styles.css",
+    "dist/runtime.css",
+    "LICENSE",
+    "!src/**/*.stories.*",
+    "!src/**/__tests__/**"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./beam-example": "./src/storybook/motion/BeamExample.vue",
