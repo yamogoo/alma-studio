@@ -43,6 +43,12 @@ Run `pnpm analyze:core` and open `.reports/core.html` to explore module sizes wi
 
 The public workspace builds without Studio. Run `node scripts/verify-headless.mjs` for an isolated install, compilation, tests and packed token consumer. Keep a populated pnpm cache for the offline consumer. Keep Vitest and Playwright at two workers total and run expensive suites sequentially.
 
+### Token and component consumers
+
+Use `@alma-tokens/compiler/tokens` for standalone work. Its build selects the empty catalog through the package's internal import map. `tokenRegistry` projects the token definitions of a connected project without changing its saved configuration. The packed consumer check compares every token with the full compiler and checks the exported files after a transfer.
+
+For a connected build, pass a trusted `RecipeCatalog` as `readRegistry(config, 'oklch', {recipeCatalog})`. Pass the catalog separately from the editable configuration. An explicit empty catalog contributes no recipes. The full compiler retains the original connected export templates under `editor/compatibility` for calls that omit the catalog. Keep new component definitions, selectors and rule changes in the consuming library. Supply library discovery data as the third argument to `componentRegistry`. Supplying empty coverage prevents the inclusion of historical targets.
+
 ### Optional private checkout
 
 Build Core first. From the separate `alma-studio-editor/` root run the following.

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, existsSync } from 'node:fs'
+import { realpathSync, readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join, normalize, relative } from 'node:path'
 import ts from 'typescript'
 
@@ -38,6 +38,17 @@ function check(name, chain = []) {
     const source = readFileSync(filename,'utf8')
     for (const {fileName: id} of ts.preProcessFile(source,true,true).importedFiles) {
       const fail = reason => {throw Error(filename+' → '+id+' · '+reason)}
+      if (id.startsWith('#')) {
+        const rule = pkg.imports?.[id]
+        if (!rule || typeof rule !== 'object' || !rule.default) fail('undeclared conditional import')
+        for (const path of Object.values(rule)) {
+          if (typeof path !== 'string' || !path.startsWith('./src/') || !/\.[jt]s$/.test(path))
+            fail('expected local source for each condition')
+          const target = realpathSync(join(dir,path))
+          if (relative(realpathSync(root),target).startsWith('..')) fail('private import')
+        }
+        continue
+      }
       if (id.startsWith('.')) {
         const path = normalize(join(filename,'..',id))
         if (relative(dir,path).startsWith('..') && !/^generators\/types\.[jt]s$/.test(path)) fail('private import')

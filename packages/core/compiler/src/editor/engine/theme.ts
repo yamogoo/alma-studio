@@ -56,7 +56,7 @@ import {
 } from '../domain';
 
 export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string,
-  observe?: (appearance: string, checks: import('../contrast').ContrastResult[]) => void) {
+  observe?: (appearance: string, checks: import('../contrast').ContrastResult[]) => void, catalog?:import('../recipeCatalog').RecipeCatalog) {
   if (!platformEnabled(config)) config = JSON.parse(JSON.stringify(compilationSource(config)))
   if (!config.axes || !Object.hasOwn(config.axes.appearance, previewAppearance)) {
     throw new Error('Unknown preview appearance.');
@@ -182,7 +182,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     const patches=config.components.recipeOverrides?.appearances[mode.id]
     const effects=backgroundEffectTokens(mode,config.themes.revision)
     const recipeContrast=patches?validateRecipeRules(config,mode.id,
-      componentRecipeRecords(config,components,source,themeGeometry,typography,foundations,effects),
+      componentRecipeRecords(config,components,source,themeGeometry,typography,foundations,effects,catalog),
       new Set([...source.map(appearancePath),...components.map(t=>t.id),...themeGeometry.map(t=>t.id),...foundations.map(t=>t.name),...effects.map(t=>t.id)])):contrastConfig
     const checks=checkPaintContrast(evaluateContrast(
       { theme: source, colors: resolvedColors, foundations, opacity: config.opacity, coreVersion:config.themes.revision?.version, validator:config.themes.validator },

@@ -4,7 +4,7 @@ import {sparsePath} from './sparseAppearance'
 import {controlPath} from '../semanticPath'
 import type {ThemeBuilderConfig} from './domain'
 type Revision=ThemeBuilderConfig['themes']['revision']
-import {controlTransition,press} from './componentStyles';
+import {controlTransition,press} from './controlMotion';
 import {assertCssTokenName} from '@alma-tokens/core-tokens/css-scopes';
 import type { TransitionProfile } from './projectInteraction';
 export interface RuntimeModel {

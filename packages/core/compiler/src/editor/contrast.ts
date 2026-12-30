@@ -1,3 +1,4 @@
+import {inputRoot} from './controlSlots'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {fieldStates} from './validationPattern'
 import {classicAppearance} from './classicAppearance'
@@ -138,27 +139,35 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig,co
   for(const token of theme)if(token.extension==="material"&&/\/foreground\/[^/]+$/.test(token.id)){
     const background=theme.find(item=>item.id===token.id.replace("/foreground/","/background/"));if(background)add(appearancePath(token),appearancePath(background),"text",token.id.endsWith("/disabled"));
   }
+  function controlBackdrop(path:string,token:ResolvedAlias,hasBackgroundSlot=false){
+    // A direct Color Role has no Surface parent to supply the compositing context.
+    // These local recipe slots use the same declared underlay as other controls.
+    if(!token.light.startsWith('theme/') && !token.dark.startsWith('theme/')){
+      if(path.endsWith('/background'))backdrops[path]=contrastPath('page/background');
+      if(path.includes('/treatment/outline/')&&path.endsWith('/border')){
+        const background=path.replace(/border$/,'background')
+        if(tokens.has(background))add(path,background,'nonText',semanticAxes(path).state==='disabled')
+      }
+      if(path.endsWith('/foreground')&&!hasBackgroundSlot){
+        const background=path.replace('/value/state/','/container/state/').replace(/foreground$/,'background');
+        if(tokens.has(background))add(path,background,'text',semanticAxes(path).state==='disabled');
+      }
+    }
+  }
+  // Core 51 derives InputSurface from the saved internal field slots even in
+  // a standalone project. Their backdrop is independent of the UI catalog.
+  for(const [path,token] of tokens){
+    if(path.startsWith(inputRoot)&&/^(?:treatment\/[^/]+\/)?(?:container|value)\/state\/[^/]+\//.test(path.slice(inputRoot.length)))
+      controlBackdrop(path,token)
+  }
   const base=[...pairs];
   for(const component of CONCRETE_COMPONENTS){
     const prefix=`theme/default/${component.category}/${component.id}/`,bindings=new Map(concreteAppearanceSlots(component.id).map(binding=>[canonicalSemanticPath(prefix+binding.slot),binding]));
     for(const [path,token]of tokens){if(!path.startsWith(prefix))continue;
     const suffix=path.slice(prefix.length),archetype=component.appearanceOwners.length===1?`${component.appearanceOwners[0]}/${suffix}`:suffix,source=tokens.has(contrastPath(archetype))?contrastPath(archetype):token.light===token.dark&&token.light.startsWith(root)?token.light:contrastPath(archetype);
     const binding=bindings.get(path);
-    // A direct Color Role has no Surface parent to supply the compositing context.
-    // These local recipe slots use the same declared underlay as other controls.
-    const internal = suffix.startsWith('controlSurface/') || /^trigger\/treatment\/[^/]+\/state\/[^/]+\//.test(suffix) ||
-      component.id==='input' && /^(?:treatment\/[^/]+\/)?(?:container|value)\/state\/[^/]+\//.test(suffix);
-    if(internal && !token.light.startsWith('theme/') && !token.dark.startsWith('theme/')){
-      if(path.endsWith('/background'))backdrops[path]=contrastPath('page/background');
-      if(path.includes('/treatment/outline/')&&path.endsWith('/border')){
-        const background=path.replace(/border$/,'background')
-        if(tokens.has(background))add(path,background,'nonText',semanticAxes(path).state==='disabled')
-      }
-      if(path.endsWith('/foreground')&&!binding?.backgroundSlot){
-        const background=path.replace('/value/state/','/container/state/').replace(/foreground$/,'background');
-        if(tokens.has(background))add(path,background,'text',semanticAxes(path).state==='disabled');
-      }
-    }
+    if(suffix.startsWith('controlSurface/') || /^trigger\/treatment\/[^/]+\/state\/[^/]+\//.test(suffix))
+      controlBackdrop(path,token,!!binding?.backgroundSlot)
     if(binding?.backgroundSlot){
       const background=canonicalSemanticPath(prefix+binding.backgroundSlot),kind=binding.contrastKind??"text";
       if(tokens.has(background))add(path,background,kind,/\/state\/disabled\//.test(path));

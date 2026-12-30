@@ -10,8 +10,8 @@ import {legacyTypographyBindings} from '@alma-tokens/typography'
 import {activeLevels,surfaceContracts} from './surfaceContract'
 import {borderContracts,borderPath} from './borderPattern'
 import {archetypePath,archetypeName} from './archetypeRevision'
-import {componentStyles,cardStyles} from './componentStyles';
-import {internalReference} from './recipeBindings';
+import type {RecipeCatalog} from './recipeCatalog'
+import {neutralReference} from './recipeBindings';
 import {activeTreatments,controlPaintState,buttonIntents,inputIntents,intentDefinitions} from './intentPolicy';
 import {resolveStates,channelAllowed} from './projectInteraction';
 import {materialFacet} from './materials';
@@ -19,7 +19,7 @@ import {materialOwners,materialParts,type MaterialOwner} from '@alma-tokens/toke
 import {logicalPadding,projectStyles} from './recipeStyles';
 import {controlPath,CONTROL_SURFACE_ROOT,semanticAxes,appearanceReference,canonicalSemanticPath,SURFACE_MODEL_ROOT} from '../semanticPath';
 import type {ResolvedAlias,ThemeBuilderConfig,TypographyRow} from './domain';
-import {appearancePath,COMPONENT_APPEARANCE_CONTRACT_VERSIONS,COMPONENT_GEOMETRY_CONTRACT_VERSIONS,CONCRETE_COMPONENTS,concreteAppearanceSlots,RECIPES,type ComponentDefinition,type ComponentToken,type ConcreteAppearanceBinding,type ConcreteMaterialization,type RecipeDefinition} from './tokenArchitecture';
+import {appearancePath,COMPONENT_APPEARANCE_CONTRACT_VERSIONS,COMPONENT_GEOMETRY_CONTRACT_VERSIONS,defaultRecipeCatalog,concreteAppearanceSlots,type ComponentDefinition,type ComponentToken,type ConcreteAppearanceBinding,type ConcreteMaterialization,type RecipeDefinition} from './tokenArchitecture';
 
 export const COMPONENT_RECIPE_EXPORT_VERSION=2;
 export interface RecipeTokenReferences {
@@ -81,34 +81,35 @@ const typographyRows: Record<string, Record<string,string>> = {
 };
 
 // Both the inspector and export must use the same materialized slot when present.
-export function recipeColorReference(id:string, bindings:ConcreteAppearanceBinding[], concrete:ReadonlySet<string>,revision?:ThemeBuilderConfig['themes']['revision']){
+export function recipeColorReference(id:string, bindings:ConcreteAppearanceBinding[], concrete:ReadonlySet<string>,revision?:ThemeBuilderConfig['themes']['revision'],catalog=defaultRecipeCatalog){
  const aliases=new Map<string,string>();
- const component=CONCRETE_COMPONENTS.find(item=>item.id===id);
+ const component=catalog.components.find(item=>item.id===id);
+ const {control,border}=component&&catalog.bindings?.[component.recipe]||{}
  const owner='theme/default/'+component?.category+'/'+id;
- if(component && id!=='button' && concrete.size){
+ if(component && control!=='action' && concrete.size){
   for(const binding of bindings){
    const path=canonicalSemanticPath(owner+'/'+binding.slot);
    if(!concrete.has(path))continue;
-   const part=id==='input'?binding.slot.split('/').find(key=>['container','value','placeholder','icon'].includes(key)):'';
+   const part=control==='field'?binding.slot.split('/').find(key=>['container','value','placeholder','icon'].includes(key)):'';
    aliases.set(binding.source+'#'+part,path);
   }
  }
  const resolve=(token:string,slot:string)=>{
-  if(id==='button' && token.startsWith(CONTROL_SURFACE_ROOT+'/')){
+  if(control==='action' && token.startsWith(CONTROL_SURFACE_ROOT+'/')){
    const path=owner+'/controlSurface'+token.slice(CONTROL_SURFACE_ROOT.length);
    return concrete.has(path)?path:token;
   }
-  if(id==='button' && token.startsWith(SURFACE_MODEL_ROOT+'/')){
+  if(control==='action' && token.startsWith(SURFACE_MODEL_ROOT+'/')){
    const path=owner+token.slice(SURFACE_MODEL_ROOT.length);
    return concrete.has(path)?path:token;
   }
-  const part=id!=='input'?'':slot==='input'?'value':slot==='root'?(token.endsWith('/foreground')?'value':'container'):slot;
+  const part=control!=='field'?'':slot==='input'?'value':slot==='root'?(token.endsWith('/foreground')?'value':'container'):slot;
   return aliases.get(token+'#'+part)??token;
  };
  return (token:string,slot:string)=>{
    const path=resolve(token,slot)
-   if(!revision||(id!=='button'&&id!=='input')||!path.endsWith('/border')||path.includes('/accessibility/'))return path
-   return borderPath(path,revision.borderBindings?.[id]??'default')
+   if(!revision||!border||!path.endsWith('/border')||path.includes('/accessibility/'))return path
+   return borderPath(path,revision.borderBindings?.[border]??'default')
  }
 }
 
@@ -123,8 +124,10 @@ export function recipeGeometryReference(component: ComponentDefinition, token: s
 }
 
 /** Recipes exist independently of optional concrete aliases. References come from the generated inventory. */
-export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:ComponentToken[],appearance:ResolvedAlias[],compositions:ComponentToken[],typography:TypographyRow[],foundations:readonly {name:string}[],effects:readonly {id:string}[]):ComponentRecipeRecord[]{
+export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:ComponentToken[],appearance:ResolvedAlias[],compositions:ComponentToken[],typography:TypographyRow[],foundations:readonly {name:string}[],effects:readonly {id:string}[],catalog:RecipeCatalog=defaultRecipeCatalog):ComponentRecipeRecord[]{
  if(disconnected(config))return []
+ const recipeIds=new Set(catalog.recipes.map(recipe=>recipe.id))
+ if(recipeIds.size!==catalog.recipes.length)throw Error('Duplicate component recipe identity')
  const interaction=platformEnabled(config)?config.settings?.interaction:undefined
  const geometryPaths=geometry.map(token=>token.id),appearancePaths=appearance.map(appearancePath);
  // Local author coordinates enter recipes only through typed bindings.
@@ -146,26 +149,31 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
  const field=revision?inputIntents(config):undefined;
  const sparse=isSparseVersion(revision?.version)
  const neutral=active.some(d=>d.name==='neutral');
- const recipes=RECIPES.map(recipe=>configuredRecipe(config,recipe));
+ const recipes=catalog.recipes.map(recipe=>configuredRecipe(config,recipe,catalog));
  const card=surfaceContracts(config)?.cardSurface
- if(card)for(const [id,{states}] of Object.entries(card.recipes)){
+ if(card&&catalog.surfaceStyles)for(const [id,{states}] of Object.entries(card.recipes)){
   if(!card.intents.includes('neutral'))throw Error('Choose a replacement for the neutral CardSurface default')
-  const interactive=sparse && id==='InteractiveCard'
+  const interactive=sparse && catalog.bindings?.[id]?.interactiveSurface
   const intents=interactive&&itemOnlyCardStates(config.themes.revision?.version)?['item']:card.intents
-  const styles=cardStyles(intents,card.treatments,states,card.materials)
+  const styles=catalog.surfaceStyles(intents,card.treatments,states,card.materials)
   if(interactive&&!isClassicVersion(revision?.version))styles.defaults.intent='item'
   recipes.push({id,geometry:['card'],appearance:['cardSurface'],slots:['root'],anatomy:['root'],
     behavior:[],stateModel:states,styles})
  }
- if(configMaterials)for(const owner of materialOwners) {
+ if(catalog.materials&&configMaterials)for(const owner of materialOwners) {
   if(!recipes.some(r=>r.id===owner))recipes.push(materialRecipe(owner));
  }
  return recipes.map(recipe=>{
-  const component=CONCRETE_COMPONENTS.find(definition=>definition.recipe===recipe.id);
-  const appearanceBindings=component&&!(isClassicVersion(revision?.version)&&component.id==='input')?concreteAppearanceSlots(component.id,isClassicVersion(revision?.version)?[]:field?.names).filter(binding=>!sparse||!binding.slot.startsWith('treatment/subtle/')).map(binding=>{
+  const component=catalog.components.find(definition=>definition.recipe===recipe.id);
+  const links=catalog.bindings?.[recipe.id]
+  const control=links?.control
+  const slots=control==='field'&&!isClassicVersion(revision?.version)
+    ?concreteAppearanceSlots('input',field?.names)
+    :links?.slots??[]
+  const appearanceBindings=component?slots.filter(binding=>!sparse||!binding.slot.startsWith('treatment/subtle/')).map(binding=>{
    const path=controlPath(appearanceReference(binding.source),revision);
    const source=revision?archetypePath(sparse?path.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/'):path):path;
-   if(revision && semanticAxes(source).intent==='neutral' && (!neutral || component.id==='input'&&!binding.slot.includes('intent/'))){
+   if(revision && semanticAxes(source).intent==='neutral' && (!neutral || control==='field'&&!binding.slot.includes('intent/'))){
     const slot=canonicalSemanticPath('theme/default/'+component.category+'/'+component.id+'/'+binding.slot);
     const target=groups.has(slot);
     if(!target)throw Error('Activate neutral or explicitly bind '+slot);
@@ -173,9 +181,8 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
    }
    return {...binding,source};
   }):[];
-  // Button materializes the whole Surface model. Expose its channel bindings even
-  // in presets without aliases, without changing the generated Core inventory.
-  if(component?.id==='button')for(const source of appearancePaths){
+  // Public action controls materialize the complete active Surface model.
+  if(component&&control==='action')for(const source of appearancePaths){
    const root=revision?CONTROL_SURFACE_ROOT:SURFACE_MODEL_ROOT;
    if(button && !button.names.includes(semanticAxes(source).intent))continue;
    if(source.startsWith(root+'/'))appearanceBindings.push({slot:source.slice(root.length+1),source});
@@ -195,7 +202,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
    materialized,
   };
   const concrete=new Set(materialized);
-  const localColor=recipeColorReference(component?.id??'',appearanceBindings,concrete,revision);
+  const localColor=recipeColorReference(component?.id??'',appearanceBindings,concrete,revision,catalog);
   const states=resolveStates(interaction,recipe.id,recipe.stateModel).shared;
   const usable=(path:string)=>{
     const state=semanticAxes(path).state;
@@ -212,20 +219,20 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
     if(row)ref={...ref,token:'typography/'+row};
    }
    if(revision&&!neutral && ref.token.startsWith(SURFACE_MODEL_ROOT+'/intent/neutral/')){
-     ref={...ref,token:internalReference(ref.token,component?.id??'')};
+     ref={...ref,token:neutralReference(ref.token,control==='action')};
    }
    if(revision)ref={...ref,token:archetypePath(controlPath(ref.token,revision))};
    if(sparse){
-     let token=revision?.version===51&&recipe.id==='Button'?ref.token:ref.token.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/')
-     if(['Menu','Select','Tree'].includes(recipe.id)&&token.startsWith(CONTROL_SURFACE_ROOT+'/intent/neutral/'))
+     let token=revision?.version===51&&control==='action'?ref.token:ref.token.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/')
+     if(links?.itemSurface&&token.startsWith(CONTROL_SURFACE_ROOT+'/intent/neutral/'))
        token=token.replace('controlSurface/intent/neutral','cardSurface/intent/item')
      if(revision?.version===51&&token.startsWith(CONTROL_SURFACE_ROOT+'/')){
-       if(['Menu','Select'].includes(recipe.id)&&revision.surfaces?.controlSurface?.selectionIntent)
+       if(links?.selectionIntent&&revision.surfaces?.controlSurface?.selectionIntent)
          token=token.replace('/intent/accent/','/intent/'+revision.surfaces.controlSurface.selectionIntent+'/')
        const {intent,treatment,state}=semanticAxes(token)
        if(state)token=token.replace('/state/'+state+'/','/state/'+controlPaintState(revision,intent,treatment,state)+'/')
      }
-     if(recipe.id==='Tree'&&token.includes('/treatment/subtle/'))token='theme/default/composed/tree/selected/'+token.split('/').at(-1)
+     if(links?.selectedSource&&token.includes('/treatment/subtle/'))token=links.selectedSource+'/'+token.split('/').at(-1)
      ref={...ref,token:isClassicVersion(revision?.version)?classicPath(sparsePath(token)):sparsePath(token)}
    }
    const group=groups.get(ref.token);
@@ -252,7 +259,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
   if(!component)return record;
   const enabled=config.components.enabled.includes(component.id);
   return {...record,contract:{
-   ...(revision && (component.id==='button'||component.id==='input')?{border:borderContracts(revision)[component.id]}:{}),
+   ...(revision && links?.border?{border:borderContracts(revision)[links.border]}:{}),
    id:component.id,category:component.category,enabled,
    materialization:enabled?config.components.materialization?.[component.id]??component.materialization:'none',
    appearanceContractVersion:COMPONENT_APPEARANCE_CONTRACT_VERSIONS[component.id as keyof typeof COMPONENT_APPEARANCE_CONTRACT_VERSIONS],
@@ -263,17 +270,18 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
 }
 
 /** Use the same active variant domain in the editor, compiler and recipe export. */
-export function configuredRecipe(config:ThemeBuilderConfig,recipe:RecipeDefinition):RecipeDefinition {
+export function configuredRecipe(config:ThemeBuilderConfig,recipe:RecipeDefinition,catalog:RecipeCatalog=defaultRecipeCatalog):RecipeDefinition {
    const revision=config.themes.revision;
    if(!revision)return recipe;
 
-   const owner=CONCRETE_COMPONENTS.find(c=>c.recipe===recipe.id);
+   const owner=catalog.components.find(c=>c.recipe===recipe.id);
    const logical=(definition:RecipeDefinition)=>({...definition,styles:projectStyles(definition.styles,ref=>ref,undefined,logicalPadding)})
-   if(!owner?.appearanceOwners.includes('surface'))return logical(recipe);
+   if(!catalog.controlStyles||!owner?.appearanceOwners.includes('surface'))return logical(recipe);
    const levels=activeLevels(revision);
-   const allowed=recipe.id==='Button'?buttonIntents(config):recipe.id==='Input'?inputIntents(config):undefined;
+   const control=catalog.bindings?.[recipe.id]?.control
+   const allowed=control==='action'?buttonIntents(config):control==='field'?inputIntents(config):undefined;
    const names=allowed?.names??intentDefinitions(config,'controlSurface').filter(d=>d.active).map(d=>d.name);
-   return logical({...recipe,...(isClassicVersion(revision.version)&&recipe.id==='Input'?{appearance:['inputSurface']}:{}),styles:componentStyles(recipe.id,{...(revision.version===51&&allowed?{treatments:activeTreatments(revision,recipe.id==='Input'?'inputSurface':'controlSurface')}:{}),...(isSparseVersion(revision.version)?{version:revision.version}:{}),...(isClassicVersion(revision.version)&&recipe.id==='Input'?{fieldConfig:config}:{}),intents:names,levels,
+   return logical({...recipe,...(isClassicVersion(revision.version)&&control==='field'?{appearance:['inputSurface']}:{}),styles:catalog.controlStyles(recipe.id,{...(revision.version===51&&allowed?{treatments:activeTreatments(revision,control==='field'?'inputSurface':'controlSurface')}:{}),...(isSparseVersion(revision.version)?{version:revision.version}:{}),...(isClassicVersion(revision.version)&&control==='field'?{fieldConfig:config}:{}),intents:names,levels,
      defaultProminence:revision.prominence?.enabled?revision.prominence.defaultValue:undefined,
      defaultIntent:allowed?allowed.defaultName:recipe.styles.defaults.intent})})
  }

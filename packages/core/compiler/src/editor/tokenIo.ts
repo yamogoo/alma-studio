@@ -31,7 +31,7 @@ import {appearancePath,generateComponentContracts,generateConcreteTheme,SEMANTIC
 import {normalizeConfig} from "./normalizeConfig";
 import {createThemeAxes,densityContractTokens,resolveThemeAxes,normalizeThemeAppearances,type AppearanceModeId} from "./themeAxes";
 
-export interface AppearanceExportOptions {includeRecipes?:boolean;contrast?:boolean;appearanceIds?:AppearanceModeId[]}
+export interface AppearanceExportOptions {recipeCatalog?:import('./recipeCatalog').RecipeCatalog;includeRecipes?:boolean;contrast?:boolean;appearanceIds?:AppearanceModeId[]}
 
 function checkCounts(checks:ReturnType<typeof evaluateContrast>){
  return {
@@ -43,11 +43,11 @@ function checkCounts(checks:ReturnType<typeof evaluateContrast>){
 }
 
 /** Adapter-neutral export. Compositions and aliases remain references in JSON. */
-export function generateTokenDocument(config:ThemeBuilderConfig,includeRecipes=true){
- return appearanceDocuments(config, false, includeRecipes)[0];
+export function generateTokenDocument(config:ThemeBuilderConfig,includeRecipes=true,catalog?:AppearanceExportOptions["recipeCatalog"]){
+ return appearanceDocuments(config, false, includeRecipes,catalog)[0];
 }
 
-function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,includeRecipes=true){
+function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,includeRecipes=true,catalog?:AppearanceExportOptions["recipeCatalog"]){
  const axes=normalizeThemeAppearances(config.axes??createThemeAxes(config.components.dimensions,config.foundations.profile));
  config={...config,axes};
  if(config.themes.revision)requireParity(validateThemeOverrides(config,allThemeAliases({...config,products:[]})))
@@ -68,7 +68,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  for (const owner of BACKGROUND_EFFECT_OWNERS) backgroundBlur(config,axis.context.appearance,owner,foundations);
  const backgroundEffects=backgroundEffectTokens(appearance,config.themes.revision);
  const componentRecipes=includeRecipes||config.components.recipeOverrides?.appearances[appearance.id]?
-    componentRecipeRecords(config,components,theme,themeGeometry,typography,foundations,backgroundEffects):[];
+    componentRecipeRecords(config,components,theme,themeGeometry,typography,foundations,backgroundEffects,catalog):[];
  const contrastConfig=config.components.recipeOverrides?.appearances[appearance.id]?
     validateRecipeRules(config,appearance.id,componentRecipes,new Set([...theme.map(appearancePath),...components.map(t=>t.id),...themeGeometry.map(t=>t.id),...foundations.map(t=>t.name),...backgroundEffects.map(t=>t.id)])):config.themes.contrast;
  const contrast=checkPaintContrast(evaluateContrast({theme,coreVersion:config.themes.revision?.version,colors:resolved,foundations,opacity:config.opacity,validator:config.themes.validator},contrastConfig,level),appearance);
@@ -133,7 +133,7 @@ export function exportAppearances(config:ThemeBuilderConfig,options:AppearanceEx
  for(const appearance of config.themes.revision?[...ids,...Object.keys(axes.appearance).filter(id=>!ids.includes(id))]:ids){
   const selected={...config,axes:{...axes,selection:{...axes.selection,appearance}}};
   const included=ids.includes(appearance)
-  for(const document of appearanceDocuments(selected,included&&!!options.contrast,included&&options.includeRecipes)){
+  for(const document of appearanceDocuments(selected,included&&!!options.contrast,included&&options.includeRecipes,options.recipeCatalog)){
    if(config.themes.revision)schemas.set(document.appearanceContext.id,semanticFields(document))
    if(included)documents.set(document.appearanceContext.id,document)
   }

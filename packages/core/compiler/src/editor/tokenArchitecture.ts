@@ -6,7 +6,7 @@ import {buttonIntents,inputIntents} from './intentPolicy'
 import {archetypePath,revisionGeometry,revisionAppearance} from './archetypeRevision'
 import { assertBinding, bindingProblem, tokenKind, TOKEN_INTERACTION_STATES } from '@alma-tokens/tokens/recipe-token-kinds';
 import {isMetaColor} from './metaColors';
-import {componentStyles} from './componentStyles';
+import {starterCatalog} from '#component-presets'
 import type {RecipeStyles} from './recipeStyles';
 import {projectCardStates} from './cardSurface'
 import {validateSurfacePath} from './surfaceContract'
@@ -160,112 +160,9 @@ export const COLOR_MODELS=['surface'] as const;
 export const COMPONENT_ARCHETYPES = [
   "view","card","control","item","icon","thumbnail","indicator","track","thumb","scrollbar","separator","accessibility","elevation",
 ] as const;
-const definitions: Array<
-  [string, ComponentCategory, string[], string[], string?]
-> = [
-  ["button", "control", ["control"], ["surface"], "label"],
-  ["input", "control", ["control", "field"], ["surface", "text"], "body"],
-  ["icon", "primitive", ["icon"], []],
-  [
-    "slider",
-    "control",
-    ["control", "track", "thumb"],
-    ["surface", "track", "thumb", "text"],
-  ],
-  [
-    "progressbar",
-    "composed",
-    ["track"],
-    ["track", "surface", "text"],
-  ],
-  [
-    "segmentedControl",
-    "composed",
-    ["control", "item", "separator"],
-    ["surface", "separator"],
-    "label",
-  ],
-  [
-    "menu",
-    "composed",
-    ["panel", "item", "separator", "icon"],
-    ["panel", "surface", "text", "icon"],
-    "body",
-  ],
-  [
-    "select",
-    "composed",
-    ["control", "popover", "item", "icon"],
-    ["surface", "popover", "text", "icon"],
-    "body",
-  ],
-  [
-    "tree",
-    "composed",
-    ["item", "indicator", "icon", "stack"],
-    ["surface", "text", "icon"],
-    "body",
-  ],
-  [
-    "colorPicker",
-    "composed",
-    ["control", "track", "thumb", "panel", "popover"],
-    ["surface", "panel", "popover"],
-  ],
-];
-export const CONCRETE_COMPONENTS: ComponentDefinition[] = definitions.map(
-  ([id, category, geometryArchetypes, appearanceOwners, typography]) => ({
-    id,
-    materialization:id==="button"?"contract":"slots",
-    category,
-    geometryArchetypes:geometryArchetypes.filter(owner=>(COMPONENT_ARCHETYPES as readonly string[]).includes(owner)),
-    flatGeometry:geometryArchetypes.length===1,
-    composition:Object.fromEntries(geometryArchetypes.filter(owner=>!["control","track","thumb","indicator","icon","separator"].includes(owner)).map(owner=>[owner,["field","stack","inline"].includes(owner)?"view/gap/size/sm":`theme/default/composed/${owner}`])),
-    appearanceOwners,
-    typography,
-    recipe: id[0]!.toUpperCase() + id.slice(1),
-  }),
-);
+export const defaultRecipeCatalog=starterCatalog(COMPONENT_ARCHETYPES)
+export const {components:CONCRETE_COMPONENTS,recipes:RECIPES}=defaultRecipeCatalog
 export const APPEARANCE_COMPONENTS = CONCRETE_COMPONENTS.filter(component => component.appearanceOwners.length);
-// Anatomy and interaction state order come from the same declarations as the export.
-function visualRecipe(id:string) {
-  const styles=componentStyles(id);
-  const slots=Object.keys(styles.base);
-  return {id,styles,slots,anatomy:slots,stateModel:styles.statePriority};
-}
-const recipeAria: Record<string,RecipeDefinition["aria"]> = {
-  Button:{role:"button",properties:["disabled","aria-pressed when toggle semantics apply"]},
-  Input:{properties:["accessible name","aria-describedby","aria-invalid when applicable"]},
-  Icon:{properties:["aria-hidden for decorative icons","role=img and aria-label for meaningful icons"]},
-  Slider:{role:"slider",properties:["aria-valuemin","aria-valuemax","aria-valuenow"]},
-  Progressbar:{role:"progressbar",properties:["accessible name","aria-valuenow for determinate progress"]},
-};
-export const RECIPES: RecipeDefinition[] = CONCRETE_COMPONENTS.map(component => ({
-  ...visualRecipe(component.recipe),
-  geometry: component.geometryArchetypes,
-  composition: component.composition,
-  appearance: component.appearanceOwners,
-  typography: component.typography,
-  aria: recipeAria[component.recipe],
-  ...(component.id==="colorPicker"?{responsive:{wide:{minWidth:"560px"},narrow:{maxWidthExclusive:"560px"}}}:{}),
-  behavior: ["Consumer owns markup, ARIA, input handling and state transitions."],
-}));
-RECIPES.push({
-  ...visualRecipe("Group"),
-  geometry: ["view"],
-  appearance: [],
-  behavior: ["Place default slot children directly in the root in source order."],
-});
-RECIPES.push({
-  ...visualRecipe("SplitView"),
-  geometry: ["view"],
-  appearance: ["view"],
-  behavior: ["Consumer owns responsive switching."],
-  responsive: {
-    desktop: { direction: "horizontal" },
-    mobile: { direction: "vertical" },
-  },
-});
 export const SURFACE_OPACITY_CHANNELS = [...colorChannels, "root"] as const;
 export type SurfaceOpacityChannel = typeof SURFACE_OPACITY_CHANNELS[number];
 export function surfaceOpacityRoleId(treatment: string, state: string, channel: string): string {
@@ -539,8 +436,9 @@ export function concreteAppearanceSlots(id:string,intents:readonly string[]=INPU
    bindings.push({...binding,slot:`treatment/${treatment}/${binding.slot}`,source,contrastKind:binding.contrastKind??(binding.slot.startsWith("icon/")?"nonText":"text"),backgroundSlot:binding.backgroundSlot?`treatment/${treatment}/${binding.backgroundSlot}`:binding.slot.startsWith("value/")||binding.slot.startsWith("placeholder/")||binding.slot.startsWith("icon/")?`treatment/${treatment}/container/background/${state}`:undefined});
   }
  }
- if(id==="slider")bindings.push({slot:"track/background",source:"track/background"},{slot:"activeTrack/background",source:"surface/action/solid/background/default"},{slot:"thumb/background",source:"thumb/background"},{slot:"thumb/border",source:"thumb/border"},{slot:"label/foreground",source:"text/primary/foreground"});
- if(id==="progressbar")bindings.push({slot:"track/background",source:"track/background"},{slot:"fill/background",source:"surface/action/solid/background/default"});
+ const definition=CONCRETE_COMPONENTS.find(component=>component.id===id)
+ const slots=definition&&defaultRecipeCatalog.bindings?.[definition.recipe]?.slots
+ if(slots)bindings.push(...slots.map(binding=>({...binding})))
  return bindings;
 }
 export function tokenMaterializationReport(theme:ResolvedAlias[],config:ThemeBuilderConfig){const report:Record<string,{count:number;aliases:number;authoredOverrides:number}>={};for(const category of ["archetypes",...COMPONENT_CATEGORIES])report[category]={count:0,aliases:0,authoredOverrides:0};for(const token of theme){const path=appearancePath(token),kind=path.split("/")[2]??"other",row=report[kind]??={count:0,aliases:0,authoredOverrides:0};row.count++;if(config.themes.componentOverrides?.some(override=>override.id===path))row.authoredOverrides++;else if(token.light.startsWith("theme/")&&token.dark.startsWith("theme/"))row.aliases++}return report}

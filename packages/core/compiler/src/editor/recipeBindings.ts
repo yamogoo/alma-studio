@@ -132,10 +132,14 @@ export function activeControlAliases(config:ThemeBuilderConfig,aliases:SemanticA
   return result
 }
 
+/** Compatibility for callers of the original path helper. */
 export function internalReference(path:string,component:string){
+  return neutralReference(path,component==='button')
+}
+export function neutralReference(path:string,requiresActivation:boolean){
   const {intent,treatment,state}=semanticAxes(path)
   if(intent!=='neutral'||!path.startsWith(SURFACE_MODEL_ROOT+'/'))return path
-  if(component==='button')throw Error('ControlSurface.neutral requires explicit activation for public Button selections')
+  if(requiresActivation)throw Error('ControlSurface.neutral requires explicit activation for public Button selections')
   return internalSlot('input',treatment,state,path.split('/').at(-1)!)
 }
 

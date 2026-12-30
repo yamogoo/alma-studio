@@ -13,7 +13,7 @@ export {prepareRegistry, resolvePackage, buildPackage, exportDiagnostics} from '
 export function tokenRegistry(
   config: ThemeBuilderConfig,
   colorSpace: Parameters<typeof readRegistry>[1] = 'oklch',
-  options: Omit<AppearanceExportOptions, 'includeRecipes'> = {},
+  options: Omit<AppearanceExportOptions, 'includeRecipes'|'recipeCatalog'> = {},
 ) {
-  return readRegistry(tokenInputs(config), colorSpace, {...options, includeRecipes: false})
+  return readRegistry(tokenInputs(config), colorSpace, {...options, includeRecipes: false,recipeCatalog:undefined})
 }
