@@ -1,0 +1,28 @@
+{
+  "name": "@alma-tokens/scale-radix",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "index.d.ts",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "@radix-ui/colors": "3.0.0",
+    "colorjs.io": "0.5.2",
+    "bezier-easing": "2.1.0"
+  }
+}

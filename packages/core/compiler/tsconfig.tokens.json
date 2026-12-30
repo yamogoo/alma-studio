@@ -7,5 +7,5 @@
     "rootDir": "../..",
     "outDir": "dist/types"
   },
-  "include": ["src/tokens.ts"]
+  "include": ["src/tokens.ts", "src/scales.ts"]
 }

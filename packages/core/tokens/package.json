@@ -12,11 +12,18 @@
     "./recipe-snapshot": "./src/recipeSnapshot.ts",
     "./binding": "./src/binding.ts",
     "./product": "./src/product.ts",
-    "./css-scopes": "./src/cssScopes.ts"
+    "./css-scopes": "./src/cssScopes.ts",
+    "./scale-contract": "./src/scales.ts",
+    "./scales": {
+      "types": "./dist/scales.d.ts",
+      "import": "./dist/scales.js"
+    }
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc --target es2022 --module esnext --moduleResolution bundler --strict --skipLibCheck --declaration --outDir dist src/scales.ts",
+    "prepack": "pnpm build"
   },
   "license": "MIT",
   "devDependencies": {

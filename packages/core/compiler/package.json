@@ -23,10 +23,14 @@
       "types": "./dist/types/core/compiler/src/tokens.d.ts",
       "import": "./dist/tokens.js"
     },
-    "./*": "./src/*.ts"
+    "./*": "./src/*.ts",
+    "./scales": {
+      "types": "./dist/types/core/compiler/src/scales.d.ts",
+      "import": "./dist/scales.js"
+    }
   },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && esbuild src/tokens.ts --conditions=alma-standalone --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && node scripts/tokenTypes.mjs",
+    "build": "esbuild src/index.ts --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && esbuild src/scales.ts src/tokens.ts --conditions=alma-standalone --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && node scripts/tokenTypes.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

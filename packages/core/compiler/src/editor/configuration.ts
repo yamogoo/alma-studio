@@ -1,7 +1,7 @@
 import {sameSelector,validateRecipeBindings,type RecipeOverrides} from './recipeStyles'
 import {mergeCorners,cornerGeometry,type CornerGeometry} from '@alma-tokens/tokens/corners'
 import {checkModuleBindings} from './moduleAssets'
-import {moduleRegistry,modulePlatform,resolveModules,type ModuleSettings} from './moduleRegistry'
+import {modulePlatform,moduleRegistry,resolveModules,type HostModules,moduleSettings} from './moduleRegistry'
 import { resolveAppearanceValues, validateRoleBindings } from '@alma-tokens/tokens/appearance'
 import { isTokenPath, themeColorSteps } from '@alma-tokens/tokens/theme'
 import { colorPrimitiveName, sourceColorRoles, type ThemeBuilderConfig } from './domain'
@@ -28,7 +28,7 @@ export const foundationFields={
 export interface ConfigurationPatch extends Partial<Pick<ThemeBuilderConfig['foundations'],keyof typeof foundationFields>> {
   recipeOverrides?:RecipeOverrides
   cornerGeometry?:CornerGeometry
-  modules?:ModuleSettings
+  modules?:HostModules
   platform?:import('@alma-tokens/core-tokens/product').PlatformContext
   typography?: Font
   seeds?: Bindings
@@ -165,7 +165,7 @@ export function applyConfiguration(core:ThemeBuilderConfig,patch:ConfigurationPa
   }
   if(patch.platform!==undefined)configurePlatform(next,patch.platform)
   if(core.modules!==undefined||patch.modules!==undefined)
-    next.modules=resolveModules(moduleRegistry,modulePlatform(next),core.modules,patch.modules).settings
+    next.modules=resolveModules(moduleRegistry,modulePlatform(next),core.modules,moduleSettings(patch.modules)).settings
   if(patch.modules!==undefined)checkModuleBindings(next)
   validateTokenBindings(next)
   return preview!==undefined ? applyConfiguration(next,preview,undefined,{

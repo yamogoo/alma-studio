@@ -1,0 +1,29 @@
+{
+  "name": "@alma-tokens/scale-primeuix",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "index.d.ts",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "@primeuix/themes": "3.1.1"
+  },
+  "peerDependencies": {
+    "@primeuix/themes": "3.1.1"
+  }
+}

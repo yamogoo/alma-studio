@@ -1,5 +1,6 @@
 packages:
   - generators/*
+  - generators/providers/*
   - packages/*
   - packages/core/*
   - '!packages/.ds-vue-legacy'

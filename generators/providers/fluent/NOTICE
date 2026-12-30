@@ -1,0 +1,17 @@
+Upstream files and SHA-256 checksums
+https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a4418885a20d8818/packages/react-components/theme-designer/src/colors/hueMap.ts
+af9a153944bbc72ff1c9d523af755265f9b788c820b59e082a7b9d850fcb99a4
+https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a4418885a20d8818/packages/react-components/theme-designer/src/colors/csswg.ts
+3514f5e7b65250839fa0d8dfe1240e914312abea61bc3c49c65876c2d3706d31
+https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a4418885a20d8818/packages/react-components/theme-designer/src/colors/templates.ts
+52fc205729ff421f624818681f22dd6eb887767ed10e72eb234a3468eb2fc153
+https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a4418885a20d8818/packages/react-components/theme-designer/src/colors/types.ts
+9601cc56cd2520c626f6365695bd647b32a7d3a3ab6e127f815852f7d5bbdb7a
+https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a4418885a20d8818/packages/react-components/theme-designer/src/colors/geometry.ts
+8505eae9b137b926b60aaf9361d73a2e14f39e208a5593ea5e4bcc58784bf691
+https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a4418885a20d8818/packages/react-components/theme-designer/src/colors/index.ts
+33a5da22c5afd3d0d9512ec36aac71adf58e0967c3a8f60a0ede1907268be871
+https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a4418885a20d8818/packages/react-components/theme-designer/src/colors/palettes.ts
+4ee619699f97edf36a1eca9ab1d19775e489f894404740a5d904e763389871df
+https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a4418885a20d8818/packages/react-components/theme-designer/src/utils/getBrandTokensFromPalette.ts
+4d24a470105239af5714567dc2bc990eda6dd6ef9682ffb405afa8c091639594

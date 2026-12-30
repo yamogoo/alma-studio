@@ -101,7 +101,7 @@ function migrateThemeModules({themes}:ThemeBuilderConfig) {
 
 import {projectMaterials} from './materialAssets'
 import {validateAssetFiles} from './assetPacks'
-import {moduleRegistry,modulePlatform,resolveModules} from './moduleRegistry'
+import {modulePlatform,moduleRegistry,resolveModules} from './moduleRegistry'
 export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFoundationProfile?:boolean}={}):ThemeBuilderConfig{
  assertSafeEditableConfig(value);
  if(value.schemaVersion>50)throw new Error('Project config is newer than this Theme Builder; original config is preserved.');
