@@ -26,3 +26,16 @@ node integrations/shadcn/check.mjs /tmp/alma-ui-review
 ```
 
 Only the final command contacts the official registry. It compares all UI entries, hooks and utilities by content in a new staging folder. It records the previous successful check and leaves the saved baseline unchanged on failure. Review the actual imports and source before executing any candidate. For a reviewed stage, use `capture(stage, inventory, items)` with the parsed registry search and view responses. Run `node integrations/shadcn/review.mjs <candidate.json>` to inspect the generated differences. The review function also accepts local adapted sources keyed by upstream path. Its conservative conflict report requires human review. Neither command installs a candidate into a product.
+
+## Paired Button reference
+
+The private workspace package `@alma-tokens/shadcn` ships compiled React modules, declarations and component CSS. React and React DOM 19 are peers. Build the compiler first, then run the checks from the workspace root.
+
+```sh
+pnpm --filter @alma-tokens/shadcn build
+pnpm --dir packages/alma-ui exec node tests/buttonPair.browser.mjs
+```
+
+Load the project's `tokens.css` and `themes.css`, then import `@alma-tokens/shadcn/styles.css` for the default recipes. The Vue standalone profile, if used, must load before project tokens. Use the same compiler configuration and prefix for the tokens and recipes. The default package uses `alma`. Compiled CSS includes scoped structural utilities and the Web recipe. Consumers need no Tailwind compiler or global reset.
+
+The [Button fixture](../../integrations/shadcn/fixtures/button.json) describes the shared states, geometry owner and composition expectations. The pinned Button uses Base UI for native activation, disabled behavior and composition through `render`. Alma adds the surface facets, explicit state simulation, toggle semantics and leading and trailing slots. Pass `pressed` for a controlled toggle. Pass an accessible name when there is no visible label. Omitted React facets use the compiled recipe defaults. When comparing with the standalone Vue profile, supply project defaults explicitly because the profile has its own defaults. The provider checks the active intents of the project. Displaying Focused uses the Selected channels and the accessibility ring.

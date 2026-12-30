@@ -1,0 +1,47 @@
+import { build } from 'vite'
+import { build as bundle } from 'esbuild'
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { initialize, latestCoreRevision, readRegistry, webFiles } from '@alma-tokens/compiler'
+
+export async function pair(component) {
+  const fixture = JSON.parse(await readFile('../../integrations/shadcn/fixtures/' + component + '.json', 'utf8'))
+  const registry = readRegistry(initialize({}).config)
+  const files = webFiles(registry, { prefix: 'alma' })
+  const { controlSurface, inputSurface } = registry.surfaceContracts
+  const policy = { revision: latestCoreRevision, intents: controlSurface.intents, inputIntents: inputSurface.intents }
+  const { output } = await build({ logLevel: 'error', build: {
+    write: false, cssCodeSplit: false, rollupOptions: {
+      input: 'tests/' + component + 'Pair.fixture.ts', preserveEntrySignatures: 'strict',
+      output: { format: 'iife', name: 'Pair', inlineDynamicImports: true },
+    },
+  } })
+  const react = await bundle({
+    entryPoints: ['../shadcn/tests/' + component + '.fixture.tsx'],
+    bundle: true, globalName: 'Pair', write: false, jsx: 'automatic', metafile: true,
+    define: { 'process.env.NODE_ENV': '"production"' },
+  })
+  const imports = Object.keys(react.metafile.inputs)
+  assert.ok(!imports.some(file => file.includes('/vue/') || file.includes('@radix-ui/')))
+  const kits = {
+    react: { script: react.outputFiles[0].text, css: await readFile('../shadcn/dist/styles.css', 'utf8') },
+    vue: {
+      script: output.find(f => f.type === 'chunk').code,
+      base: output.find(f => f.fileName.endsWith('.css')).source,
+      css: [files['components/' + component + '.css'],
+        files['overrides/' + component + '.css']].join('\n'),
+    },
+  }
+  async function mount(page, kit, examples) {
+    page.setDefaultTimeout(5000)
+    await page.setContent('<div id="app"></div>')
+    await page.addStyleTag({ content: [kits[kit].base, files['tokens.css'], files['themes.css'], kits[kit].css,
+      '*{transition:none!important;animation:none!important}'].join('\n') })
+    await page.addScriptTag({ content: kits[kit].script })
+    await page.evaluate(options => window.Pair.mount(options), { examples, controlSurface: policy })
+    const host = page.locator('#app [data-theme]').first()
+    await host.waitFor()
+    return host
+  }
+  return { fixture, registry, mount }
+}
