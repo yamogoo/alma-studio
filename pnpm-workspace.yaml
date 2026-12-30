@@ -1,5 +1,4 @@
 packages:
-  - apps/*
   - generators/*
   - packages/*
   - packages/core/*

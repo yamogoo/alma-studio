@@ -18,37 +18,20 @@
         "dist/**"
       ]
     },
-    "dev": {
-      "cache": false,
-      "persistent": true,
-      "dependsOn": [
-        "^build"
-      ]
-    },
     "test": {
       "dependsOn": [
         "^build"
       ],
-      "outputs": []
+      "outputs": [],
+      "passThroughEnv": [
+        "VITEST_MAX_WORKERS"
+      ]
     },
     "typecheck": {
       "dependsOn": [
         "^build"
       ],
       "outputs": []
-    },
-    "storybook": {
-      "dependsOn": ["^build"],
-      "cache": false,
-      "persistent": true
-    },
-    "build:storybook": {
-      "dependsOn": [
-        "^build"
-      ],
-      "outputs": [
-        "storybook-static/**"
-      ]
     }
   }
 }

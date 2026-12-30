@@ -53,8 +53,7 @@ function consumers() {
    for(const name of ids){const files=result.get(name)??[];files.push(relative(repository,filename));result.set(name,files);}
   }
  }
- visit(join(repository,'apps/alma-tokens-builder/src'));
- visit(join(repository,'packages/alma-ui/src'));
+ for(const source of process.argv.slice(4))visit(resolve(source));
  return result;
 }
 

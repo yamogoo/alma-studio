@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import test from 'node:test';
 import * as sass from 'sass';
@@ -8,46 +8,9 @@ import {publicName} from '@alma-tokens/core-tokens/public-naming';
 import {buildProfile,readProfile} from '../scripts/runtimeProfile.mjs';
 
 const tokenRoot = fileURLToPath(new URL('..', import.meta.url));
-const vueRoot = fileURLToPath(new URL('../../alma-ui/src', import.meta.url));
-const prefixModule = path.join(tokenRoot, 'scss/prefix').replace(/\\/g, '/');
 const profileSource = path.join(tokenRoot, 'scss/runtime/vueProfile.scss');
 
-function sources(directory) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-    const filename = path.join(directory, entry.name);
-    return entry.isDirectory() ? sources(filename) : /\.(scss|vue|ts)$/.test(filename) ? [filename] : [];
-  });
-}
-
-const filenames = sources(vueRoot);
-const source = filenames.map(filename => readFileSync(filename, 'utf8')).join('\n');
 const logger = { warn() {}, debug() {} };
-
-function compile(style, filename, prefix) {
-  const configuration = `@use "${prefixModule}" with ($prefix: "${prefix}");\n`;
-  return sass.compileString(configuration + style, { url: pathToFileURL(filename), logger }).css;
-}
-
-function runtimeStyles(prefix) {
-  return filenames.flatMap(filename => {
-    const contents = readFileSync(filename, 'utf8');
-    if (filename.endsWith('.scss')) return [compile(contents, filename, prefix)];
-    if (filename.endsWith('.vue')) {
-      return [...contents.matchAll(/<style\b[^>]*lang=["']scss["'][^>]*(?<!\/)>([\s\S]*?)<\/style>/g)]
-        .filter(([match]) => !match.slice(0, match.indexOf('>')).includes('src='))
-        .map(([, style]) => compile(style, filename, prefix));
-    }
-    return [];
-  }).join('\n');
-}
-
-function verifyReferences(css, prefix) {
-  const definitions = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(match => match[1]));
-  const runtimeSource = source.replaceAll('${dsPrefix}', prefix);
-  const pattern = new RegExp(`var\\(\\s*(--${prefix}-(?:theme|profile|color|component|typography|opacity|sizing|zindex|motion)-[\\w-]+)(?=[\\s,)])`, 'g');
-  const references = new Set([...(css + '\n' + runtimeSource).matchAll(pattern)].map(match => match[1]));
-  for (const reference of references) assert.ok(definitions.has(reference), `Unresolved ${reference}`);
-}
 
 test('runtime profile CSS is generated from the configured SCSS prefix', () => {
   const profile = readFileSync(new URL('../css/alma.css', import.meta.url), 'utf8');
@@ -138,16 +101,3 @@ test('runtime Surface declares all canonical facets in both appearances', () => 
     assert.deepEqual(new Set(declarations),expected);
   }
 });
-
-for (const prefix of ['alma', 'custom-ds']) {
-  test(`Vue runtime profile and component styles resolve references with the ${prefix} prefix`, () => {
-    const css = runtimeStyles(prefix);
-    verifyReferences(css, prefix);
-    assert.match(css, new RegExp(`\\.${prefix}-button\\[data-button-contract`));
-    assert.match(css, new RegExp(`--${prefix}-button-surface-background:`));
-    assert.match(css, new RegExp(`\\.${prefix}-input\\[`));
-    assert.doesNotMatch(source, /(?:from\s*|@import\s*)['"][^'"]*ds-vue-legacy/);
-    assert.doesNotMatch(css, /--(?:ds-|alma-adapter-figma-)/);
-    if (prefix !== 'alma') assert.doesNotMatch(css, /(?:--|\.)alma-/);
-  });
-}

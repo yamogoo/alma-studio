@@ -1,6 +1,6 @@
 # Alma Tokens
 
-Alma combines platform-independent Core and token generators with a Vue 3 reference runtime for Tauri 2 and Web. Follow [product scope](docs/architecture/product-scope.md). Figma plugins, their APIs, manifests and build pipelines do not belong here.
+This public workspace owns platform-independent Core, token generators and exporters. The optional private Studio checkout owns the Vue runtime. Follow [product scope](docs/architecture/product-scope.md). Figma plugins, their APIs, manifests and build pipelines do not belong here.
 
 ## Development branch
 
@@ -13,9 +13,8 @@ Use the long-lived `product` branch tracking `origin/product` for ongoing develo
 
 - Reusable, framework-agnostic calculations live in `generators/{colors,foundations,typography,md3}`. Each exports a public API, an ESM bundle and standalone declarations. Never import Vue, Pinia, app code or filesystem APIs into a generator.
 - `generators/foundations` is the single source of Foundation generation. Do not duplicate it under `packages/core` or restore a separate FSG implementation.
-- `packages/alma-ui` is the active Vue DS. Keep contracts and styles inside this package and its CSS profile in `packages/tokens/css/alma.css`. Keep product-specific packages and `ds-vue-legacy` separate from the active DS and app.
-- `packages/.ds-vue-legacy` is an optional local archive outside the workspace. Its SCSS recipes remain in `packages/tokens`. Add new components and stories only to the active DS.
-- UI and browser persistence belong to `apps/alma-tokens-builder`. Shared UI and serializers belong to `packages/`.
+- Keep the separate private Git checkout under `alma-studio-editor/`. It owns the Builder, examples, Vue components, styles, stories, component QA and application-specific bindings. Keep the public lockfile, workspace, package dependencies and builds independent of that checkout.
+- Preserve the optional local legacy archive and public shared token and stylesheet contracts. Validate independent distribution using `node scripts/verify-headless.mjs`.
 - Alma owns token identities and relationships, not component implementations or runtime behavior. Consumers remain framework and platform independent.
 - Semantic/Core identities are stable across Foundation profiles. Primitive vocabularies and values are profile-local; changes require versioning at the affected boundary.
 - Preserve authored values, user-owned namespaces and opaque custom metadata. Configuration selects a versioned profile; it must not accidentally change the schema.

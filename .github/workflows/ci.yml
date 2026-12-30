@@ -33,25 +33,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-boundaries.mjs
-      - run: node scripts/verify-headless.mjs
       - run: pnpm -r --workspace-concurrency=1 run build
       - name: Verify generated runtime is up to date
         run: git diff --exit-code -- packages/tokens/css/alma.css packages/tokens/scss/runtime/vueProfile.scss packages/tokens/prefix.ts
       - run: pnpm -r --workspace-concurrency=1 run typecheck
       - run: pnpm -r --workspace-concurrency=1 run test
       - run: pnpm verify:generators
-      - run: pnpm storybook:build
-      - run: pnpm --filter @alma-tokens/alma-ui exec playwright install --with-deps chromium
-      - name: Studio integration when the private workspace is present
-        if: hashFiles('apps/alma-tokens-builder/package.json') != ''
-        run: |
-          pnpm --filter alma-tokens-builder exec node tests/backgroundLayers.browser.mjs
-          pnpm --filter alma-tokens-builder exec node tests/batchA.browser.mjs
-      - name: Compare live seed updates with compiled themes in Chromium
-        run: pnpm --filter @alma-tokens/alma-ui exec node tests/seedRuntime.browser.mjs
-      - run: pnpm --filter @alma-tokens/alma-ui test:runtime
-      - run: pnpm --filter @alma-tokens/alma-ui exec node tests/readiness.browser.mjs
-      - run: pnpm storybook:test
+      - run: node scripts/verify-token-consumer.mjs
       - name: Check release preset and dependency advisories
         if: github.event_name == 'workflow_dispatch'
         run: |

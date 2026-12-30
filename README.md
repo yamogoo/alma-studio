@@ -10,7 +10,7 @@ Define a component once, vary its presentation through facets and resolve its pr
 
 - **Core** generates tokens, resolves semantic references and validates typed component contracts. Use the headless compiler to export DTCG, CSS, SCSS, TypeScript and JSON.
 - **ProductDS** pins a Core revision and adds local configuration, compositions and responsive rules.
-- **Vue 3, TypeScript and Ark UI** provide the reference runtime for Web and Tauri 2. Independent token consumers need no UI framework.
+- **Vue 3, TypeScript and Ark UI** in private Studio provide the reference runtime for Web and Tauri 2. Independent token consumers need no UI framework.
 - **Alma Studio** is a separate private editor. Its desktop host supports local projects and optional Codex sessions. Applying a proposed edit requires explicit approval.
 
 ## Quick start
@@ -20,7 +20,7 @@ Use Node.js 22.18+ and pnpm 10.34.10 in the public checkout.
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @alma-tokens/compiler... build
-pnpm storybook
+node scripts/check-boundaries.mjs
 ```
 
 Try the [headless compilation example](docs/tokens/themes.md#headless-compilation) or follow the [workspace instructions](docs/development/workspace.md) for Studio.
@@ -100,7 +100,7 @@ Coverage is per rule. Recipe samples cover representative configurations. A reso
 
 ### Release checks and limits
 
-Use `pnpm --filter @alma-tokens/alma-ui exec node tests/readiness.browser.mjs` with Chromium installed to exercise the Inspector tabs, account dialog and control panel. This covers representative keyboard, touch, focus restoration, forced colors and axe checks. Inspect incomplete axe results manually. VoiceOver, NVDA and TalkBack require device checks. These checks cannot certify WCAG compliance.
+In the private Studio checkout use `pnpm --dir packages/alma-ui exec node tests/readiness.browser.mjs` with Chromium installed to exercise the Inspector tabs, account dialog and control panel. This covers representative keyboard, touch, focus restoration, forced colors and axe checks. Inspect incomplete axe results manually. VoiceOver, NVDA and TalkBack require device checks. These checks cannot certify WCAG compliance.
 
 The adaptive canvas uses reduced detail for distant sections. Forced virtual rendering is experimental and opt-in. It keeps every visible section live and can miss the frame budget at overview scale. The benchmark for 10,000 sections measures spatial queries. It does not establish rendering performance at that scale.
 
