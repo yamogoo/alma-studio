@@ -150,6 +150,9 @@ export type ColorTreatment = (typeof COLOR_TREATMENTS)[number];
 export type AlphaSelection = "inherit" | "opaque" | `alpha/${number}`;
 
 export interface SourceColor {
+  label?:string
+  description?:string
+  referenceOnly?:boolean
   distribution?: GeneratorSourceColor["distribution"];
   algorithm?: ScaleProfile;
   id: string;
@@ -171,7 +174,17 @@ export interface RecoveredColors {
 // Worker requests deserialize a fresh config on every edit. Reuse only
 // identical engine inputs and never expose the cached tokens for mutation.
 let lastPalette: {key:string; colors:ColorToken[]} | undefined;
-export function generateColors(config:ThemeBuilderConfig['colors']):ColorToken[] {
+import {referenceTokens} from './referenceColors'
+export function generateColors(config:ThemeBuilderConfig['colors'],appearance=''):ColorToken[] {
+  if(config.referenceScales){
+    const {referenceScales,...legacy}=config
+    const sources=legacy.sources.filter(source=>!source.referenceOnly)
+    const generated=sources.length?generateColors({...legacy,sources}):[]
+    const references=referenceTokens(config,appearance)
+    const existing=new Set(generated.map(item=>item.name))
+    for(const entry of references)if(existing.has(entry.name))throw Error('Color path collision '+entry.name)
+    return [...generated,...references]
+  }
   const { roles, light, dark, ...inputs } = config;
   const key = JSON.stringify(config.supplementalTones?.length ? config : inputs);
   if (lastPalette?.key !== key) lastPalette = {key, colors:generatePalette(config)};
@@ -294,6 +307,8 @@ export function sourceColorRoles(config: ColorSettings, colors = generateColors(
   return withSupplementalTones([...result.values()]);
 }
 export interface ColorToken {
+  nativeKey?:string
+  nativeValue?:string
   supplemental?: boolean;
   id: string;
   name: string;
@@ -761,6 +776,7 @@ export interface ThemeBuilderConfig {
     calibration?: Record<string, TypographyCalibration>;
   };
   colors: {
+    referenceScales?:import('@alma-tokens/core-tokens/scale-contract').ColorLibrary['referenceScales']
     distribution?: GeneratorSourceColor["distribution"];
     profile: ScaleProfile;
     steps: number[];
@@ -3918,7 +3934,7 @@ export function validateColorIntegrity(
         message: `colors/${source.id}: malformed color value ${source.hex}`,
       });
   for (const token of [...g.colors, ...(g.colorRoles ?? [])])
-    if (!/^#[0-9a-f]{6}$/i.test(token.hex) || token.hex.includes("NaN"))
+    if (!(token.nativeKey?/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i:/^#[0-9a-f]{6}$/i).test(token.hex) || token.hex.includes("NaN"))
       issues.push({
         id: `non-finite-color-${token.id}`,
         severity: "error",

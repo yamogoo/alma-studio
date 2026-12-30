@@ -66,3 +66,5 @@ export * from './editor/appearanceSections'
 export * from './editor/themeLifecycle'
 export * from './editor/themeDeletion'
 export {generateScale,providerPin,validateProviders,type ColorScaleProvider,type ScaleParameter,type ScaleInput,type ScaleMode,type ScaleResult} from '@alma-tokens/core-tokens/scale-contract'
+export {removeReferenceScale,colorConsumers,originalPath,scalePath,addOriginal,changeOriginal,reviewScale,applyScale,makeManual,overrideStep,effectiveSteps,scaleStatus,
+ type ReferenceScale,type ScaleSnapshot,type ScaleReview,type ScaleDraft} from '@alma-tokens/core-tokens/scale-contract'

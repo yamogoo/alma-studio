@@ -25,12 +25,12 @@ export function deriveSurfaceBorders(config:ThemeBuilderConfig,theme:ResolvedAli
   if(seen.has(token.id))return;seen.add(token.id);const source=byId.get(canonicalSemanticPath(token[mode]));return source?opacity(source,mode,seen):undefined;
  };
  const statePattern=config.themes.statePattern;
- const controls=new Map(revision&&(statePattern.disabledSource==='default'||supportsMetaBindings(revision.version))
-   ?intentDefinitions(config,'controlSurface').map(d=>[d.name,d]):[]);
  const borders=output.filter(token=>{
   const id=canonicalSemanticPath(token.exportId??token.id);
   return id.endsWith('/border')&&token.extension!=='custom'&&id.startsWith((revision?CONTROL_SURFACE_ROOT:SURFACE_MODEL_ROOT)+'/');
  });
+ const controls=new Map(borders.length&&revision&&(statePattern.disabledSource==='default'||supportsMetaBindings(revision.version))
+   ?intentDefinitions(config,'controlSurface').map(d=>[d.name,d]):[]);
  for(const token of borders){
   const id=canonicalSemanticPath(token.exportId??token.id);
   if(statePattern.disabledSource==='default'&&semanticAxes(id).state==='disabled')continue;

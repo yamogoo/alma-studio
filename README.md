@@ -110,6 +110,7 @@ Before redistributing, review [runtime notices](docs/runtime/notices.md) and bun
 
 ## Guides
 
+- [Original colors and reference scales](docs/tokens/color-scales.md)
 - [Themes, migration and geometry](docs/tokens/themes.md) · [Recipe CSS compilation](docs/architecture/recipe-css-compilation.md)
 - [Studio workflows and Codex](docs/editor/workflows.md) · [Responsive sizing](docs/responsive/context.md)
 - [Surfaces, shape and motion](docs/runtime/presentation.md) · [Asset and runtime notices](docs/runtime/notices.md)

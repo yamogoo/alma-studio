@@ -1,3 +1,4 @@
+import {referenceWarnings} from './referenceColors'
 import {withAppearanceBindings} from './themeAxes'
 import {captureDecisions} from './runtimeDecisions'
 import {assertCurrentCore,isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
@@ -56,7 +57,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  validateBackgrounds(config);
  const inputs=extensionInputs(config)
  const strictMode=getStrictContrastMode(config.themes),strict=strictMode==='off'?false:strictMode;
- const foundations=generateFoundations(config.foundations),colors=generateColors(config.colors),colorRoles=generateColorRoles(config.colors,colors,axes.appearance[axes.selection.appearance]?.colorMode),resolved=[...colors,...colorRoles],axis=resolveThemeAxes(config,axes,allThemeAliases({...config,products:[]},axes.selection.appearance));
+ const foundations=generateFoundations(config.foundations),colors=generateColors(config.colors,axes.selection.appearance),colorRoles=generateColorRoles(config.colors,colors,axes.appearance[axes.selection.appearance]?.colorMode),resolved=[...colors,...colorRoles],axis=resolveThemeAxes(config,axes,allThemeAliases({...config,products:[]},axes.selection.appearance));
  validateThemeColors(config,colorRoles,colors);
  const appearance=sourceAppearance(config,axes.appearance[axis.context.appearance]!),level=contrastLevelFor(strictMode);
  const pairing={strict,strictContrastTarget:config.themes.strictContrastTarget,contrast:config.themes.contrast};
@@ -95,7 +96,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
   const geometry=Object.fromEntries(Object.entries(mapping.geometry).map(([key,path])=>[key,archetypePath(path)]));
   return {...recipe,id:'Compose'+owner[0].toUpperCase()+owner.slice(1),owner,mapping:{...mapping,surface,geometry}};
  });
- const document={appearanceContext,backgroundEffects,effects:effectCollection(config,colorRoles),contrast,contrastRegistry:contrastRegistry(theme,contrastConfig,config.themes.revision?.version),semanticCoreVersion:config.themes.revision?.version??SEMANTIC_CORE_VERSION,foregroundPairingVersion:FOREGROUND_PAIRING_VERSION,componentAppearanceContractVersions:COMPONENT_APPEARANCE_CONTRACT_VERSIONS,componentGeometryContractVersions:COMPONENT_GEOMETRY_CONTRACT_VERSIONS,config,materialization:tokenMaterializationReport(theme,config),foundations:foundations.map(token=>token.kind==="opacity"?{...token,$type:"number"as const}:token),colors,colorRoles,opacity:config.opacity.map(token=>({...token,$type:"number"as const})),typography,theme:theme.map(themeRow),components,themeGeometry,componentRecipes:includeRecipes?componentRecipes:[],recipes,issues:[...validateCompositions(config,components,theme),...validateArchitecture(config,theme,components,foundations,alpha,resolved),...contrastIssues(contrast),...(config.migrationIssues??[])]};
+ const document={appearanceContext,backgroundEffects,effects:effectCollection(config,colorRoles),contrast,contrastRegistry:contrastRegistry(theme,contrastConfig,config.themes.revision?.version),semanticCoreVersion:config.themes.revision?.version??SEMANTIC_CORE_VERSION,foregroundPairingVersion:FOREGROUND_PAIRING_VERSION,componentAppearanceContractVersions:COMPONENT_APPEARANCE_CONTRACT_VERSIONS,componentGeometryContractVersions:COMPONENT_GEOMETRY_CONTRACT_VERSIONS,config,materialization:tokenMaterializationReport(theme,config),foundations:foundations.map(token=>token.kind==="opacity"?{...token,$type:"number"as const}:token),colors,colorRoles,opacity:config.opacity.map(token=>({...token,$type:"number"as const})),typography,theme:theme.map(themeRow),components,themeGeometry,componentRecipes:includeRecipes?componentRecipes:[],recipes,issues:[...referenceWarnings(config.colors,appearance.id),...validateCompositions(config,components,theme),...validateArchitecture(config,theme,components,foundations,alpha,resolved),...contrastIssues(contrast),...(config.migrationIssues??[])]};
  // Validate semantic paths independently of the opaque asset payload and its binding keys.
  const editable=canonicalExportConfig(config);
  const semantic={...editable,documentVariables:undefined,assets:undefined,assetFiles:undefined,themes:{...editable.themes,gradients:undefined,surfaceMaterials:undefined}};

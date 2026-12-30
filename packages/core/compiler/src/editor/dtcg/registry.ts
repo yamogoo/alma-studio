@@ -1,3 +1,4 @@
+import {nativeOklch} from '../referenceColors'
 import {compilationSource, platformEnabled} from '../platformScope'
 import {withoutPreset} from '../consumerScope'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
@@ -101,13 +102,13 @@ function srgbColor(color:FiniteRGBA){return {colorSpace:'srgb',components:[color
 
 export function colorScaleMetadata(token:ColorToken,family:'palette'|'role'):TokenMetadata {
   const id=`colors/${family==='palette'?'primitive':'roles'}/${token.name}`;
-  return {id,sourcePath:id,owner:'alma',family,category:'color',property:String(token.step),layer:family==='palette'?'primitive':'semantic',semanticRole:token.name.split('/').slice(0,-1),provenance:'generateTokenDocument'};
+  return {id,sourcePath:id,owner:'alma',family,category:'color',property:token.nativeKey??String(token.step),layer:family==='palette'?'primitive':'semantic',semanticRole:token.name.split('/').slice(0,-1),provenance:'generateTokenDocument'};
 }
 
 /** Theme-independent color primitives and role aliases shared by export and the Colors preview. */
 export function colorScaleTokens(colors:readonly ColorToken[],roles:readonly ColorRoleToken[],colorSpace:'oklch'|'srgb'|'srgb-linked'='oklch'):SourceToken[] {
  return [
-  ...colors.map((token):SourceToken=>({metadata:colorScaleMetadata(token,'palette'),type:'color',value:colorSpace==='oklch'?hexColor(token.hex):srgbColor(finiteHexColor(token.hex))})),
+  ...colors.map((token):SourceToken=>({metadata:colorScaleMetadata(token,'palette'),type:'color',value:colorSpace==='oklch'?(token.nativeValue?nativeOklch(token.nativeValue):hexColor(token.hex)):srgbColor(finiteHexColor(token.hex))})),
   ...roles.map((token):SourceToken=>({metadata:colorScaleMetadata(token,'role'),type:'color',value:alias(`colors/primitive/${token.sourceRef}`)})),
  ];
 }
@@ -136,6 +137,19 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
   add(metadata,type,type==='dimension'?dimension(t.value):type==='duration'?{value:t.value,unit:'ms'}:t.value);
  }
  const scales = colorScaleTokens(first.colors, first.colorRoles, colorSpace);
+ if(config.colors.referenceScales){
+  const projected=[...documents].map(([id,doc])=>[id,new Map(colorScaleTokens(doc.colors.filter(row=>row.nativeKey!==undefined),[],colorSpace)
+    .map(row=>[row.metadata.id,row]))] as const)
+  const byId=new Map(scales.map(token=>[token.metadata.id,token]))
+  for(const [,rows] of projected)for(const [id,token] of rows){
+   if(!byId.has(id)){scales.push(token);byId.set(id,token)}
+  }
+  for(const [id,token] of byId){
+   const values=projected.flatMap(([appearance,rows])=>rows.has(id)?[[appearance,rows.get(id)!.value] as const]:[])
+   if(values.length&&values.length!==documents.size)throw Error('Missing scale output in selected appearances · '+id)
+   if(new Set(values.map(([,value])=>JSON.stringify(value))).size>1)token.variants={appearance:Object.fromEntries(values)}
+  }
+ }
  if (config.colors.light || config.colors.dark) {
   const bindings = [...documents].map(([id, doc]) =>
    [id, new Map(doc.colorRoles.map(role => [role.name, role.sourceRef]))] as const);

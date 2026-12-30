@@ -1,3 +1,4 @@
+import {referenceWarnings} from '../referenceColors'
 import {withAppearanceBindings} from '../themeAxes'
 import {compilationSource, platformEnabled} from '../platformScope'
 import {withoutPreset} from '../consumerScope'
@@ -70,7 +71,8 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
   const { strictContrastTarget, contrast: contrastConfig } = config.themes;
   const strictPolicy = strictMode === 'off' ? false : strictMode;
   const foundations = generateFoundations(config.foundations);
-  const colors = generateColors(config.colors);
+  const colors = generateColors(config.colors,previewAppearance);
+  const paletteFor=(mode:AppearanceMode)=>!config.colors.referenceScales||mode.id===previewAppearance?colors:generateColors(config.colors,mode.id)
   const byMode = new Map<string, ReturnType<typeof generateColorRoles>>();
   function colorsFor(appearance: AppearanceMode) {
     const key = config.colors[appearance.colorMode]?.roles ? appearance.colorMode : 'default';
@@ -146,7 +148,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     appearance: AppearanceMode,
     strict: typeof strictPolicy = strictPolicy,
   ) {
-    const resolvedColors = [...colors, ...colorsFor(appearance)];
+    const resolvedColors = [...paletteFor(appearance), ...colorsFor(appearance)];
     return resolveAppearanceContrast(
       {
         theme: applyBackgroundAppearance(
@@ -186,7 +188,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
           false,
         );
   function checkContrast(source: ReturnType<typeof resolveAppearance>, mode: AppearanceMode) {
-    const resolvedColors = [...colors, ...colorsFor(mode)];
+    const resolvedColors = [...paletteFor(mode), ...colorsFor(mode)];
     const patches=config.components.recipeOverrides?.appearances[mode.id]
     const effects=backgroundEffectTokens(mode,config.themes.revision)
     const recipeContrast=patches?validateRecipeRules(config,mode.id,
@@ -211,7 +213,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
   const schemas=new Map<string,SemanticField[]>()
   function collectValidationErrors() {
     const keyFor = (aliases: typeof axisResolution.aliases, mode: AppearanceMode) =>
-      JSON.stringify([aliases, config.colors[mode.colorMode]?.roles,mode.opacityOverrides,config.themes.revision?.appearanceBindings?.[mode.id]]);
+      JSON.stringify([aliases,config.colors.referenceScales&&mode.id, config.colors[mode.colorMode]?.roles,mode.opacityOverrides,config.themes.revision?.appearanceBindings?.[mode.id]]);
     const sources = new Map([[keyFor(axisResolution.aliases, config.axes!.appearance[previewAppearance]), theme]]);
     return Object.values(config.axes!.appearance).flatMap((appearance) => {
       let tokens = canonicalTheme,
@@ -221,7 +223,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
           key = keyFor(aliases, appearance);
         let source = sources.get(key);
         if (!source) {
-          source = generateTheme(aliases, [...colors, ...colorsFor(appearance)],strictPolicy,appearance.id);
+          source = generateTheme(aliases, [...paletteFor(appearance), ...colorsFor(appearance)],strictPolicy,appearance.id);
           sources.set(key, source);
         }
         tokens = resolveAppearance(source, appearance);
@@ -267,6 +269,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     context: config.platform.context ? {...axisResolution.context,platformContext:resolvedPlatform(config,components,foundations)} : axisResolution.context,
   };
   const issues = [
+    referenceWarnings(config.colors,previewAppearance),
     ...(config.themes.revision?[...validateThemeOverrides(config,effectiveAliases),...validateThemeParity(schemas,config.axes.customThemes?previewAppearance:undefined)]:[]),
     validateCompositions(config, components, canonicalTheme),
     validate(config, generated),

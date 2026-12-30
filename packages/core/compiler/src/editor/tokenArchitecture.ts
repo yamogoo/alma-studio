@@ -450,7 +450,7 @@ export function generateConcreteTheme(
 ): ResolvedAlias[] {
   archetypes=projectCardStates(config,archetypes,colors)
   const output = [...archetypes,...compositionAppearance(config,archetypes)];
-  const allowed=config.themes.revision?buttonIntents(config).names:undefined;
+  const allowed=config.themes.revision&&config.components.enabled.length?buttonIntents(config).names:undefined;
   for (const id of config.components.enabled) {
     const component = CONCRETE_COMPONENTS.find((item) => item.id === id);
     if (!component) continue;
