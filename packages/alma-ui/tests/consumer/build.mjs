@@ -35,6 +35,9 @@ for(const component of ['button','input','select']){
   css.push(sheet,complete['overrides/'+component+'.css'])
 }
 assert.ok(css[0]&&css[1])
+const custom=process.env.CARD_PROJECT?JSON.parse(readFileSync(process.env.CARD_PROJECT+'.consumer','utf8')):null
+writeFileSync('card.json',JSON.stringify(custom?.policy??null))
+if(custom)css.push(custom.css)
 writeFileSync('theme.css',css.filter(Boolean).join('\n'))
 const result=await build({configFile:false,plugins:[vue()],logLevel:'error',build:{
   cssCodeSplit:false,rollupOptions:{input:'application.mjs',

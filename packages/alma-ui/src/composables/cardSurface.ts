@@ -17,13 +17,17 @@ export type ItemPaintState='default'|'hover'|'pressed'|'focused'|'selected'|'dis
 export type CardTreatment='solid'|'subtle'|'outline'|'transparent'
 
 /** CSS consumes the compiler's resolved channels. Material and geometry stay independent. */
-export function useCardSurface(props:SurfacePaintTokens & {intent?:string;treatment?:CardTreatment;compositionIntent?:CompositionIntent;fillOpacity?:number;paintState?:ItemPaintState},interactive=false){
+export function useCardSurface(props:SurfacePaintTokens & {intent?:string;treatment?:string;compositionIntent?:CompositionIntent;fillOpacity?:number;paintState?:ItemPaintState},interactive=false){
   const {theme}=useAlmaTheme()
   return computed(()=>{
     if(!theme.value.overrides.controlSurface&&(theme.value.overrides.cardSurface?.revision??0)<49&&(!props.intent||interactive)&&props.treatment!=='transparent')return
     const intent=props.intent??'neutral',treatment=props.treatment??'solid'
     if(props.compositionIntent && (!isClassicVersion(theme.value.overrides.cardSurface?.revision) || !['panel','item'].includes(intent)))
       throw Error('Composition intent requires a Classic Panel or Item source')
+    // The adapter sheet supplies the complete state matrix for a reviewed pair.
+    // Inline preset declarations would shadow those live token references.
+    if(interactive&&theme.value.overrides.cardSurface?.interactivePairs?.some(
+      pair=>pair.intent===intent&&pair.treatment===treatment))return {}
     const isItem=isClassicVersion(theme.value.overrides.cardSurface?.revision)&&intent==='item'
     if(!/^[a-z][a-z0-9-]*$/.test(intent)||!isItem&&theme.value.overrides.cardSurface&&!theme.value.overrides.cardSurface.intents.includes(intent))throw Error('Invalid CardSurface Intent')
     const revision=theme.value.overrides.cardSurface?.revision

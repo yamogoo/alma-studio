@@ -23,7 +23,9 @@ type Defaults<C extends keyof Visual> = C extends 'Button' | 'IconButton'
 type Components = { readonly [C in keyof Visual]?: { readonly defaults?: Defaults<C> } }
 export interface AlmaThemeOverrides extends PaintLibrary, ThemeSettings {
   readonly platform?:PlatformContext
-  readonly cardSurface?: {readonly treatments?:SurfaceTreatments;readonly itemTreatments?:SurfaceTreatments;readonly revision?:47|49|50|51;readonly intents:readonly string[]}
+  readonly cardSurface?: {
+    readonly interactivePairs?:readonly {readonly intent:string;readonly treatment:string}[]
+    readonly treatments?:SurfaceTreatments;readonly itemTreatments?:SurfaceTreatments;readonly revision?:47|49|50|51;readonly intents:readonly string[]}
   readonly controlSurface?: {
     readonly treatments?:SurfaceTreatments
     readonly inputTreatments?:SurfaceTreatments
@@ -148,7 +150,7 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
   const base = parent?.overrides
   const authored=patch.platform===undefined?base?.platform:freezeCopy(patch.platform)
   const platform=patch.platform===undefined?parent?.platform:compilePlatform(authored!,dsPrefix)
-  check(patch.cardSurface,['intents','revision','treatments','itemTreatments'],name+'.cardSurface')
+  check(patch.cardSurface,['intents','revision','treatments','itemTreatments','interactivePairs'],name+'.cardSurface')
   const cardSurface=patch.cardSurface?freezeCopy({...base?.cardSurface,...patch.cardSurface}):base?.cardSurface
   if(cardSurface){
     checkTreatments(cardSurface.treatments,cardSurface.revision,base?.cardSurface?.treatments,['solid','transparent'])
@@ -160,6 +162,19 @@ function resolve(name: string, parent: AlmaTheme | undefined, patch: AlmaThemeOv
     if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||
       ids.some(id=>typeof id!=='string'||!/^[a-z][a-z0-9-]*$/.test(id)||base?.cardSurface&&!base.cardSurface.intents.includes(id)))
       throw Error('Invalid CardSurface intents')
+    const pairs=cardSurface.interactivePairs
+    if(pairs!==undefined){
+      if(cardSurface.revision!==51||!Array.isArray(pairs))throw Error('InteractiveCard pairs require Classic 51')
+      const keys=new Set<string>()
+      for(const pair of pairs){
+        check(pair,['intent','treatment'],name+'.cardSurface.interactivePairs')
+        if(!pair||![pair.intent,pair.treatment].every(id=>typeof id==='string'&&/^[a-z][a-z0-9-]*$/.test(id))||
+          pair.intent==='item'||ids.includes(pair.intent)&&canonicalTreatments.some(value=>value===pair.treatment)||
+          keys.has(pair.intent+'/'+pair.treatment)||base?.cardSurface&&!base.cardSurface.interactivePairs?.some(
+            source=>source.intent===pair.intent&&source.treatment===pair.treatment))throw Error('Invalid InteractiveCard pair')
+        keys.add(pair.intent+'/'+pair.treatment)
+      }
+    }
   }
   check(patch.controlSurface, ['revision','intents','treatments','inputTreatments', 'inputIntents', 'buttonIntents', 'prominence', 'separator'], name + '.controlSurface')
   const controlSurface = patch.controlSurface ? freezeCopy({ ...base?.controlSurface, ...patch.controlSurface }) : base?.controlSurface

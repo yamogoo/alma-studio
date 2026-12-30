@@ -178,3 +178,14 @@ it('resolves each role by appearance, then local default, then the parent appear
   expect(() => defineTheme({ name: 'Bad', base, light: { roles: { typo: 'lime' } } })).toThrow(/unknown role/)
   expect(() => fromJS({ name: 'Bad', dark: null })).toThrow()
 })
+
+it('accepts explicit InteractiveCard pairs without broadening the shared Card vocabulary',()=>{
+  const base={revision:51 as const,intents:['panel','neutral']}
+  const custom={intent:'ocean',treatment:'quiet'}
+  const theme=(pairs:typeof custom[])=>defineTheme({name:'cards',cardSurface:{...base,interactivePairs:pairs}})
+  expect(theme([custom]).overrides.cardSurface?.intents).toEqual(base.intents)
+  expect(()=>theme([custom,custom])).toThrow('Invalid InteractiveCard')
+  expect(()=>theme([{intent:'neutral',treatment:'solid'}])).toThrow('Invalid InteractiveCard')
+  expect(()=>theme([{...custom,treatment:'quiet]'}])).toThrow('Invalid InteractiveCard')
+  expect(()=>theme([{...custom,intent:'item'}])).toThrow('Invalid InteractiveCard')
+})

@@ -1,3 +1,4 @@
+import {sameSelector,validateRecipeBindings,type RecipeOverrides} from './recipeStyles'
 import {mergeCorners,cornerGeometry,type CornerGeometry} from '@alma-tokens/tokens/corners'
 import {checkModuleBindings} from './moduleAssets'
 import {moduleRegistry,modulePlatform,resolveModules,type ModuleSettings} from './moduleRegistry'
@@ -25,6 +26,7 @@ export const foundationFields={
   sizingBase:{label:'Sizing base',min:0.01},
 } as const
 export interface ConfigurationPatch extends Partial<Pick<ThemeBuilderConfig['foundations'],keyof typeof foundationFields>> {
+  recipeOverrides?:RecipeOverrides
   cornerGeometry?:CornerGeometry
   modules?:ModuleSettings
   platform?:import('@alma-tokens/core-tokens/product').PlatformContext
@@ -49,12 +51,43 @@ export function configurationRoles(core:ThemeBuilderConfig) {
   return new Set(sourceColorRoles(core.colors).map(role=>role.name.slice(0,role.name.lastIndexOf('/'))))
 }
 
+// A ProductDS can replace a token in a linked rule, but cannot create
+// a new selector, remove a lock, or copy a whole inherited recipe.
+function applyRecipePatch(config:ThemeBuilderConfig,patch:RecipeOverrides){
+  if(config.themes.revision?.version!==51||config.components.consumerScope==='disconnected')
+    throw Error('A ProductDS recipe patch requires connected Core 51')
+  validateRecipeBindings(patch)
+  const seen=new Set<string>()
+  for(const [appearance,owners] of Object.entries(patch.appearances)){
+    for(const [owner,rules] of Object.entries(owners)){
+      const inherited=config.components.recipeOverrides?.appearances[appearance]?.[owner]
+      for(const rule of rules){
+        if(rule.condition||rule.id||rule.locked)throw Error('Only token substitutions are supported')
+        for(const [part,values] of Object.entries(rule.set))for(const [property,value] of Object.entries(values)){
+          const matches=inherited?.filter(r=>!r.condition&&sameSelector(r.when,rule.when)&&
+            Object.hasOwn(r.set[part]??{},property))
+          if(matches?.length!==1)throw Error('Missing or ambiguous recipe field '+owner+'.'+part+'.'+property)
+          const target=matches[0]
+          const key=JSON.stringify([appearance,owner,inherited!.indexOf(target),part,property])
+          if(seen.has(key)||target.locked)throw Error('Duplicate or locked recipe field '+key)
+          seen.add(key)
+          const base=target.set[part][property]
+          if(typeof base!=='object'||!('token' in base)||typeof value!=='object'||!('token' in value))
+            throw Error('Expected linked recipe tokens')
+          target.set[part][property]={token:value.token}
+        }
+      }
+    }
+  }
+}
+
 // Legacy Vue preset extensions may still live alongside the editable Core.
 type ExistingExtensions = { roles?: Readonly<Record<string,unknown>>; tokens?: Readonly<Record<string,unknown>> }
 export function applyConfiguration(core:ThemeBuilderConfig,patch:ConfigurationPatch,preview?:ConfigurationPatch,
   inherited?:ExistingExtensions): ThemeBuilderConfig {
-  fields(patch,['cornerGeometry','modules','platform','typography','seeds','roles','light','dark','density','appearance',...Object.keys(foundationFields),'extends'],'config')
+  fields(patch,['recipeOverrides','cornerGeometry','modules','platform','typography','seeds','roles','light','dark','density','appearance',...Object.keys(foundationFields),'extends'],'config')
   const next=structuredClone(core)
+  if(patch.recipeOverrides!==undefined)applyRecipePatch(next,patch.recipeOverrides)
   if(patch.cornerGeometry!==undefined){
     if(patch.cornerGeometry.locked!==undefined)throw Error('Only Core may lock corner geometry')
     const geometry=((next.themes.default??={}).geometry??={})

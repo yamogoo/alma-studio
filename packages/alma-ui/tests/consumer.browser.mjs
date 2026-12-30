@@ -101,6 +101,34 @@ try{
   await page.addStyleTag({content:'* { transition:none!important; animation:none!important }'})
   await page.addScriptTag({path:join(dist,'app.js')})
   const scope=page.locator('#local')
+  if(process.env.CARD_PROJECT){
+    const sample=JSON.parse(readFileSync(process.env.CARD_PROJECT+'.styles','utf8'))
+    const card=scope.locator('.alma-interactive-card[data-intent=ocean][data-treatment=quiet]')
+    const sibling=scope.locator('.alma-interactive-card[data-intent=neutral]')
+    const read=target=>target.evaluate(el=>{
+      const part=name=>getComputedStyle(el.querySelector('.alma-'+name))
+      const surface=part('interactive-card__surface')
+      return {title:part('card-title').color,description:part('card-description').color,
+        background:surface.backgroundColor,border:surface.borderTopColor,shadow:surface.boxShadow}
+    })
+    async function compare(key){
+      const {hover,pressed,...expected}=sample[key]
+      const actual=await read(card)
+      assert.deepEqual(actual,expected)
+      console.log('InteractiveCard',key,actual)
+    }
+    await page.mouse.move(1,1)
+    const baseline=await read(sibling)
+    await compare('normal')
+    await scope.evaluate(el=>{el.style.setProperty('--primary','magenta');el.style.setProperty('--card','lime')})
+    await compare('normal')
+    await card.hover()
+    await compare('hover')
+    await page.mouse.down()
+    await compare('pressed')
+    await page.mouse.up()
+    assert.deepEqual(await read(sibling),baseline)
+  }
   const trigger=scope.getByRole('button',{name:'Edit format',exact:true})
   const input=scope.getByRole('textbox',{name:'Name'})
   await trigger.waitFor()

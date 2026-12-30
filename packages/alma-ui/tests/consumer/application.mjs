@@ -1,14 +1,15 @@
 import {createApp,h,ref} from 'vue'
-import {AlmaThemeProvider,Button,Dialog,Direction,Input,Select,defineTheme} from '@alma-tokens/alma-ui'
+import {AlmaThemeProvider,Button,CardDescription,CardTitle,InteractiveCard,Dialog,Direction,Input,Select,defineTheme} from '@alma-tokens/alma-ui'
 import {Shield} from '@lucide/vue'
 import '@alma-tokens/alma-ui/styles.css'
 import './theme.css'
 import policy from './policy.json'
+import cardSurface from './card.json'
 
 import {OwnButton} from './own.mjs'
 const selected=ref('a')
 const name=ref('')
-const theme=defineTheme({name:'Consumer',controlSurface:policy})
+const theme=defineTheme({name:'Consumer',controlSurface:policy,...cardSurface?{cardSurface}:{}})
 const events=[]
 const nested=()=>h(Dialog,{
   title:'Edit format',description:'Select a format',
@@ -29,6 +30,8 @@ const scope=ref('light')
 const app=createApp({render:()=>h(AlmaThemeProvider,{theme,mode:'dark'},()=>[
   h(Direction,{dir:'rtl',locale:'ar'},()=>h('section',{dir:'rtl',id:'local','data-theme':scope.value,'data-density':'default'},[
     h(OwnButton),nested(),
+    ...cardSurface?[...cardSurface.interactivePairs,{intent:'neutral',treatment:'solid'}].map(pair=>
+      h(InteractiveCard,pair,()=>[h(CardTitle,()=> 'Collection'),h(CardDescription,()=> 'Select this collection')])):[],
     h(Input,{'aria-label':'Name',modelValue:name.value,invalid:!name.value,
       'onUpdate:modelValue':value=>{name.value=value;events.push('input')}}),
   ])),

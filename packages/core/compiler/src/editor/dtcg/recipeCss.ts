@@ -265,6 +265,8 @@ export interface ProfileRule {
   id:string;
   selector:string;
   declarations:string[][];
+  /** A trusted adapter can route color fields to its native state variables. */
+  colorVariables?:Record<string,Record<string,string>>;
   context?:string[][];
 }
 export interface RecipeProfile {
@@ -290,6 +292,7 @@ export function profileSheets(profile:RecipeProfile,registry:Registry,options:Ex
   validateRecipeBindings(patches);
   const prefix=segment(options.prefix,'components');
   const names=new Map(selectTokens(registry,options).map(({metadata})=>[metadata.id,cssName(publicName(metadata,options))]));
+  const colors=new Set(registry.tokens.filter(t=>t.type==='color').map(t=>t.metadata.id));
   const sheets=new Map<string,string>();
   for(const appearance of registry.axes.appearance.contexts) {
     for(const [key,entries] of Object.entries(patches.appearances[appearance]??{})){
@@ -309,11 +312,19 @@ export function profileSheets(profile:RecipeProfile,registry:Registry,options:Ex
           if(!owner.parts?.includes(part))throw Error('Invalid recipe part '+part);
           for(const property of Object.keys(values)){
             if(!allowed.has(property))throw Error('Unsupported profile property '+property);
-            const path=rule.id+'.'+property;
+            const path=JSON.stringify([rule.id,rule.colorVariables?part:'',property]);
+            if(rule.colorVariables){
+              const variable=rule.colorVariables[part]?.[property]
+              const value=values[property]
+              if(!variable||!/^--_[a-z][a-z0-9-]*$/.test(variable)||propertyKind(property)!=='color'||
+                !value||typeof value!=='object'||!('token' in value)||!colors.has(value.token)||!names.has(value.token))
+                throw Error('Invalid color field '+path)
+              body+=variable+':var('+names.get(value.token)+');'
+            }
             if(seen.has(path))throw Error('Conflicting bindings '+path);
             seen.add(path);
           }
-          body+=compileRecipePart(id,part,values,{prefix,resolve:token=>names.has(token)?'var('+names.get(token)+')':undefined})+';';
+          if(!rule.colorVariables)body+=compileRecipePart(id,part,values,{prefix,resolve:token=>names.has(token)?'var('+names.get(token)+')':undefined})+';';
         }
         // Match Vue's extra scoped attribute specificity without depending on generated IDs.
         const selector=rule.selector.replace(/\.alma-[\w-]+/g,'$&$&')

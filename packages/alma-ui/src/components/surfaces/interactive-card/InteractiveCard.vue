@@ -19,7 +19,7 @@ const props = withDefaults(
     href?: string
     intent?: string
     material?: string
-    treatment?: CardTreatment
+    treatment?: CardTreatment | (string & {})
     /** Controlled selection, independent of keyboard focus. */
     selected?: boolean
     disabled?: boolean
