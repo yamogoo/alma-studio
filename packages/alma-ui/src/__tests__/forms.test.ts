@@ -252,6 +252,18 @@ it('ThemePicker delegates presentation and form behavior to SegmentedControl', (
   expect(inputs.every(({ element }) => element.disabled && element.name === 'theme')).toBe(true)
 })
 
+it('uses the initial Select default once and respects an explicit controlled value', async () => {
+  const items = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }]
+  const wrapper = mount(Select, { props: { items, defaultValue: 'a' } })
+  expect(wrapper.get('[role=combobox]').text()).toContain('Alpha')
+  await wrapper.setProps({ defaultValue: 'b' })
+  expect(wrapper.get('[role=combobox]').text()).toContain('Alpha')
+  const controlled = mount(Select, { props: { items, defaultValue: 'a', modelValue: 'b' } })
+  expect(controlled.get('[role=combobox]').text()).toContain('Beta')
+  await controlled.setProps({ modelValue: '' })
+  expect(controlled.get('[role=combobox]').text()).not.toContain('Alpha')
+})
+
 it('Select filters hidden options, preserves disabled options and emits the original value selected from its popup', async () => {
   const wrapper = mount(Select, {
     props: {

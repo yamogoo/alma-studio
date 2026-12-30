@@ -4,7 +4,7 @@ import { dsPrefix } from '@alma-tokens/tokens/prefix'
 
 import Sheet from '../../overlays/sheet/Sheet.vue'
 import Popover from '../../overlays/popover/Popover.vue'
-import { computed, watch, useId, inject, nextTick, ref, useAttrs, type ComponentPublicInstance } from 'vue'
+import { computed, h, type Slots, watch, useId, inject, nextTick, ref, useAttrs, type ComponentPublicInstance } from 'vue'
 import { Select, createListCollection } from '@ark-ui/vue/select'
 import { Combobox } from '@ark-ui/vue/combobox'
 import Icon from '../../data-display/icon/Icon.vue'
@@ -14,16 +14,33 @@ import SearchableSelectItem from './SearchableSelectItem.vue'
 import MenuItem from '../../overlays/menu/MenuItem.vue'
 import { fieldLabelKey } from '../../layout/field/context'
 import Separator from '../../layout/separator/Separator.vue'
+import { isClassicVersion } from '@alma-tokens/tokens/recipe-facets'
+import { useAlmaTheme } from '../../../composables/useAlmaTheme'
 import { useScopedTeleport } from '../../../composables/useScopedTeleport'
 
 const teleportTarget = useScopedTeleport()
+const { theme } = useAlmaTheme()
+// A project Select has its own item recipe. The standalone profile shares MenuItem.
+function OptionRow({ selected }: { selected: boolean }, { slots: rowSlots }: { slots: Slots }) {
+  if (!isClassicVersion(theme.value.overrides.controlSurface?.revision))
+    return h(MenuItem, { as: 'div', selected }, rowSlots)
+  return h('div', [
+    rowSlots.leading?.(),
+    rowSlots.default?.(),
+    rowSlots.trailing && h('span', { class: dsPrefix + '-select__trailing' }, rowSlots.trailing()),
+  ])
+}
+OptionRow.props = ['selected']
 export interface SelectOption { label: string; value: string; disabled?: boolean; hidden?: boolean; dividerBefore?: boolean }
 export type SelectRadiusStrategy = RadiusStrategy | 'large'
-const model = defineModel<string>({ required: true })
+const model = defineModel<string>({
+  default: (props: { defaultValue?: string }) => props.defaultValue ?? '',
+})
 const { navigationInput, navigationListeners } = useOverlayNavigation()
 const props = withDefaults(defineProps<{
   presentation?: 'Sheet' | 'Popover'
   items: readonly SelectOption[]
+  defaultValue?: string
   label?: string
   disabled?: boolean
   searchable?: boolean
@@ -42,7 +59,7 @@ const visible = computed(() => {
   const search = props.searchable && query.value.toLowerCase()
   return props.items.filter(item => !item.hidden && (!search || item.label.toLowerCase().includes(search)))
 })
-const collection = computed(() => createListCollection({items: [...props.items]}))
+const collection = computed(() => createListCollection({items: [...visible.value]}))
 const filtered = computed(() => createListCollection({items: [...visible.value, ...(props.creatable && query.value.trim() && !props.items.some(i => i.value === query.value.trim()) ? [{value:query.value.trim(),label:query.value.trim()}] : [])]}))
 const selected = computed(() => props.items.find(item => item.value === model.value))
 const content = ref<ComponentPublicInstance>()
@@ -186,33 +203,35 @@ const activeId = computed(() => {
       </Combobox.Positioner>
     </Teleport>
   </Combobox.Root>
-  <Select.Root v-else :collection="collection" :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" :data-radius-strategy="radiusStrategy" @update:model-value="model=$event[0]??model" @open-change="opened($event.open)">
+  <Select.Root v-else lazy-mount unmount-on-exit :collection="collection" :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" :data-radius-strategy="radiusStrategy" @update:model-value="model=$event[0]??model" @open-change="opened($event.open)">
     <Select.Label :class="`${dsPrefix}-select__label`">{{ label }}</Select.Label>
     <Select.Control><Select.Trigger v-bind="navigationListeners" :class="`${dsPrefix}-select__trigger`" :data-empty="!selected || undefined" :data-radius-strategy="radiusStrategy" :aria-label="label"><span v-if="$slots['trigger-leading']" :class="`${dsPrefix}-select__leading`"><slot name="trigger-leading" :option="selected"/></span><Select.ValueText/><Select.Indicator :class="`${dsPrefix}-select__indicator`"><Icon name="arrow-down"/></Select.Indicator></Select.Trigger></Select.Control>
     <Teleport :to="teleportTarget">
-      <Select.Positioner :class="`${dsPrefix}-select__positioner`">
-        <Select.Content
-          v-bind="navigationListeners" :class="[`${dsPrefix}-select__content ${dsPrefix}-popover-surface`, contentClass]"
-           :data-navigation-input="navigationInput"
-        >
-          <div v-if="$slots['menu-top']" :class="`${dsPrefix}-select__menu-top`" @keydown.stop><slot name="menu-top" /></div>
-          <template v-for="item in visible" :key="item.value">
-            <Separator v-if="item.dividerBefore" aria-hidden="true" />
-            <Select.Item :item="item" as-child>
-              <MenuItem as="div" :class="`${dsPrefix}-select__item`" :selected="item.value === model">
-                <template v-if="$slots['option-leading']" #leading>
-                  <span :class="`${dsPrefix}-select__leading`"><slot name="option-leading" :option="item" /></span>
-                </template>
-                <Select.ItemText>{{ item.label }}</Select.ItemText>
-                <template v-if="$slots['option-trailing'] || item.value === model" #trailing>
-                  <slot name="option-trailing" :option="item" />
-                  <Select.ItemIndicator v-if="item.value === model" :class="`${dsPrefix}-select__indicator`"><Icon name="check" /></Select.ItemIndicator>
-                </template>
-              </MenuItem>
-            </Select.Item>
-          </template>
-        </Select.Content>
-      </Select.Positioner>
+      <div :class="`${dsPrefix}-select`" style="display: contents" :data-radius-strategy="radiusStrategy">
+        <Select.Positioner :class="`${dsPrefix}-select__positioner`">
+          <Select.Content
+            v-bind="navigationListeners" :class="[`${dsPrefix}-select__content ${dsPrefix}-popover-surface`, contentClass]"
+             :data-navigation-input="navigationInput"
+          >
+            <div v-if="$slots['menu-top']" :class="`${dsPrefix}-select__menu-top`" @keydown.stop><slot name="menu-top" /></div>
+            <template v-for="item in visible" :key="item.value">
+              <Separator v-if="item.dividerBefore" aria-hidden="true" />
+              <Select.Item :item="item" as-child>
+                <OptionRow :class="`${dsPrefix}-select__item`" :selected="item.value === model">
+                  <template v-if="$slots['option-leading']" #leading>
+                    <span :class="`${dsPrefix}-select__leading`"><slot name="option-leading" :option="item" /></span>
+                  </template>
+                  <Select.ItemText :class="`${dsPrefix}-select__item-label`">{{ item.label }}</Select.ItemText>
+                  <template v-if="$slots['option-trailing'] || item.value === model" #trailing>
+                    <slot name="option-trailing" :option="item" />
+                    <Select.ItemIndicator v-if="item.value === model" :class="`${dsPrefix}-select__indicator`"><Icon name="check" /></Select.ItemIndicator>
+                  </template>
+                </OptionRow>
+              </Select.Item>
+            </template>
+          </Select.Content>
+        </Select.Positioner>
+      </div>
     </Teleport>
     <Select.HiddenSelect/>
   </Select.Root>

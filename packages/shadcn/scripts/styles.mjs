@@ -5,6 +5,14 @@ import { initialize, readRegistry, webFiles } from '@alma-tokens/compiler'
 // No Preflight, global palette, or token declarations. Consumers supply their own
 // tokens.css and themes.css. Project exports supply the matching recipe files.
 const structural = await compile(`
+  .alma-select__positioner { --reference-width: var(--anchor-width); @apply isolate; }
+  .alma-select__list, .alma-select__group { @apply flex flex-col; gap: inherit; }
+  .alma-select__trigger, .alma-select__item { @apply box-border; }
+  .alma-select__indicator, .alma-select__indicator > svg, .alma-select__scroll > svg {
+    width: var(--alma-sizing-composition-icon-size);
+    height: var(--alma-sizing-composition-icon-size);
+  }
+  .alma-select__scroll { @apply flex justify-center; }
   .alma-input {
     font-family: var(--alma-typography-body-md-fontfamily);
     font-size: var(--alma-typography-body-md-fontsize);
@@ -15,7 +23,7 @@ const structural = await compile(`
   .alma-button__icon { @apply shrink-0 pointer-events-none; }
 `)
 const files = webFiles(readRegistry(initialize({}).config), { prefix: 'alma' })
-const recipes = ['button', 'input'].flatMap(id => {
+const recipes = ['button', 'input', 'select'].flatMap(id => {
   const recipe = files['components/' + id + '.css']
   if (!recipe) throw Error('Missing recipe for ' + id)
   return [recipe, files['overrides/' + id + '.css']]

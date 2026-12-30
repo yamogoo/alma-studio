@@ -13559,6 +13559,10 @@
           "type": "Array",
           "required": true
         },
+        "defaultValue": {
+          "type": "String",
+          "required": false
+        },
         "label": {
           "type": "String",
           "required": false
@@ -13594,7 +13598,8 @@
         },
         "modelValue": {
           "type": "String",
-          "required": true
+          "required": false,
+          "defaultExpression": "(props: { defaultValue?: string }) => props.defaultValue ?? ''"
         }
       },
       "events": [
@@ -13623,11 +13628,13 @@
         "modules": [
           "src/components/forms/select/SearchableSelectItem.vue",
           "src/components/layout/field/context",
+          "src/composables/useAlmaTheme",
           "src/composables/useOverlayNavigation",
           "src/composables/useScopedTeleport"
         ],
         "packages": [
           "@alma-tokens/tokens/prefix",
+          "@alma-tokens/tokens/recipe-facets",
           "@ark-ui/vue/combobox",
           "@ark-ui/vue/select",
           "vue"

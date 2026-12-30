@@ -67,8 +67,12 @@ export async function compare(fixture, examples, exercise) {
       assert.deepEqual(issues, [])
       console.log(kit, examples.length, 'examples across appearance and density, activation and composition passed')
     }
-    for (const [index, run] of runs.react.entries()) for (const [i, values] of run.entries()) {
-      assert.deepEqual(values, runs.vue[index][i], 'context ' + index + ' ' + examples[i].id)
+    assert.equal(runs.react.length, runs.vue.length)
+    for (const [index, run] of runs.react.entries()) {
+      assert.equal(run.length, runs.vue[index].length)
+      for (const [i, values] of run.entries()) {
+        assert.deepEqual(values, runs.vue[index][i], 'context ' + index + ' ' + (examples[i]?.id ?? i))
+      }
     }
     console.log(fixture.component, 'pair revision', fixture.revision, 'passed')
   } finally {
