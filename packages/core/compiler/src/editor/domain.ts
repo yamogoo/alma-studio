@@ -1514,142 +1514,6 @@ export function moduleThemeAliases(modules: ThemeModules, steps?: readonly numbe
   return aliases
 }
 
-export const shadcnThemeAliases: SemanticAlias[] = [
-  {
-    id: "background",
-    label: "Background",
-    light: "neutral/50",
-    dark: "neutral/950",
-    required: true,
-  },
-  {
-    id: "foreground",
-    label: "Foreground",
-    light: "neutral/950",
-    dark: "neutral/50",
-    required: true,
-  },
-  {
-    id: "card",
-    label: "Card",
-    light: "neutral/50",
-    dark: "neutral/900",
-    required: true,
-  },
-  {
-    id: "cardForeground",
-    label: "Card Foreground",
-    light: "neutral/950",
-    dark: "neutral/50",
-    required: true,
-  },
-  {
-    id: "popover",
-    label: "Popover",
-    light: "neutral/50",
-    dark: "neutral/900",
-    required: true,
-  },
-  {
-    id: "popoverForeground",
-    label: "Popover Foreground",
-    light: "neutral/950",
-    dark: "neutral/50",
-    required: true,
-  },
-  {
-    id: "primary",
-    label: "Primary",
-    light: "primary/600",
-    dark: "primary/400",
-    required: true,
-  },
-  {
-    id: "primaryForeground",
-    label: "Primary Foreground",
-    light: "neutral/50",
-    dark: "neutral/950",
-    required: true,
-  },
-  {
-    id: "secondary",
-    label: "Secondary",
-    light: "neutral/150",
-    dark: "neutral/800",
-    required: true,
-  },
-  {
-    id: "secondaryForeground",
-    label: "Secondary Foreground",
-    light: "neutral/900",
-    dark: "neutral/100",
-    required: true,
-  },
-  {
-    id: "muted",
-    label: "Muted",
-    light: "neutral/100",
-    dark: "neutral/800",
-    required: true,
-  },
-  {
-    id: "mutedForeground",
-    label: "Muted Foreground",
-    light: "neutral/600",
-    dark: "neutral/400",
-    required: true,
-  },
-  {
-    id: "accent",
-    label: "Accent",
-    light: "neutral/100",
-    dark: "neutral/800",
-    required: true,
-  },
-  {
-    id: "accentForeground",
-    label: "Accent Foreground",
-    light: "neutral/900",
-    dark: "neutral/100",
-    required: true,
-  },
-  {
-    id: "destructive",
-    label: "Destructive",
-    light: "danger/600",
-    dark: "danger/400",
-    required: true,
-  },
-  {
-    id: "destructiveForeground",
-    label: "Destructive Foreground",
-    light: "neutral/50",
-    dark: "neutral/950",
-    required: true,
-  },
-  {
-    id: "border",
-    label: "Border",
-    light: "neutral/200",
-    dark: "neutral/700",
-    required: true,
-  },
-  {
-    id: "input",
-    label: "Input",
-    light: "neutral/200",
-    dark: "neutral/700",
-    required: true,
-  },
-  {
-    id: "ring",
-    label: "Ring",
-    light: "primary/500",
-    dark: "primary/400",
-    required: true,
-  },
-];
-
 const appleThemeAliases: SemanticAlias[] = [
   ["background/primary", "neutral/50", "neutral/950"],
   ["background/secondary", "neutral/100", "neutral/900"],
@@ -1685,14 +1549,14 @@ const appleThemeAliases: SemanticAlias[] = [
 }));
 
 export const frameworkOptionsByPlatform: Record<PlatformId, FrameworkId[]> = {
-  web: ["alma", "shadcn"],
+  web: ["alma"],
   desktop: ["alma"],
   android: ["alma"],
   ios: ["apple-hig"],
 };
 export const frameworkLabels: Record<FrameworkId, string> = {
   alma: "Alma",
-  shadcn: "shadcn/ui",
+  shadcn: "shadcn/ui (retired)",
   material3: "Legacy Android",
   "apple-hig": "Apple HIG",
 };
@@ -4401,6 +4265,7 @@ export function applyFrameworkPreset(
   target: PlatformId,
   adapter: Exclude<FrameworkId, "material3">,
 ): void {
+  if (adapter === "shadcn") throw Error("Retired framework preset. Preserve the saved project instead.")
   const refreshAxes = () => {
     if (config.axes) {
       const selection = config.axes.selection;
@@ -4512,10 +4377,7 @@ export function applyFrameworkPreset(
   if (adapter === "alma")
     config.colors.sources = canonicalAlmaColorSources(config.colors.sources);
   else ensureColorSources(config, [["primary", "#4797FF", "Primary"]]);
-  config.themes.aliases =
-    adapter === "shadcn"
-      ? structuredClone(shadcnThemeAliases)
-      : canonicalThemeAliases(config.themes.aliases);
+  config.themes.aliases = canonicalThemeAliases(config.themes.aliases);
   config.themes.modules ??= { version: 1, code: { enabled: true } };
   config.themes.extended ??= { roles: [] };
   refreshAxes();
