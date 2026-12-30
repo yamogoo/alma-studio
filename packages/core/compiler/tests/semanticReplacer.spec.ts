@@ -63,15 +63,17 @@ it('migrates only a reviewed revision and validates a portable control, input an
    expect(delivery.theme.paint).toHaveProperty([source])
 },90000)
 
-it('keeps an explicitly renamed error role when reopening a Studio project',()=>{
- const config=newThemeRevision(initialize({}).config)
- config.themes.revision!.generation={controlSurface:{accent:{generateInverse:true}}}
+it('preserves a renamed custom role and protects mandatory roles on reopen',()=>{
+ const {config}=initialize({})
+ const source=config.colors.sources.find(s=>s.role.toLowerCase()==='custom')!
+ expect(reviewRoleChanges({config},[{id:'action',remove:true,replacement:'accent'}]).conflicts.join()).toContain('Mandatory')
+ const change=[{id:source.id,rename:'brand'}]
  const plan=reviewRoleChanges({config,products:[emptyProduct()]},change)
  expect(plan.conflicts).toEqual([])
- const reopened=normalizeEditorConfig(JSON.parse(JSON.stringify(plan.candidate!.config)))
+ const reopened=initialize({draft:{version:2,config:structuredClone(plan.candidate!.config)}}).config
  const roles=configurationRoles(reopened)
- expect(roles.has('error')).toBe(true)
- expect(roles.has('danger')).toBe(false)
- expect(reopened.colors.sources.find(source=>source.id==='danger')?.role).toBe('error')
+ expect(roles.has('brand')).toBe(true)
+ expect(roles.has('custom')).toBe(false)
+ expect(reopened.colors.sources.find(row=>row.id===source.id)?.role).toBe('brand')
  expect(generateTokenDocument(reopened).issues.filter(row=>row.severity==='error')).toEqual([])
 },90000)

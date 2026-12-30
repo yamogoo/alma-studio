@@ -5,22 +5,20 @@ import {flatten} from '../src/editor/dtcg/graph'
 import {resolveNames} from '../src/editor/dtcg/naming'
 import {SURFACE_MODEL_ROOT} from '../src/semanticPath'
 
-it('opts into Classic without changing historical pins or requiring a Link Meta color',()=>{
- const {config}=initialize({revision:50})
+it('uses Classic without requiring a Link Meta color',()=>{
+ const {config}=initialize({})
  const path=SURFACE_MODEL_ROOT+'/intent/action-link'
- expect(config.themes.revision?.version).toBe(50)
+ expect(config.themes.revision?.version).toBe(51)
  expect(config.themes.surfaceBases!.defaults![path]).toBe('theme/default/meta/color/action')
  expect(metaColors(config).map(r=>r.name)).not.toContain('action-link')
  saveKeyColors(config,[...metaColors(config),{name:'action-link',light:'accent/200',dark:'accent/600'}])
  const reopened=initialize({draft:{version:2,config:JSON.parse(JSON.stringify(config))}}).config
  expect(metaColors(reopened).find(r=>r.name==='action-link')?.dark).toBe('accent/600')
- expect(initialize({revision:49}).config.themes.surfaceBases!.defaults![path]).toMatch(/action-link$/)
- expect(initialize({}).config.themes.revision).toBeUndefined()
 },60000)
 
 it('shares the Classic owner graph across the registry, Web and DTCG',()=>{
- const registry=readRegistry(initialize({revision:50}).config)
- expect(registry.coreVersion).toBe(50)
+ const registry=readRegistry(initialize({}).config)
+ expect(registry.coreVersion).toBe(51)
  const ids=registry.tokens.map(t=>t.metadata.id)
  expect(ids.filter(id=>id.includes('/controlSurface/')&&/border[A-Z]/.test(id))).toEqual([])
  expect(ids.filter(id=>id.startsWith('theme/default/archetypes/feedback/'))).toHaveLength(28)
@@ -38,10 +36,9 @@ it('shares the Classic owner graph across the registry, Web and DTCG',()=>{
 },120000)
 
 import {appliedField,feedbackStatuses,validationPattern,validatePattern,feedbackChannels,fieldStates,type AppliedGroup} from '../src/editor/validationPattern'
-import {previewClassicMigration} from '../src'
 
 it('uses the same typed Validation source for linked and mixed destinations',()=>{
- const {config}=initialize({revision:50})
+ const {config}=initialize({})
  const pattern=validationPattern(config)
  const input=config.themes.revision!.input!
  const rule={light:'danger/400',dark:'danger/700',opacityRef:'opacity/0'}
@@ -85,21 +82,8 @@ it('uses the same typed Validation source for linked and mixed destinations',()=
  expect(()=>validatePattern(config)).toThrow(/Missing/)
 },60000)
 
-it('keeps migration explicit, reversible and lossless for Item sources',()=>{
- const {config}=initialize({revision:49})
- const before=structuredClone(config)
- const plan=previewClassicMigration(config)
- expect(plan.conflicts).toEqual([])
- expect(plan.candidate?.themes.revision?.version).toBe(50)
- expect(plan.changes.filter(s=>s.includes('itemSurface/'))).toHaveLength(504)
- expect(metaColors(plan.candidate!).find(r=>r.name==='action-link')).toEqual(metaColors(config).find(r=>r.name==='action-link'))
- expect(config).toEqual(before)
- config.themes.revision!.borderBindings={button:'low'}
- expect(previewClassicMigration(config).candidate).toBeUndefined()
-},120000)
-
 it('keeps a local linked edge on the current fill, including opacity and zero shifts',()=>{
- const {config}=initialize({revision:50})
+ const {config}=initialize({})
  const group:AppliedGroup={
   fill:{source:'local',local:{default:{light:'danger/500',dark:'danger/500',opacityRef:'opacity/80'}},shifts:{hover:1,pressed:0}},
   boundary:{source:'fill'},

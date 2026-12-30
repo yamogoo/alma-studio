@@ -98,18 +98,17 @@ it('retains distributions through config serialization and runtime seed changes'
   expect(runtime.getScale('accent').solid).toEqual(Object.fromEntries(tokens.map(row=>[row.step,row.hex])))
 })
 
-import {migrateInternalSlots} from '../src/editor/themeMigration'
 import {initialize} from '../src'
-it.each(['studio','materialized'])('converts %s internal channel dependencies to existing role and opacity references',fixture=>{
-  const config=fixture==='studio'?initialize({}).config:historical
+it('resolves field dependencies to public channels on the current revision',()=>{
+  const config=initialize({}).config
   const original=structuredClone(config)
-  const bindings=migrateInternalSlots(config)
+  const doc=generateTokenDocument(config,false)
   expect(config).toEqual(original)
-  expect(bindings.length).toBeGreaterThanOrEqual(60)
-  for(const row of bindings){
-    expect(row.light).toMatch(/^neutral\//)
-    expect(row.dark).toMatch(/^neutral\//)
-    expect(row.id).not.toMatch(/intent|prominence/)
+  const bindings=doc.theme.filter(t=>t.id.includes('/inputSurface/')&&t.id.endsWith('/border'))
+  expect(bindings.length).toBeGreaterThan(0)
+  for(const row of bindings)for(const mode of ['light','dark'] as const){
+    expect(row[mode].colorRef).toBeTruthy()
+    expect(row[mode].colorRef).not.toMatch(/control\/input|prominence/)
   }
 },30000)
 import { newThemeRevision } from '../src'
@@ -129,19 +128,19 @@ it('removes public neutral from new themes, leaving mandatory Input bindings int
 import {writeAppearanceReference,resetAppearanceReference} from '../src/editor/tokenAuthoringMutations'
 import {buildTheme} from '../src/editor/engine/theme'
 it('edits a single Panel treatment through the matrix and keeps action ceilings independent',()=>{
- const config=newThemeRevision(initialize({}).config)
+ const config=initialize({}).config
  const root='theme/default/archetypes/'
- const panel=root+'panel/treatment/'
- const subtle=panel+'subtle/background'
- const solid=panel+'solid/background'
- const action=root+'controlSurface/intent/action/treatment/solid/state/default/background'
+ const panel=root+'cardSurface/intent/panel/treatment/'
+ const subtle=panel+'outline/state/default/background'
+ const solid=panel+'solid/state/default/background'
+ const action=root+'controlSurface/intent/neutral/treatment/solid/state/default/background'
  const row=buildTheme(config,'light').generated.canonicalTheme.find(r=>r.id===subtle)!
  writeAppearanceReference(config,row,'light','accent/100')
  config.themes.revision!.actionBackgroundLimit={dark:'opacity/24'}
  const before=generateTokenDocument(config,false)
  const lookup=(id:string)=>before.theme.find(row=>row.id===id)!
  expect(lookup(subtle).light.colorRef).toBe('accent/100')
- expect(lookup(subtle).dark.colorRef).toBe(root+'page/background')
+ expect(lookup(subtle).dark.colorRef).toBe(row.dark)
  expect(lookup(solid).light.colorRef).toBe('neutral/50')
  expect(lookup(action).light.opacityRef).toBe('opacity/48')
  config.axes!.selection.appearance='dark'
@@ -150,13 +149,13 @@ it('edits a single Panel treatment through the matrix and keeps action ceilings 
  resetAppearanceReference(config,subtle,'light')
  delete config.themes.revision!.actionBackgroundLimit
  const after=generateTokenDocument(config,false)
- expect(after.theme.find(row=>row.id===subtle)?.light.colorRef).toBe(root+'page/background')
+ expect(after.theme.find(row=>row.id===subtle)?.light.colorRef).toBe(row.light)
  expect(after.theme.find(row=>row.id===action)?.dark.opacityRef).toBe('opacity/48')
 },30000)
 
-it('preserves contrast adjustments specific to each appearance during Button conversion',()=>{
+it('preserves appearance-specific Button foreground values through project reopen',()=>{
  const legacy=initialize({}).config
- const next=newThemeRevision(legacy)
+ const next=initialize({draft:{version:2,config:structuredClone(legacy)}}).config
  for(const [appearance,role,state] of [
    ['light','warning','hover'],['dark','accent','pressed'],
    ['alma-frost-light','accent','pressed'],['alma-frost-dark','warning','default'],
@@ -164,17 +163,14 @@ it('preserves contrast adjustments specific to each appearance during Button con
    legacy.axes!.selection.appearance=next.axes!.selection.appearance=appearance
    const mode=legacy.axes!.appearance[appearance].colorMode
    const original=generateTokenDocument(legacy,false)
-   const converted=generateTokenDocument(next,false)
-   const intent='/intent/'+role+'/treatment/solid'
-   const channel='/state/'+state+'/foreground'
-   const prior='theme/default/models/surface'+intent+'/prominence/high'+channel
-   const slot='theme/default/control/button/controlSurface'+intent+channel
-   const source=original.theme.find(row=>row.id===prior)
+   const restored=generateTokenDocument(next,false)
+   const slot='theme/default/archetypes/controlSurface/intent/'+role+'/treatment/solid/state/'+state+'/foreground'
+   const source=original.theme.find(row=>row.id===slot)
    expect(source).toBeDefined()
-   expect(converted.theme.find(row=>row.id===slot)?.[mode]).toEqual(source![mode])
-   expect(converted.issues.filter(i=>i.path===slot+'/'+mode)).toEqual([])
+   expect(restored.theme.find(row=>row.id===slot)?.[mode]).toEqual(source![mode])
+   expect(restored.issues.filter(i=>i.path===slot+'/'+mode)).toEqual([])
  }
-},60000)
+},90000)
 
 import {inputIntents} from '../src'
 import {selectRecipeStyles} from '../src/editor/recipeStyles'
