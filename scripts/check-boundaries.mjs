@@ -7,7 +7,7 @@ for (const parent of ['generators','packages','packages/core']) {
   if (!existsSync(parent)) continue
   for (const child of readdirSync(parent)) {
     const dir = join(parent, child)
-    if (child==='shadcn' || child.startsWith('.') || !existsSync(join(dir,'package.json'))) continue
+    if (child.startsWith('.') || !existsSync(join(dir,'package.json'))) continue
     const pkg = JSON.parse(readFileSync(join(dir,'package.json')))
     packages.set(pkg.name,{dir,pkg})
   }

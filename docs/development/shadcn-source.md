@@ -1,6 +1,6 @@
 # Archived React UIKit source review
 
-Development of this integration has been cancelled. The following notes describe a historical capture. The package is excluded from workspace installation, product builds and active verification.
+Development of this integration has been cancelled. The following notes describe a historical capture. The former packages/shadcn directory was removed. The commands below refer to the archived source revision.
 
 The workspace keeps the React reference under `integrations/shadcn`. It is independent of the Vue package and the compiler. `base-nova.json` contains the official registry responses, the generated Vite source tree, configuration, dependency lock and MIT license. It is an offline source baseline. Keep its default theme, examples and development tools out of the product build.
 
@@ -94,7 +94,7 @@ Keep the trigger and portal in the same theme boundary. The React adapter locate
 
 ## Nested Dialog and Select
 
-Run `pnpm --dir packages/alma-ui exec node tests/dialogPair.browser.mjs` after building the React package. The [Dialog fixture](../../integrations/shadcn/fixtures/dialog.json) opens a Select inside a controlled or uncontrolled dialog. Compose a single trigger with the Base UI `render` prop or the Vue trigger slot. Provide a title and an accessible name for the close action. Both adapters use the shared [Dialog recipe](../../packages/tokens/scss/recipes/dialog.scss) for project scopes. Standalone Vue and edge sheets keep their existing presentation.
+Run `pnpm --dir packages/alma-ui exec node tests/dialogPair.browser.mjs` after building the React package. The [Dialog fixture](../../integrations/shadcn/fixtures/dialog.json) opens a Select inside a controlled or uncontrolled dialog. Compose a single trigger with the Base UI `render` prop or the Vue trigger slot. Provide a title and an accessible name for the close action. Both adapters use the shared [Dialog recipe](https://github.com/yamogoo/alma-tokens/blob/bacebdf018b1be022e0b40f47009927f37345238eaa52971ae701e4242e217e9/packages/tokens/scss/recipes/dialog.scss) for project scopes. Standalone Vue and edge sheets keep their existing presentation.
 
 The dialog content is a local portal target. Escape dismisses the active Select before the dialog. Focus returns to the Select and then to the original trigger. The browser test checks that each option can receive pointer input, selection fires once and disposal removes the overlay tree.
 
