@@ -83,7 +83,16 @@ for (const dir of ['packages/core/tokens','packages/tokens','packages/core/compi
 writeFileSync(join(consumer,'headless.mjs'),`
 import assert from 'node:assert/strict';
 import * as api from '@alma-tokens/compiler';
-const config=api.normalizeEditorConfig(api.defaultConfig());
+const empty=api.initialize({starter:'empty',platformEnabled:false}).config;
+const standalone=api.readRegistry(empty);
+assert.equal(standalone.coreVersion,api.latestCoreRevision);
+assert.deepEqual(empty.components.enabled,[]);
+assert.deepEqual(empty.products,[]);
+assert.deepEqual(standalone.componentRecipes??[],[]);
+assert.deepEqual(standalone.diagnostics.filter(row=>row.severity==='error'),[]);
+assert.deepEqual(Object.keys(api.webFiles(standalone,{prefix:'alma'})).sort(),['themes.css','tokens.css','tokens.scss']);
+// Retain the connected compiler contract alongside token-only delivery.
+const {config}=api.initialize({});
 const {generated}=api.buildTheme(config,'light');
 const product=api.emptyProduct();
 const rules=api.productRules(config,generated,product);
@@ -94,6 +103,7 @@ const ctx={catalog:{text:{name:'Text',group:'Content',axes:{},outlets:{},require
 assert.deepEqual(api.validateComposition(product,ctx),[]);
 assert.deepEqual(api.resolveComponent(product,ctx,'sample').issues,[]);
 const registry=api.readRegistry(config);
+assert.equal(registry.coreVersion,api.latestCoreRevision);
 const opts={prefix:'alma'};
 assert(registry.tokens.length && registry.tokens[0].metadata.id);
 assert(Object.keys(api.resolvePackage(api.prepareRegistry(registry,opts))).length);

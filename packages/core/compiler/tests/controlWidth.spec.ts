@@ -1,17 +1,17 @@
 import {beforeAll,expect,it} from 'vitest'
-import {initialize,newThemeRevision,normalizeEditorConfig,generateThemeContract,generateTokenDocument,readRegistry,registryStylesheet,prepareRegistry,type ThemeBuilderConfig} from '../src'
+import {initialize,latestCoreRevision,normalizeEditorConfig,generateThemeContract,generateTokenDocument,readRegistry,registryStylesheet,prepareRegistry,type ThemeBuilderConfig} from '../src'
 import {generateComponentContracts,resolveGeometryToken} from '../src/editor/tokenArchitecture'
 import {writeGeometryReference} from '../src/editor/geometryAuthoring'
 import {generateFoundations,minimumStrokeWidth,validateSemanticDimensions} from '../src/editor/domain'
 const root='component/default/archetypes/control/size/'
 let config:ThemeBuilderConfig
 beforeAll(()=>{
-  const old=initialize({}).config
-  config=newThemeRevision(old)
-  expect(generateThemeContract(old).some(t=>t.id.startsWith(root)&&t.id.endsWith('/borderWidth'))).toBe(false)
+  config=initialize({}).config
+  expect(config.themes.revision?.version).toBe(latestCoreRevision)
+  expect(generateThemeContract(config).some(t=>t.id.startsWith(root)&&t.id.endsWith('/borderWidth'))).toBe(true)
 },90000)
 
-it('migrates the active scale for each size after Radius, independently of density and overrides',()=>{
+it('uses the active scale for each size after Radius, independently of density and overrides',()=>{
   const draft=structuredClone(config)
   const foundations=generateFoundations(draft.foundations)
   expect(minimumStrokeWidth(foundations)).toBe('strokeWidth/1')
