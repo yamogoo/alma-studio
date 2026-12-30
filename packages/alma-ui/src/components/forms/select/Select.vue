@@ -10,6 +10,7 @@ import { Combobox } from '@ark-ui/vue/combobox'
 import Icon from '../../data-display/icon/Icon.vue'
 import { useOverlayNavigation } from '../../../composables/useOverlayNavigation'
 import VirtualList, { type VirtualListHandle } from '../../layout/virtual-list/VirtualList.vue'
+import SelectRoot from './SelectRoot.vue'
 import SearchableSelectItem from './SearchableSelectItem.vue'
 import MenuItem from '../../overlays/menu/MenuItem.vue'
 import { fieldLabelKey } from '../../layout/field/context'
@@ -203,7 +204,7 @@ const activeId = computed(() => {
       </Combobox.Positioner>
     </Teleport>
   </Combobox.Root>
-  <Select.Root v-else lazy-mount unmount-on-exit :collection="collection" :model-value="[model]" :disabled="disabled" :class="`${dsPrefix}-select`" :data-radius-strategy="radiusStrategy" @update:model-value="model=$event[0]??model" @open-change="opened($event.open)">
+  <SelectRoot v-else :collection="collection" v-model="model" :disabled="disabled" :class="`${dsPrefix}-select`" :data-radius-strategy="radiusStrategy" @open-change="opened">
     <Select.Label :class="`${dsPrefix}-select__label`">{{ label }}</Select.Label>
     <Select.Control><Select.Trigger v-bind="navigationListeners" :class="`${dsPrefix}-select__trigger`" :data-empty="!selected || undefined" :data-radius-strategy="radiusStrategy" :aria-label="label"><span v-if="$slots['trigger-leading']" :class="`${dsPrefix}-select__leading`"><slot name="trigger-leading" :option="selected"/></span><Select.ValueText/><Select.Indicator :class="`${dsPrefix}-select__indicator`"><Icon name="arrow-down"/></Select.Indicator></Select.Trigger></Select.Control>
     <Teleport :to="teleportTarget">
@@ -234,6 +235,6 @@ const activeId = computed(() => {
       </div>
     </Teleport>
     <Select.HiddenSelect/>
-  </Select.Root>
+  </SelectRoot>
 </template>
 <style src="../../../styles/recipes/select.scss" lang="scss" />
