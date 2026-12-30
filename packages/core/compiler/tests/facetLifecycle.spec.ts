@@ -6,7 +6,7 @@ import {updateVisualPolicy,setVariantValue,visualId} from '../src/editor/visualS
 import {reviewFacetOption} from '../src/editor/themeRemoval'
 
 it('retains explicit and dormant paint when a local option is disabled or detached and protects its users',()=>{
- const {config}=initialize({revision:51,starter:'empty'})
+ const {config}=initialize({revision:52,starter:'empty'})
  const owner=createColorToken(config,'Signal','neutral/100')
  enableAxis(config,owner,'intent')
  const pair=attachOption(config,owner,'intent','Caution','')
@@ -53,7 +53,7 @@ it('retains explicit and dormant paint when a local option is disabled or detach
 },90000)
 
 it('identifies active recipes and inherited dependencies before hiding a pair',()=>{
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const owner=createColorToken(config,'Badge','neutral/100')
  enableAxis(config,owner,'treatment')
  const pair=attachOption(config,owner,'treatment','Tinted','')

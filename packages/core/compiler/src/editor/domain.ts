@@ -2862,7 +2862,7 @@ export function resolveTheme(
       const projected=model({...alias,id:engineIdentity(alias.id),exportId:alias.exportId?engineIdentity(alias.exportId):undefined})
       // An extension can inherit a public preset channel. The private
       // relationship engine's axis shorthand cannot identify that source.
-      if(pairing.revision?.version===51&&alias.extension==='custom')
+      if(pairing.revision?.version===52&&alias.extension==='custom')
         for(const mode of ['light','dark'] as const)
           if(alias[mode].startsWith('theme/default/archetypes/'))projected[mode]=alias[mode]
       return projected

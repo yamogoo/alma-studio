@@ -37,7 +37,7 @@ export interface ThemeRevision {
   borderBindings?:import('./borderPattern').BorderBindings
   surfaces?:SurfaceSelections
   input?: import('./validationPattern').InputPattern
-  version:45|46|47|48|49|50|51
+  version:45|46|47|48|49|50|52
   manualInverse?:Partial<Record<'light'|'dark',boolean>>
   content?:{base?:string;iconOpacity?:number;icons?:Record<string,number>}
   relative?:Record<string,Partial<Record<'light'|'dark',ChannelMapping>>>
@@ -94,7 +94,7 @@ export function systemIntents(config:ThemeBuilderConfig,owner:IntentOwner, inher
         rule:{enabled:true,generateInverse:false},provenance:{enabled:'schema',generateInverse:'meta'}}
     }
     const list=[...roles.keys()].filter(name=>systemRoles.has(name) && (owner==='cardSurface'||!['neutral','action'].includes(name))).map(name=>make(name,name))
-    if(owner==='controlSurface'&&revision?.version===51){
+    if(owner==='controlSurface'&&revision?.version===52){
       list.unshift(make('action','action'),make('neutral','neutral'),make('inverse','action',':inverse'),
         ...actionVariants.filter(key=>key!=='inverse').map(key=>make('action-'+key,'action',':'+key)))
     }else if(owner==='controlSurface')list.unshift(make('neutral','action'),
@@ -128,7 +128,7 @@ export function intentRoleOptions(config:ThemeBuilderConfig,owner:IntentOwner){
 
 export function intentDefinitions(config:ThemeBuilderConfig,owner:IntentOwner,inherited?:IntentPolicy){
   const definitions=mergeIntents(config,owner,systemIntents(config,owner,inherited))
-  if(config.themes.revision?.version!==51)return definitions
+  if(config.themes.revision?.version!==52)return definitions
   const names=availableSurface(config,owner).active
   return definitions.map(row=>({...row,active:row.active&&(owner==='cardSurface'&&row.name==='item'||names.includes(row.name))}))
 }
@@ -178,10 +178,10 @@ export function buttonIntents(config:ThemeBuilderConfig,product?:IntentSelection
 /** Input exposes a semantic choice only when requested. Presentation stays local. */
 export function inputIntents(config:ThemeBuilderConfig,product?:IntentSelection) {
   if(isClassicVersion(config.themes.revision?.version)){
-    const fields=config.themes.revision.version===51?availableSurface(config,'inputSurface').active:['neutral','inverse',...Object.keys(config.themes.revision.input?.intents??{})]
+    const fields=config.themes.revision.version===52?availableSurface(config,'inputSurface').active:['neutral','inverse',...Object.keys(config.themes.revision.input?.intents??{})]
     if(new Set(fields).size!==fields.length || fields.some(k=>!/^[-a-z0-9]+$/.test(k)||['primary','plain'].includes(k)))throw Error('Invalid InputSurface intent')
     const requested=product?.supported??fields
-    if(!requested.length||config.themes.revision.version===51&&new Set(requested).size!==requested.length||requested.some(id=>!fields.includes(id))||product?.defaultIntent&&!requested.includes(product.defaultIntent))throw Error('Unavailable InputSurface intent')
+    if(!requested.length||config.themes.revision.version===52&&new Set(requested).size!==requested.length||requested.some(id=>!fields.includes(id))||product?.defaultIntent&&!requested.includes(product.defaultIntent))throw Error('Unavailable InputSurface intent')
     return {names:requested,values:requested,defaultName:product?.defaultIntent,defaultIntent:product?.defaultIntent,
       excluded:fields.filter(id=>!requested.includes(id)).map(id=>({id,reason:'product'}))}
   }
@@ -252,7 +252,7 @@ function selected<T extends string>(owner:SurfaceOwner,axis:string,requested:rea
   return [...requested]
 }
 export function activeTreatments(revision:ThemeRevision,owner:SurfaceOwner):readonly SurfaceTreatment[]{
-  if(revision.version!==51)return canonicalTreatments
+  if(revision.version!==52)return canonicalTreatments
   const defaults:readonly SurfaceTreatment[]=owner==='controlSurface'?['solid','outline']:canonicalTreatments
   return selected(owner,'treatments',revision.surfaces?.[owner]?.treatments??defaults,canonicalTreatments)
 }
@@ -262,7 +262,7 @@ export function availableSurface(config:ThemeBuilderConfig,owner:SurfaceOwner){
   const definitions=owner==='inputSurface'||owner==='itemSurface'?[]:mergeIntents(config,owner,systemIntents(config,owner))
   const supported=owner==='itemSurface'?['item']:owner==='inputSurface'?['neutral','inverse',...Object.keys(rev.input?.intents??{})]:
     definitions.filter(d=>d.active&&!(owner==='cardSurface'&&d.name==='item')).map(d=>d.name)
-  const defaults=owner==='controlSurface'&&rev.version===51?[...controlPreset,...definitions.filter(d=>d.active&&d.operation==='add').map(d=>d.name)]:supported
+  const defaults=owner==='controlSurface'&&rev.version===52?[...controlPreset,...definitions.filter(d=>d.active&&d.operation==='add').map(d=>d.name)]:supported
   const active=selected(owner,'intents',rev.surfaces?.[owner]?.intents??defaults,supported)
   if(new Set(supported).size!==supported.length)throw Error('Conflicting '+owner+' intent definitions')
   return {supported,active,treatments:activeTreatments(rev,owner)}
@@ -270,7 +270,7 @@ export function availableSurface(config:ThemeBuilderConfig,owner:SurfaceOwner){
 
 /** Paint links never change the interaction state used by recipe conditions. */
 export function controlPaintState(rev:ThemeRevision,intent:string,treatment:string,state:string){
-  if(rev.version!==51)return state
+  if(rev.version!==52)return state
   const policy=rev.surfaces?.controlSurface
   const rows=policy?.rows?.[intent]?.[treatment as SurfaceTreatment]
   const visited=new Set<string>()
@@ -291,13 +291,13 @@ export function controlPaintState(rev:ThemeRevision,intent:string,treatment:stri
 // interaction, even when a control using the same Meta role inherits it.
 const fieldKey=(name:string)=>name==='inverse'?'action-inverse':'input-'+name
 export function isFieldSeed(rev:ThemeRevision,key:string){
-  return rev.version===51&&(key===fieldKey('inverse')||
+  return rev.version===52&&(key===fieldKey('inverse')||
     Object.keys(rev.input?.intents??{}).some(name=>fieldKey(name)===key))
 }
 export function fieldSeeds(config:ThemeBuilderConfig){
   const revision=config.themes.revision!
   const result=new Map<string,{key:string;role:string}>()
-  if(revision.version!==51)return result
+  if(revision.version!==52)return result
   const controls=availableSurface(config,'controlSurface')
   for(const name of inputIntents(config).names){
     if(name==='neutral')continue
@@ -312,8 +312,8 @@ export function fieldSeeds(config:ThemeBuilderConfig){
 
 export function validateSurfaces(config:ThemeBuilderConfig){
   const rev=config.themes.revision!
-  if(rev.version!==51){
-    if(rev.surfaces!==undefined)throw Error('Surface selection requires Core 51')
+  if(rev.version!==52){
+    if(rev.surfaces!==undefined)throw Error('Surface selection requires Core 52')
     return
   }
   const all=rev.surfaces
@@ -372,7 +372,7 @@ export function validateSurfaces(config:ThemeBuilderConfig){
 export function previewControlRow(config:ThemeBuilderConfig,intent:string,treatment:SurfaceTreatment,
   state:ControlState,change:'inherit'|'independent'|'reset'|ControlState,
   resolved:readonly import('./domain').ResolvedAlias[]){
-  if(config.themes.revision?.version!==51||state==='default')throw Error('Default must remain independent')
+  if(config.themes.revision?.version!==52||state==='default')throw Error('Default must remain independent')
   const {active,treatments}=availableSurface(config,'controlSurface')
   if(!active.includes(intent)||!treatments.includes(treatment))throw Error('Inactive ControlSurface '+intent+'.'+treatment)
   const root='theme/default/archetypes/controlSurface/intent/'+intent+'/treatment/'+treatment+'/state/'
@@ -401,7 +401,7 @@ export function previewControlRow(config:ThemeBuilderConfig,intent:string,treatm
       // Keep existing edits dormant while linked. Initialize a previously
       // inherited Focus from the current source binding, never its RGB sample.
       const initial=state==='focused'&&!prior?.initialized
-      for(const channel of ['background','border','foreground']){
+      for(const channel of ['background','border','foreground','borderSeparator']){
         const id=prefix+channel
         const binding=resolved.find(row=>row.id===root+priorState+'/'+channel)
         if(!binding)throw Error('Missing source channel '+root+priorState+'/'+channel)
@@ -422,7 +422,7 @@ export function previewControlRow(config:ThemeBuilderConfig,intent:string,treatm
   }
   validateSurfaces(next)
   const target=controlPaintState(rev,intent,treatment,state)
-  if(target!==state)for(const channel of ['background','foreground','border'])
+  if(target!==state)for(const channel of ['background','foreground','border','borderSeparator'])
     if(!resolved.some(row=>row.id===root+target+'/'+channel))throw Error('Missing source '+root+target+'/'+channel)
   return next
 }

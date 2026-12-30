@@ -30,10 +30,10 @@ it('projects all states on stock and added CardSurface intents and keeps manual 
   expect(card.intents).toContain('featured')
   for(const name of card.intents)for(const treatment of card.treatments)for(const state of control.states){
     const id=root+name+'/treatment/'+treatment+'/state/'+state+'/'
-    for(const key of ['foreground','background','border','borderLow','borderMedium','borderHigh','borderSeparator','foregroundLow'])
+    for(const key of ['foreground','background','border','borderLow','borderHigh','foregroundLow'])
       expect(tokens.has(id+key),id+key).toBe(true)
   }
-  expect([...tokens.keys()].filter(id=>id.startsWith(root))).toHaveLength(10*3*6*8)
+  expect([...tokens.keys()].filter(id=>id.startsWith(root))).toHaveLength(10*3*6*6)
   expect(JSON.stringify(tokens.get(channel)!.variants?.appearance?.light)).toContain('colors/roles/success/500')
   expect(JSON.stringify(tokens.get(channel.replace('/hover/','/default/'))!.variants?.appearance?.light)).not.toContain('colors/roles/success/500')
 },180000)

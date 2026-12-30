@@ -4,7 +4,7 @@ import {expect,it} from 'vitest'
 import {definition,emptyProduct,intentDefinitions,availableSurface,buildTheme,controlPaintState,initialize,previewControlRow,readRegistry,reviewSurfaceSelection,
   validateSurfaces,type SurfaceSelection} from '../src'
 
-const {config}=initialize({revision:51})
+const {config}=initialize({revision:52})
 const control='controlSurface'
 const owner=(selection:SurfaceSelection)=>{
  const next=structuredClone(config)
@@ -78,10 +78,10 @@ it('emits independent channels only and preserves Focus recipe behavior across a
    return controls.map(t=>t.metadata.id)
  }
  const both=paint(config)
- expect(both).toHaveLength(240)
+ expect(both).toHaveLength(80*7)
  expect(both.some(id=>id.includes('/focused/'))).toBe(false)
  const compact=owner({intents:['neutral','action','accent','inverse']})
- expect(paint(compact)).toHaveLength(120)
+ expect(paint(compact)).toHaveLength(40*7)
  expect(paint(config)).toEqual(both)
 },120000)
 
@@ -111,7 +111,7 @@ it('generates five field states on all active treatments even when controls inhe
  next.themes.revision!.input!.intents={debug:'info'}
  const reg=readRegistry(next)
  const ids=reg.tokens.map(t=>t.metadata.id)
- expect(ids.filter(id=>id.includes('/inputSurface/intent/debug/'))).toHaveLength(63)
+ expect(ids.filter(id=>id.includes('/inputSurface/intent/debug/'))).toHaveLength(3*(5*6+2*3))
  expect(ids.some(id=>id.includes('/inputSurface/intent/debug/treatment/transparent/state/focused/'))).toBe(true)
  expect(ids.some(id=>id.includes('/inputSurface/')&&id.includes('/state/selected/'))).toBe(false)
  expect(ids.some(id=>id.includes('/controlSurface/intent/input-debug/'))).toBe(false)
@@ -132,7 +132,7 @@ it('invalidates both axes on one editable object in both orders and leaves its s
  expect(render(next)).toEqual(compact)
  next.themes.revision!.surfaces={controlSurface:{states:{focused:{independent:true}}}}
  const independent=render(next)
- expect(independent).toHaveLength(288)
+ expect(independent).toHaveLength(96*7)
  expect(render(sibling)).toEqual(compact)
  const copy=initialize({draft:{version:2,config:JSON.parse(JSON.stringify(next))}}).config
  expect(render(copy)).toEqual(independent)

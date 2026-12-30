@@ -2,7 +2,7 @@ import {it,expect} from 'vitest'
 import {initialize,validateSystem,compareValidation,requiredContrastIssue,textContrastMinimum,targetSizeStatus,type AuditInput} from '../src'
 
 function source():AuditInput{
- return {config:initialize({}).config,profile:'live',revision:'working',scope:'core',coreRevision:'51'}
+ return {config:initialize({}).config,profile:'live',revision:'working',scope:'core',coreRevision:'52'}
 }
 it('keeps actual colors, ratio, mode, exemptions and independent checks on a detached snapshot',()=>{
  const input=source()
@@ -41,7 +41,7 @@ it('retains pinned provenance, resolves the current registry and checks recipe s
  expect(report.recipes.length).toBeGreaterThan(0)
  expect(report.coverage.recipes?.range).toBe('representative')
  expect(report.findings.some(f=>f.path==='slot.a'&&f.blocking)).toBe(true)
- expect(report.coreRevision).toBe('51')
+ expect(report.coreRevision).toBe('52')
 },90000)
 it('keeps WCAG text and target policies distinct and refuses unknown required contrast',()=>{
  expect(textContrastMinimum(23,400,'AA')).toBe(4.5)

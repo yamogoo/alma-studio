@@ -13,7 +13,7 @@ import type {ThemeBuilderConfig} from '../src/editor/domain'
 
 const reopen=(config:ThemeBuilderConfig)=>initialize({draft:{version:2,config:JSON.parse(JSON.stringify(config))}}).config
 function fixture(){
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const rail=createArchetype(config,'Rail')
  const thumb=addElement(config,rail,'Thumb',['background','border'],'neutral/100')
  const base=thumb+'/background',hover=visualId(base,'hover')

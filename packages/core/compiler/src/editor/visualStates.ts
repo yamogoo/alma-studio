@@ -23,7 +23,7 @@ export interface ThemeTable {
   channels?:Record<string,string>
 }
 export function editDefinition(config:ThemeBuilderConfig,id:string){
-  if(config.themes.revision?.version!==51)throw Error('Editable definitions require Core 51')
+  if(config.themes.revision?.version!==52)throw Error('Editable definitions require Core 52')
   return (config.themes.extended.tables??={})[id]??={}
 }
 // Follow the same element suffix as the linked paint coordinates. Omitting
@@ -76,7 +76,7 @@ export {scrollRoot,facetOwner,facetSchema} from './themeFacets'
 export function assertFacetOwners(config:ThemeBuilderConfig){
  const {tables,facets}=config.themes.extended
  if(!tables&&!facets)return
- if(config.themes.revision?.version!==51)throw Error('Editable definitions require Core 51')
+ if(config.themes.revision?.version!==52)throw Error('Editable definitions require Core 52')
  const seen=new Set<string>()
  for(const [key,entry] of Object.entries(tables??{})){
    if(Object.keys(entry).some(field=>!['names','channels','label'].includes(field)))
@@ -288,7 +288,7 @@ export function definitionPaths(owner:string,paths:readonly string[]){
 }
 
 export function updateVisualPolicy(config:ThemeBuilderConfig,owner:string,change:(p:VisualStates)=>void){
-  if(config.themes.revision?.version!==51)throw Error('Editable definitions require Core 51')
+  if(config.themes.revision?.version!==52)throw Error('Editable definitions require Core 52')
   const root=facetOwner(config,owner)
   const schema=(config.themes.extended.facets??={})[root]??={}
   const policy:VisualStates=structuredClone(schema.states??{enabled:false,active:[]})

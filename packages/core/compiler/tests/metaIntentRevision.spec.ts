@@ -68,7 +68,7 @@ it('uses scoped Meta backgrounds, keeps base tones and gives explicit channels p
   expect(seeds('alma-frost-light')(root)).toEqual(['accent/300','accent/300','accent/500'])
   delete control.bindings
   const registry=readRegistry(config)
-  expect(registry.coreVersion).toBe(51)
+  expect(registry.coreVersion).toBe(52)
   const paths=registry.tokens.map(t=>t.metadata.id).filter(p=>p.includes('/intent/featured/'))
   expect(paths.filter(p=>p.includes('/cardSurface/'))).toHaveLength(144)
   expect(paths.filter(p=>p.includes('/controlSurface/'))).toHaveLength(30)

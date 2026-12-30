@@ -136,18 +136,18 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
    !organization.sections.every(section=>named(section) && Array.isArray(section.groups) && section.groups.every(group=>
     named(group) && Array.isArray(group.tokens) && group.tokens.every(key=>typeof key==='string'))))
    throw Error('Invalid theme extension organization.');
-  if(organization.excluded!==undefined&&(input.themes.revision?.version!==51||!Array.isArray(organization.excluded)||
+  if(organization.excluded!==undefined&&(input.themes.revision?.version!==52||!Array.isArray(organization.excluded)||
      organization.excluded.some(id=>!/^theme\/default\/archetypes\/[a-zA-Z0-9-]+$/.test(id))||
      new Set(organization.excluded).size!==organization.excluded.length))throw Error('Invalid preset exclusions')
   if(organization.archetypes!==undefined){
-    if(input.themes.revision?.version!==51)throw Error('Editable groups require Core 51')
+    if(input.themes.revision?.version!==52)throw Error('Editable groups require Core 52')
     validateDirectory(organization.archetypes)
   }
   delete input.themes.extended.organization;
  }
- // Core 51 table names and facet labels are authored text, even when they
+ // Core 52 table names and facet labels are authored text, even when they
  // match a legacy path. Their keys already use the revision's own grammar.
- const definitions=input.themes.revision?.version===51&&input.themes.extended
+ const definitions=input.themes.revision?.version===52&&input.themes.extended
    ? {tables:input.themes.extended.tables,facets:input.themes.extended.facets,
       roles:new Map(input.themes.extended.roles?.map(role=>[role.id,role]))} : undefined;
  if(definitions){
@@ -237,7 +237,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  }
  if(next.schemaVersion<34){next.foundations.alphaSteps.sort((a,b)=>a-b);next.systemPresetId="custom"}
  const sourceSchema=next.schemaVersion,legacyAdapter=next.platform.adapter,externalProfile=legacyAdapter==="material3"||legacyAdapter==="apple-hig"||legacyAdapter==="shadcn"?{foundations:snapshot(next.foundations),platform:snapshot(next.platform),dimensions:snapshot(next.components.dimensions),axes:next.axes?snapshot(next.axes):undefined,aliases:snapshot(next.themes.aliases),colors:snapshot(next.colors),typography:snapshot(next.typography),statePattern:snapshot(next.themes.statePattern),transparency:snapshot(next.themes.transparency)}:undefined;
- if(next.themes.revision && (sourceSchema!==50 || ![45,46,47,48,49,50,51].includes(next.themes.revision.version) || !['new','migration'].includes(next.themes.revision.origin)))
+ if(next.themes.revision && (sourceSchema!==50 || ![45,46,47,48,49,50,52].includes(next.themes.revision.version) || !['new','migration'].includes(next.themes.revision.origin)))
    throw Error('Unsupported editable theme revision')
  // The legacy palette migration reserves "error" as an alias for "danger". Reviewed
  // revisions already own these IDs and may have explicitly changed the vocabulary.
@@ -354,7 +354,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
      const original=definitions.roles.get(role.id);
      if(!original)continue;
      role.label=original.label;
-     // Keep public preset addresses intact when reopening a Core 51 extension.
+     // Keep public preset addresses intact when reopening a Core 52 extension.
      for(const key of role.channels){
        const pair=role.values[key],binding=original.values[key];
        if(!pair||!binding)continue;

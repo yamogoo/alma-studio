@@ -26,5 +26,5 @@ export function archetypeColorPath(path:string){
 
 // Classic creates these channels after applying ordinary appearance bindings.
 export function isClassicChannel(path:string){
-  return path.includes('/inputSurface/')||path.includes('/itemSurface/')||path.endsWith('/foregroundLow')
+  return path.includes('/inputSurface/')||path.includes('/itemSurface/')||path.endsWith('/foregroundLow')||path.endsWith('/borderSeparator')
 }

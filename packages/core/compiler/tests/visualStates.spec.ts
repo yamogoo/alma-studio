@@ -6,7 +6,7 @@ const track='theme/default/archetypes/scrollbar/track'
 const accent='theme/default/meta/color/accent'
 const background=dialog+'/background'
 it('keeps authored base identities and prunes dormant variants across reopen',()=>{
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const policy:VisualStates={enabled:true,active:['hover','pressed'],rows:{[dialog]:{hover:{independent:true,pattern:true},pressed:{independent:false,source:'hover'}}}}
  const states=config.themes.extended.facets={
    [dialog]:{states:policy},
@@ -38,7 +38,7 @@ it('rejects cycles and references to dormant states',()=>{
 })
 
 it('keeps one state set across all elements and refuses divergent imports',()=>{
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const root=track.slice(0,-6)
  const hover:VisualStates={enabled:true,active:['hover']}
  config.themes.extended.facets={[root]:{states:hover},[track]:{states:hover}}
@@ -48,7 +48,7 @@ it('keeps one state set across all elements and refuses divergent imports',()=>{
 import {createArchetype,addElement,addColorChannel,removeElement} from '../src/editor/themeDefinitions'
 import {tableAxes,updateVisualPolicy,facetSchema,renameChannel} from '../src/editor/visualStates'
 it('preserves role paths in a user-created multipart archetype with local paint and shared states',()=>{
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const owner=createArchetype(config,'Rail')
  const channels=['background','foreground','border']
  const thumb=addElement(config,owner,'Thumb',channels,'neutral/300')

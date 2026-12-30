@@ -13,7 +13,7 @@ export function publicKey(value:string){
 }
 export const customRoot=ALMA_EXTENDED_ROOT+'/'
 export function createArchetype(config:ThemeBuilderConfig,label:string,key=publicKey(label)){
- if(config.themes.revision?.version!==51)throw Error('Editable archetypes require Core 51')
+ if(config.themes.revision?.version!==52)throw Error('Editable archetypes require Core 52')
  const id=customRoot+publicKey(key)
  const facets=config.themes.extended.facets??={}
  if(!label.trim()||facets[id]||Object.values(facets).some(item=>item.label?.toLowerCase()===label.trim().toLowerCase())||

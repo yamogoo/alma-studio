@@ -35,7 +35,7 @@ export function reviewThemeDeletion(scope:Scope,id:string){
  const {config,consumers}=scope
  const axes=config.axes!
  const modes=entries(config).filter(mode=>appearanceOwner(mode).id===id)
- if(!modes.length||config.themes.revision?.version!==51)throw Error('Choose an editable local theme')
+ if(!modes.length||config.themes.revision?.version!==52)throw Error('Choose an editable local theme')
  const removed=new Set(modes.map(mode=>mode.id))
  const blockers=new Set<string>()
  const uses:Use[]=[]

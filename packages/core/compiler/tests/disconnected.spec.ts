@@ -8,7 +8,7 @@ import {reviewThemeRemoval} from '../src/editor/themeRemoval'
 import {tokenClosure} from '../src/editor/dtcg/tokenClosure'
 import type {ThemeBuilderConfig} from '../src/editor/domain'
 
-const fresh=()=>initialize({revision:51,starter:'empty'}).config
+const fresh=()=>initialize({revision:52,starter:'empty'}).config
 const reopen=(config:ThemeBuilderConfig)=>initialize({draft:{version:2,config:JSON.parse(JSON.stringify(config))}}).config
 function verify(config:ThemeBuilderConfig,expected:string[]){
  expect(config.components.consumerScope).toBe('disconnected')
@@ -57,8 +57,8 @@ it('round trips a deliberately empty project, edits two linked definitions and e
  expect(()=>buildTheme(restored,'light')).toThrow(/missing|unresolved/i)
 },120000)
 it('retains Classic by default and refuses disconnection with active consumers or an incompatible pin',()=>{
- expect(()=>initialize({revision:48,starter:'empty'})).toThrow(/51/)
- const connected=initialize({revision:51}).config
+ expect(()=>initialize({revision:48,starter:'empty'})).toThrow(/52/)
+ const connected=initialize({revision:52}).config
  expect(connected.components.consumerScope).toBeUndefined()
  expect(generateTokenDocument(connected).componentRecipes).toHaveLength(14)
  const invalid=fresh()
@@ -77,7 +77,7 @@ it('retains Classic by default and refuses disconnection with active consumers o
  expect(()=>initialize({starter:'empty',draft:{version:2,config:connected}})).toThrow(/draft/i)
 },90000)
 it('can remove every unreferenced preset as a group without reseeding after save',()=>{
- const config=initialize({revision:51,starter:'tokens'}).config
+ const config=initialize({revision:52,starter:'tokens'}).config
  const registry=readRegistry(config)
  expect(registry.componentRecipes).toEqual([])
  const consumerPaint=(registry:ReturnType<typeof readRegistry>)=>registry.tokens.map(t=>t.metadata.id)

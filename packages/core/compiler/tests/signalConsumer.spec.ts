@@ -14,7 +14,7 @@ it('accepts named and stateful color channels only for color properties',()=>{
 })
 
 it('retains a shared custom color and its source for two typed recipe consumers',()=>{
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const signal=createColorToken(config,'Signal','neutral/100')
  const ink=addColorChannel(config,signal,'Ink','neutral/900')
  const sibling=addColorChannel(config,signal,'Marker','neutral/200')

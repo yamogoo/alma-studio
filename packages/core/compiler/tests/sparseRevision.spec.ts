@@ -57,7 +57,7 @@ it('retains Material as a facet while materializing only applicable Card states 
   const pruned=productArtifact(registry,{mode:'optimized'})
   expect(pruned.registry.tokens.filter(t=>t.metadata.id.startsWith(card))).toHaveLength(ids.length)
   const restored=importTokenDocument(exportTokenDocument(config))
-  expect(restored.themes.revision?.version).toBe(51)
+  expect(restored.themes.revision?.version).toBe(52)
   expect(generateTokenDocument(restored).theme).toEqual(generateTokenDocument(config).theme)
 },180000)
 

@@ -3,7 +3,7 @@ import {initialize,applyConfiguration} from '../src'
 import type {RecipeOverrides} from '../src/editor/recipeStyles'
 
 it('substitutes just one linked field and resets against the latest unlocked version',()=>{
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const patch=(source:string):RecipeOverrides=>({version:1,appearances:{light:{'example.Card':[
    {when:{rule:'hover'},set:{description:{color:{token:'theme/default/'+source}}}}
  ]}}})

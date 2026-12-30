@@ -223,10 +223,10 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
    }
    if(revision)ref={...ref,token:archetypePath(controlPath(ref.token,revision))};
    if(sparse){
-     let token=revision?.version===51&&control==='action'?ref.token:ref.token.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/')
+     let token=revision?.version===52&&control==='action'?ref.token:ref.token.replace('/controlSurface/intent/action/','/controlSurface/intent/neutral/')
      if(links?.itemSurface&&token.startsWith(CONTROL_SURFACE_ROOT+'/intent/neutral/'))
        token=token.replace('controlSurface/intent/neutral','cardSurface/intent/item')
-     if(revision?.version===51&&token.startsWith(CONTROL_SURFACE_ROOT+'/')){
+     if(revision?.version===52&&token.startsWith(CONTROL_SURFACE_ROOT+'/')){
        if(links?.selectionIntent&&revision.surfaces?.controlSurface?.selectionIntent)
          token=token.replace('/intent/accent/','/intent/'+revision.surfaces.controlSurface.selectionIntent+'/')
        const {intent,treatment,state}=semanticAxes(token)
@@ -281,7 +281,7 @@ export function configuredRecipe(config:ThemeBuilderConfig,recipe:RecipeDefiniti
    const control=catalog.bindings?.[recipe.id]?.control
    const allowed=control==='action'?buttonIntents(config):control==='field'?inputIntents(config):undefined;
    const names=allowed?.names??intentDefinitions(config,'controlSurface').filter(d=>d.active).map(d=>d.name);
-   return logical({...recipe,...(isClassicVersion(revision.version)&&control==='field'?{appearance:['inputSurface']}:{}),styles:catalog.controlStyles(recipe.id,{...(revision.version===51&&allowed?{treatments:activeTreatments(revision,control==='field'?'inputSurface':'controlSurface')}:{}),...(isSparseVersion(revision.version)?{version:revision.version}:{}),...(isClassicVersion(revision.version)&&control==='field'?{fieldConfig:config}:{}),intents:names,levels,
+   return logical({...recipe,...(isClassicVersion(revision.version)&&control==='field'?{appearance:['inputSurface']}:{}),styles:catalog.controlStyles(recipe.id,{...(revision.version===52&&allowed?{treatments:activeTreatments(revision,control==='field'?'inputSurface':'controlSurface')}:{}),...(isSparseVersion(revision.version)?{version:revision.version}:{}),...(isClassicVersion(revision.version)&&control==='field'?{fieldConfig:config}:{}),intents:names,levels,
      defaultProminence:revision.prominence?.enabled?revision.prominence.defaultValue:undefined,
      defaultIntent:allowed?allowed.defaultName:recipe.styles.defaults.intent})})
  }

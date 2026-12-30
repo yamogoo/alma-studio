@@ -116,11 +116,20 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
       prefix, resolve, parts: parts[recipe.id],
       overrides: recipe.id === 'Button' ? { 'root.background': 'bg' } : undefined,
       background(id): Record<string,string>|undefined {
+        // Follow the same resolved action state as the actual fill. Only
+        // compound recipes consume this paint. No public pair-state axis.
+        const divider:Record<string,string>={}
+        if(splitButton&&recipe.id==='Button'&&id.includes('/controlSurface/')&&id.endsWith('/background')){
+          const owner='theme/default/archetypes'+id.slice(id.indexOf('/controlSurface/'),-10)
+          const channel=owner+'borderSeparator'
+          const ref=names.get(channel)
+          if(ref)divider['--'+prefix+'-control-divider']='var('+ref+')'
+        }
         if(typed){
           const key=names.get(id)
           if(key&&byId.get(id)?.extensions?.['org.alma.background']){
             sourcePaint=true
-            return {backgroundColor:'var('+key+'-paint-color)',
+            return {...divider,backgroundColor:'var('+key+'-paint-color)',
               ['--'+prefix+'-fill-image']:'var('+key+'-image)',
               ['--'+prefix+'-fill-size']:'var('+key+'-size)',
               ['--'+prefix+'-fill-position']:'var('+key+'-position)',
@@ -130,7 +139,7 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
         }
         const target = backgroundTarget(id, recipe.contract?.id);
         const owner = target && (targets.has(target) ? target : parentSurface(target));
-        const reset=typed?{['--'+prefix+'-fill-image']:'none'}:undefined
+        const reset=typed?{...divider,['--'+prefix+'-fill-image']:'none'}:divider
         if (!owner || !targets.has(owner)) return reset;
         const root = backgroundCssName(owner, prefix);
         const state = semanticAxes(id).state as GradientState;

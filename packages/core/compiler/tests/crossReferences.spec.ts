@@ -11,7 +11,7 @@ const text=root+'text/primary/foreground'
 const secondary=root+'text/secondary/foreground'
 const icon=root+'icon/primary/foreground'
 const control=root+'controlSurface/intent/neutral/treatment/solid/state/hover/background'
-const fresh=()=>initialize({revision:51}).config
+const fresh=()=>initialize({revision:52}).config
 const write=(config:ThemeBuilderConfig,id:string,ref:string)=>writeAppearanceReference(config,{id,light:ref,dark:ref,label:id} as ResolvedAlias,'light',ref)
 function fields(config:ThemeBuilderConfig){
  const rows=generateTokenDocument(config).theme

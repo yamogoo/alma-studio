@@ -76,16 +76,16 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
           map.set(id,alias(id,'theme/default/archetypes/text/disabled/foreground'))
           continue
         }
-        // In Core 51 the supporting text sits on the page, outside the field.
+        // In Core 52 the supporting text sits on the page, outside the field.
         const placeholder=base==='foregroundPlaceholder'
-        const reversed=inverse&&treatment==='solid'&&(placeholder||config.themes.revision?.version!==51)
+        const reversed=inverse&&treatment==='solid'&&(placeholder||config.themes.revision?.version!==52)
         const light=placeholder?'neutral/700':'neutral/800'
         const dark=placeholder?'neutral/200':'neutral/100'
         map.set(id,alias(id,reversed?dark:light,reversed?light:dark))
       }else if(source&&(field||!inverse&&!role)){
         const token=alias(id,source.light,source.dark)
         for(const mode of modes){
-          if(config.themes.revision?.version===51&&(kept.has(source.id)||config.themes.revision.relative?.[source.id]?.[mode]))
+          if(config.themes.revision?.version===52&&(kept.has(source.id)||config.themes.revision.relative?.[source.id]?.[mode]))
             token[`${mode}Origin`]='user'
           token[`${mode}ColorValue`]=source[`${mode}ColorValue`]
           token[`${mode}OpacityRef`]=source[`${mode}OpacityRef`]
@@ -159,12 +159,28 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
 function finishAppearance(config:ThemeBuilderConfig,graph:ContrastGraph,result:ResolvedAlias[]){
   applyChannelMappings(config,{...graph,theme:result},'classic')
   addVisualStates(config,{...graph,theme:result},alias)
-  if(config.themes.revision?.version===51)applyChannelMappings(config,{...graph,theme:result},'links')
+  if(config.themes.revision?.version===52){
+    // Use the owning state's ink until the author supplies a local separator.
+    // Only actual control states have public paints. Linked states reuse them.
+    const separators=result.filter(row=>row.id.startsWith('theme/default/archetypes/controlSurface/')&&
+      row.id.endsWith('/foreground')&&!row.extension)
+    for(const {id} of separators)result.push(alias(id.slice(0,-10)+'borderSeparator',id))
+    applyChannelMappings(config,{...graph,theme:result},'links')
+  }
+  return result
+}
+
+// Extensions may inherit a derived emphasis paint. Resolve their display
+// values only after the corrected base border and all of its siblings exist.
+export function materializeClassic(config:ThemeBuilderConfig,graph:ContrastGraph){
+  const result=graph.theme
+  applyChannelMappings(config,graph,'borders')
   const material=createColorMaterializer(result,graph.colors,graph.foundations,graph.opacity)
   for(const row of result)for(const mode of modes){
-    if(row[`${mode}Hex`]&&!(config.themes.revision?.version===51&&config.themes.revision.relative))continue
+    if(row[`${mode}Hex`]&&!(config.themes.revision?.version===52&&config.themes.revision.relative))continue
     const {r,g,b}=material.resolve(row.id,mode)
-    row[`${mode}Hex`]='#'+[r,g,b].map(c=>Math.round(c*255).toString(16).padStart(2,'0')).join('')
+    const hex='#'+[r,g,b].map(c=>Math.round(c*255).toString(16).padStart(2,'0')).join('')
+    if(row[`${mode}Hex`]?.toLowerCase()!==hex)row[`${mode}Hex`]=hex
   }
   return result
 }

@@ -10,7 +10,7 @@ import {semanticAxes,SURFACE_MODEL_ROOT} from '../semanticPath';
 export function appearanceColorIsOverridden(config:ThemeBuilderConfig,path:string,mode:ThemeMode,appearanceId?:string):boolean {
  const local=localAppearance(config,appearanceId,mode)
  if(local)return !!config.themes.revision?.appearanceBindings?.[local.id]?.[path]?.local||Object.hasOwn(local.colorOverrides,path)
- if(config.themes.revision?.version===51&&config.themes.revision.relative?.[path]?.[mode])return true
+ if(config.themes.revision?.version===52&&config.themes.revision.relative?.[path]?.[mode])return true
  if(visualRow(config,path)?.values?.[visualBase(path)]?.[mode])return true
  const override=appearanceMapping(config,path,mode)??config.themes.stateOverrides?.[path];
  return isExplicitValue(override,mode)||Boolean(configuredForegroundOverride(config,path,mode));
@@ -25,7 +25,7 @@ export function writeAppearanceReference(config:ThemeBuilderConfig,token:Resolve
  const identity=appearancePath(token);
  const local=localAppearance(config,appearanceId,mode)
  if(local){
-  if(config.themes.revision?.version===51&&archetypeColorPath(identity)){
+  if(config.themes.revision?.version===52&&archetypeColorPath(identity)){
    const bindings=config.themes.revision.appearanceBindings??={}
    const patch=bindings[local.id]??={}
    const opacityRef=patch[identity]?.opacityRef
@@ -35,7 +35,7 @@ export function writeAppearanceReference(config:ThemeBuilderConfig,token:Resolve
  }
  if(visualRow(config,identity))return setVariantValue(config,identity,mode,reference)
  const revision=config.themes.revision
- if(revision?.version===51&&archetypeColorPath(identity)&&
+ if(revision?.version===52&&archetypeColorPath(identity)&&
    (isClassicChannel(identity)||archetypeColorPath(reference)||archetypeColorPath(token[mode])||reference.startsWith('#')||
      identity.startsWith('themes/extends/')||revision.relative?.[identity]?.[mode]||(!semanticAxes(identity).state&&!appearanceMapping(config,identity)))){
    const mappings=revision.relative??={}
@@ -66,7 +66,7 @@ export function resetAppearanceReference(config:ThemeBuilderConfig,path:string,m
  if(visualRow(config,path))return setVariantValue(config,path,mode)
  const revision=config.themes.revision
  const mappings=revision?.relative
- if(revision?.version===51&&mappings?.[path]?.[mode]){
+ if(revision?.version===52&&mappings?.[path]?.[mode]){
    delete mappings[path][mode]
    if(!Object.keys(mappings[path]).length)delete mappings[path]
    if(!Object.keys(mappings).length)delete revision.relative

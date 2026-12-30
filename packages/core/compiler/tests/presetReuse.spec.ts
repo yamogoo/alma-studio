@@ -13,7 +13,7 @@ const reopen=(config:ThemeBuilderConfig)=>initialize({draft:{version:2,config:JS
 const rows=(config:ThemeBuilderConfig)=>new Map(generateTokenDocument(config,false).theme.map(t=>[t.id,t]))
 
 it('keeps 27 named pairs and all 1,296 Card channels including their appearance-specific opacity',()=>{
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const before=JSON.stringify(config)
  const result=reuseTheme({config,directory,id:card,action:'duplicate',label:'Panels'})
  expect(JSON.stringify(config)).toBe(before)
@@ -31,7 +31,7 @@ it('keeps 27 named pairs and all 1,296 Card channels including their appearance-
  expect(base).toBe(result.id+'/'+initial+'/background')
  const all=rows(saved)
  const copies=[...all.keys()].filter(k=>k.startsWith(result.id+'/'))
- expect(copies).toHaveLength(1296)
+ expect(copies).toHaveLength(162*6)
  expect(copies.every(k=>k.startsWith(result.id+'/intent/'))).toBe(true)
  const pairs=Object.keys(matrix.pairs)
  const byPath=new Map<string,string>()
@@ -59,7 +59,7 @@ it('keeps 27 named pairs and all 1,296 Card channels including their appearance-
 },120000)
 
 it('links the first pair and sparse states, respects exceptions and detaches without a parent reference',()=>{
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const source='archetypes/inputSurface'
  const dir=[{...directory[0],tokens:[source]}]
  const {candidate,id}=reuseTheme({config,directory:dir,id:source,action:'extend',label:'Fields'})
@@ -70,7 +70,7 @@ it('links the first pair and sparse states, respects exceptions and detaches wit
  const values=rows(saved)
  expect(values.get(base)!.light.colorRef).toBe(parent+'default/background')
  expect(values.get(hover)!.dark.colorRef).toBe(parent+'hover/background')
- expect([...values.keys()].filter(k=>k.startsWith(id+'/'))).toHaveLength(126)
+ expect([...values.keys()].filter(k=>k.startsWith(id+'/'))).toHaveLength(216)
  setVariantValue(saved,hover,'dark','neutral/100')
  expect(rows(saved).get(hover)!.dark.colorRef).toBe('neutral/100')
  resetAppearanceReference(saved,hover,'dark')
@@ -85,7 +85,7 @@ it('links the first pair and sparse states, respects exceptions and detaches wit
 },120000)
 
 it('rebases Icon into the copied Text and preserves Scrollbar membership and channel labels',()=>{
- const {config}=initialize({revision:51})
+ const {config}=initialize({revision:52})
  const id='group/content'
  const tokens=['icon','text','scrollbar','controlSurface'].map(k=>'archetypes/'+k)
  const dir=[{...directory[0],tokens:[id]},{id,label:'Content',tokens}]

@@ -7,8 +7,8 @@ import type {ThemeBuilderConfig} from './domain'
 export function disconnected(config:ThemeBuilderConfig){
  const {components,themes,composition}=config
  if(components.consumerScope===undefined)return false
- if(components.consumerScope!=='disconnected'||themes.revision?.version!==51)
-   throw Error('Disconnected component consumers require Core 51')
+ if(components.consumerScope!=='disconnected'||themes.revision?.version!==52)
+   throw Error('Disconnected component consumers require Core 52')
  const consumers=[
    ...components.enabled,
    ...Object.keys(components.recipeOverrides?.appearances??{}),

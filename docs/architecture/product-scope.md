@@ -16,9 +16,17 @@ DTCG is the primary token interchange format. Consumers can also use CSS, SCSS, 
 
 ## Token authoring without components
 
-For a new Core 51 project, call `initialize({ revision: 51, starter: 'empty' })` to start with foundations, typography and density settings and an empty Themes tree. Use `starter: 'tokens'` to include the editable Classic preset. Both choices persist `components.consumerScope` as `'disconnected'`. They require no component library, component recipes or ProductDS. Omitting the starter preserves the connected defaults, even when the enabled component list is empty.
+For a new Core 52 project, call `initialize({ revision: latestCoreRevision, starter: 'empty' })` to start with foundations, typography and density settings and an empty Themes tree. Use `starter: 'tokens'` to include the editable Classic preset. Both choices persist `components.consumerScope` as `'disconnected'`. They require no component library, component recipes or ProductDS. Omitting the starter preserves the connected defaults, even when the enabled component list is empty.
 
 Reopen a saved project with its draft alone. A starter cannot replace a draft. The compiler checks active references in both scopes and rejects disconnected projects with active consumers. Use `webFiles(registry, options)` for the default token package. Explicit component output requires a connected project.
+
+## Surface paint in Core 52
+
+Use `latestCoreRevision` from `@alma-tokens/compiler` for new projects. Keep archived documents and exported inventories intact. A draft with a different revision is rejected before normalization.
+
+CardSurface and ItemSurface have Low and High emphasis alongside the scalar Border. InputSurface retains Border Contrast and has Low, Medium and High emphasis. ControlSurface has those three levels plus a separately editable Border Separator for compound actions. The default separator follows the foreground of its own state. The outer stroke, focus ring and standalone content separators remain separate.
+
+Supply the archived registry tokens and a scope containing the configuration and affected products to `reviewSurfaceRetirement(scope, tokens)`. Inspect the returned identities, public paths, values and locations. Keep the original pinned if a use is opaque or a destination is missing. On a separate current working copy, review again and call `applySurfaceDecisions(copy, tokens, review, decisions)` with explicit replacements keyed by source ID. A local value needs an unoccupied writable Border. The operation returns a detached candidate only after validating the current exports. Discarding that result cancels the change.
 
 ## Theme and appearance ownership
 

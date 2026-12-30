@@ -1,7 +1,7 @@
 import {inputRoot} from './controlSlots'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {fieldStates} from './validationPattern'
-import {classicAppearance} from './classicAppearance'
+import {classicAppearance,materializeClassic} from './classicAppearance'
 import {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
 export {threshold, type ContrastLevel, type ContrastKind} from './contrastPolicy'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
@@ -57,7 +57,7 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig,co
   }
   for(const path of tokens.keys())if(path.startsWith(root)||path.startsWith(SURFACE_MODEL_ROOT+'/')){
     const local=relationshipModelPath(path).slice(path.startsWith(SURFACE_MODEL_ROOT+'/')?'theme/default/models/'.length:root.length),owner=local.split("/")[0];
-    if(coreVersion===51&&owner==='feedback'){
+    if(coreVersion===52&&owner==='feedback'){
       if(path.endsWith('/foreground'))add(path,contrastPath('page/background'),'text')
       if(path.endsWith('/border'))add(path,contrastPath('page/background'),'nonText')
     }
@@ -73,7 +73,7 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig,co
         backdrops[path]=sparse&&(owner==='itemSurface'||path===root+'cardSurface/intent/item/treatment/solid/state/default/background')&&tokens.has(panel)
           ?panel:contrastPath('page/background');
       }
-      if(coreVersion===51&&owner==='inputSurface'){
+      if(coreVersion===52&&owner==='inputSurface'){
         if(path.endsWith('/border'))add(path,contrastPath('page/background'),'nonText',semanticAxes(path).state==='disabled')
         if(path.endsWith('/foregroundSubtle')){
           add(path,contrastPath('page/background'),'text',semanticAxes(path).state==='disabled')
@@ -154,7 +154,7 @@ export function contrastRegistry(theme:ResolvedAlias[],custom?:ContrastConfig,co
       }
     }
   }
-  // Core 51 derives InputSurface from the saved internal field slots even in
+  // Core 52 derives InputSurface from the saved internal field slots even in
   // a standalone project. Their backdrop is independent of the UI catalog.
   for(const [path,token] of tokens){
     if(path.startsWith(inputRoot)&&/^(?:treatment\/[^/]+\/)?(?:container|value)\/state\/[^/]+\//.test(path.slice(inputRoot.length)))
@@ -649,27 +649,28 @@ export function resolveAppearanceContrast(graph: ContrastGraph, options: Foregro
       if(initial)Object.assign(row,initial)
     }
   }
-  const themeRows=deriveBorderChannels(config,{...graph,theme:resolved})
-  if(!isClassicVersion(config.themes.revision?.version))return themeRows
-  const classic=classicAppearance(config,{...graph,theme:themeRows})
-  if(config.themes.revision.origin!=='new')return classic
+  const current={...graph,theme:resolved}
+  if(!isClassicVersion(config.themes.revision?.version))return deriveBorderChannels(config,current)
+  const classic=classicAppearance(config,current)
+  const finish=(theme:ResolvedAlias[])=>materializeClassic(config,{...graph,theme:deriveBorderChannels(config,{...graph,theme})})
+  if(config.themes.revision.origin!=='new')return finish(classic)
   // The final backdrop includes the appearance opacity ceiling. Only generated
   // field content and Item foregrounds are eligible for correction.
   const editable=classic.filter(({id})=>!id.includes('/state/disabled/')&&(
     id.startsWith(root+'inputSurface/')&&(/foreground(Placeholder|Subtle)$/.test(id)
-      ||config.themes.revision?.version===51&&id.endsWith('/foreground'))
+      ||config.themes.revision?.version===52&&id.endsWith('/foreground'))
     ||id.startsWith(root+'itemSurface/')&&id.endsWith('/foreground')
   )&&!config.themes.revision?.relative?.[id]).map(row=>row.id)
   const coreVersion=config.themes.revision.version
   const context={...graph,theme:classic,coreVersion}
   const level=options.strict==='AAA'?'AAA':'AA'
   const fixes=findContrastCorrections(context,options.contrast,editable,['light','dark'],level,'foreground')
-  if(coreVersion===51){
+  if(coreVersion===52){
     const edges=classic.filter(({id})=>id.startsWith(root+'inputSurface/')&&id.endsWith('/border')
       &&!id.includes('/state/disabled/')&&!config.themes.revision?.relative?.[id]).map(row=>row.id)
     fixes.push(...findContrastCorrections(context,options.contrast,edges,['light','dark'],level,'sameRoleBorder'))
   }
-  return fixes.length?applyContrastUpdates(classic,fixes,graph.colors,true):classic
+  return finish(fixes.length?applyContrastUpdates(classic,fixes,graph.colors,true):classic)
 }
 
 // Independent contrast repairs can land several roles on the same passing

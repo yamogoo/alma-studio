@@ -29,6 +29,9 @@ export function projectPalettes(config:Parameters<typeof exportAppearances>[0],a
 function paintIntent(revision?:Revision){
  return isSparseVersion(revision?.version)?'neutral':'action'
 }
+function paintChannels(revision:Revision){
+ return ['background','foreground','border',...revision?.version===52?['borderSeparator']:[]]
+}
 export function paintPalette(resolve:(id:string,mode:ThemeMode)=>FiniteRGBA,mode:ThemeMode,revision?:Revision){
  const output:Record<string,string>={};
  function add(key:string,id:string){
@@ -38,7 +41,7 @@ export function paintPalette(resolve:(id:string,mode:ThemeMode)=>FiniteRGBA,mode
  }
  add('canvas-background','archetypes/canvas/background');
  add('canvas-foreground','archetypes/text/primary/foreground');
- for(const state of ALMA_INTERACTION_STATES)for(const channel of ['background','foreground','border']){
+ for(const state of ALMA_INTERACTION_STATES)for(const channel of paintChannels(revision)){
    const intent=paintIntent(revision)
    const paint=revision?controlPaintState(revision,intent,'solid',state):state
    add(state+'-'+channel,'models/surface/intent/'+intent+'/treatment/solid/prominence/low/state/'+paint+'/'+channel);
@@ -59,7 +62,7 @@ export function runtimeModel(project:Interaction,palettes:RuntimeModel['palettes
 export function projectCss(project:Interaction,id?:string,prefix='alma',revision?:Revision){
  assertCssTokenName(prefix);
  const states=resolveStates(project,'Surface',ALMA_INTERACTION_STATES,id).shared;
- const channels=['background','foreground','border'];
+ const channels=paintChannels(revision);
  const space=project.themeTransition.space;
  const sizes=activeTargets(project,id).flatMap(t=>{
    const size=minimum(t);
@@ -97,6 +100,7 @@ export function projectCss(project:Interaction,id?:string,prefix='alma',revision
    for(const channel of channels)paints[channel]='color-mix(in '+space+', '+paints[channel]+',var(--project-'+state+'-'+channel+') var('+weight+'))';
  }
  rules.push('@supports (color:color-mix(in oklab,black,white)){'+node+'{background-color:'+paints.background+'!important;color:'+paints.foreground+'!important;border-color:'+paints.border+'!important;--_'+prefix+'-button-border:'+paints.border+';'+
+   (paints.borderSeparator?'--'+prefix+'-control-divider:'+paints.borderSeparator+'!important;':'')+
    (motion.length?'transition:'+motion.join(',')+',var(--project-state-transition,outline-offset 0ms)!important;':'')+'}}',
    node+':is(:disabled,[data-motion=reduced],[aria-disabled=true]){--project-hover-duration:0ms;--project-pressed-duration:0ms}',
    node+':focus-visible{outline:2px solid currentColor;outline-offset:2px}',

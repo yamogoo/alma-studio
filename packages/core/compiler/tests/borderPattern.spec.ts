@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {borderPath,borderPattern,buildTheme,initialize,derivedBorders,prepareRegistry,readRegistry,webFiles} from '../src'
+import {borderPath,borderPattern,buildTheme,initialize,prepareRegistry,readRegistry,webFiles} from '../src'
 import {borderContracts} from '../src/editor/borderPattern'
 import {deriveBorderChannels} from '../src/editor/borderChannels'
 import {applyColorChanges,colorManifest} from '../src/editor/runtimeColors'
@@ -7,6 +7,7 @@ import {scopeRegistry,uiThemeConfig} from '../src/editor/scopeColors'
 import {writeAppearanceReference} from '../src/editor/tokenAuthoringMutations'
 import {selectRecipeStyles} from '../src/editor/recipeStyles'
 import {CARD_SURFACE_ROOT} from '../src/semanticPath'
+const cardLevels=['low','high'] as const
 const modern=initialize({}).config
 const path=CARD_SURFACE_ROOT+'/intent/accent/treatment/outline/state/default/border'
 const output=buildTheme(modern,'light').generated
@@ -14,20 +15,19 @@ const rows=new Map(output.canonicalTheme.map(t=>[t.id,t]))
 it('resolves relative to the effective border in both modes without adding an axis',()=>{
   const bases=[...rows.keys()].filter(id=>id.startsWith(CARD_SURFACE_ROOT+'/')&&id.endsWith('/border'))
   expect(bases.length).toBeGreaterThan(100)
-  for(const id of bases)for(const channel of derivedBorders){
+  for(const id of bases)for(const channel of cardLevels){
     const child=rows.get(borderPath(id,channel))!
     expect(child.semanticAxes).toEqual(rows.get(id)!.semanticAxes)
     expect(child.borderDerivation?.source).toBe(id)
     for(const mode of ['light','dark'] as const){
       const base=rows.get(id)!
       expect(child[`${mode}OpacityRef`]).toBe(base[`${mode}OpacityRef`])
-      if(channel==='medium')expect(child[mode]).toBe(base[mode])
     }
   }
   for(const mode of ['light','dark'] as const){
-    const tones=derivedBorders.map(k=>rows.get(borderPath(path,k))![mode])
+    const tones=cardLevels.map(k=>rows.get(borderPath(path,k))![mode])
     expect(tones.every(tone=>tone.startsWith('accent/'))).toBe(true)
-    expect(new Set(tones).size).toBe(4)
+    expect(new Set(tones).size).toBe(2)
   }
 })
 it('preserves local state changes and the independent separator, and clamps within the source role',()=>{
@@ -40,7 +40,7 @@ it('preserves local state changes and the independent separator, and clamps with
   expect(next.get(hover+'High')?.borderDerivation?.modes.light).toMatchObject({from:'danger/600',status:'boundary'})
   expect(next.get(hover+'High')!.light).toMatch(/^danger\//)
   for(const [id,t] of rows)if(id.includes('/archetypes/separator/')||id===path||id===hover.replace(/border$/,'background'))expect(next.get(id)).toEqual(t)
-  expect(next.get(path+'Medium')?.light).toBe(rows.get(path)!.light)
+  expect(next.has(path+'Medium')).toBe(false)
 },60000)
 it('diagnoses non-tonal bindings, refuses cycles and never makes a transparent stroke visible',()=>{
   const config=structuredClone(modern)
@@ -95,7 +95,8 @@ it('exports CardSurface provenance and restricts control borders to the default 
   const prepared=prepareRegistry(registry,{prefix:'alma'})
   expect(prepared.diagnostics.filter(d=>d.severity==='error')).toEqual([])
   const files=webFiles(registry,{prefix:'alma'},{semantic:true,foundations:true,themes:true,recipes:true,components:true,overrides:true})
-  expect(files['tokens.css']).toContain('--alma-color-cardsurface-accent-outline-default-border-separator')
+  expect(files['tokens.css']).not.toContain('--alma-color-cardsurface-accent-outline-default-border-separator')
+  expect(files['tokens.css']).toContain('--alma-color-controlsurface-accent-outline-default-border-separator')
   for(const [name,slot,suffix] of [['Button','strokeColor',''],['Input','borderColor','']]){
     const recipe=registry.componentRecipes!.find(t=>t.id===name)!
     const {root}=selectRecipeStyles(recipe.styles,{intent:name==='Input'?'neutral':'action',treatment:'outline',state:'default'})

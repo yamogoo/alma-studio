@@ -75,7 +75,7 @@ export function sparseAppearance(config:ThemeBuilderConfig,rows:ResolvedAlias[])
 
 /** Apply only declared relationships on the existing, appearance-specific graph.
  * The materializer owns alias traversal and effective opacity. */
-export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGraph, stage:'base'|'classic'|'links'='base'){
+export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGraph, stage:'base'|'classic'|'links'|'borders'='base'){
   const mappings=config.themes.revision?.relative
   if(!mappings)return
   const byId=new Map(graph.theme.map(row=>[row.id,row]))
@@ -86,7 +86,7 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
   const rev=config.themes.revision
   const domains=new Map<SurfaceOwner,ReturnType<typeof availableSurface>>()
   function dormant(path:string){
-    if(rev?.version!==51)return false
+    if(rev?.version!==52)return false
     for(const [owner,facet] of Object.entries(config.themes.extended.facets??{})){
       const matrix=facet.matrix
       if(!matrix)continue
@@ -115,9 +115,11 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
       const mapping=mappings![path]?.[mode]
       if(!mapping||done.has(path))return
       // An authored edge may point at a channel created later in the same graph.
-      const link=rev?.version===51&&mapping.mode==='manual'&&archetypeColorPath(path)&&
+      const link=rev?.version===52&&mapping.mode==='manual'&&archetypeColorPath(path)&&
         (!compatible(path)||archetypeColorPath(mapping.ref))
-      if((link?'links':late(path)?'classic':'base')!==stage)return
+      const emphasis=link&&/\/border(?:Low|Medium|High)$/.test(mapping.ref)
+      if((emphasis?'borders':link?'links':late(path)?'classic':'base')!==stage)return
+      if(emphasis&&path.endsWith('/border'))throw Error('A base border cannot depend on derived emphasis '+path)
       if(visiting.has(path))throw Error('Cyclic relative channel '+path)
       visiting.add(path)
       const row=byId.get(path)
@@ -129,7 +131,7 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
           const source=byId.get(ref)
           if(!source)throw Error('Missing channel reference '+path+' → '+ref)
           if(source.backgroundSource?.type==='gradient')throw Error('Incompatible color reference '+ref)
-        }else if(!color.has(ref)&&!(classic&&(/^#[a-f0-9]{6}$/i.test(ref)||rev?.version===51&&/^#[a-f0-9]{8}$/i.test(ref)))&&!(ref.startsWith(metaColorPath(''))&&byId.has(ref)))throw Error('Invalid manual reference '+ref)
+        }else if(!color.has(ref)&&!(classic&&(/^#[a-f0-9]{6}$/i.test(ref)||rev?.version===52&&/^#[a-f0-9]{8}$/i.test(ref)))&&!(ref.startsWith(metaColorPath(''))&&byId.has(ref)))throw Error('Invalid manual reference '+ref)
         const opacity=link?config.themes.transparency.overrides[path]?.[mode]:undefined
         bind(row,mode,ref,opacity&&opacity!=='inherit'?opacity:mapping.opacityRef??(link?row[`${mode}ColorValue`]?.opacityRef??row[`${mode}OpacityRef`]:undefined))
         if(link&&row.stateSource){

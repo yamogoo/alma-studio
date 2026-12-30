@@ -41,8 +41,9 @@ export function validateRecipeRules(config:ThemeBuilderConfig,appearance:string,
           if(config.themes.revision&&written.has(key))throw Error('Conflicting rule '+key)
           written.add(key)
           const path=reference(value)
-          if(config.themes.revision&&path?.endsWith('/borderSeparator')&&id!=='Separator')
-            throw Error('Contextual Separator requires a Separator binding')
+          if(config.themes.revision&&path?.endsWith('/borderSeparator')&&
+             (!['SplitButton','ButtonGroup'].includes(id)||slot!=='separator'||property!=='background'))
+            throw Error('ControlSurface separator requires a compound control divider binding')
           if(config.themes.revision&&path&&/\/border(Low|Medium|High)$/.test(path)&&
              (!recipe.contract?.border||!['borderColor','strokeColor'].includes(property)))
             throw Error('Invalid border channel binding '+key)

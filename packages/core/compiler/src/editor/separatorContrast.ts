@@ -20,7 +20,7 @@ export function splitSeparatorContrast(
   if (!backgrounds.length || parents.some(p => p.a !== 1)) throw Error('Unresolved Split Button backdrop')
   function evaluate(name: Tone, ink: Paint, ref?: string) {
     const ratios = backgrounds.map(bg => ratio(over(ink, bg), bg))
-    return { name, ref, step: name === 'darker' ? 1 : -1, ratios, pass: ratios.every(r => r >= minimum) }
+    return { name, ref, ink, step: name === 'darker' ? 1 : -1, ratios, pass: ratios.every(r => r >= minimum) }
   }
   const choices = (['darker','lighter'] as const).map(name => evaluate(name, tones[name]))
   const original = choices.find(c => c.name === intended)!
@@ -46,7 +46,7 @@ export function splitSeparatorContrast(
     const layer = Math.floor(index / 2)
     return {ref:best.ref ?? best.name, minimum:ratio, side:index % 2 ? 'trigger' : 'primary',
       backdrop:Math.floor(layer / (tiles.length + 1)), tile:layer % (tiles.length + 1) - 1,
-      background:backgrounds[index]}
+      background:backgrounds[index],ratios:best.ratios.slice(layer*2,layer*2+2),fills,ink:best.ink}
   }
   return { tone: selected.name, ref:selected.ref, minimum, backgrounds, choices,
     failure: selected.pass ? undefined : diagnostic(),

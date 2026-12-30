@@ -84,7 +84,7 @@ export function migrateInternalSlots(legacy:ThemeBuilderConfig,buttonDifferences
 
 /** A new theme takes over compatible channel bindings from the original preset once.
  * A migrated project's authored intent availability stays on its own revision. */
-export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47|48|49|50|51=45){
+export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47|48|49|50|52=45){
   if(isSparseVersion(version)){
     if(legacy.themes.revision)throw Error('Use previewSparseMigration for existing projects')
     const result=upgradeSurfaces(convertTheme(legacy,'new',46),'new')
@@ -95,7 +95,7 @@ export function newThemeRevision(legacy:ThemeBuilderConfig,version:45|46|47|48|4
         delete colors['action-link']
         result.themes.surfaceBases!.defaults!['theme/default/models/surface/intent/action-link']='theme/default/meta/color/action'
       }
-      if(version===51){
+      if(version===52){
         const bases=result.themes.surfaceBases!.defaults!
         const root='theme/default/models/surface/intent/'
         bases[root+'action']='theme/default/meta/color/action'

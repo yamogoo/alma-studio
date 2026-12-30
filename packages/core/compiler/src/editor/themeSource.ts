@@ -14,7 +14,7 @@ export function blankSource(config:ThemeBuilderConfig,extended:ThemeExtensions):
  const scoped=tokenInputs(config)
  const themes=scoped.themes
  return {...scoped,themes:{...themes,aliases:[],default:{},extended,
-  modules:{version:1,code:{enabled:false}},revision:{version:51,origin:'new'},
+  modules:{version:1,code:{enabled:false}},revision:{version:52,origin:'new'},
   stateApplications:{},stateOverrides:{},surfaceBases:undefined,componentOverrides:undefined,
   transparency:{...themes.transparency,overrides:{}}}}
 }

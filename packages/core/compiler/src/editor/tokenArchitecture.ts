@@ -172,7 +172,7 @@ export function surfaceOpacityRoleId(treatment: string, state: string, channel: 
 export function withSurfaceRootOpacity(roles: SemanticOpacityToken[], revision?: number): SemanticOpacityToken[] {
   const ids = new Set(roles.map(role => role.id));
   const result = [...roles];
-  for (const treatment of revision === 51 ? canonicalTreatments : COLOR_TREATMENTS) {
+  for (const treatment of revision === 52 ? canonicalTreatments : COLOR_TREATMENTS) {
     for (const state of TOKEN_INTERACTION_STATES) {
       const id = surfaceOpacityRoleId(treatment, state, "root");
       if (!ids.has(id)) result.push({id, reference: "opacity/100"});
@@ -371,7 +371,7 @@ export function generateComponentContracts(
   // Local geometry coordinates are aliases of existing archetype measurements.
   // Generate after canonicalization so presets and component contracts stay unchanged.
   for(const [owner,matrix] of Object.entries(config.components.variants??{})){
-    if(config.themes.revision?.version!==51||!owner.startsWith(geometryRoot)||owner.slice(geometryRoot.length).includes('/'))
+    if(config.themes.revision?.version!==52||!owner.startsWith(geometryRoot)||owner.slice(geometryRoot.length).includes('/'))
       throw Error('Unsupported Geometry variant owner '+owner)
     assertMatrix(owner,matrix)
     if(Object.values(matrix.axes).some(axis=>axis?.initial!=='default'))throw Error('Geometry requires scalar defaults')
@@ -511,7 +511,7 @@ export function generateConcreteTheme(
   const publicNeutral=!isSparseVersion(config.themes.revision?.version) && archetypes.some(row=>row.id.startsWith(CONTROL_SURFACE_ROOT+'/intent/neutral/'));
   const bindings=(config.themes.default?.bindings??[]).filter(binding=>{
     if(!converted.has(binding.id))return true;
-    if(config.themes.revision?.version===51&&binding.id.startsWith('theme/default/control/button/controlSurface/'))return false;
+    if(config.themes.revision?.version===52&&binding.id.startsWith('theme/default/control/button/controlSurface/'))return false;
     if(binding.id.startsWith('theme/default/control/input/'))return true;
     if(!binding.id.startsWith('theme/default/control/button/controlSurface/'))return !publicNeutral;
     if(config.themes.revision?.prominence?.enabled)return false;

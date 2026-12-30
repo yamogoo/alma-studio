@@ -5,7 +5,7 @@ import {shiftSurfaceTone} from './surfaceModel'
 import {createContrastEvaluator,contrastRegistry,luminance,over,parse,type ContrastGraph} from './contrast'
 import {resolveSemanticIdentity,semanticAxes} from '../semanticPath'
 
-const owner=/^theme\/default\/(?:archetypes\/(?:card|cardSurface|controlSurface)|control\/(?:button\/controlSurface|input))\//
+const owner=/^theme\/default\/(?:archetypes\/(?:card|cardSurface|itemSurface|inputSurface|controlSurface)|control\/(?:button\/controlSurface|input))\//
 /** Run once after appearance, local bindings and contrast adjustments have settled. */
 export function deriveBorderChannels(config:ThemeBuilderConfig,graph:ContrastGraph) {
   const revision=config.themes.revision
@@ -25,14 +25,19 @@ export function deriveBorderChannels(config:ThemeBuilderConfig,graph:ContrastGra
   const result=[...graph.theme]
   for(const [source,base] of byId){
     if(!source.endsWith('/border')||!owner.test(source)||base.extension)continue
-    if(isClassicVersion(revision.version) && (source.includes('/controlSurface/')||source.startsWith('theme/default/control/')))continue
+    const classic=isClassicVersion(revision.version)
+    if(classic&&source.startsWith('theme/default/control/'))continue
+    const field=source.includes('/inputSurface/')||source.startsWith('theme/default/control/input/')
+    const action=source.includes('/controlSurface/')
+    // The separator is an editable sparse alias, independent of the stroke pattern.
+    const available=classic?pattern.filter(({channel})=>channel!=='separator'&&
+      (channel!=='medium'||field||action)):pattern
     const background=source.replace(/border$/,'background')
     if(!byId.has(background))continue
-    const children=pattern.map(spec=>{
+    const children=available.map(spec=>{
       const id=borderPath(source,spec.channel)
       if(byId.has(id))throw Error('Derived border collision '+id)
-      const field=source.startsWith('theme/default/control/input/')
-      const selected=field?[contracts.input.selected]:source.startsWith('theme/default/control/button/')?
+      const selected=field?[contracts.input.selected]:action?
         [contracts.button.selected]:[contracts.button.selected,contracts.input.selected]
       const required=spec.channel!=='separator'&&selected.includes(spec.channel)&&(field||semanticAxes(source).treatment==='outline'||contracts.input.selected===spec.channel)
       const borderDerivation:BorderDerivation={source,...spec,modes:{},...(required?{required}: {})}
