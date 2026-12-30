@@ -8,7 +8,7 @@ import {publicName} from '@alma-tokens/core-tokens/public-naming';
 import {buildProfile,readProfile} from '../scripts/runtimeProfile.mjs';
 
 const tokenRoot = fileURLToPath(new URL('..', import.meta.url));
-const vueRoot = fileURLToPath(new URL('../../ds-vue/src', import.meta.url));
+const vueRoot = fileURLToPath(new URL('../../alma-ui/src', import.meta.url));
 const prefixModule = path.join(tokenRoot, 'scss/prefix').replace(/\\/g, '/');
 const profileSource = path.join(tokenRoot, 'scss/runtime/vueProfile.scss');
 

@@ -34,13 +34,17 @@ Run `pnpm analyze:core` and open `.reports/core.html` to explore module sizes wi
 | `apps/examples` | Application examples |
 | `generators/` | Standalone token generators |
 | `packages/core/` | Core model, headless compiler and exporters |
-| `packages/ds-vue` | Vue design system and runtime |
+| `packages/alma-ui` | Vue design system and runtime |
 | `packages/tokens` | Runtime styles and recipes |
 | `.specs/` | Local implementation specifications |
 | `docs/` | Technical documentation |
 | `AGENTS.md` | Agent development instructions |
 
 The public checkout contains the generators, headless Core, Vue runtime and styles. The independent private checkout under `apps/` supplies Studio. Keep commits separate. Use `pnpm verify:generators` for distribution checks and `node scripts/check-boundaries.mjs` to verify import boundaries. Use sequential package tests and cap Vitest and Playwright at two workers each during batch verification.
+
+### Vue package name
+
+The Vue implementation lives in `packages/alma-ui`. Import `@alma-tokens/alma-ui` and keep the existing subpaths such as `/theme`, `/runtime` and `/styles.css`. The workspace dependency is `"@alma-tokens/alma-ui": "workspace:*"`. A workspace consumer migrating in stages can forward its old imports with `"@alma-tokens/ds-vue": "workspace:@alma-tokens/alma-ui@*"` until it updates its imports. Keep saved ProductDS base IDs and revisions intact. Changing an import does not adopt a new product release.
 
 ### Web and gateway
 

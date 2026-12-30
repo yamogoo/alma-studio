@@ -13,7 +13,7 @@ Use the long-lived `product` branch tracking `origin/product` for ongoing develo
 
 - Reusable, framework-agnostic calculations live in `generators/{colors,foundations,typography,md3}`. Each exports a public API, an ESM bundle and standalone declarations. Never import Vue, Pinia, app code or filesystem APIs into a generator.
 - `generators/foundations` is the single source of Foundation generation. Do not duplicate it under `packages/core` or restore a separate FSG implementation.
-- `packages/ds-vue` is the active Vue DS. Keep contracts and styles inside this package and its CSS profile in `packages/tokens/css/alma.css`. Keep product-specific packages and `ds-vue-legacy` separate from the active DS and app.
+- `packages/alma-ui` is the active Vue DS. Keep contracts and styles inside this package and its CSS profile in `packages/tokens/css/alma.css`. Keep product-specific packages and `ds-vue-legacy` separate from the active DS and app.
 - `packages/.ds-vue-legacy` is an optional local archive outside the workspace. Its SCSS recipes remain in `packages/tokens`. Add new components and stories only to the active DS.
 - UI and browser persistence belong to `apps/alma-tokens-builder`. Shared UI and serializers belong to `packages/`.
 - Alma owns token identities and relationships, not component implementations or runtime behavior. Consumers remain framework and platform independent.

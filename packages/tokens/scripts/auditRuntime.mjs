@@ -54,7 +54,7 @@ function consumers() {
   }
  }
  visit(join(repository,'apps/alma-tokens-builder/src'));
- visit(join(repository,'packages/ds-vue/src'));
+ visit(join(repository,'packages/alma-ui/src'));
  return result;
 }
 

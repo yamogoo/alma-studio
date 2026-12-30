@@ -54,7 +54,7 @@ ListItem uses Item and Inline. The leading and trailing slots set the logical si
 
 ### Updating a shared color at runtime
 
-Use the CSS and `colors.manifest.json` from the same runtime-mode export. Attach to a theme boundary. Vue consumers using compiled ControlSurface channels can use `surfaceButtonRules` with the emitted custom property names, as in [the standalone consumer](packages/ds-vue/tests/seedRuntime.fixture.ts).
+Use the CSS and `colors.manifest.json` from the same runtime-mode export. Attach to a theme boundary. Vue consumers using compiled ControlSurface channels can use `surfaceButtonRules` with the emitted custom property names, as in [the standalone consumer](packages/alma-ui/tests/seedRuntime.fixture.ts).
 
 ```ts
 import { createColorRuntime } from '@alma-tokens/colors/runtime'
@@ -100,7 +100,7 @@ Coverage is per rule. Recipe samples cover representative configurations. A reso
 
 ### Release checks and limits
 
-Use `pnpm --filter @alma-tokens/ds-vue exec node tests/readiness.browser.mjs` with Chromium installed to exercise the Inspector tabs, account dialog and control panel. This covers representative keyboard, touch, focus restoration, forced colors and axe checks. Inspect incomplete axe results manually. VoiceOver, NVDA and TalkBack require device checks. These checks cannot certify WCAG compliance.
+Use `pnpm --filter @alma-tokens/alma-ui exec node tests/readiness.browser.mjs` with Chromium installed to exercise the Inspector tabs, account dialog and control panel. This covers representative keyboard, touch, focus restoration, forced colors and axe checks. Inspect incomplete axe results manually. VoiceOver, NVDA and TalkBack require device checks. These checks cannot certify WCAG compliance.
 
 The adaptive canvas uses reduced detail for distant sections. Forced virtual rendering is experimental and opt-in. It keeps every visible section live and can miss the frame budget at overview scale. The benchmark for 10,000 sections measures spatial queries. It does not establish rendering performance at that scale.
 

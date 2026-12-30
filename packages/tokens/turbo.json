@@ -7,7 +7,7 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/packages/.ds-vue-legacy/src/**",
-        "$TURBO_ROOT$/packages/ds-vue/src/**"
+        "$TURBO_ROOT$/packages/alma-ui/src/**"
       ]
     },
     "build": {

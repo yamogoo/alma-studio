@@ -38,7 +38,7 @@ function check(name, chain = []) {
         continue
       }
       const target = id.split('/').slice(0,id.startsWith('@')?2:1).join('/')
-      if (/^(vue|pinia|@vue\/|@tauri-apps\/|@alma-tokens\/ds-vue|node:)/.test(target)) fail('host dependency')
+      if (/^(vue|pinia|@vue\/|@tauri-apps\/|@alma-tokens\/(?:ds-vue|alma-ui)|react(?:-dom)?$|@base-ui\/|node:)/.test(target)) fail('host dependency')
       if (!Object.hasOwn(dependencies,target)) fail('undeclared dependency')
       const spec = packages.get(target)?.pkg.exports
       if (spec && id!==target && !Object.hasOwn(spec,'.'+id.slice(target.length))) fail('private subpath')

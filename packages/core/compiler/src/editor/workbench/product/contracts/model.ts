@@ -260,6 +260,7 @@ export interface Instance {
   children: Record<string, Instance>;
   issues: Diagnostic[];
 }
+// Persisted ProductDS identity. Renaming the Vue package must not repin saved products.
 export const core = { id: '@alma-tokens/ds-vue', revision: '1.0.0' };
 export const emptyProduct = (): Product => ({
   schemaVersion: 1, base: { ...core }, definitions: {}, overrides: {}, defaults: {},

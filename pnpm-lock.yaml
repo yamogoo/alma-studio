@@ -46,9 +46,9 @@ importers:
       '@alma-tokens/core-tokens':
         specifier: workspace:*
         version: link:../../packages/core/tokens
-      '@alma-tokens/ds-vue':
+      '@alma-tokens/alma-ui':
         specifier: workspace:*
-        version: link:../../packages/ds-vue
+        version: link:../../packages/alma-ui
       '@alma-tokens/foundations':
         specifier: workspace:*
         version: link:../../generators/foundations
@@ -158,9 +158,9 @@ importers:
 
   apps/examples:
     dependencies:
-      '@alma-tokens/ds-vue':
+      '@alma-tokens/alma-ui':
         specifier: workspace:*
-        version: link:../../packages/ds-vue
+        version: link:../../packages/alma-ui
       '@alma-tokens/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -302,7 +302,7 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@25.6.0)(@vitest/browser-playwright@4.1.12)(jsdom@27.4.0)(vite@6.4.6(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.99.0)(yaml@2.8.4))
 
-  packages/ds-vue:
+  packages/alma-ui:
     dependencies:
       '@alma-tokens/colors':
         specifier: workspace:*

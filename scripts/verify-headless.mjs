@@ -6,7 +6,7 @@ import { join } from 'node:path'
 const cwd = mkdtempSync(join(tmpdir(),'alma-public-'))
 const projects = ['generators/colors','generators/foundations','generators/typography','generators/md3',
   'packages/core/tokens','packages/tokens','packages/core/exporters','packages/core/compiler']
-for (const path of ['package.json','pnpm-workspace.yaml','pnpm-lock.yaml','scripts','packages/ds-vue/src','generators/types.ts',...projects]) {
+for (const path of ['package.json','pnpm-workspace.yaml','pnpm-lock.yaml','scripts','packages/alma-ui/src','generators/types.ts',...projects]) {
   cpSync(path,join(cwd,path),{recursive:true,filter:path=>!/(^|\/)(node_modules|dist|\.turbo|coverage)(\/|$)/.test(path)})
 }
 // Only external tools use the installed dependencies. Workspace edges point inside this copy.

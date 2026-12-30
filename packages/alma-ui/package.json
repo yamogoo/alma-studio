@@ -1,0 +1,100 @@
+{
+  "name": "@alma-tokens/alma-ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./beam-example": "./src/storybook/motion/BeamExample.vue",
+    "./material-example": "./src/storybook/theme/MaterialExample.vue",
+    "./color": "./src/utils/color.ts",
+    "./brands": "./src/brands.ts",
+    "./theme": "./src/theme.ts",
+    "./styles.css": "./dist/styles.css",
+    "./contracts/button": "./src/contracts/button.json",
+    "./contracts/tab": "./src/contracts/tab.json",
+    "./styles.scss": "./src/styles/bundle.scss",
+    "./tauri": "./src/tauri.ts",
+    "./runtime": "./src/runtime/index.ts",
+    "./runtime.css": "./dist/runtime.css",
+    "./contracts/recipes": "./contracts/recipes.json",
+    "./contracts/components": "./contracts/components.json"
+  },
+  "dependencies": {
+    "@alma-tokens/colors": "workspace:*",
+    "@alma-tokens/compiler": "workspace:*",
+    "@alma-tokens/foundations": "workspace:*",
+    "@alma-tokens/tokens": "workspace:*",
+    "@alma-tokens/typography": "workspace:*",
+    "@ark-ui/vue": "5.39.3",
+    "@lottiefiles/dotlottie-web": "0.85.0",
+    "@paper-design/shaders": "0.0.84",
+    "alma-brands": "1.4.1",
+    "alma-icons": "3.16.0",
+    "motion": "^12.23.24",
+    "prismjs": "^1.30.0",
+    "simple-liquid-glass": "6.0.0",
+    "vue3-resize-bounding": "^2.1.6"
+  },
+  "peerDependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-os": "^2.0.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "@heroicons/vue": "2.2.0",
+    "@lucide/vue": "1.94.0",
+    "@storybook/addon-a11y": "11.0.5",
+    "@storybook/addon-docs": "11.0.5",
+    "@storybook/addon-vitest": "11.0.5",
+    "@storybook/vue3-vite": "11.0.5",
+    "@tabler/icons-vue": "3.60.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-os": "^2.4.0",
+    "@types/node": "^25.6.0",
+    "@vitejs/plugin-vue": "^6.0.6",
+    "@vitest/browser-playwright": "4.1.12",
+    "@vue/test-utils": "^2.4.6",
+    "jsdom": "27.4.0",
+    "playwright": "^1.58.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sass": "^1.99.0",
+    "storybook": "11.0.5",
+    "vite": "^6.4.6",
+    "vitest": "4.1.12",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.4.1"
+  },
+  "scripts": {
+    "build": "sass --no-source-map src/styles/bundle.scss dist/styles.css && sass --no-source-map src/runtime/platform.scss dist/runtime.css",
+    "storybook": "storybook dev --port 6006 --host 127.0.0.1 --disable-telemetry",
+    "build:storybook": "storybook build --disable-telemetry",
+    "test:storybook": "vitest run --config vitest.config.mts",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "node scripts/components.mjs --check && vitest run --config vitest.unit.config.ts",
+    "test:materials": "node tests/materials.browser.mjs",
+    "test:motion": "node tests/motion.browser.mjs",
+    "test:product-contrast": "ALMA_AUDIT_DIR=../../reports/product node tests/runtime-profile.browser.mjs",
+    "test:runtime": "node tests/theme.entry.mjs && node tests/runtime-profile.browser.mjs && node tests/theme.browser.mjs",
+    "test:tauri:browser": "node tests/tauri-runtime.browser.mjs",
+    "test:tauri:web-bundle": "node tests/tauri-web-bundle.mjs",
+    "components:generate": "node scripts/components.mjs",
+    "components:check": "node scripts/components.mjs --check",
+    "test:coverage": "node tests/token-coverage.mjs",
+    "test:composition": "node tests/composition.browser.mjs",
+    "test:catalog": "node tests/catalog.browser.mjs"
+  },
+  "description": "Alma design system for Vue with token editor and color tools",
+  "peerDependenciesMeta": {
+    "@tauri-apps/api": {
+      "optional": true
+    },
+    "@tauri-apps/plugin-os": {
+      "optional": true
+    }
+  }
+}
