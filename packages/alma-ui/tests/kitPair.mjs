@@ -5,11 +5,13 @@ import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { initialize, latestCoreRevision, readRegistry, webFiles } from '@alma-tokens/compiler'
+import { initialize, latestCoreRevision, readRegistry, webFiles, tokenRegistry } from '@alma-tokens/compiler'
 
 export async function pair(component) {
   const fixture = JSON.parse(await readFile('../../integrations/shadcn/fixtures/' + component + '.json', 'utf8'))
-  const registry = readRegistry(initialize({}).config)
+  const config = initialize({}).config
+  const registry = readRegistry(config)
+  const tokens = webFiles(tokenRegistry(config), { prefix: 'alma' })
   const files = webFiles(registry, { prefix: 'alma' })
   const { controlSurface, inputSurface } = registry.surfaceContracts
   const policy = { revision: latestCoreRevision, intents: controlSurface.intents, inputIntents: inputSurface.intents }
@@ -54,7 +56,8 @@ export async function pair(component) {
   async function mount(page, kit, examples) {
     page.setDefaultTimeout(5000)
     await page.setContent('<div id="app"></div>')
-    await page.addStyleTag({ content: [kits[kit].base, files['tokens.css'], files['themes.css'], kits[kit].css,
+    const theme = kit === 'react' ? tokens : files
+    await page.addStyleTag({ content: [kits[kit].base, theme['tokens.css'], theme['themes.css'], kits[kit].css,
       '*{transition:none!important;animation:none!important}'].join('\n') })
     await page.addScriptTag({ content: kits[kit].script })
     await page.evaluate(options => window.Pair.mount(options), { examples, controlSurface: policy })

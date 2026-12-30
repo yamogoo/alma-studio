@@ -1,3 +1,4 @@
+export {tokenRegistry, registryTypeScript} from './tokens'
 export {assertCurrentCore,latestCoreRevision,isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 export * from './editor/workbench/product/contracts/identity'
 export * from './editor/workbench/product/contracts/interactions'
@@ -32,7 +33,7 @@ export { generateTokenDocument, exportTokenDocument, importTokenDocument, compos
 export { readRegistry } from './editor/dtcg/registry'
 export { prepareRegistry, resolvePackage, buildPackage, exportDiagnostics } from './editor/dtcg/package'
 export { registryStylesheet } from './editor/dtcg/css'
-export { webFiles } from './editor/dtcg/recipeCss'
+export { webFiles, componentTokenStyles } from './editor/dtcg/recipeCss'
 export { SEMANTIC_CORE_VERSION, CONCRETE_COMPONENTS } from './editor/tokenArchitecture'
 export { emptyProduct, definition, type Product, type Context } from './editor/workbench/product/contracts/model'
 export { resolve as resolveComponent, resolvePublic, effectiveSlot, inheritedSlot, validateCompositionChange } from './editor/workbench/product/contracts/resolve'

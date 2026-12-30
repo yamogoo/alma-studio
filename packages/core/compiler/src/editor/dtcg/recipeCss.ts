@@ -4,7 +4,7 @@ import { semanticAxes } from '../../semanticPath';
 import { gradientStates, type GradientState, backgroundCssName, backgroundDeclarations, parentSurface, type BackgroundTarget } from '@alma-tokens/tokens/backgrounds';
 import {propertyKind} from '@alma-tokens/tokens/recipe-token-kinds';
 import { compileRecipePart, supportsRecipeProperty, compileRecipe, recipeClass, type WebOptions } from '@alma-tokens/tokens/recipe-css';
-import { assertCssTokenName, declarationBlock } from '@alma-tokens/core-tokens/css-scopes';
+import { assertCssTokenName, declarationBlock, references, type Declarations } from '@alma-tokens/core-tokens/css-scopes';
 import { validateRecipeBindings } from '../recipeStyles';
 import { backgroundTarget } from '../backgroundLayers';
 import type { ComponentRecipeRecord } from '../componentRecipes';
@@ -25,6 +25,8 @@ export interface WebSelection {
   overrides: boolean;
   /** Opt in to paired Panel and Item paint without changing the historical token export. */
   compositionIntents?: boolean;
+  /** Omit the historical companion rules for a kit with no SplitButton. */
+  splitButton?: boolean;
   selected?: string[];
   colorMode?: Exclude<ColorOutput,'preview'>;
 }
@@ -54,7 +56,7 @@ function webParts(prefix: string): Record<string, WebOptions['parts']> {
 }
 
 export type ComponentCache = Map<string, { key: string; css: string; overrides:string }>;
-export function componentSheets(registry: Registry, options: ExportOptions, cache?: ComponentCache, target: 'export' | 'preview' = 'export') {
+export function componentSheets(registry: Registry, options: ExportOptions, cache?: ComponentCache, target: 'export' | 'preview' = 'export', splitButton = true) {
   validateRecipeBindings(registry.recipeOverrides);
   const tokens = selectTokens(registry, options);
   const recipes = projectedRecipes(registry, options, tokens, false);
@@ -176,7 +178,7 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
   }
   return recipes.map(recipe => {
     const compiled = sheet(recipe);
-    if (recipe.id !== 'Button') return compiled;
+    if (!splitButton || recipe.id !== 'Button') return compiled;
     // A palette edit can change the divider even when the cached recipe is unchanged.
     const tones = registry.axes.appearance.contexts.map(appearance => {
       // Preserve the historical CSS archives. The live adapter can render a
@@ -242,7 +244,7 @@ export function webFiles(registry: Registry, options: ExportOptions, selection: 
     files['recipes/index.json'] = JSON.stringify({...manifest,recipes:index});
   }
   if (selection.components || selection.overrides) {
-    const sheets = componentSheets(filtered,options);
+    const sheets = componentSheets(filtered,options,undefined,'export',selection.splitButton);
     for(const sheet of extra)sheets.push({...sheet,file:sheet.id.replace('.','-').toLowerCase()});
     if (!sheets.length) throw Error('Select at least one component.');
     for (const sheet of sheets) {
@@ -338,4 +340,37 @@ export function profileDocument(profile:RecipeProfile, registry:Registry, select
     Object.entries(registry.recipeOverrides?.appearances[appearance]??{}).filter(([key])=>key.startsWith(profile.profile+'.')&&selected.has(key.slice(profile.profile.length+1)))
   )]));
   return {...profile,components,declarations:[...indices.keys()].map(index=>profile.declarations[index]),overrides};
+}
+
+/** Add only the composition aliases consumed by these sheets. Keep Core
+ * declarations in the independently delivered theme, including nested scopes. */
+export function componentTokenStyles(registry: Registry, standalone: Registry, options: ExportOptions, sheets: string) {
+  if (registry.consumerScope === 'disconnected' || standalone.consumerScope !== 'disconnected' ||
+      registry.coreVersion !== standalone.coreVersion)
+    throw Error('Expected a connected kit and standalone tokens from the same Core revision.')
+  const core = renderTokens(standalone, options)
+  const {tokens, names, declarations, conditions} = renderTokens(registry, options)
+  const compositions = new Set(tokens.filter(t => t.metadata.family === 'composition')
+    .map(t => names.get(t.metadata.id)!))
+  const required = new Set<string>()
+  const scopes = new Map([[':root', declarations], ...conditions])
+  function include(name: string) {
+    if (core.declarations.has(name) || required.has(name)) return
+    if (!compositions.has(name)) throw Error('Missing token dependency ' + name)
+    required.add(name)
+    for (const scope of scopes.values()) {
+      const value = scope.get(name)
+      if (value) for (const dependency of references(value)) include(dependency)
+    }
+  }
+  for (const name of references(sheets)) {
+    // Adapter-local variables (e.g. anchor width) have no registry owner.
+    if (declarations.has(name)) include(name)
+  }
+  const blocks: string[] = []
+  for (const [selector, scope] of scopes) {
+    const selected: Declarations = new Map([...scope].filter(([name]) => required.has(name)))
+    if (selected.size) blocks.push(declarationBlock(selector, selected, options.prefix))
+  }
+  return blocks.join('\n')
 }

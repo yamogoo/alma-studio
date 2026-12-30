@@ -1,5 +1,5 @@
 import {assertCurrentCore,isSparseVersion,latestCoreRevision} from '@alma-tokens/tokens/recipe-facets'
-import {controlRoot} from '../controlSlots';
+import {tokenInputs} from '../consumerScope';
 import {newThemeRevision} from '../themeMigration';
 import { initialInteraction } from '../projectInteraction';
 import {
@@ -106,18 +106,7 @@ export function initialize({ draft, revision = latestCoreRevision, starter }: { 
       return { config: normalizeEditorConfig(preset, false), presets, migrated: false };
     }
     const config = revision === 45 || revision === 46 || isSparseVersion(revision) ? newThemeRevision(preset, revision) : preset;
-    if (starter === 'tokens') {
-      config.components.consumerScope = 'disconnected';
-      // Conversion seeds concrete Button and composition slots for connected
-      // projects. Input slots are still sources for Classic InputSurface.
-      const keep = (id: string) => !id.startsWith(controlRoot) && !id.startsWith('theme/default/composed/');
-      const theme = config.themes.default!;
-      const revision = config.themes.revision!;
-      theme.bindings = theme.bindings?.filter(row => keep(row.id));
-      revision.convertedSlots = revision.convertedSlots?.filter(keep);
-      for (const patches of Object.values(revision.appearanceBindings ?? {}))
-        for (const id of Object.keys(patches)) if (!keep(id)) delete patches[id];
-    }
+    if (starter === 'tokens') return {config:tokenInputs(config),presets,migrated:false}
     return {config,presets,migrated:false}
   }
   assertCurrentCore(draft.config)

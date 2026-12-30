@@ -27,6 +27,31 @@ node integrations/shadcn/check.mjs /tmp/alma-ui-review
 
 Only the final command contacts the official registry. It compares all UI entries, hooks and utilities by content in a new staging folder. It records the previous successful check and leaves the saved baseline unchanged on failure. Review the actual imports and source before executing any candidate. For a reviewed stage, use `capture(stage, inventory, items)` with the parsed registry search and view responses. Run `node integrations/shadcn/review.mjs <candidate.json>` to inspect the generated differences. The review function also accepts local adapted sources keyed by upstream path. Its conservative conflict report requires human review. Neither command installs a candidate into a product.
 
+## Standalone token delivery
+
+Use the current project configuration as input. Keep the original file for editing and switching libraries. The export projection removes ProductDS, concrete mappings and recipe overrides while retaining archetypes, shared Geometry, authored aliases and InputSurface sources.
+
+```ts
+import {
+  tokenRegistry, registryStylesheet, registryTypeScript,
+  prepareRegistry, resolvePackage, type ThemeBuilderConfig,
+} from '@alma-tokens/compiler/tokens'
+
+export function exportTokens(project: ThemeBuilderConfig) {
+  const options = { prefix: 'alma' }
+  const registry = tokenRegistry(project)
+  return {
+    css: registryStylesheet(registry, options, 'css'),
+    typescript: registryTypeScript(registry, options),
+    dtcg: resolvePackage(prepareRegistry(registry, options)),
+  }
+}
+```
+
+The CSS above includes the theme and density scopes. Load it once before the kit stylesheet. A two-file Web export can instead load `tokens.css` followed by `themes.css`. The React package supplies only the composition aliases its compiled recipes and structural CSS use. Rebuild those aliases with the recipes when a project changes its mappings.
+
+Build the generators and compiler, then run `node scripts/verify-token-consumer.mjs` with a populated pnpm cache. It packs local dependencies, installs them offline outside the workspace and checks the public types and generated TypeScript in strict bundler mode. The script prints the temporary path containing the dependency graph and exports. The compiler remains a build tool. The frontend only needs its chosen output files.
+
 ## Paired Button reference
 
 The private workspace package `@alma-tokens/shadcn` ships compiled React modules, declarations and component CSS. React and React DOM 19 are peers. Build the compiler first, then run the checks from the workspace root.
