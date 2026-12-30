@@ -1,4 +1,6 @@
-# React UIKit source review
+# Archived React UIKit source review
+
+Development of this integration has been cancelled. The following notes describe a historical capture. The package is excluded from workspace installation, product builds and active verification.
 
 The workspace keeps the React reference under `integrations/shadcn`. It is independent of the Vue package and the compiler. `base-nova.json` contains the official registry responses, the generated Vite source tree, configuration, dependency lock and MIT license. It is an offline source baseline. Keep its default theme, examples and development tools out of the product build.
 
