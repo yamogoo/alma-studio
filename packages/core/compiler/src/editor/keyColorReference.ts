@@ -23,3 +23,8 @@ export function roleStep(reference:string) {
 export function archetypeColorPath(path:string){
   return path.startsWith('theme/default/archetypes/')||path.startsWith('themes/extends/')
 }
+
+// Classic creates these channels after applying ordinary appearance bindings.
+export function isClassicChannel(path:string){
+  return path.includes('/inputSurface/')||path.includes('/itemSurface/')||path.endsWith('/foregroundLow')
+}

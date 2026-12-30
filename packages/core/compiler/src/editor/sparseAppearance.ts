@@ -4,7 +4,7 @@ import {availableSurface,controlPaintState,type SurfaceOwner} from './intentPoli
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
 import type {ResolvedAlias,ThemeBuilderConfig} from './domain'
 import {shiftSurfaceTone} from './surfaceModel'
-import {archetypeColorPath,metaColorPath} from './keyColorReference'
+import {archetypeColorPath,isClassicChannel,metaColorPath} from './keyColorReference'
 import {createColorMaterializer} from '../colorMaterialization'
 import type {ContrastGraph} from './contrast'
 
@@ -106,7 +106,7 @@ export function applyChannelMappings(config:ThemeBuilderConfig, graph:ContrastGr
       ['solid','outline','transparent'].includes(treatment)&&!domain.treatments.some(t=>t===treatment)||
       owner==='controlSurface'&&controlPaintState(rev,intent,treatment,state)!==state)
   }
-  const late=(path:string)=>classic&&(path.includes('/inputSurface/')||path.includes('/itemSurface/')||path.endsWith('/foregroundLow'))
+  const late=(path:string)=>classic&&isClassicChannel(path)
   const compatible=(path:string)=>classic&&late(path)?
     /^theme\/default\/archetypes\/(inputSurface|itemSurface|cardSurface)\/.+\/(background|foreground|foregroundLow|foregroundSubtle|foregroundPlaceholder|border|borderContrast)$/.test(path):/^theme\/default\/archetypes\/(layout|controlSurface|cardSurface)\/.+\/(background|foreground|border)$/.test(path)
   for(const mode of modes){

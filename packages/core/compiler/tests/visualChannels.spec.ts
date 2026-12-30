@@ -6,14 +6,14 @@ import {emptyScopes} from '../src/editor/themeScopes'
 import {scopeRegistry,uiThemeConfig} from '../src/editor/scopeColors'
 
 it('restricts material assignments to declared background parts in the active revision',()=>{
- const config=initialize({revision:45}).config
+ const config=initialize({}).config
  const root='theme/default/archetypes/'
- for(const [name,owner,part] of [['controlSurface','Button','root'],['cardSurface','Surface','root'],['popover','Popover','Content'],['sidebar','Sidebar','root']]){
+ for(const [name,owner,part] of [['controlSurface','Button','root'],['cardSurface','Surface','root'],['popover','Popover','Content'],['layout/sidebar','Sidebar','root']]){
    expect(surfaceMaterialTarget(config,root+name,'background')).toEqual({owner,part})
    for(const channel of ['foreground','border','effect','icon'])expect(surfaceMaterialTarget(config,root+name,channel)).toBeUndefined()
  }
  for(const name of ['input','icon','tooltip','text','custom/popover'])expect(surfaceMaterialTarget(config,root+name,'background')).toBeUndefined()
- expect(surfaceMaterialTarget(initialize({}).config,root+'controlSurface','background')).toBeUndefined()
+ expect(surfaceMaterialTarget(config,root+'sidebar','background')).toBeUndefined()
 })
 it('resolves a single assignment in paint order with mode, locks, and dependency closure',()=>{
  const config:MaterialConfig={materials:{lens:{extends:'liquidGlass'},mist:{kind:'frostedGlass'},stack:{layers:['lens','mist']}},
@@ -31,7 +31,7 @@ it('resolves a single assignment in paint order with mode, locks, and dependency
  }
 })
 it('keeps module roles opt-in, separate from meta colors, paired in each appearance and inherited after reset',()=>{
- const config=initialize({revision:45}).config
+ const config=initialize({}).config
  const palette=generateColors(config.colors)
  const colors=[...palette,...generateColorRoles(config.colors,palette)]
  const modules=config.themes.modules
@@ -74,7 +74,7 @@ it('measures APCA on the composited colors without overriding WCAG outcomes',()=
  expect(checks.find(c=>c.mode==='dark')?.apca).toBeCloseTo(-107.88)
 })
 it('keeps a paired effect path, resolves layers and blocks circular references',()=>{
- const config=initialize({revision:45}).config
+ const config=initialize({}).config
  const path='theme/default/archetypes/tooltip'
  saveEffect(config,'glow/edge',createEffect('glow','Edge'))
  saveEffect(config,'blur/defocus',createEffect('blur','Defocus'))

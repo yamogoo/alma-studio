@@ -1,46 +1,49 @@
 import {expect,it} from 'vitest'
-import {buildTheme,initialize,validateSystem,type ThemeBuilderConfig} from '../src'
+import {resetAppearanceReference,writeAppearanceReference} from '../src/editor/tokenAuthoringMutations'
+import {buildTheme,initialize,latestCoreRevision,validateSystem,type ThemeBuilderConfig} from '../src'
 
 function audit(config:ThemeBuilderConfig) {
   const revision=String(config.themes.revision?.version??44)
   return validateSystem({config,profile:'live',scope:'core',revision,coreRevision:revision})
 }
 
-const input='theme/default/control/input/treatment/outline/container/state/default/border'
+const input='theme/default/archetypes/inputSurface/intent/neutral/treatment/outline/state/default/border'
 const focus='theme/default/archetypes/accessibility/focusRing/border'
 
-it('retains every historical pair and resolves the active borders in all four appearances',()=>{
-  const legacy=audit(initialize({}).config)
-  expect(legacy.matrix.filter(r=>r.status==='fail').map(r=>r.foreground)).toEqual(Array(6).fill(focus))
-  const pinned=initialize({revision:45}).config
-  const old=audit(initialize({revision:46,draft:{version:2,config:pinned}}).config)
-  expect(old.counts).toMatchObject({fail:50,unchecked:0,exempt:448})
-  const config=initialize({revision:46}).config
-  const restored=initialize({draft:{version:2,config}}).config
-  expect(restored.themes.revision?.version).toBe(46)
+it('preserves contrast pairs after reopen and checks focus and field borders in each appearance',()=>{
+  const config=initialize({}).config
+  const original=audit(config)
+  const restored=initialize({draft:{version:2,config:structuredClone(config)}}).config
+  expect(restored.themes.revision?.version).toBe(latestCoreRevision)
   const current=audit(restored)
-  const key=(row:typeof current.matrix[number])=>[row.scopeId,row.appearance,row.mode,row.id,row.minimum,row.inactive].join('|')
-  expect(current.matrix.map(key).sort()).toEqual(old.matrix.map(key).sort())
-  expect(current.counts).toMatchObject({pass:2432,fail:0,unchecked:0,exempt:448})
-  const corrections=new Map(current.matrix.map(r=>[key(r),r]))
-  for(const row of old.matrix.filter(r=>r.status==='fail')){
-    const next=corrections.get(key(row))!
-    expect(next.status).toBe('pass')
-    expect(next.ratio).toBeGreaterThanOrEqual(3)
+  expect(current.matrix).toEqual(original.matrix)
+  expect(current.counts).toMatchObject({fail:0,unchecked:0})
+  for(const id of [input,focus]){
+    const rows=current.matrix.filter(row=>row.foreground===id)
+    expect(new Set(rows.map(row=>row.appearance))).toEqual(new Set(Object.keys(config.axes!.appearance)))
+    for(const row of rows){
+      expect(row.status).toBe('pass')
+      expect(row.ratio).toBeGreaterThanOrEqual(3)
+    }
   }
 },120000)
 
-it('keeps authored low-contrast bindings visible to the validator and derives emphasis from the final border',()=>{
-  const config=initialize({revision:46}).config
-  const seed=config.themes.default!.bindings!.find(t=>t.id===input)!
+it('reports an authored low contrast field border without overwriting its sibling channel',()=>{
+  const config=initialize({}).config
   const rows=buildTheme(config,'light').generated.canonicalTheme
   const get=(id:string)=>rows.find(t=>(t.exportId??t.id)===id)!
   expect(get(input).light).toMatch(/^neutral\//)
-  expect(get(input).lightOpacityRef).toBe(seed.lightOpacityRef)
-  expect(get(input+'Medium').light).toBe(get(input).light)
-  expect(get(focus).light).toMatch(/^accent\//)
-  expect(get(focus).lightA11yAdjusted).toBe(true)
-  config.themes.componentOverrides=[...config.themes.componentOverrides??[],{...seed,lightOrigin:'user',light:'neutral/25'}]
-  const failures=audit(config).matrix.filter(r=>r.status==='fail'&&r.foreground===input)
-  expect(failures.map(r=>r.appearance).sort()).toEqual(['alma-frost-light','light'])
+  const contrast=get(input+'Contrast').light
+  writeAppearanceReference(config,get(input),'light','neutral/25')
+  const reopened=initialize({draft:{version:2,config:structuredClone(config)}}).config
+  const failures=audit(reopened).matrix.filter(r=>r.status==='fail'&&r.foreground===input)
+  expect(new Set(failures.map(r=>r.appearance))).toEqual(new Set(['alma-frost-light','light']))
+  const after=buildTheme(reopened,'light').generated.canonicalTheme
+  expect(after.find(t=>t.id===input)).toMatchObject({
+    lightOpacityRef:get(input).lightOpacityRef,dark:get(input).dark,
+  })
+  expect(after.find(t=>t.id===input)?.light).toBe('neutral/25')
+  expect(after.find(t=>t.id===input+'Contrast')?.light).toBe(contrast)
+  resetAppearanceReference(reopened,input,'light')
+  expect(buildTheme(reopened,'light').generated.canonicalTheme.find(t=>t.id===input)).toEqual(get(input))
 },60000)

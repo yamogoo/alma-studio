@@ -1,5 +1,5 @@
 import {expect,it,beforeAll} from 'vitest'
-import {initialize,newThemeRevision,previewThemeMigration,surfaceContracts,reviewProminence,
+import {initialize,surfaceContracts,reviewProminence,
   generateTokenDocument,normalizeEditorConfig,readRegistry,webFiles,type ThemeBuilderConfig} from '../src'
 import {gradientRoot} from '../src/editor/gradientRegistry'
 import {validateSurfacePath} from '../src/editor/surfaceContract'
@@ -9,7 +9,7 @@ let base:ThemeBuilderConfig
 const control='theme/default/archetypes/controlSurface/intent/action/treatment/solid'
 const card='theme/default/archetypes/cardSurface/intent/neutral/treatment/outline'
 const hover='/state/hover/background'
-beforeAll(()=>{base=newThemeRevision(initialize({}).config)},90000)
+beforeAll(()=>{base=initialize({}).config},90000)
 
 it('keeps CardSurface materials independent of state channels and optional ControlSurface levels',()=>{
   const cfg=structuredClone(base)
@@ -17,7 +17,7 @@ it('keeps CardSurface materials independent of state channels and optional Contr
   expect(contracts.cardSurface.axes).toEqual(['intent','treatment','material','state'])
   expect(contracts.controlSurface.axes).toEqual(['intent','treatment','state'])
   expect(contracts.cardSurface.materials).toContain('liquidGlass')
-  expect('prominence' in contracts.controlSurface && contracts.controlSurface.prominence.values).toEqual([])
+  expect(contracts.controlSurface).not.toHaveProperty('prominence')
   const doc=generateTokenDocument(cfg)
   expect(doc.theme.some(row=>row.id.includes('/prominence/'))).toBe(false)
   expect(doc.theme.find(row=>row.id===card+hover)).toBeDefined()
@@ -46,32 +46,25 @@ it('keeps Solid readable across control and card states with independent zero of
   expect(pairs.some(pair=>pair.foreground.includes('/cardSurface/')&&pair.status==='pass')).toBe(true)
   return pairs.find(pair=>pair.foreground===foreground&&pair.mode===mode)!.ratio!
  }
- const before=ratio('light')
+ const light=ratio('light')
+ const dark=ratio('dark')
  solid.foregroundToneOffset=2
- expect(ratio('light')).toBeGreaterThan(before)
+ expect(ratio('light')).toBe(light)
+ expect(ratio('dark')).toBeGreaterThan(dark)
 },90000)
 
-it('reviews both directions atomically, retaining authored branches and disallowing Medium',()=>{
+it('rejects retired prominence transitions without mutating authored branches',()=>{
   const cfg=structuredClone(base)
   cfg.axes!.appearance.light.backgroundSources={[control+hover]:{type:'gradient',ref:gradientRoot+'meadow'}}
   const source=structuredClone(cfg)
-  const on=reviewProminence(cfg,true).candidate!
-  expect(cfg).toEqual(source)
-  const contract=surfaceContracts(on)!.controlSurface
-  expect('prominence' in contract && contract.prominence.values).toEqual(['low','high'])
-  const high=control+'/prominence/high'+hover
-  const low=control+'/prominence/low'+hover
-  const active=on.axes!.appearance.light.backgroundSources!
-  expect(active[high]).toEqual(active[low])
-  active[high].opacityRef='opacity/24'
-  expect(reviewProminence(on,false).conflicts).toContain(control+hover)
-  const off=reviewProminence(on,false,'low').candidate!
-  expect(off.axes!.appearance.light.backgroundSources).toEqual(cfg.axes!.appearance.light.backgroundSources)
-  expect(JSON.stringify(off.compatibility?.controlSurfaceTransitions)).toContain(high)
-  expect(generateTokenDocument(off).theme.some(t=>t.id.includes('/prominence/'))).toBe(false)
-  const old=initialize({}).config
-  old.axes!.appearance.light.colorOverrides[control+'/prominence/medium'+hover]='accent/500'
-  expect(previewThemeMigration(old).candidate).toBeUndefined()
+  for(const enabled of [true,false]){
+    expect(()=>reviewProminence(cfg,enabled)).toThrow(/no Surface Prominence/)
+    expect(cfg).toEqual(source)
+  }
+  for(const level of ['low','medium','high']){
+    expect(()=>validateSurfacePath(control+'/prominence/'+level+hover,cfg.themes.revision!)).toThrow()
+  }
+  expect(generateTokenDocument(cfg).theme.some(t=>t.id.includes('/prominence/'))).toBe(false)
 },90000)
 
 it('validates typed sources, contextual contrast, inheritance, generated CSS and state-specific paint',()=>{

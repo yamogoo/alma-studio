@@ -1,5 +1,5 @@
 import {visualRow,visualBase,setVariantValue} from './visualStates'
-import {archetypeColorPath,keyColorReference} from './keyColorReference';
+import {archetypeColorPath,isClassicChannel,keyColorReference} from './keyColorReference';
 import { assertBinding, tokenKind } from '@alma-tokens/tokens/recipe-token-kinds';
 /** UI commands write existing configuration records, never resolved values. */
 import type {ResolvedAlias,ThemeBuilderConfig,ThemeMode} from './domain';
@@ -22,11 +22,12 @@ export function writeAppearanceReference(config:ThemeBuilderConfig,token:Resolve
  if(visualRow(config,identity))return setVariantValue(config,identity,mode,reference)
  const revision=config.themes.revision
  if(revision?.version===51&&archetypeColorPath(identity)&&
-   (archetypeColorPath(reference)||archetypeColorPath(token[mode])||reference.startsWith('#')||
+   (isClassicChannel(identity)||archetypeColorPath(reference)||archetypeColorPath(token[mode])||reference.startsWith('#')||
      identity.startsWith('themes/extends/')||revision.relative?.[identity]?.[mode]||(!semanticAxes(identity).state&&!appearanceMapping(config,identity)))){
    const mappings=revision.relative??={}
    const prior=mappings[identity]?.[mode]
-   const opacityRef=prior?.mode==='manual'?prior.opacityRef:undefined
+   const opacityRef=prior?.mode==='manual'?prior.opacityRef:
+     isClassicChannel(identity)?token[`${mode}ColorValue`]?.opacityRef??token[`${mode}OpacityRef`]:undefined
    ;(mappings[identity]??={})[mode]={mode:'manual',ref:reference,...opacityRef?{opacityRef}:{}}
    return
  }

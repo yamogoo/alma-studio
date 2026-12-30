@@ -1,11 +1,11 @@
 import {expect,it} from 'vitest'
-import {initialize,buildTheme,generateTokenDocument,newThemeRevision} from '../src'
+import {initialize,buildTheme,generateTokenDocument} from '../src'
 import {resetInteractiveValue} from '../src/editor/interactiveInheritance'
 import {writeAppearanceReference} from '../src/editor/tokenAuthoringMutations'
 import {deriveSurfaceBorders} from '../src/editor/surfaceBorder'
 import type {ColorToken,ResolvedAlias} from '../src/editor/domain'
 
-const root='theme/default/models/surface/intent/action/treatment/solid/prominence/low/state/'
+const root='theme/default/archetypes/controlSurface/intent/action/treatment/solid/state/'
 const seed=root+'default/foreground'
 const target=root+'disabled/foreground'
 it('uses the adjusted same-channel Default, then honors a mode override until reset',()=>{
@@ -49,8 +49,8 @@ it('resolves role aliases on sparse scales, clamps offsets and rejects cycles',(
  expect(read).toThrow(/Cyclic/)
 })
 
-it('keeps the exact facet path for ControlSurface and CardSurface in Core 45',()=>{
- const config=newThemeRevision(initialize({}).config)
+it('keeps the exact facet path for ControlSurface and CardSurface in the current Core',()=>{
+ const config=initialize({}).config
  const theme=buildTheme(config,'dark').generated.canonicalTheme
  for(const owner of ['controlSurface','cardSurface']){
   const leaves=theme.filter(t=>t.id.startsWith('theme/default/archetypes/'+owner+'/')&&t.id.includes('/state/disabled/')&&t.stateSource)
@@ -68,8 +68,7 @@ it('keeps strict contrast repair from linking Default back to automatic Disabled
   writeAppearanceReference(config,{id,label:id,light:'action/0',dark:'action/0'},'light','action/500')
  }
  const doc=generateTokenDocument(config)
- const high=seed.replace('/low/','/high/')
- const foreground=doc.theme.find(row=>row.id===high)!
- expect(foreground.light.colorRef).not.toBe(high.replace('/default/foreground','/disabled/foreground'))
+ const foreground=doc.theme.find(row=>row.id===seed)!
+ expect(foreground.light.colorRef).not.toBe(target)
  expect(doc.contrast.find(row=>row.foreground===seed&&row.mode==='light')).toMatchObject({status:'fail',minimum:7})
 },30000)

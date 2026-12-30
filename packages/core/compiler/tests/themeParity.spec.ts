@@ -1,5 +1,5 @@
 import {expect,it,beforeAll} from 'vitest'
-import {initialize,buildTheme,newThemeRevision,normalizeEditorConfig,validateThemeParity,type ThemeBuilderConfig} from '../src'
+import {initialize,buildTheme,normalizeEditorConfig,validateThemeParity,type ThemeBuilderConfig} from '../src'
 import {exportAppearances} from '../src/editor/tokenIo'
 import {metaColors,metaColorPath,renameKeyColor,replaceKeyColor,saveKeyColors} from '../src/editor/metaColors'
 import {scopeRegistry} from '../src/editor/scopeColors'
@@ -7,7 +7,7 @@ import {emptyScopes} from '../src/editor/themeScopes'
 import {generateColorRoles} from '../src/editor/domain'
 
 let base:ThemeBuilderConfig
-beforeAll(()=>{base=newThemeRevision(initialize({}).config)},90000)
+beforeAll(()=>{base=initialize({}).config},90000)
 
 it('reports missing, extra, duplicate, mistyped and mismatched collections against Light',()=>{
   const light=[{id:'meta.color.identity',type:'color'},{id:'control.radius',type:'borderRadius'}]
@@ -57,16 +57,17 @@ it('propagates structural edits across all themes and preserves inherited tokens
     expect(scopeRegistry(current,roles).values(theme)).not.toHaveProperty('brand-new')
 },90000)
 
-it('rejects colliding replacements without touching existing overrides or the historical pin',()=>{
+it('rejects colliding replacements without touching existing overrides or mandatory Meta colors',()=>{
   const draft=structuredClone(base)
+  saveKeyColors(draft,[...metaColors(draft),{name:'brand',light:'accent/500',dark:'accent/400'}])
   draft.themes.default!.scopes={...emptyScopes(),definitions:[
-    {id:'custom',domain:'ui',name:'Custom',values:{accent:'accent/500',action:'action/400'}}
+    {id:'custom',domain:'ui',name:'Custom',values:{brand:'accent/500',action:'action/400'}}
   ]}
   const before=structuredClone(draft)
-  expect(()=>replaceKeyColor(draft,'accent','action')).toThrow(/Conflicting/)
+  expect(()=>replaceKeyColor(draft,'brand','action')).toThrow(/Conflicting/)
   expect(draft).toEqual(before)
-  const legacy=initialize({}).config
-  expect(()=>renameKeyColor(legacy,'accent','other')).toThrow()
+  expect(()=>renameKeyColor(draft,'accent','other')).toThrow(/Mandatory/)
+  expect(draft).toEqual(before)
 },90000)
 
 it('keeps starter Meta colors independent of intents and restores authored inventories',()=>{
@@ -74,10 +75,13 @@ it('keeps starter Meta colors independent of intents and restores authored inven
   const colors=initial.themes.default!.meta!.color!
   expect(colors['action-contrast']).toMatchObject({light:'action/400',dark:'action/600',description:expect.stringContaining('tonal alternative')})
   expect(colors['action-inverse']).toMatchObject({light:'action/800',dark:'action/200'})
-  expect(JSON.stringify(initial.themes.surfaceBases)).not.toContain('action-contrast')
-  delete colors['action-contrast']
-  colors.action.description='Author copy'
+  const bases=structuredClone(initial.themes.surfaceBases)
+  saveKeyColors(initial,[...metaColors(initial),{name:'brand',light:'accent/500',dark:'accent/400'}])
+  expect(initial.themes.surfaceBases).toEqual(bases)
+  replaceKeyColor(initial,'brand')
+  expect(initial.themes.surfaceBases).toEqual(bases)
+  initial.themes.default!.meta!.color!.action.description='Author copy'
   const restored=initialize({draft:{version:2,config:initial}}).config
-  expect(restored.themes.default!.meta!.color!).not.toHaveProperty('action-contrast')
+  expect(restored.themes.default!.meta!.color!).not.toHaveProperty('brand')
   expect(restored.themes.default!.meta!.color!.action.description).toBe('Author copy')
 },90000)
