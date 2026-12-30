@@ -62,3 +62,4 @@ export * from './editor/workbench/product/contracts/build'
 
 export { productArtifact, dependencyIndex, traceDependencies, type ProductUsage, type DependencyIndex } from './editor/dtcg/tokenClosure'
 export * from './editor/dtcg/interoperability'
+export * from './editor/appearanceSections'

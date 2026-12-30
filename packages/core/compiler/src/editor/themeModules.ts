@@ -122,7 +122,9 @@ export function moduleOverrides(config:ThemeBuilderConfig,module:ThemeModuleId,t
 export function appearanceScopes(config:ThemeBuilderConfig,id:string,source=config.themes.default?.scopes??emptyScopes()):ThemeScopes{
   const owner=config.axes?.appearance[id]
   if(owner?.sections&&!owner.sections.includes('extensions'))return emptyScopes()
-  const definitions=source.definitions.filter(def=>!def.appearanceId||def.appearanceId===id)
+  const local=owner?.localSections?.includes('extensions')
+  const definitions=source.definitions.filter(def=>def.appearanceId===id||!local&&!def.appearanceId)
+  if(local)return {...emptyScopes(),definitions}
   if(definitions.length===source.definitions.length)return source
   const hidden=new Set(source.definitions.filter(def=>def.appearanceId&&def.appearanceId!==id).map(def=>def.id))
   const rootThemes=Object.fromEntries(Object.entries(source.rootThemes).filter(([,target])=>!hidden.has(target)))
@@ -138,4 +140,14 @@ export function appearanceConfig(config:ThemeBuilderConfig,id:string){
   const modules=effectiveModules(config,id)
   const scopes=appearanceScopes(config,id)
   return {...config,themes:{...config.themes,modules,default:{...config.themes.default,scopes}}}
+}
+
+
+export function assignedThemeModules(config:ThemeBuilderConfig,id:string){
+ const mode=config.axes?.appearance[id]
+ if(!mode||mode.sections&&!mode.sections.includes('modules'))return []
+ return themeModuleIds.filter(key=>{
+   const assignment=mode.modules?.[key]
+   return assignment===undefined?!mode.localSections?.includes('modules')&&!!config.themes.modules[key]:assignment!==null
+ })
 }

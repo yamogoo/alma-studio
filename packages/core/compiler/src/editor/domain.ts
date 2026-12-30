@@ -1490,7 +1490,8 @@ export function activeCodeRoles(code: ThemeModules["code"]) {
 /** Legacy projects inherit the shared settings. Reading an appearance never assigns a module. */
 export function effectiveModules(config:ThemeBuilderConfig,id:string):ThemeModules {
   const appearance=config.axes?.appearance[id]
-  const source=config.themes.modules
+  const source:ThemeModules=appearance?.localSections?.includes('modules')
+    ?{version:1,code:{enabled:false}}:config.themes.modules
   if(!appearance)return source
   if(appearance.sections&&!appearance.sections.includes('modules'))return {version:1,code:{enabled:false}}
   if(!appearance.modules)return source

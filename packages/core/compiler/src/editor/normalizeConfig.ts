@@ -436,6 +436,10 @@ function validateAppearanceOwnership(config:ThemeBuilderConfig){
   }
   if(sections!==undefined&&(!Array.isArray(sections)||new Set(sections).size!==sections.length||
    sections.some(section=>!['appearance','modules','extensions'].includes(section))))throw Error('Invalid appearance sections '+mode.id)
+  const local=mode.localSections
+  if(local!==undefined&&(!Array.isArray(local)||new Set(local).size!==local.length||
+    local.some(section=>!['modules','extensions'].includes(section)||!sections?.includes(section))))
+    throw Error('Invalid local section ownership '+mode.id)
   if(modules===undefined)continue
   if(!modules||typeof modules!=='object'||Array.isArray(modules))throw Error('Invalid module assignments '+mode.id)
   for(const [id,entry] of Object.entries(modules)){

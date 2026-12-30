@@ -18,6 +18,8 @@ export type PlatformModeId="web"|"desktop"|"mobile"|"hmi";
 export interface AppearanceMode {
   owner?:{id:string;label:string}
   sections?:AppearanceSection[]
+  /** Newly created sections do not opt into legacy project-wide contributions. */
+  localSections?:Array<'modules'|'extensions'>
   opacityOverrides?:Record<string,import('./domain').AlphaSelection>
   modules?:Partial<Record<ThemeModuleId,ModuleAssignment|null>>
   backgroundSources?:Record<string,import('@alma-tokens/tokens/backgrounds').BackgroundSource>;id:AppearanceModeId;label:string;colorMode:"light"|"dark";colorOverrides:Record<string,string>; backgrounds?:Record<string,BackgroundAppearance>; backgroundLayers?:import('@alma-tokens/tokens/backgrounds').BackgroundBindings; inherits?:"light"|"dark";typographyOverrides?:Partial<Pick<ThemeBuilderConfig["typography"],"sansFont"|"displayFont"|"monoFont"|"baseSize"|"lineHeightMode">>}
