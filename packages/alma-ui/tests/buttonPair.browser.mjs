@@ -1,6 +1,5 @@
-import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { pair } from './kitPair.mjs'
+import { pair, compare } from './kitPair.mjs'
 
 const { fixture, registry, mount } = await pair('button')
 const recipe = registry.componentRecipes.find(r => r.id === fixture.component)
@@ -115,22 +114,4 @@ async function exercise(page, kit) {
   return result
 }
 
-const browser = await chromium.launch()
-try {
-  const issues = []
-  const runs = {}
-  for (const kit of ['react', 'vue']) {
-    const page = await browser.newPage({ reducedMotion: 'reduce' })
-    page.on('pageerror', error => issues.push(error.message))
-    runs[kit] = await exercise(page, kit)
-    await page.close()
-    assert.deepEqual(issues, [])
-    console.log(kit, examples.length, 'examples across appearance and density, activation and composition passed')
-  }
-  for (const [index, run] of runs.react.entries()) for (const [i, values] of run.entries()) {
-    assert.deepEqual(values, runs.vue[index][i], 'context ' + index + ' ' + examples[i].id)
-  }
-  console.log('Button pair revision', fixture.revision, 'passed')
-} finally {
-  await browser.close()
-}
+await compare(fixture, examples, exercise)

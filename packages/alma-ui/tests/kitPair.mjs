@@ -1,3 +1,4 @@
+import { chromium } from 'playwright'
 import { build } from 'vite'
 import { build as bundle } from 'esbuild'
 import { readFile } from 'node:fs/promises'
@@ -43,5 +44,34 @@ export async function pair(component) {
     await host.waitFor()
     return host
   }
-  return { fixture, registry, mount }
+  async function standaloneVue(page) {
+    await page.setContent('<div id="app"></div>')
+    await page.addStyleTag({ content: kits.vue.base })
+    await page.addScriptTag({ content: kits.vue.script })
+    await page.evaluate(() => window.Pair.standalone())
+  }
+  return { fixture, registry, mount, standaloneVue }
+}
+
+export async function compare(fixture, examples, exercise) {
+  const browser = await chromium.launch()
+  try {
+    const issues = []
+    const runs = {}
+    for (const kit of ['react', 'vue']) {
+      const context = await browser.newContext({ reducedMotion: 'reduce' })
+      const page = await context.newPage()
+      page.on('pageerror', error => issues.push(error.message))
+      runs[kit] = await exercise(page, kit)
+      await context.close()
+      assert.deepEqual(issues, [])
+      console.log(kit, examples.length, 'examples across appearance and density, activation and composition passed')
+    }
+    for (const [index, run] of runs.react.entries()) for (const [i, values] of run.entries()) {
+      assert.deepEqual(values, runs.vue[index][i], 'context ' + index + ' ' + examples[i].id)
+    }
+    console.log(fixture.component, 'pair revision', fixture.revision, 'passed')
+  } finally {
+    await browser.close()
+  }
 }

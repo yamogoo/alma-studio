@@ -1,0 +1,22 @@
+{
+  "component": "Input",
+  "revision": 1,
+  "upstream": "input",
+  "owner": "inputSurface",
+  "parts": ["root", "input", "leading", "trailing", "icon", "placeholder", "label", "description", "message", "clear", "stepper", "stepButton"],
+  "channels": ["background", "foreground", "border", "placeholder"],
+  "sizes": ["sm", "md", "lg"],
+  "intents": ["neutral", "inverse"],
+  "treatments": ["solid", "outline", "transparent"],
+  "states": ["default", "hover", "focused", "pressed", "disabled"],
+  "validation": ["none", "invalid", "warning", "success", "info"],
+  "feedback": {"invalid":"error", "warning":"warning", "success":"success", "info":"info"},
+  "geometry": "control",
+  "composition": {"initial":"inputSurface.neutral.outline.default.fg", "local":"inputSurface.neutral.outline.disabled.fg", "changed":"feedback.success.foreground.default", "reset":"feedback.success.foreground.default"},
+  "cases": [
+    {"id":"title", "label":"Title", "controlled":true, "intent":"neutral", "size":"md", "treatment":"outline"},
+    {"id":"search", "label":"Search", "intent":"inverse", "size":"lg", "treatment":"solid", "defaultValue":"Find"},
+    {"id":"readonly", "label":"Identifier", "readOnly":true, "defaultValue":"Saved", "intent":"neutral", "size":"sm", "treatment":"transparent"},
+    {"id":"blocked", "label":"Disabled", "disabled":true, "intent":"neutral", "size":"md", "treatment":"solid"}
+  ]
+}

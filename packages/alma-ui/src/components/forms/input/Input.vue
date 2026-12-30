@@ -153,6 +153,7 @@ defineExpose({
     :class="[`${dsPrefix}-input`, $attrs.class]"
     :style="[intentStyle, $attrs.style as CSSProperties]"
     :data-state="$attrs['data-state']"
+    :data-static-state="$attrs['data-static-state']"
     :data-size="size ?? components.Input.size"
     :data-radius-strategy="radiusStrategy"
     :data-type="type"
@@ -160,6 +161,7 @@ defineExpose({
     :data-disabled="disabled || undefined"
     :data-validation="invalid ? 'invalid' : success ? 'success' : warning ? 'warning' : info ? 'info' : 'none'"
     :data-intent="selection.intent ?? (policy ? undefined : selection.presentation)"
+    :data-surface-owner="isClassicVersion(policy?.revision) ? 'inputSurface' : undefined"
     :data-presentation="policy ? selection.presentation : undefined"
     :data-treatment="treatment ?? components.Input.treatment"
     :data-prominence="level"
@@ -167,7 +169,7 @@ defineExpose({
     :data-invalid="!!invalid"
     :data-success="!!success"
   >
-    <span v-if="$slots['leading-slot']" :class="`${dsPrefix}-input__leading-slot`"><slot name="leading-slot" /></span>
+    <span v-if="$slots['leading-slot']" :class="`${dsPrefix}-input__leading-slot ${dsPrefix}-input__leading`"><slot name="leading-slot" /></span>
     <span v-if="as === 'button'" :class="`${dsPrefix}-input__trigger-label`">{{ String(value).length ? value : $attrs.placeholder }}</span>
     <slot v-else-if="$slots.control" name="control" />
     <ArkField.Input v-else as-child :model-value="value">
@@ -203,7 +205,7 @@ defineExpose({
       :decrement-disabled="decrementBlocked"
       @step="stepNumber"
     />
-    <span v-if="$slots['trailing-slot']" :class="`${dsPrefix}-input__trailing-slot`"><slot name="trailing-slot" /></span>
+    <span v-if="$slots['trailing-slot']" :class="`${dsPrefix}-input__trailing-slot ${dsPrefix}-input__trailing`"><slot name="trailing-slot" /></span>
   </component>
 </template>
 <style src="../../../styles/recipes/input.scss" lang="scss" />
