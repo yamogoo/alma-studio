@@ -10,17 +10,17 @@ it('resolves and validates a component with an explicit catalog in Node', () => 
   expect(api.validateComposition(product,{ ...context, catalog:{} }).length).toBeGreaterThan(0)
 })
 
-it('keeps Core 44 and produces the same web output after a registry round trip', () => {
-  const config=api.normalizeEditorConfig(api.defaultConfig())
+it('keeps current Core and produces the same web output after a registry round trip', () => {
+  const config=api.initialize({}).config
   const registry=api.readRegistry(config)
-  expect(registry.coreVersion).toBe(44)
+  expect(registry.coreVersion).toBe(api.latestCoreRevision)
   const types=new Map(registry.tokens.map(t=>[t.metadata.id,t.semanticType]))
   expect(types.size).toBe(registry.tokens.length)
   expect(types.get('zIndex/0')).toBe('zIndex')
   expect(types.get('platform/interaction/minTargetSize')).toBe('sizing')
   expect(types.get('typography/config/baseSize')).toBe('fontSize')
   expect(types.get('typography/config/lineHeightStep')).toBe('dimension')
-  expect(types.get('theme/default/composed/modal/footer/inset/inline')).toBe('spacing')
+  expect(types.get('theme/default/composed/panel/inset')).toBe('spacing')
   expect(registry.diagnostics.filter(d=>d.code==='unclassified-dimension')).toEqual([])
   const css=api.registryStylesheet(registry,{prefix:'alma'},'css')
   expect(css).toContain('--alma-')

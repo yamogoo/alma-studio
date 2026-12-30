@@ -1,10 +1,10 @@
 import {it,expect} from 'vitest'
 import {applyConfiguration,defineConfig,defineProductDS,resolveModules,moduleRegistry,availableFiles,
-  collectAssets,defaultConfig,normalizeEditorConfig,resolveAssetImage,datasetReferences} from '../src'
+  collectAssets,initialize,normalizeEditorConfig,resolveAssetImage,datasetReferences} from '../src'
 import {paintLibrary} from '../src/editor/backgroundLayers'
 import {libraryDeclarations} from '@alma-tokens/tokens/backgrounds'
 
-const legacy=normalizeEditorConfig(defaultConfig())
+const legacy=initialize({}).config
 const config=defineConfig({modules:{userAvatars:true,cardImages:true,cardBanners:true}})
 const base={...legacy,...config}
 it('keeps pinned theme modules and resolves sparse activation independently',()=>{

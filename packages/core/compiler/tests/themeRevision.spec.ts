@@ -1,23 +1,17 @@
 import { expect, it } from 'vitest'
 import {
-  defaultConfig, normalizeEditorConfig, generateTokenDocument, themeTypography, effectiveIntents,
-  intentDefinitions, patternStep, previewThemeMigration, surfaceAxes, type ThemeRevision,
+  initialize, normalizeEditorConfig, generateTokenDocument, themeTypography, effectiveIntents,
+  intentDefinitions, patternStep, surfaceAxes,
 } from '../src'
 import { themeRegistry, emptyScopes } from '../src/editor/themeScopes'
-import { generateTypography } from '../src/editor/domain'
+import { generateTypography, generateColors } from '../src/editor/domain'
 import { resolveThemeAxes } from '../src/editor/themeAxes'
 import { colorManifest } from '../src/editor/runtimeColors'
-import { createColorRuntime, generateColors } from '@alma-tokens/colors'
+import { createColorRuntime } from '@alma-tokens/colors'
 
-const historical = normalizeEditorConfig(defaultConfig())
-const fresh = () => {
-  const config=structuredClone(historical)
-  config.schemaVersion=50
-  config.themes.revision={version:45,origin:'new'}
-  return config
-}
+const fresh=()=>initialize({}).config
 it('resolves geometry once for light and dark, with independent inherited font sizes and reset',()=>{
-  const config=newThemeRevision(historical),foundation=structuredClone(config.typography)
+  const config=fresh(),foundation=structuredClone(config.typography)
   const geometry={typography:{base:{fontFamily:'Geist'},roles:{code:{fontFamily:'Geist Mono'}},sizes:{'body-md':{fontSize:22}}}}
   config.themes.default={...config.themes.default,geometry}
   for(const appearance of ['light','dark']){
@@ -45,14 +39,15 @@ it('resolves geometry once for light and dark, with independent inherited font s
 it('restores flags independently, validates defaults and restricts ProductDS without rewriting the local source',()=>{
   const c=fresh()
   const active=()=>intentDefinitions(c,'controlSurface').filter(d=>d.active).map(d=>d.name)
-  expect(active()).not.toContain('neutral')
-  expect(active().filter(name=>name.endsWith('-inverse'))).toEqual(['action-inverse'])
+  const defaults=active()
+  expect(defaults).toEqual(expect.arrayContaining(['neutral','action','inverse']))
+  const revision=c.themes.revision!
+  revision.surfaces={controlSurface:{intents:['neutral','action','accent']}}
+  expect(active()).toEqual(expect.arrayContaining(['action','neutral','accent']))
+  expect(active()).not.toContain('inverse')
   expect(intentDefinitions(c,'cardSurface').find(d=>d.name==='neutral')?.active).toBe(true)
-  const patch={action:{enabled:false,generateInverse:true}}
-  c.themes.revision!.generation={controlSurface:patch}
-  expect(active()).not.toContain('action-inverse')
-  patch.action.enabled=true
-  expect(active()).toContain('action-inverse')
+  delete revision.surfaces
+  expect(active()).toEqual(defaults)
   const available=intentDefinitions(c,'controlSurface')
   const ui={supported:['action','accent'],defaultIntent:'accent'}
   expect(effectiveIntents(available,ui,{supported:['accent']}).values).toEqual(['accent'])
@@ -61,21 +56,16 @@ it('restores flags independently, validates defaults and restricts ProductDS wit
   expect(()=>effectiveIntents(available,ui,{supported:['danger']})).toThrow(/expand/)
   expect(ui.supported).toEqual(['action','accent'])
 })
-it('keeps Core pins and blocks explicit medium without selecting a substitute',()=>{
-  const {candidate,defaults}=previewThemeMigration(historical)
-  expect(defaults).toEqual({button:'high',input:'low'})
-  expect(candidate?.themes.revision?.generation?.controlSurface?.neutral.enabled).toBe(true)
-  expect(historical.schemaVersion).toBe(49)
-  expect(historical.themes.revision).toBeUndefined()
-  const authored=structuredClone(historical)
-  authored.themes.componentOverrides=[{...authored.themes.aliases[0],id:'theme/default/control/button/intent/action/treatment/solid/prominence/medium/state/default/background'}]
-  expect(previewThemeMigration(authored).candidate).toBeUndefined()
-  const revision:ThemeRevision={version:45,origin:'new'}
+it('rejects retired prominence without changing the current pin',()=>{
+  const config=fresh()
+  const revision=config.themes.revision!
   expect(surfaceAxes('controlSurface',revision)).toEqual(['intent','treatment','state'])
-  revision.prominence={enabled:true,defaultValue:'low'}
-  expect(surfaceAxes('controlSurface',revision)).toContain('prominence')
   expect(surfaceAxes('cardSurface',revision)).toEqual(['intent','treatment','material','state'])
-},30000)
+  revision.prominence={enabled:true,defaultValue:'low'}
+  expect(()=>surfaceAxes('controlSurface',revision)).toThrow(/Core 51 has no Surface Prominence/)
+  expect(revision.version).toBe(51)
+  expect(revision.prominence).toEqual({enabled:true,defaultValue:'low'})
+})
 it('traverses registered steps without assuming equal spacing',()=>{
   const steps=[0,15,110,230,500,750,1000]
   expect(patternStep(steps,15,1,'forward')).toBe(110)
@@ -89,16 +79,16 @@ it('retains distributions through config serialization and runtime seed changes'
   c.colors.profile='hct'
   c.colors.distribution={type:'power',exponent:2}
   const config=normalizeEditorConfig(JSON.parse(JSON.stringify(c)))
-  expect(config.schemaVersion).toBe(50)
+  expect(config.schemaVersion).toBe(c.schemaVersion)
   const manifest=colorManifest(config.colors,'alma')
   const runtime=createColorRuntime({manifest})
   runtime.set('accent','#284761')
   const source=config.colors.sources.find(s=>s.id===manifest.roles.accent.seedId)!
   const tokens=generateColors({...config.colors,sources:[{...source,hex:'#284761'}]})
+  expect(tokens.some(t=>t.supplemental&&t.step===550)).toBe(true)
   expect(runtime.getScale('accent').solid).toEqual(Object.fromEntries(tokens.map(row=>[row.step,row.hex])))
 })
 
-import {initialize} from '../src'
 it('resolves field dependencies to public channels on the current revision',()=>{
   const config=initialize({}).config
   const original=structuredClone(config)
@@ -111,18 +101,19 @@ it('resolves field dependencies to public channels on the current revision',()=>
     expect(row[mode].colorRef).not.toMatch(/control\/input|prominence/)
   }
 },30000)
-import { newThemeRevision } from '../src'
-it('removes public neutral from new themes, leaving mandatory Input bindings intact',()=>{
-  const config=newThemeRevision(historical)
+it('exposes neutral on both control and field surfaces without obsolete paths',()=>{
+  const config=fresh()
   const document=generateTokenDocument(config,true)
   const paths=document.theme.map(r=>r.id)
-  expect(paths.filter(p=>p.includes('/controlSurface/intent/neutral/'))).toHaveLength(0)
+  for(const owner of ['controlSurface','inputSurface'])
+    expect(paths).toContain('theme/default/archetypes/'+owner+'/intent/neutral/treatment/solid/state/default/background')
+  expect(paths.some(p=>p.includes('/control/input/'))).toBe(false)
   expect(paths.filter(p=>p.includes('/prominence/'))).toHaveLength(0)
   expect(JSON.stringify(document.componentRecipes)).not.toContain('prominence')
   expect(document.issues.filter(i=>i.severity==='error')).toEqual([])
-  expect(document.contrast.filter(c=>c.foreground.includes('/control/')&&c.status==='unchecked')).toEqual([])
+  expect(document.contrast.filter(c=>c.foreground.includes('/inputSurface/')&&c.status==='unchecked')).toEqual([])
   expect(document.colorRoles.some(r=>r.name==='neutral/500')).toBe(true)
-  expect(paths.some(p=>p.includes('/intent/action-inverse/'))).toBe(true)
+  expect(paths.some(p=>p.includes('/controlSurface/intent/inverse/'))).toBe(true)
 },30000)
 
 import {writeAppearanceReference,resetAppearanceReference} from '../src/editor/tokenAuthoringMutations'
@@ -174,43 +165,33 @@ it('preserves appearance-specific Button foreground values through project reope
 
 import {inputIntents} from '../src'
 import {selectRecipeStyles} from '../src/editor/recipeStyles'
-it('uses internal channels without a public Input intent, preserving legacy presentation, validation and disabled precedence',()=>{
- const old=structuredClone(historical)
- old.components.recipeOverrides={version:1,appearances:{light:{Input:[{when:{intent:'plain'},set:{}}]}}}
- const config=newThemeRevision(old)
- expect(config.components.recipeOverrides?.appearances.light.Input[0].when).toEqual({presentation:'plain'})
- expect(old.components.recipeOverrides.appearances.light.Input[0].when).toEqual({intent:'plain'})
- config.themes.revision!.generation={components:{input:{supported:['accent','danger','warning','neutral']},button:{supported:['accent']}}}
- expect(inputIntents(config).names.sort()).toEqual(['accent','danger','warning'])
- expect(inputIntents(config,{supported:['danger']}).names).toEqual(['danger'])
- expect(()=>inputIntents(config,{supported:['action']})).toThrow(/expand/)
- const doc=generateTokenDocument(config)
- const recipe=doc.componentRecipes.find(r=>r.id==='Input')!
- const field=recipe.styles
- expect(field.defaults.intent).toBeUndefined()
- expect(field.defaults.presentation).toBe('primary')
- expect(Object.keys(field.variants.intent).sort()).toEqual(['accent','danger','warning'])
- expect(doc.theme.some(row=>row.id.includes('control/input/intent/action/'))).toBe(false)
+import {appliedField,fieldStates} from '../src/editor/validationPattern'
+it('preserves independent field presentation, validation and disabled precedence after reopen',()=>{
+ const config=fresh()
+ const input=config.themes.revision!.input!
+ input.assignments={neutral:{solid:{error:{fill:{source:'local',local:{default:{light:'danger/500',dark:'danger/400'}}}}}}}
+ expect(inputIntents(config).names).toEqual(['neutral','inverse'])
+ expect(inputIntents(config,{supported:['inverse']}).names).toEqual(['inverse'])
+ expect(()=>inputIntents(config,{supported:['action']})).toThrow(/Unavailable/)
+ const restored=initialize({draft:{version:2,config:structuredClone(config)}}).config
+ expect(restored.themes.revision!.input).toEqual(input)
+ const field=generateTokenDocument(restored).componentRecipes.find(r=>r.id==='Input')!.styles
+ expect(field.defaults).toMatchObject({intent:'neutral',presentation:'primary'})
+ expect(Object.keys(field.variants.intent).sort()).toEqual(['inverse','neutral'])
  const background=(selection:Record<string,string>)=>selectRecipeStyles(field,selection).root.background
- for(const state of field.statePriority){
+ expect([...field.statePriority].sort()).toEqual([...fieldStates].sort())
+ for(const state of fieldStates){
    const fallback=background({state})
-   expect(fallback).toEqual({token:'theme/default/control/input/treatment/solid/container/state/'+state+'/background'})
-   for(const presentation of ['plain','primary']){
-     expect(background({state,presentation})).toEqual(fallback)
-     expect(background({state,intent:presentation})).toEqual(fallback)
-   }
-   const explicit=background({state,intent:'accent'})
-   expect(JSON.stringify(explicit)).toContain('/intent/accent/')
-   const invalid=background({state,validation:'invalid',intent:'accent'})
-   expect(JSON.stringify(invalid)).toContain(state==='disabled'?'/intent/accent/':'/intent/danger/')
+   expect(fallback).toEqual({token:'theme/default/archetypes/inputSurface/intent/neutral/treatment/solid/state/'+state+'/background'})
+   for(const presentation of ['plain','primary'])expect(background({state,presentation})).toEqual(fallback)
+   expect(background({state,intent:'inverse'})).toEqual({token:'theme/default/archetypes/inputSurface/intent/inverse/treatment/solid/state/'+state+'/background'})
+   const invalid=background({state,validation:'invalid'})
+   const {id}=appliedField(restored,'neutral','solid','error','fill',state)
+   expect(invalid).toEqual(id?{token:id}:fallback)
+   if(state==='disabled')expect(invalid).toEqual(fallback)
+   if(state==='default')expect(invalid).not.toEqual(fallback)
  }
- expect(()=>background({intent:'neutral'})).toThrow(/Unavailable/)
  expect(()=>background({intent:'action'})).toThrow(/Unavailable/)
- const restored=previewThemeMigration(old).candidate!
- const migrated=generateTokenDocument(restored).componentRecipes.find(r=>r.id==='Input')!.styles
- expect(selectRecipeStyles(migrated).root.background).toEqual(background({}))
- expect(JSON.stringify(selectRecipeStyles(migrated,{intent:'neutral'}).root.background)).toContain('/intent/neutral/')
- expect(generateTokenDocument(old).componentRecipes.find(r=>r.id==='Input')!.styles.defaults.intent).toBe('primary')
 },60000)
 
 it('snapshots reactive palette distributions before creating the editor runtime',()=>{

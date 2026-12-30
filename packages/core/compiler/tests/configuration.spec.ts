@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { tokenClosure } from '../src/editor/dtcg/tokenClosure'
-import { readRegistry, applyConfiguration, defaultConfig, normalizeEditorConfig, configurationRoles, type ConfigurationPatch } from '../src'
-const core=normalizeEditorConfig(defaultConfig())
+import { readRegistry, applyConfiguration, initialize, configurationRoles, type ConfigurationPatch } from '../src'
+const core=initialize({}).config
 const [one,two]=core.colors.sources
 import { colorPrimitiveName } from '../src/editor/domain'
 const first=colorPrimitiveName(one.name),second=colorPrimitiveName(two.name)
@@ -52,6 +52,7 @@ it('keeps the complete authoring contract when a product export selects a subset
   expect(selected.length).toBeLessThan(ids.length)
   expect(registry.tokens.map(t=>t.metadata.id)).toEqual(ids)
   expect(configurationRoles(effective)).toEqual(configurationRoles(core))
-  expect(effective.colors.roles?.promo).toBe(first)
+  expect(effective.colors.roles?.promo).toBeUndefined()
+  expect(ids.some(id=>id.startsWith('colors/roles/promo/'))).toBe(false)
   expect(input).toEqual(core)
 },60000)

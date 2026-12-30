@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest'
-import { defaultConfig, normalizeEditorConfig } from '../src'
+import { initialize } from '../src'
 import { generateFoundations, generateThemeContract } from '../src/editor/domain'
 import { generateComponentContracts, resolveGeometryToken } from '../src/editor/tokenArchitecture'
 import { inspectGeometryEdit } from '../src/editor/geometryAuthoring'
 
 function project() {
-  const config = normalizeEditorConfig(defaultConfig())
+  const config = initialize({}).config
   const contracts = () => generateComponentContracts(config, generateThemeContract(config))
   const foundations = () => generateFoundations(config.foundations)
   const prepare = (path:string,value:string|number) =>

@@ -18,6 +18,7 @@ it('compiles sparse product settings on a pinned revision without altering anoth
  for(const key of ['color-palette-blue-500','color-role-accent-500','sizing-radius-2','typography-body-md-fontsize','sizing-stroke','sizing-spacing'])
    expect(next.overridesCss.includes(key),key).toBe(true)
  expect(next.overridesCss.includes('color-palette-gray-500:')).toBe(false)
+ expect(next.tokensCss).toContain('--alma-color-role-promo-500: var(--alma-color-palette-blue-500)')
  expect(next.tokensCss).toContain('--alma-brand-ink: var(--alma-color-role-promo-500)')
  expect(next.overridesCss.includes('promo')).toBe(false)
  expect(next.dependency).toEqual(pin)
