@@ -1,3 +1,4 @@
+import {geometryContext} from './themeFacets'
 import {disconnected} from './consumerScope'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {classicPath} from './classicAppearance'
@@ -124,6 +125,8 @@ export function recipeGeometryReference(component: ComponentDefinition, token: s
 export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:ComponentToken[],appearance:ResolvedAlias[],compositions:ComponentToken[],typography:TypographyRow[],foundations:readonly {name:string}[],effects:readonly {id:string}[]):ComponentRecipeRecord[]{
  if(disconnected(config))return []
  const geometryPaths=geometry.map(token=>token.id),appearancePaths=appearance.map(appearancePath);
+ // Local author coordinates enter recipes only through typed bindings.
+ const localGeometry=Object.keys(config.components.variants??{})
  const paths=[...geometryPaths,...appearancePaths,...compositions.map(token=>token.id)];
  const rows=config.themes.revision?legacyTypographyBindings:typographyRows[config.typography.model ?? 'advanced-ds'];
  const groups=new Map<string,keyof RecipeTokenReferences>();
@@ -183,7 +186,7 @@ export function componentRecipeRecords(config:ThemeBuilderConfig,geometry:Compon
   }):[];
   const tokenRefs:RecipeTokenReferences={
    foundations:[],effects:[],
-   geometry:geometryPaths.filter(path=>recipe.geometry.some(owner=>within(path,`component/default/archetypes/${owner}`))),
+   geometry:geometryPaths.filter(path=>!localGeometry.some(owner=>geometryContext(owner,path))&&recipe.geometry.some(owner=>within(path,`component/default/archetypes/${owner}`))),
    appearance:appearancePaths.filter(path=>bindingSources.has(path)||recipe.appearance.some(owner=>within(path,`theme/default/archetypes/${owner}`)||within(path,`theme/default/models/${owner}`))),
    composition:paths.filter(path=>compositionRoots.some(root=>within(path,root))),
    typography:typography.filter(row=>row.role===recipe.typography).map(row=>`typography/${row.id}`),

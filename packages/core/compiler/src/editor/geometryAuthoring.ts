@@ -1,3 +1,4 @@
+import {geometryContext,geometryPath,activeContext} from './themeFacets'
 import { assertBinding } from '@alma-tokens/tokens/recipe-token-kinds';
 import {geometryModelPath} from '../semanticPath';
 import type {ThemeBuilderConfig,GeometryReference} from './domain';
@@ -37,15 +38,31 @@ export function geometryCalibration(config:ThemeBuilderConfig,identity:string,de
  }};
 }
 
+export function geometryParent(config:ThemeBuilderConfig,path:string){
+ const owner=path.split('/').slice(0,4).join('/')
+ const matrix=config.components.variants?.[owner]
+ const key=geometryContext(owner,path)
+ if(matrix&&key&&activeContext(matrix,key))return geometryPath(owner,path,matrix.pairs[key].parent)
+}
+
 export function writeGeometryReference(config:ThemeBuilderConfig,token:ComponentToken,density:GeometryDensity,reference:string){
  assertBinding(token.id,reference);
  const override=config.components.overrides.find(record=>record.id===token.id);
  if(override){if(viewGeometryField(token.id)&&!override.density){override.reference=reference;delete override.value;}else{override.density??={};override.density[density]=reference;}override.origin='user';return}
+ if(geometryParent(config,token.id)){
+  config.components.overrides.push({id:token.id,origin:'user',density:{[density]:reference}})
+  return
+ }
  const calibration=geometryCalibration(config,token.id,density);if(!calibration)throw new Error('No editable calibration for '+token.id);calibration.set(reference);
 }
 
 /** A ComponentToken override is a whole record; its origin is not mode-scoped in the current schema. */
 export function resetGeometryReference(config:ThemeBuilderConfig,identity:string,density:GeometryDensity,profileReference:string){
+ const row=config.components.overrides.find(record=>record.id===identity)
+ if(row?.density&&geometryParent(config,identity)){
+  delete row.density[density]
+  if(Object.keys(row.density).length||row.reference||row.value!==undefined)return
+ }
  if(config.components.overrides.some(record=>record.id===identity)){config.components.overrides=config.components.overrides.filter(record=>record.id!==identity);return}
  geometryCalibration(config,identity,density)?.set(profileReference);
 }
@@ -67,7 +84,7 @@ export function inspectGeometryEdit(config:ThemeBuilderConfig, tokens:ComponentT
    return {value,apply:()=>{(config.foundations.values??={})[path]=value}}
  }
  if(!token || !path.startsWith('component/default/archetypes/') || !tokenKind(path))throw Error('Select an editable geometry source')
- if(!geometryCalibration(config,path,density)&&!config.components.overrides.some(row=>row.id===path))throw Error('Read-only geometry source')
+ if(!geometryParent(config,path)&&!geometryCalibration(config,path,density)&&!config.components.overrides.some(row=>row.id===path))throw Error('Read-only geometry source')
  if(typeof value!=='string'||!value || !foundations.some(item=>item.name===value)&&!value.startsWith('component/default/archetypes/'))
    throw Error('Select a compatible shared geometry reference')
  assertBinding(path,value)

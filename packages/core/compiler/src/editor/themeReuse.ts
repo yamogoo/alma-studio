@@ -181,7 +181,7 @@ export function reuseTheme({config,directory,id,action,label=''}:ReuseRequest){
      const schema=facets[target]
      if(original.elements)schema.elements=rebase(original.elements,parts)
      else delete schema.elements
-     if(original.matrix)schema.matrix={axes:structuredClone(original.matrix.axes),pairs:rebase(original.matrix.pairs,parts)}
+     if(original.matrix)schema.matrix={...structuredClone(original.matrix),pairs:rebase(original.matrix.pairs,parts)}
      if(original.states)schema.states=rebase(original.states,parts)
      if(linked){
        schema.parent=old
@@ -383,4 +383,32 @@ export function moveElement(input:ThemeBuilderConfig,id:string,destination:strin
      (prior.some(old=>old.key===key&&old.state===state)?' · retained':' · destination inheritance')),
    ...channels.map(path=>'Reserved · '+path)]
  return {config,id,diff}
+}
+
+/** Duplicate only the selected coordinate, including state policies and
+ * appearance-specific bindings. Keep all external typed references intact. */
+export function copyCoordinateSettings(config:ThemeBuilderConfig,owner:string,from:string,to:string){
+ const facet=config.themes.extended.facets?.[owner]
+ if(!facet?.matrix||from===to||!activeContext(facet.matrix,from)||!activeContext(facet.matrix,to))
+   throw Error('Choose two active combinations')
+ const policy=facet.states?.rows
+ const parts=authoredParts(config,owner)??(owner===scrollRoot?[owner+'/track',owner+'/thumb']:[owner])
+ for(const part of parts){
+   const source=part+(from?'/'+from:'')
+   const dest=part+(to?'/'+to:'')
+   const ids=new Map([[source,dest]])
+   if(policy?.[source])policy[dest]=rebase(policy[source],ids)
+   function copy<T>(records:Record<string,T>|undefined){
+     for(const [path,value] of Object.entries(records??{})){
+       if(!path.startsWith(source+'/'))continue
+       const suffix=path.slice(source.length+1)
+       if(!/^(?:state\/[^/]+\/)?[^/]+$/.test(suffix))continue
+       records![dest+'/'+suffix]=structuredClone(value)
+     }
+   }
+   for(const binding of Object.values(config.themes.revision?.appearanceBindings??{}))copy(binding)
+   copy(config.themes.revision?.relative)
+   copy(config.themes.transparency.overrides)
+   copy(config.themes.stateOverrides)
+ }
 }

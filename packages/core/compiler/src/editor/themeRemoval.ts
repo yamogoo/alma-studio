@@ -4,7 +4,7 @@ import {archetypeColorPath} from './keyColorReference'
 import {readRegistry} from './dtcg/registry'
 import {dependencyIndex} from './dtcg/tokenClosure'
 import {recipeDependencyIds} from './dtcg/recipes'
-import {initialContext,ownsFacetPath,assertMatrix,authoredParts,contextOf,contextPath,type PaintAxis} from './themeFacets'
+import {initialContext,ownsFacetPath,assertMatrix,authoredParts,contextOf,contextPath,geometryRoot,geometryContext,ownerMatrix,type VariantAxis} from './themeFacets'
 import {checkConsumers,transferChannelReferences} from './namedChannels'
 import {visualId,visualOrder} from './visualStates'
 import {removeElement,customRoot} from './themeDefinitions'
@@ -209,7 +209,7 @@ export function reviewThemeRestore({config,directory,id}:RemovalScope){
 export interface FacetOptionReview {
  config:ThemeBuilderConfig
  owner:string
- axis:PaintAxis
+ axis:VariantAxis
  key:string
  action:'disable'|'detach'|'delete'|'restore'
  consumers?:unknown
@@ -227,9 +227,10 @@ export function reviewFacetOption({config,owner,axis,key,action,consumers}:Facet
   const next=structuredClone(config)
   const {facets,tables}=next.themes.extended
   const facet=facets?.[owner]
-  const matrix=facet?.matrix
+  const geometry=owner.startsWith(geometryRoot)
+  const matrix=ownerMatrix(next,owner)
   const domain=matrix?.axes[axis]
-  if(config.themes.revision?.version!==51||!facet||!matrix||!domain?.choices.includes(key)||domain.initial===key)
+  if(config.themes.revision?.version!==51||!matrix||!domain?.choices.includes(key)||domain.initial===key)
     throw Error('Choose a non-default option')
   if(!['disable','detach','delete','restore'].includes(action))throw Error('Unknown option action')
   assertMatrix(owner,matrix)
@@ -243,6 +244,10 @@ export function reviewFacetOption({config,owner,axis,key,action,consumers}:Facet
     const extras=new Set(Object.entries(tables??{}).filter(([id])=>id===owner||ownsFacetPath(config,owner,id))
       .flatMap(([,t])=>Object.values(t.channels??{})))
     for(const {metadata:{id},type} of before.tokens){
+      if(geometry){
+        if(pairs.has(geometryContext(owner,id)))paths.add(id)
+        continue
+      }
       if(type!=='color'||!(ownsFacetPath(config,owner,id)||extras.has(id))||contextOf(matrix,id)!==initialContext(matrix)||id.includes('/state/'))continue
       for(const context of pairs)for(const state of visualOrder)paths.add(visualId(contextPath(id,context),state))
     }
@@ -260,6 +265,7 @@ export function reviewFacetOption({config,owner,axis,key,action,consumers}:Facet
     for(const [id,child] of Object.entries(facets??{}))if(child.parent===owner&&[...pairs].some(k=>child.matrix?.pairs[k]))
       conflicts.add(id+' inherits '+owner)
     checkConsumers([...paths],consumers)
+    if(geometry)checkConsumers([...paths],config.platform)
     if(conflicts.size)return report()
     if(action==='delete'){
       domain.choices=domain.choices.filter(value=>value!==key)
@@ -269,10 +275,11 @@ export function reviewFacetOption({config,owner,axis,key,action,consumers}:Facet
         if(!Object.keys(domain.inactive).length)delete domain.inactive
       }
       for(const context of pairs)delete matrix.pairs[context]
-      for(const part of Object.keys(facet.states?.rows??{})){
+      if(geometry)next.components.overrides=next.components.overrides.filter(row=>!paths.has(row.id))
+      for(const part of Object.keys(facet?.states?.rows??{})){
         if(![...pairs].some(k=>part.endsWith('/'+k)))continue
-        if(Object.values(facet.states!.rows![part]).some(row=>row?.locked))throw Error('Locked state '+part)
-        delete facet.states!.rows![part]
+        if(Object.values(facet!.states!.rows![part]).some(row=>row?.locked))throw Error('Locked state '+part)
+        delete facet!.states!.rows![part]
       }
       transferChannelReferences(next,[...paths])
     }else{

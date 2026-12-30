@@ -249,7 +249,7 @@ export function addVisualStates(config:ThemeBuilderConfig,graph:ContrastGraph,al
     if(facet.parent.startsWith('theme/default/archetypes/')&&!graph.theme.some(t=>t.id.startsWith(facet.parent+'/')))
       throw Error('Missing archetype parent '+facet.parent)
     for(const row of graph.theme){
-      if(!ownsFacetPath(config,owner,row.id)||!row.id.match(/\/(state|intent|treatment)\//))continue
+      if(!ownsFacetPath(config,owner,row.id)||!row.id.match(/\/(state|intent|treatment|variant-[a-z0-9-]+)\//))continue
       const element=facet.elements?.find(part=>row.id.startsWith(part+'/'))??owner
       const origin=baseElement(config,owner,element)
       if(!origin)continue

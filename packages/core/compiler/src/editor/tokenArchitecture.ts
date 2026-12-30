@@ -1,3 +1,4 @@
+import {geometryContext,geometryPath,geometryRoot,activeContext,assertMatrix} from './themeFacets'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {isSparseVersion} from '@alma-tokens/tokens/recipe-facets'
 import {buttonIntents,inputIntents} from './intentPolicy'
@@ -468,6 +469,36 @@ export function generateComponentContracts(
       })),
     );
   const result=revisionGeometry(config,tokens.map(token=>({...token,id:canonicalSemanticPath(token.id),semantic:resolveSemanticIdentity(token.id),reference:token.reference?canonicalSemanticPath(token.reference):undefined,density:token.density?Object.fromEntries(Object.entries(token.density).map(([mode,reference])=>[mode,canonicalSemanticPath(reference)])):undefined})));
+  // Local geometry coordinates are aliases of existing archetype measurements.
+  // Generate after canonicalization so presets and component contracts stay unchanged.
+  for(const [owner,matrix] of Object.entries(config.components.variants??{})){
+    if(config.themes.revision?.version!==51||!owner.startsWith(geometryRoot)||owner.slice(geometryRoot.length).includes('/'))
+      throw Error('Unsupported Geometry variant owner '+owner)
+    assertMatrix(owner,matrix)
+    if(Object.values(matrix.axes).some(axis=>axis?.initial!=='default'))throw Error('Geometry requires scalar defaults')
+    const bases:ComponentToken[]=[]
+    const local=new Map<string,ComponentToken>()
+    for(const row of result){
+      if(!row.id.startsWith(owner+'/'))continue
+      if(geometryContext(owner,row.id))local.set(row.id,row)
+      else bases.push(row)
+    }
+    if(!bases.length)throw Error('Missing Geometry definition '+owner)
+    for(const [key,pair] of Object.entries(matrix.pairs)){
+      if(!key||!activeContext(matrix,key))continue
+      for(const base of bases){
+        const id=geometryPath(owner,base.id,key)
+        const reference=geometryPath(owner,base.id,pair.parent)
+        const explicit=local.get(id)
+        if(explicit){
+          local.delete(id)
+          if(explicit.reference===undefined&&explicit.value===undefined)explicit.reference=reference
+          for(const ref of [explicit.reference,...Object.values(explicit.density??{})])if(ref)assertBinding(id,ref)
+        }else result.push({id,reference,semantic:resolveSemanticIdentity(id),density:undefined})
+      }
+    }
+    if(local.size)throw Error('Undeclared geometry coordinate '+local.keys().next().value)
+  }
   for(const [path,binding] of Object.entries(config.platform.context?.geometry??{})){
     const id=path.replaceAll('.','/')
     const token=result.find(t=>t.id===id)

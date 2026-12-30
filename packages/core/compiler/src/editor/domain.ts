@@ -773,6 +773,7 @@ export interface ThemeBuilderConfig {
   };
   products: ProductNamespace[];
   components: {
+    variants?: Record<string,import('./themeFacets').ThemeMatrix>;
     consumerScope?: "disconnected";
     recipeOverrides?: import('./recipeStyles').RecipeOverrides;
     /** Versioned optional concrete Card contract; separate from Core surface archetypes. */
