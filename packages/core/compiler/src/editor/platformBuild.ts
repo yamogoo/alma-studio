@@ -31,7 +31,7 @@ export function compilePlatform(source:PlatformContext,prefix:string,base?:Theme
     const id=path.replaceAll('.','/')
     names.set(id,cssName(publicName(contractMetadata(id,'sizing',config),{prefix})))
   }
-  const scopes=Object.fromEntries(CARD_DENSITIES.map(mode=>{
+  const scopes=Object.fromEntries((context.manifest?.restrictions.density??CARD_DENSITIES).map(mode=>{
     const declarations=new Map(primitives)
     for(const [path,values] of Object.entries(context.geometry)){
       const {reference,value}=values[mode]

@@ -113,7 +113,7 @@ export function tokenQuery(model:PreparedPackage,context:Record<string,string>={
  let authored:ReturnType<typeof flatten>|undefined
  return (input:unknown)=>{
   if(!isObject(input)||Object.keys(input).some(k=>k!=='id'))throw Error('Invalid read-only token query')
-  if(!Object.hasOwn(input,'id'))return structuredClone({types:typeCatalog(),profile:model.registry.profile,ids:[...byId.keys()]})
+  if(!Object.hasOwn(input,'id'))return structuredClone({types:typeCatalog(),profile:model.registry.profile,...model.registry.target&&{target:model.registry.target},ids:[...byId.keys()]})
   const token=typeof input.id==='string'&&byId.get(input.id)
   if(!token)throw Error('Unknown token in the selected scope')
   if(!values){

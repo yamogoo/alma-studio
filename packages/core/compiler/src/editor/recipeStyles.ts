@@ -1,5 +1,5 @@
 import { bindingProblem, propertyKind } from '@alma-tokens/tokens/recipe-token-kinds';
-import { logicalPadding, type RecipeOverrides, type Selection } from '@alma-tokens/tokens/recipe-styles';
+import { logicalPadding, type RecipeRule, type RecipeOverrides, type Selection } from '@alma-tokens/tokens/recipe-styles';
 
 export * from '@alma-tokens/tokens/recipe-styles';
 
@@ -41,6 +41,24 @@ export function assertRecipeToken(property: string, source: string, slot?: strin
 
 export function sameSelector(a:Selection,b:Selection) {
   return Object.keys(a).length===Object.keys(b).length && Object.keys(a).every(key=>a[key]===b[key])
+}
+
+// The state predicate planner owns compound rules. Plain sparse patches are
+// comparable only by inclusion of their registered facet predicates.
+export function orderedPatches(rules:RecipeRule[]){
+  const plain=rules.filter(r=>!r.condition)
+  for(const [i,a] of plain.entries())for(const b of plain.slice(i+1)){
+    if(Object.keys(a.when).some(k=>Object.hasOwn(b.when,k)&&a.when[k]!==b.when[k]))continue
+    const includes=(left:Selection,right:Selection)=>Object.keys(right).every(k=>left[k]===right[k])
+    if(includes(a.when,b.when)||includes(b.when,a.when))continue
+    for(const [slot,fields] of Object.entries(a.set))for(const field of Object.keys(fields)){
+      if(!Object.hasOwn(b.set[slot]??{},field))continue
+      const union={...a.when,...b.when}
+      if(!plain.some(r=>sameSelector(r.when,union)&&Object.hasOwn(r.set[slot]??{},field)))
+        throw Error('Ambiguous recipe predicates for '+slot+'.'+field+' '+JSON.stringify(union))
+    }
+  }
+  return [...plain.sort((a,b)=>Object.keys(a.when).length-Object.keys(b.when).length),...rules.filter(r=>r.condition)]
 }
 
 export function validateRecipeBindings(overrides?: RecipeOverrides) {

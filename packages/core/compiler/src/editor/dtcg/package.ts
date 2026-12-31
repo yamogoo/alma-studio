@@ -64,6 +64,17 @@ export function prepareRegistry(registry:Registry,options:ExportOptions):Prepare
  const resolver:Resolver={$schema:'https://www.designtokens.org/schemas/2025.10/resolver.json',version:'2025.10',sets:{base:{sources:[...baseFiles].sort().map(file=>({$ref:encodeURI(file)}))}},modifiers,resolutionOrder:[{$ref:'#/sets/base'},...Object.keys(modifiers).map(axis=>({$ref:`#/modifiers/${axis}`}))]};
  // DTCG modifiers require at least two contexts. A selected single
  // appearance is a fixed final overlay, after the remaining axes.
+ for(const axis of ['density','platform']){
+  const modifier=modifiers[axis]
+  if(!modifier||Object.keys(modifier.contexts).length!==1)continue
+  const sources=Object.values(modifier.contexts)[0]!
+  const at=resolver.resolutionOrder.findIndex(r=>r.$ref==='#/modifiers/'+axis)
+  delete modifiers[axis]
+  if(sources.length){
+   resolver.sets[axis]={sources}
+   resolver.resolutionOrder[at]={$ref:'#/sets/'+axis}
+  }else resolver.resolutionOrder.splice(at,1)
+ }
  const appearance=modifiers.appearance
  if(appearance&&Object.keys(appearance.contexts).length===1){
   const sources=Object.values(appearance.contexts)[0]!
@@ -89,6 +100,13 @@ function contextTokens(prepared:PreparedPackage,context:Record<string,string>){
 }
 export function resolvePackage(prepared:PreparedPackage,context:Record<string,string>={},aliasPolicy:'preserve'|'resolve'='preserve'):Document {
  const selection={...context}
+ for(const key of ['density','platform']){
+  const allowed=prepared.registry.axes[key]?.contexts
+  if(allowed?.length===1&&Object.hasOwn(selection,key)){
+   if(selection[key]!==allowed[0])throw Error('Unsupported '+key+' '+selection[key]+'. Select a separate build.')
+   delete selection[key]
+  }
+ }
  const axis=prepared.registry.axes.appearance
  if(axis?.contexts.length===1&&selection.appearance===axis.contexts[0])delete selection.appearance
  const doc=resolveSources(prepared.resolver,prepared.files,selection);assertValid(validateDocument(doc));
@@ -153,9 +171,9 @@ export async function packageFiles(prepared:PreparedPackage,options:PackageOptio
  }
  const verification={combinations:combinations.length,tokenComparisons}
  const files:Record<string,string>=Object.fromEntries(Array.from(packageEntries(prepared,options),([path,read])=>[path,read()]))
- const registryChecksum=await sha256(stableJson({tokens:prepared.tokens,...prepared.authored&&{authored:prepared.authored},effects:prepared.registry.effects,axes:prepared.registry.axes,profile:prepared.registry.profile,...(prepared.registry.backgrounds?{backgrounds:prepared.registry.backgrounds}:{}),appearanceContexts:prepared.registry.appearanceContexts,...prepared.componentRecipes?.shapes&&{shapes:prepared.componentRecipes.shapes},surfaceMaterials:prepared.componentRecipes?.surfaceMaterials,componentRecipes:prepared.componentRecipes?.recipes}));
+ const registryChecksum=await sha256(stableJson({tokens:prepared.tokens,target:prepared.registry.target,...prepared.authored&&{authored:prepared.authored},effects:prepared.registry.effects,axes:prepared.registry.axes,profile:prepared.registry.profile,...(prepared.registry.backgrounds?{backgrounds:prepared.registry.backgrounds}:{}),appearanceContexts:prepared.registry.appearanceContexts,...prepared.componentRecipes?.shapes&&{shapes:prepared.componentRecipes.shapes},surfaceMaterials:prepared.componentRecipes?.surfaceMaterials,componentRecipes:prepared.componentRecipes?.recipes}));
  const checksums=Object.fromEntries(await Promise.all(Object.entries(files).map(async([p,s])=>[p,await sha256(s)])));
- const manifest={...options.source?{source:options.source,artifacts:[...Object.keys(files),'manifest.json'].sort()}: {},exportSchemaVersion:EXPORT_SCHEMA_VERSION,dtcgFormatVersion:'2025.10',generator:{name:packageInfo.name,version:packageInfo.version},almaContractVersion:prepared.registry.coreVersion,foundationProfile:prepared.registry.profile,exportProfile:{prefix:options.prefix,product:options.product??'all',layers:options.layers??LAYERS,excludedFacets:options.excludedFacets??{}},timestamp:options.timestamp??'1970-01-01T00:00:00.000Z',registryChecksum,namingSchemaVersion:PUBLIC_NAMING_VERSION,contexts:prepared.registry.axes,appearanceContexts:prepared.registry.appearanceContexts,breakpoints:prepared.registry.breakpoints,counts:prepared.counts,...prepared.componentRecipes?{componentRecipes:{file:COMPONENT_RECIPES_FILE,count:prepared.componentRecipes.recipes.length,schemaVersion:prepared.componentRecipes.schemaVersion}}:{},validation:{status:'passed',warnings:prepared.diagnostics.filter(d=>d.severity==='warning').length,...verification},checksums,reverseLookup:Object.fromEntries(prepared.names.byName),notes:['manifest.json is Alma metadata, not a DTCG standard document.','Desktop and Mobile use the source typography metrics; no responsive scaling is synthesized.','Dependencies of selected tokens and recipes are included.','Foundation profile belongs to this export; other profiles require their own package.']};
+ const manifest={...prepared.registry.target&&{target:prepared.registry.target},...options.source?{source:options.source,artifacts:[...Object.keys(files),'manifest.json'].sort()}: {},exportSchemaVersion:EXPORT_SCHEMA_VERSION,dtcgFormatVersion:'2025.10',generator:{name:packageInfo.name,version:packageInfo.version},almaContractVersion:prepared.registry.coreVersion,foundationProfile:prepared.registry.profile,exportProfile:{prefix:options.prefix,product:options.product??'all',layers:options.layers??LAYERS,excludedFacets:options.excludedFacets??{}},timestamp:options.timestamp??'1970-01-01T00:00:00.000Z',registryChecksum,namingSchemaVersion:PUBLIC_NAMING_VERSION,contexts:prepared.registry.axes,appearanceContexts:prepared.registry.appearanceContexts,breakpoints:prepared.registry.breakpoints,counts:prepared.counts,...prepared.componentRecipes?{componentRecipes:{file:COMPONENT_RECIPES_FILE,count:prepared.componentRecipes.recipes.length,schemaVersion:prepared.componentRecipes.schemaVersion}}:{},validation:{status:'passed',warnings:prepared.diagnostics.filter(d=>d.severity==='warning').length,...verification},checksums,reverseLookup:Object.fromEntries(prepared.names.byName),notes:['manifest.json is Alma metadata, not a DTCG standard document.','Desktop and Mobile use the source typography metrics; no responsive scaling is synthesized.','Dependencies of selected tokens and recipes are included.','Foundation profile belongs to this export; other profiles require their own package.']};
  files['manifest.json']=stableJson(manifest);
  if(signal?.aborted)throw new Error('Export cancelled.');
  return {files,manifest,verification}

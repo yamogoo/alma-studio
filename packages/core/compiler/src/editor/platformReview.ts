@@ -2,6 +2,7 @@ import {assertCurrentCore} from '@alma-tokens/tokens/recipe-facets'
 import {CARD_DENSITIES} from './cardContract'
 import {generateFoundations, generateThemeContract, type ThemeBuilderConfig} from './domain'
 import {generateComponentContracts, geometryResolver, type ComponentToken} from './tokenArchitecture'
+import {platformSettings} from '@alma-tokens/core-tokens/product'
 import {platformEnabled} from './platformScope'
 import {resolvedPlatform} from './platformContext'
 import {readingProfile} from './typographyMigration'
@@ -104,7 +105,7 @@ export function reviewPlatformChange(config:ThemeBuilderConfig, enabled:boolean,
     const overrides=candidate.components.overrides
     const affected=users(config,options.consumers)
     const minimum='platform/interaction/minTargetSize'
-    const links=config.platform.context?.geometry??{}
+    const links=(config.platform.context?platformSettings(config.platform.context).settings.geometry??{}:{})
     const contested=new Set<string>()
     if(!enabled){
       result.minimum=before.profile?before.profile.interaction.minTargetSize:config.platform.interaction.minTargetSize
@@ -150,7 +151,11 @@ export function reviewPlatformChange(config:ThemeBuilderConfig, enabled:boolean,
         if(stableJson(current)!==stableJson(baseline)){
           const decision=options.decisions?.[path]
           if(decision==='keep'){
-            delete candidate.platform.context!.geometry![path]
+            const context=candidate.platform.context!
+            if(context.manifest&&platformSettings({...context,geometry:undefined}).settings.geometry?.[path]){
+              if(!current?.reference&&!current?.density)throw Error('Profile geometry requires a reference or explicit relink · '+path)
+              ;(context.geometry??={})[path]={reference:current.reference?.replaceAll('/','.'),density:Object.fromEntries(Object.entries(current.density??{}).map(([k,v])=>[k,v.replaceAll('/','.')]))}
+            }else if(context.geometry)delete context.geometry[path]
             continue
           }
           if(decision!=='relink'){

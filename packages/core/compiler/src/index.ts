@@ -42,7 +42,7 @@ export { emptyProduct, definition, type Product, type Context } from './editor/w
 export { resolve as resolveComponent, resolvePublic, effectiveSlot, inheritedSlot, validateCompositionChange } from './editor/workbench/product/contracts/resolve'
 export { validate as validateComposition, pack, unpack } from './editor/workbench/product/contracts/document'
 export { productRules, productDelivery } from './editor/workbench/product/contracts/productRules'
-export type {PlatformContext,PlatformProfile,ResolvedPlatformContext,PlatformPreviewContext} from '@alma-tokens/core-tokens/product'
+export type {PlatformManifest,ManifestProfile,PlatformContext,PlatformProfile,ResolvedPlatformContext,PlatformPreviewContext} from '@alma-tokens/core-tokens/product'
 export {compilePlatform} from './editor/platformBuild'
 export {configurePlatform,resolvedPlatform} from './editor/platformContext'
 export {compileThemeOverrides,type CoreDependency} from './editor/themeOverrides'

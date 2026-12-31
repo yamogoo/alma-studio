@@ -6,7 +6,7 @@ import { gradientStates, type GradientState, backgroundCssName, backgroundDeclar
 import {propertyKind} from '@alma-tokens/tokens/recipe-token-kinds';
 import { compileRecipePart, supportsRecipeProperty, compileRecipe, recipeClass, type WebOptions } from '@alma-tokens/tokens/recipe-css';
 import { assertCssTokenName, declarationBlock, references, type Declarations } from '@alma-tokens/core-tokens/css-scopes';
-import { validateRecipeBindings } from '../recipeStyles';
+import { orderedPatches, validateRecipeBindings } from '../recipeStyles';
 import { backgroundTarget } from '../backgroundLayers';
 import type { ComponentRecipeRecord } from '../componentRecipes';
 import { appearanceColors } from '../runtimeColors';
@@ -166,7 +166,7 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
     const overrides = patches.map(([appearance, compoundVariants]) => {
       for (const {set} of compoundVariants) for (const slot of Object.keys(set))
         if (!recipe.slots.includes(slot)) throw Error('Unknown override slot ' + slot);
-      const styles = { ...recipe.styles, base:{}, states:{}, compoundVariants };
+      const styles = { ...recipe.styles, base:{}, states:{}, compoundVariants:orderedPatches(compoundVariants) };
       const blank = (values: Record<string, unknown>) => Object.fromEntries(Object.keys(values).map(key => [key, {}]));
       styles.size = blank(styles.size);
       styles.variants = Object.fromEntries(Object.entries(styles.variants).map(([axis,values]) => [axis,blank(values)]));

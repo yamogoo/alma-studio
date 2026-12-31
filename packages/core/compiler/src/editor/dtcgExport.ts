@@ -1,3 +1,5 @@
+import {mergeDocuments} from './dtcg/graph'
+import {resolvedPlatform} from './platformContext'
 import {compilationSource, platformEnabled} from './platformScope'
 import {hexToOklchColor} from '@alma-tokens/colors';
 import {getAlmaFoundationProfile} from '@alma-tokens/foundations';
@@ -91,6 +93,8 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
   const profile = getAlmaFoundationProfile(config.foundations.profile === 'ios' ? 'mobile' : config.foundations.profile ?? 'web');
   const {documents,selected:selectedDocument} = exportAppearances(working,options);
   validate(selectedDocument);
+  const target=working.platform.context&&resolvedPlatform(working,selectedDocument.components,selectedDocument.foundations)
+  const allowed=target?.manifest?.restrictions.density
   const base = tree();
   for (const token of selectedDocument.foundations) {
     const type: TokenType = token.kind === 'opacity' || token.kind === 'zIndex' || token.kind === 'z-index' ? 'number' : token.name.startsWith('motion/duration/') ? 'duration' : 'dimension';
@@ -138,6 +142,7 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
   }
   const density: Modifier = {contexts: Object.create(null), default: selected.density};
   for (const id of Object.keys(axes.density) as Array<typeof selected.density>) {
+    if(allowed&&!allowed.includes(id))continue
     axes.selection = {...selected, density: id};
     const resolved = resolveThemeAxes(working, axes, []);
     const components = generateComponentContracts(working, densityContractTokens(generateThemeContract(working), resolved.dimensions));
@@ -150,11 +155,20 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
   }
   const platform: Modifier = {contexts: Object.create(null), default: selected.platform};
   if(platformEnabled(working)) for (const [id, value] of Object.entries(axes.platform)) {
+    if(target&&id!==target.profileId)continue
     const output = tree();
     put(output, 'platform/interaction/minTargetSize', 'dimension', dimension(value.minTargetSize));
     platform.contexts[id] = [output];
   }
   const modifiers:Record<string,Modifier> = {appearance, density, ...(platformEnabled(working) && {platform})};
+  if(target)for(const axis of ['density','platform']){
+    const entry=modifiers[axis]
+    if(Object.keys(entry.contexts).length!==1)continue
+    for(const source of Object.values(entry.contexts)[0]){
+      Object.assign(base,mergeDocuments(base,source))
+    }
+    delete modifiers[axis]
+  }
   const documentSelections=addDocumentSources(config.documentVariables,modifiers,base);
   const index: Record<string, {path: string; type: string; contexts: string[]}> = Object.create(null);
   function indexSource(source: Source, context: string, prefix: string[] = []) {
@@ -177,6 +191,7 @@ export function generateDtcgSystemDocument(input: ThemeBuilderConfig,options:App
       exportVersion: SYSTEM_EXPORT_VERSION,
       producer: {name: 'theme-builder', version: packageInfo.version, generators: {name: '@alma-tokens', version: packageInfo.version}},
       foundationProfile: profile,
+      ...target&&{platformProfile:{id:target.profileId,version:target.profileVersion,manifest:target.manifest}},
       contracts: {configSchemaVersion: config.schemaVersion, semanticCoreVersion: selectedDocument.semanticCoreVersion, foregroundPairingVersion: selectedDocument.foregroundPairingVersion, componentAppearanceContractVersions: selectedDocument.componentAppearanceContractVersions, componentGeometryContractVersions: selectedDocument.componentGeometryContractVersions},
       config, configSchema: config.components.recipeOverrides?.version === 2 ? compoundSchema() : configSchema, documentSelections, selection: selected, presets: axes.presets, tokenIndex: index,
       appearanceContexts, recipes: selectedDocument.recipes, componentRecipes: selectedDocument.componentRecipes, materialization: selectedDocument.materialization,

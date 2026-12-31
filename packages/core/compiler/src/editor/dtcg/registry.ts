@@ -1,3 +1,4 @@
+import {resolvedPlatform} from '../platformContext'
 import {authoredDelivery} from './authoredDelivery'
 import {nativeOklch} from '../referenceColors'
 import {compilationSource, platformEnabled} from '../platformScope'
@@ -302,6 +303,13 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  const corners=cornerGeometry(config)
  const registry:Registry={tokens,...(config.components.consumerScope&&{consumerScope:config.components.consumerScope}),...(corners?.enabled&&{cornerGeometry:corners}),...(shapes&&{shapes}),...(channels?.size?{channels:Object.fromEntries(channels)}:{}),...(config.themes.revision&&!withoutPreset(config)?{borderContracts:borderContracts(config.themes.revision),surfaceContracts:surfaceContracts(config)}:{}),interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},...(platform&&{platform:{default:selected.platform,contexts:Object.keys(platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}})},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
  carryDecisions(registry,documents.values());
+ if(platform&&config.platform.context){
+   const context=resolvedPlatform(config,first.components,first.foundations)!
+   registry.target={platform:context.profileId,foundation:profile.id,adapter:config.platform.adapter,
+     ...isClassicVersion(first.semanticCoreVersion)&&{classicRevision:first.semanticCoreVersion},
+     modes:registry.axes.appearance.contexts,...context.manifest&&{profile:context.manifest}}
+   if(context.manifest?.restrictions.density)registry.axes.density.contexts=[...context.manifest.restrictions.density]
+ }
  if(config.authoredTokens)registry.authored=authoredDelivery(config,registry.axes.appearance.contexts)
  return registry;
 }

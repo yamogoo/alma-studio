@@ -119,6 +119,8 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
    delete input.platformRecovery
  }
  // Platform geometry is keyed by public dot paths, outside legacy semantic migration.
+ const manifest=input.platform?.context?.manifest
+ if(manifest)delete input.platform.context!.manifest
  const geometry=input.platform?.context?.geometry;
  if(geometry)delete input.platform.context!.geometry;
  // Target names and custom data must never pass through legacy semantic path rewrites.
@@ -368,6 +370,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
      }
    }
  }
+ if(manifest&&canonical.platform.context)canonical.platform.context.manifest=manifest
  if(geometry && canonical.platform.context)canonical.platform.context.geometry=geometry;
  if(authored)canonical.authoredTokens=authored;
  if(recovery)canonical.platformRecovery=recovery;

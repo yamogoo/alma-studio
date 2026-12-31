@@ -189,6 +189,12 @@ export function resolveProduct(data: ProductRules, env: Environment, trace = fal
   const density = env.density ?? data.density, appearance = env.appearance ?? data.appearance;
   if (!Object.hasOwn(data.profiles,profile) || !Object.hasOwn(data.minimum,platform))
     throw Error('Unsupported profile or platform ' + profile + '/' + platform);
+  const limits=data.platformContext?.manifest?.restrictions
+  if(limits?.density&&!limits.density.includes(density))throw Error('Unsupported profile density '+density)
+  if(limits?.minTargetSize!==undefined&&!(data.minimum[platform]>=limits.minTargetSize))throw Error('Mandatory minimum target '+limits.minTargetSize)
+  if(limits?.capabilities)for(const key of ['touch','keyboard','hover'] as const){
+    if(env[key]===true&&limits.capabilities[key]===false)throw Error('Unsupported platform capability '+key)
+  }
   const scale = env.textScale ?? 1, source = data.profiles[profile];
   if (!source || !(scale > 0 && Number.isFinite(scale)) || !['compact','default','comfortable'].includes(density))
     throw Error('Unsupported context ' + JSON.stringify(env));
@@ -233,6 +239,9 @@ export function resolveProduct(data: ProductRules, env: Environment, trace = fal
       const token = edits.at(-1)?.bindings[key] ?? recipe.bindings[key];
       if (!token) throw Error('Missing binding ' + name + '.md.' + key);
       const raw = read(token);
+      const original=recipe.bindings[key];
+      const limit=limits?.minimumGeometry?.[original.replaceAll('/','.')];
+      if(limit!==undefined&&raw<limit)throw Error('Mandatory geometry '+name+'.'+key+' requires '+limit+'px');
       const value = /\.(fontSize|lineHeight)$/.test(key) ? raw * scale : raw;
       const chain = [token];
       if (trace) while (typeof dependencies[chain.at(-1)!] === 'string') chain.push(String(dependencies[chain.at(-1)!]));
@@ -253,7 +262,7 @@ export function resolveProduct(data: ProductRules, env: Environment, trace = fal
   }
   const Button = resolveRecipe('Button'), Input = resolveRecipe('Input'), Select = resolveRecipe('Select');
   const b = Button.properties, i = Input.properties;
-  const minimum = Math.max(b['hit.minTargetSize'].value, env.touch ? b['hit.minTouch'].value : 0);
+  const minimum = Math.max(limits?.minTargetSize??0,b['hit.minTargetSize'].value, env.touch ? b['hit.minTouch'].value : 0);
   const height = b['root.height'].value;
   const border = i['root.borderWidth'];
   const ratio = env.pixelRatio ?? 1;

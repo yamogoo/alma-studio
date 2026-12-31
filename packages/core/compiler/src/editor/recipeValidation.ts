@@ -1,6 +1,6 @@
 import type {ThemeBuilderConfig} from './domain'
 import type {ComponentRecipeRecord} from './componentRecipes'
-import {planExceptions,selectRecipeStyles,validateRecipeBindings,type StyleValue,type Selection} from './recipeStyles'
+import {orderedPatches,planExceptions,selectRecipeStyles,validateRecipeBindings,type StyleValue,type Selection} from './recipeStyles'
 import type {ContrastPair} from './contrast'
 import {propertyKind} from '@alma-tokens/tokens/recipe-token-kinds'
 
@@ -52,8 +52,8 @@ export function validateRecipeRules(config:ThemeBuilderConfig,appearance:string,
         }
       }
     }
+    const effective={...styles,compoundVariants:[...styles.compoundVariants,...orderedPatches(rules)]}
     if(!affected.size)continue
-    const effective={...styles,compoundVariants:[...styles.compoundVariants,...rules]}
     const check=(selection:Selection,active:string[]=[])=>{
       const parts=selectRecipeStyles(effective,selection,active)
       for(const [name,part] of Object.entries(parts)){

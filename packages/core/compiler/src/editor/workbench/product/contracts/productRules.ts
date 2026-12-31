@@ -1,3 +1,4 @@
+import {orderedPatches} from '../../../recipeStyles'
 import {resolvedPlatform} from '../../../platformContext'
 import {inputSelection} from '@alma-tokens/tokens/recipe-facets'
 import { buttonIntents, inputIntents } from '../../../intentPolicy';
@@ -99,7 +100,7 @@ export function productRules(config: ThemeBuilderConfig, g: Generated, product: 
     for (const [appearance, entries] of Object.entries(config.components.recipeOverrides?.appearances ?? {})) {
       const source = entries[name] ?? []
       const {ordered} = planExceptions(styles,source)
-      for (const {when,set,id,condition} of [...source.filter(rule => !rule.condition), ...ordered]) {
+      for (const {when,set,id,condition} of [...orderedPatches(source).filter(rule => !rule.condition), ...ordered]) {
         if(config.themes.revision && when.intent && !facets.intent?.includes(when.intent))
           throw Error('Unavailable '+name+' recipe intent '+when.intent);
         const patch: Record<string,string> = {};

@@ -1,3 +1,4 @@
+import {resolvedPlatform} from './platformContext'
 import {reviewAuthored} from './dtcg/authored'
 import {withDeclaredColors,validatePresetChoices} from './selectionSources'
 import {referenceWarnings} from './referenceColors'
@@ -65,6 +66,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  const pairing={strict,strictContrastTarget:config.themes.strictContrastTarget,contrast:config.themes.contrast};
  const activeAliases=activeControlAliases(config,axis.aliases);
  const base=resolveTheme(activeAliases,resolved,inputs.statePattern,inputs.stateOverrides,inputs.states,inputs.transparency,config.foundations.alphaSteps,config.platform.controlsBorderContrast,inputs.stateApplications,config.opacity,{...pairing,foundations,baseColors:inputs.surfaceBases,surfaceModel:inputs.surfaceModel,inverseNames:inputs.inverseNames,revision:config.themes.revision}),brands=resolveBrandThemes(config.products,resolved,base,config.foundations.alphaSteps,config.opacity),theme=resolveAppearanceContrast({theme:applyBackgroundAppearance(generateConcreteTheme(config,[...base,...brands],resolved),appearance,foundations,resolved,config.opacity,config.themes.revision),colors:resolved,foundations,opacity:config.opacity},pairing,config),contract=densityContractTokens(generateThemeContract(config),axis.dimensions),components=generateComponentContracts(config,contract),alpha=generateAlphaColors([...base,...brands],resolved);
+ if(config.platform.context?.manifest)resolvedPlatform(config,components,foundations)
  validatePresetChoices(config,axes.selection.appearance,theme)
  const materializer=createColorMaterializer(theme.map(token=>({...token,id:appearancePath(token)})),resolved,foundations,config.opacity);
  for(const token of theme)for(const mode of ["light","dark"]as const)materializer.resolve(appearancePath(token),mode);

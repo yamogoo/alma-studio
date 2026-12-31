@@ -1,3 +1,5 @@
+import {platformSettings,type PlatformManifest,type Restrictions} from './platformManifest.ts'
+export {platformSettings,type PlatformManifest,type ManifestProfile,type Restrictions} from './platformManifest.ts'
 import type {Platform as PlatformModeId,Density} from './product.ts'
 type ThemeMode='light'|'dark'
 export type PlatformId = "web" | "desktop" | "android" | "ios";
@@ -102,6 +104,7 @@ export function hmiSize(device:HmiDeviceType,distance:ViewingDistance,cm?:number
 
 export type PlatformCapabilities = Record<Device|'hover',boolean>
 export interface PlatformContext {
+  manifest?:PlatformManifest
   name:PlatformModeId
   capabilities?:Partial<PlatformCapabilities>
   interaction?:{minTargetSize?:number}
@@ -116,6 +119,7 @@ export interface PlatformProfile {
   target:Target
 }
 export interface ResolvedPlatformContext {
+  readonly manifest?:{id:string;version:number;core:number;source:string;rationale?:string;restrictions:Restrictions}
   readonly profileId:PlatformModeId
   readonly profileVersion:number
   readonly capabilities:Readonly<PlatformCapabilities>
@@ -132,7 +136,9 @@ function known(value:unknown,keys:string[],scope:string) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid '+scope)
   for(const key of Object.keys(value))if(!keys.includes(key))throw Error('Unsupported '+scope+'.'+key)
 }
-export function platformTarget(profile:PlatformProfile,context:PlatformContext) {
+export function platformTarget(profile:PlatformProfile,source:PlatformContext,core?:number,adapter?:string) {
+  known(source,['name','capabilities','interaction','geometry','manifest'],'platform')
+  const {settings:context,profile:custom,restrictions,provenance:owners}=platformSettings(source,core,adapter)
   known(context,['name','capabilities','interaction','geometry'],'platform')
   if(context.name!==profile.id)throw Error('Incompatible platform profile')
   const devices=platformInputs(profile.target)
@@ -171,5 +177,10 @@ export function platformTarget(profile:PlatformProfile,context:PlatformContext) 
     const refs=[entry.reference,...Object.values(entry.density??{})].filter(ref=>ref!==undefined)
     if(!refs.length || refs.some(ref=>typeof ref!=='string'||!/^\w[\w-]*(\.[\w-]+)+$/.test(ref)))throw Error('Invalid reference for '+path)
   }
-  return {target,capabilities,interaction:{minTargetSize},provenance}
+  for(const [key,value] of Object.entries(restrictions.capabilities??{}))
+    if(capabilities[key as keyof PlatformCapabilities]!==value)throw Error('Mandatory capability '+key+' must be '+value)
+  if(restrictions.minTargetSize!==undefined&&(minTargetSize===undefined||minTargetSize<restrictions.minTargetSize))
+    throw Error('Mandatory minimum target '+restrictions.minTargetSize+'px')
+  const manifest=custom&&{id:custom.id,version:custom.version,core:custom.core,source:custom.source,rationale:custom.rationale,restrictions}
+  return {target,capabilities,interaction:{minTargetSize},provenance:Object.assign(provenance,owners),manifest}
 }
