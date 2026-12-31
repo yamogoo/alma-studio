@@ -1,3 +1,7 @@
+import {contextPath,facetSchema} from './themeFacets'
+import {visualId,visualOrder} from './visualStates'
+import {checkConsumers} from './productConsumers'
+export {checkConsumers} from './productConsumers'
 import {ALMA_EXTENDED_ROOT,ALMA_INTERACTION_STATES,extendedRoleTokenPath,type ExtendedSemanticRole,type ThemeBuilderConfig} from './domain'
 import {unlinkToken} from './themeTokens'
 import {appearanceChannels,channelDefaults,roleProblem,type AppearanceChannel} from './appearanceChannels'
@@ -35,6 +39,8 @@ export function channelInventory(config:ThemeBuilderConfig){
      ids.add(id)
      if(name&&!config.themes.revision)throw Error('Named channels require Core 45')
      for(const path of paths(role,key)){
+       const retired=config.themes.extended.retiredChannels?.[path]
+       if(retired&&retired!==id)throw Error('Retired channel path · '+path+' · choose a new key or restore the original channel')
        const css=path.replaceAll('/','-').toLowerCase()
        if(names.has(css))throw Error('Duplicate channel or export collision '+path)
        names.add(css)
@@ -69,7 +75,49 @@ export function channelInventory(config:ThemeBuilderConfig){
    }
    for(const path of links.keys())visit(path)
  }
+ const lifecycle=config.themes.extended.channelLifecycle??{}
+ const current=new Map([...channels.values()].map(row=>[row.id,row]))
+ for(const [id,item] of Object.entries(lifecycle)){
+   if(!current.has(id)||!item||Object.keys(item).some(k=>!['introduced','deprecated','replacement','rationale'].includes(k))||
+     [item.introduced,item.deprecated].some(n=>n!==undefined&&(!Number.isSafeInteger(n)||n<1||n>config.themes.revision!.version))||
+     (item.deprecated??Infinity)<(item.introduced??1)||item.rationale!==undefined&&typeof item.rationale!=='string')
+     throw Error('Invalid channel lifecycle · '+id)
+   const seen=new Set([id])
+   let next=item.replacement
+   while(next!==undefined){
+     if(seen.has(next))throw Error('Channel replacement cycle · '+next)
+     if(!current.has(next)||current.get(next)!.type!==current.get(id)!.type)throw Error('Missing or incompatible channel replacement · '+next)
+     seen.add(next)
+     next=lifecycle[next]?.replacement
+   }
+ }
  return channels
+}
+
+/** Project explicit membership, including transferred elements. A state or pair
+ * inherits its channel ownership but remains separately addressable. */
+export function channelProjections(config:ThemeBuilderConfig){
+ const channels=channelInventory(config)
+ const result=new Map<string,(typeof channels extends Map<string,infer T>?T:never)&{coordinate?:string}>(channels)
+ for(const [part,table] of Object.entries(config.themes.extended.tables??{})){
+   const schema=facetSchema(config,part)
+   if(!schema)continue
+   for(const base of Object.values(table.channels??{})){
+     const channel=channels.get(base)
+     if(!channel)continue
+     for(const pair of Object.keys(schema.matrix?.pairs??{'':{}})){
+       for(const state of visualOrder){
+         if(state!=='default'&&!schema.states?.active.includes(state))continue
+         const path=visualId(contextPath(base,pair),state)
+         if(path===base)continue
+         const old=result.get(path)
+         if(old&&old.id!==channel.id)throw Error('Ambiguous channel projection · '+path)
+         result.set(path,{...channel,coordinate:JSON.stringify([pair,state])})
+       }
+     }
+   }
+ }
+ return result
 }
 
 type Edit=
@@ -95,6 +143,7 @@ export function transferChannelReferences(config:ThemeBuilderConfig,from:string[
  function visit(value:unknown){
    if(!value||typeof value!=='object')return
    for(const [key,item] of Object.entries(value)){
+     if(['label','description','name','rationale','metadata','notes','title','documentation'].includes(key))continue
      if(map.has(key)){
        const next=map.get(key)
        if(next){
@@ -122,16 +171,20 @@ export function transferChannelReferences(config:ThemeBuilderConfig,from:string[
    visit(facet.states)
    visit(facet.matrix?.pairs)
  }
- if(themes.revision?.version===53)visit(themes.revision.appearanceBindings)
+ if(themes.revision?.version===53){
+   visit(themes.revision.appearanceBindings)
+   if(to&&!copy)for(const table of Object.values(themes.extended.tables??{}))visit(table.channels)
+ }
  for(const area of [themes.aliases,themes.modules,themes.contrast,themes.gradients,themes.surfaceBases,themes.componentOverrides,themes.default,themes.revision?.relative,themes.stateApplications,
     themes.stateOverrides,themes.transparency.overrides,axes?.appearance,components.recipeOverrides,config.settings?.interaction?.targets,config.products])visit(area)
 }
 
-export function checkConsumers(paths:string[],consumers:unknown){
- if(!consumers)return
- const serialized=JSON.stringify(consumers)
- if(paths.some(path=>serialized.includes(JSON.stringify(path))||serialized.includes(JSON.stringify(path.replaceAll('/','.')))))
-   throw Error('Migrate dependent ProductDS bindings before changing these channels')
+function retire(config:ThemeBuilderConfig,role:ExtendedSemanticRole,key:ChannelKey,next?:string[]){
+ if(config.themes.revision?.version!==53)return
+ const owner=channelId(role,key)
+ const ext=config.themes.extended
+ for(const path of paths(role,key))if(!next?.includes(path))(ext.retiredChannels??={})[path]=owner
+ if(!next&&ext.channelLifecycle)delete ext.channelLifecycle[owner]
 }
 
 export function changeCustomRole(input:ThemeBuilderConfig,id:string,patch:Partial<Pick<ExtendedSemanticRole,'path'|'interactive'>>|null,consumers?:unknown){
@@ -144,6 +197,7 @@ export function changeCustomRole(input:ThemeBuilderConfig,id:string,patch:Partia
  const prior=role.channels.flatMap(key=>paths(role,key))
  checkConsumers(prior,consumers)
  if(!next){
+   for(const key of role.channels)retire(config,role,key)
    roles.splice(roles.indexOf(role),1)
    unlinkToken(config,'semantic',id)
    transferChannelReferences(config,prior)
@@ -158,6 +212,7 @@ export function changeCustomRole(input:ThemeBuilderConfig,id:string,patch:Partia
      const target=paths(next,key)
      if(role.interactive)source.push(extendedRoleTokenPath(role,key))
      if(next.interactive&&role.interactive)target.push(extendedRoleTokenPath(next,key))
+     retire(config,role,key,target)
      transferChannelReferences(config,source,target)
    }
    Object.assign(role,patch)
@@ -200,6 +255,7 @@ export function changeChannel(input:ThemeBuilderConfig,roleId:string,edit:Edit,c
      if(edit.op!=='duplicate'&&edit.op!=='reset')checkConsumers(prior,consumers)
      transferChannelReferences(config,prior,target,edit.op==='duplicate',edit.op==='reset')
      if(edit.op==='remove'||edit.op==='rename'){
+       retire(config,role,source,target)
        role.channels.splice(index,1)
        delete ids[source]
        delete role.values[source]

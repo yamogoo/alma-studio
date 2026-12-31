@@ -155,9 +155,10 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  // Core 53 table names and facet labels are authored text, even when they
  // match a legacy path. Their keys already use the revision's own grammar.
  const definitions=input.themes.revision?.version===53&&input.themes.extended
-   ? {tables:input.themes.extended.tables,facets:input.themes.extended.facets,
+   ? {retiredChannels:input.themes.extended.retiredChannels,channelLifecycle:input.themes.extended.channelLifecycle,tables:input.themes.extended.tables,facets:input.themes.extended.facets,
       roles:new Map(input.themes.extended.roles?.map(role=>[role.id,role]))} : undefined;
  if(definitions){
+   delete input.themes.extended.retiredChannels;delete input.themes.extended.channelLifecycle;
    delete input.themes.extended.tables;
    delete input.themes.extended.facets;
  }
@@ -355,6 +356,8 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  if(definitions){
    const extended=canonical.themes.extended;
    if(organization)extended.organization=organization;
+   if(definitions.channelLifecycle)extended.channelLifecycle=definitions.channelLifecycle;
+   if(definitions.retiredChannels)extended.retiredChannels=definitions.retiredChannels;
    if(definitions.tables!==undefined)extended.tables=definitions.tables;
    if(definitions.facets!==undefined)extended.facets=definitions.facets;
    for(const role of extended.roles){

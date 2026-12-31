@@ -1,5 +1,5 @@
 import type {RecipeDefinition} from './tokenArchitecture'
-import {orderedPatches,type RecipeRule,type Selection,type SlotStyles,type StyleValue} from './recipeStyles'
+import {selectRecipeStyles,orderedPatches,type RecipeRule,type Selection,type SlotStyles,type StyleValue} from './recipeStyles'
 import type {ComponentRecipeDocument} from './componentRecipes'
 import {propertyKind} from '@alma-tokens/tokens/recipe-token-kinds'
 
@@ -26,6 +26,7 @@ export interface RecipeRelation {
  appearance?:string
  condition?:RecipeRule['condition']
  sources:string[]
+ declaration?:StyleValue
  field?:string
  spacing?:InlineSpacing
 }
@@ -57,7 +58,15 @@ export function assertSpacing(recipe:RecipeDefinition,part:string,property:strin
 
 /** A read projection over the existing recipe document, including sparse overrides.
  * The source token and its value do not participate in target identity. */
-export function recipeRelations(recipe:RecipeDefinition,overrides?:ComponentRecipeDocument['recipeOverrides'],present=recipe.slots){
+export function recipeRelations(recipe:RecipeDefinition,overrides?:ComponentRecipeDocument['recipeOverrides'],present=recipe.slots,
+ inspect?:{effective?:{selection:Selection;appearance:string;active?:string[]}}){
+ const selected=inspect?.effective
+ const winners=new Map<string,SlotStyles>()
+ if(selected){
+   const rules=overrides?.appearances[selected.appearance]?.[recipe.id]??[]
+   selectRecipeStyles({...recipe.styles,compoundVariants:[...recipe.styles.compoundVariants,...orderedPatches(rules)]},
+    selected.selection,selected.active,(part,key,_when,source)=>winners.set(part+'.'+key,source))
+ }
  const rows:RecipeRelation[]=[]
  const component=('contract' in recipe&&(recipe.contract as {id?:string})?.id)||recipe.id
  const owner={recipe:recipe.id,component}
@@ -65,6 +74,7 @@ export function recipeRelations(recipe:RecipeDefinition,overrides?:ComponentReci
  function add(origin:string,set:SlotStyles,when:Selection,rule?:RecipeRule,appearance?:string){
   const selector=Object.entries(when).sort(([a],[b])=>a<b?-1:a>b?1:0)
   for(const [part,props] of Object.entries(set))for(const [property,value] of Object.entries(props)){
+   if(selected&&winners.get(part+'.'+property)!==set)continue
    const sources=[...new Set(styleSources(value))]
    const type=propertyKind(property)
    if(!sources.length&&(!type||!appearance))continue
@@ -72,7 +82,7 @@ export function recipeRelations(recipe:RecipeDefinition,overrides?:ComponentReci
    const edges=inlineSpacing(recipe,part,property,present)
    for(const spacing of edges.length?edges:[undefined]){
     const id=JSON.stringify([component,recipe.id,origin,appearance,rule?.id??selector,part,property,spacing?.from.part,spacing?.to.part])
-    rows.push({id,owner,target,kind:spacing?'spacing':'binding',type:type??'field',origin,when,
+    rows.push({id,owner,target,...inspect&&{declaration:value},kind:spacing?'spacing':'binding',type:type??'field',origin,when,
      ...appearance&&{appearance},...rule?.condition&&{condition:rule.condition},sources,
      ...typeof value==='object'&&'field' in value&&value.field&&{field:value.field},...spacing&&{spacing}})
    }

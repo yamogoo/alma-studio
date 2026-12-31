@@ -1,3 +1,5 @@
+import {channelPublicKey} from './productConsumers'
+import {channelInventory} from './namedChannels'
 import {sameSelector,validateRecipeBindings,type RecipeOverrides} from './recipeStyles'
 import {mergeCorners,cornerGeometry,type CornerGeometry} from '@alma-tokens/tokens/corners'
 import {checkModuleBindings} from './moduleAssets'
@@ -142,6 +144,12 @@ export function applyConfiguration(core:ThemeBuilderConfig,patch:ConfigurationPa
     const validReference=(path:unknown)=>{
       if(typeof path!=='string')return false
       if(isTokenPath(path))return true
+      if(core.themes.revision?.version===53&&path.startsWith('color.extension.')){
+        const matches=[...channelInventory(core)].filter(([id,row])=>row.type!=='effect'&&channelPublicKey(id)===path)
+        if(matches.length>1)throw Error('Ambiguous channel · '+path)
+        if(!matches.length)throw Error('Missing or retired channel · '+path+' · map the source explicitly')
+        return true
+      }
       const role=/^color\.role\.(.+)\.(\d+)$/.exec(path)
       return !!role && themeColorSteps.some(step=>String(step)===role[2]) &&
         (Object.hasOwn(extended.roles??{},role[1]) || Object.hasOwn(inherited?.roles??{},role[1]) || Object.hasOwn(colors.roles??{},role[1].replaceAll('.','/')))

@@ -1,3 +1,4 @@
+import {semanticChanges} from './semanticDiff'
 import {selectAuthored,type AuthoredDelivery} from './authoredDelivery'
 import packageInfo from '../../../package.json';
 import type {ThemeBuilderConfig} from '../domain';
@@ -202,6 +203,7 @@ export async function buildDiff(current:Document,baseline:Document,scope?:Export
  const backgroundMetadata=(document:Document)=>isObject(document.$extensions)?document.$extensions['org.alma.backgrounds']??null:null;
  const backgrounds=backgroundMetadata(current),backgroundChange=stableJson(backgrounds)!==stableJson(backgroundMetadata(baseline));
  const recipes=recipeMetadata(current),recipeChange=stableJson(recipes)!==stableJson(recipeMetadata(baseline));
- return {tokens,metadata:{feature:'alma-dtcg-diff',version:1,baselineChecksum:await sha256(stableJson(baseline)),removed:[...old].filter(([path,token])=>!next.has(path)&&inScope(token)).map(([path])=>path).sort(),partial:true,...partialScope?{excludedFacets:scope!.excludedFacets}:{},...recipeChange?{componentRecipes:recipes}:{},...backgroundChange?{backgrounds}:{},...effectChange?{effects}:{}}};
+ const semantic=partialScope?undefined:semanticChanges(baseline,current)
+ return {tokens,metadata:{...semantic&&{semantic},feature:'alma-dtcg-diff',version:1,baselineChecksum:await sha256(stableJson(baseline)),removed:[...old].filter(([path,token])=>!next.has(path)&&inScope(token)).map(([path])=>path).sort(),partial:true,...partialScope?{excludedFacets:scope!.excludedFacets}:{},...recipeChange?{componentRecipes:recipes}:{},...backgroundChange?{backgrounds}:{},...effectChange?{effects}:{}}};
 }
 export function exportDiagnostics(error:unknown):Diagnostic[]{return error instanceof ExportError?error.diagnostics:[{severity:'error',code:'export',id:'registry',message:error instanceof Error?error.message:String(error),correction:'Repair the source graph before downloading.'}];}

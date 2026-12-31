@@ -44,6 +44,7 @@ export function addElement(config:ThemeBuilderConfig,owner:string,label:string,c
  if(members.some(member=>member.split('/').at(-1)===key)||members.some(member=>elementName(config,member).toLowerCase()===label.trim().toLowerCase()))
    throw Error('Duplicate element '+label)
  if(!channels.length||new Set(channels).size!==channels.length)throw Error('Choose distinct channels')
+ for(const channel of channels)assertAvailable(config,id,storageKey(publicKey(channel)))
  const table=editDefinition(config,id)
  table.label=label.trim()
  schema.elements=[...members,id]
@@ -75,7 +76,14 @@ export function addPresetChannel(config:ThemeBuilderConfig,id:string,channel:str
  return registerChannel(config,id,channel,reference,storage)
 }
 
+function assertAvailable(config:ThemeBuilderConfig,id:string,key:ChannelKey){
+ const retired=config.themes.extended.retiredChannels
+ if(!retired)return
+ const path=customRoot+rolePath(config,id)+'/'+key
+ if(Object.hasOwn(retired,path))throw Error('Retired channel path · '+path+' · choose a new key')
+}
 function registerChannel(config:ThemeBuilderConfig,id:string,channel:string,reference:string|null,key:ChannelKey,label?:string){
+ assertAvailable(config,id,key)
  const table=editDefinition(config,id)
  if(reference===''||table.channels?.[channel]||label&&Object.values(table.names??{}).some(name=>name.toLowerCase()===label.trim().toLowerCase()))
    throw Error('Missing source or duplicate channel '+channel)

@@ -143,7 +143,8 @@ export function reviewThemeRemoval({config,directory,id,consumers,replace={}}:Re
       }
     }
   }
-  inspect(consumers,'ProductDS')
+  try{checkConsumers([...paths],consumers,before.tokens)}
+  catch(e){conflicts.add('ProductDS · '+String(e))}
   for(const [path,modes] of Object.entries(relationships)){
    if(inside(path))delete relationships[path]
    else inspect(modes,path)

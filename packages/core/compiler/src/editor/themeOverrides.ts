@@ -1,3 +1,5 @@
+import {semanticId} from './dtcg/semanticInspection'
+import {resolveNames} from './dtcg/naming'
 import {declarationBlock,scopeDeclarations,validateCssGraph,type Declarations} from '@alma-tokens/core-tokens/css-scopes'
 import {applyConfiguration,type ConfigurationPatch} from './configuration'
 import type {ThemeBuilderConfig} from './domain'
@@ -70,7 +72,16 @@ export function compileThemeOverrides(core:ThemeBuilderConfig,dependency:CoreDep
    add(path,typeof value==='object'?'var('+cssName(prefix+'.'+value.path)+')':String(value))
  if(local.size)validateCssGraph(new Map([...target.declarations,...local]))
  const delta=themeDelta(base,target,prefix)
- return {...delta,dependency:{...dependency},themeDefinition:structuredClone(patch),
+ const bindings=[]
+ if(patch.extends?.tokens){
+   const {byName}=resolveNames(original.tokens,{prefix})
+   for(const [target,value] of Object.entries(patch.extends.tokens)){
+     if(typeof value!=='object')continue
+     const id=byName.get(prefix+'.'+value.path)??byName.get(prefix+'.'+value.path+'.$root')
+     if(id)bindings.push({target,path:value.path,id,canonicalId:semanticId(original,id)})
+   }
+ }
+ return {...delta,...bindings.length&&{bindings},dependency:{...dependency},themeDefinition:structuredClone(patch),
    tokensCss:local.size?declarationBlock(':root',local,prefix):'',
    coreCss:base.base+base.themes,fullCss:target.base+target.themes,diagnostics:registry.diagnostics}
 }

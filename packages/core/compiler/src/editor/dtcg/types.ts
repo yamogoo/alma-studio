@@ -20,11 +20,16 @@ export interface TokenMetadata {
 export interface AliasValue { alias: string; property?: string[] }
 export interface SourceToken { appearanceOnly?:boolean; semanticType?: import('@alma-tokens/core-tokens').TokenTypeId; metadata: TokenMetadata; type: TokenType; value: unknown; variants?: Record<string,Record<string,unknown>>; extensions?: Record<string,unknown> }
 export interface Registry {
+ inspection?:{
+   bindings?:NonNullable<import('../domain').ThemeBuilderConfig['themes']['revision']>['appearanceBindings']
+   platform?:import('@alma-tokens/core-tokens/product').ResolvedPlatformContext
+ }
+ channelLifecycle?:import('../domain').ThemeExtensions['channelLifecycle']
  target?:{platform:string;foundation:string;adapter:string;classicRevision?:number;modes:string[];profile?:import('@alma-tokens/core-tokens/product').ResolvedPlatformContext['manifest']}
  authored?:import('./authoredDelivery').AuthoredDelivery
  consumerScope?:import('../domain').ThemeBuilderConfig['components']['consumerScope']
  responsive?:Record<string,import('./recipes').ResponsiveRecipe>
- channels?:Record<string,ReturnType<typeof import('../namedChannels').channelInventory> extends Map<string,infer T>?T:never>;
+ channels?:Record<string,ReturnType<typeof import('../namedChannels').channelProjections> extends Map<string,infer T>?T:never>;
  surfaceContracts?:ReturnType<typeof import('../surfaceContract').surfaceContracts>;
  borderContracts?:ReturnType<typeof import('../borderPattern').borderContracts>;
  interaction?: import('../projectInteraction').Interaction;

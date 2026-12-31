@@ -10,3 +10,8 @@ export function resolveNames(tokens:SourceToken[],options:NamingOptions){
  for(const [id,name]of byId){if([...byName.keys()].some(other=>other.startsWith(name+'.'))){byName.delete(name);byId.set(id,name+'.$root');byName.set(name+'.$root',id);diagnostics.push({severity:'info',code:'root-token',id,path:name+'.$root',message:'Token is also a group; represented with DTCG $root.',correction:'References use the explicit $root token path.'});}}
  return {byId,byName,diagnostics};
 }
+
+export function extensionMetadata(id:string):TokenMetadata{
+ const p=id.split('/');
+ return {id,sourcePath:id,owner:p[2]!,family:'extension',category:'color',property:p.at(-1)!,layer:'semantic',semanticRole:p.slice(2,-1),provenance:'generateTokenDocument'};
+}

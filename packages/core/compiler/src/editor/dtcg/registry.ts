@@ -10,7 +10,7 @@ import {publicName as materialPath} from './naming'
 import {cornerGeometry} from '@alma-tokens/tokens/corners'
 import {shapeManifest} from '../shapeAssets'
 import {projectMaterials} from '../materialAssets'
-import {channelInventory} from '../namedChannels'
+import {channelProjections} from '../namedChannels'
 import {typographyRoles} from '@alma-tokens/typography'
 import {surfaceContracts} from '../surfaceContract'
 import {borderContracts} from '../borderPattern'
@@ -45,10 +45,8 @@ export function foundationMetadata(name:string,kind:string):{metadata:TokenMetad
  const role=name.split('/');if(spec.role==='scale')role[0]='scale';if(kind==='opacity')role.shift();if(spec.role==='alpha')role[0]='alpha';
  return {metadata:{id:name,sourcePath:name,owner:'alma',family:'foundation',category:spec.category,property:role.at(-1)!,layer:'primitive',semanticRole:role,provenance:'generateTokenDocument'},type:spec.type};
 }
-export function extensionMetadata(id:string):TokenMetadata{
- const p=id.split('/');
- return {id,sourcePath:id,owner:p[2]!,family:'extension',category:'color',property:p.at(-1)!,layer:'semantic',semanticRole:p.slice(2,-1),provenance:'generateTokenDocument'};
-}
+export {extensionMetadata} from './naming'
+import {extensionMetadata} from './naming'
 
 /** Source-family adapters are the only legacy grammar boundary. Naming consumes their metadata. */
 export function contractMetadata(id:string,category:'color'|'sizing',config:Pick<ThemeBuilderConfig,'products'>):TokenMetadata {
@@ -129,7 +127,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  const {documents,selected:first}=exportAppearances(config,options,'sorted');
  selected.appearance=first.appearanceContext.id;
  Object.assign(config,themeSource(config,first.appearanceContext.id,true));
- const channels=config.themes.revision?channelInventory(config):undefined
+ const channels=config.themes.revision?channelProjections(config):undefined
  const tokens:SourceToken[]=[],diagnostics:Registry['diagnostics']=[];
  const add=(metadata:TokenMetadata,type:TokenType,value:unknown,variants?:SourceToken['variants'],extensions?:SourceToken['extensions'])=>tokens.push({metadata,type,value,variants,...extensions?{extensions}:{}});
  const colorLiteral=(hex:string)=>colorSpace!=='oklch'?srgbColor(finiteHexColor(hex)):hexColor(hex);
@@ -227,7 +225,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
     ...(relationship?{'org.alma.relative':relationship}:{}),
     ...(isSparseVersion(rev?.version) && id===metaColorRoot+'action-inverse'&&(!rev.manualInverse?.light||!rev.manualInverse?.dark)?
       {'org.alma.derivedFrom':metaColorRoot+'action'}:{}),
-    ...(channels?.has(id)?{'org.alma.channel':channels.get(id)}:{}),
+    ...(channels?.has(id)&&!channels.get(id)?.coordinate?{'org.alma.channel':channels.get(id)}:{}),
     ...(Object.keys(sources).length?{'org.alma.background':sources}:{}),
     ...(derivation?{'org.alma.border':Object.fromEntries([...rows].map(([appearance,theme])=>[appearance,theme.get(id)!.borderDerivation]))}:{}),
     ...(Object.keys(compositions).length?{'org.alma.colorCompositions':compositions}:{})
@@ -302,9 +300,12 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  }
  const corners=cornerGeometry(config)
  const registry:Registry={tokens,...(config.components.consumerScope&&{consumerScope:config.components.consumerScope}),...(corners?.enabled&&{cornerGeometry:corners}),...(shapes&&{shapes}),...(channels?.size?{channels:Object.fromEntries(channels)}:{}),...(config.themes.revision&&!withoutPreset(config)?{borderContracts:borderContracts(config.themes.revision),surfaceContracts:surfaceContracts(config)}:{}),interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},...(platform&&{platform:{default:selected.platform,contexts:Object.keys(platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}})},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
+ if(config.themes.revision?.appearanceBindings)registry.inspection={bindings:config.themes.revision.appearanceBindings}
+ if(config.themes.extended.channelLifecycle)registry.channelLifecycle=config.themes.extended.channelLifecycle
  carryDecisions(registry,documents.values());
  if(platform&&config.platform.context){
    const context=resolvedPlatform(config,first.components,first.foundations)!
+   registry.inspection={...registry.inspection,platform:context}
    registry.target={platform:context.profileId,foundation:profile.id,adapter:config.platform.adapter,
      ...isClassicVersion(first.semanticCoreVersion)&&{classicRevision:first.semanticCoreVersion},
      modes:registry.axes.appearance.contexts,...context.manifest&&{profile:context.manifest}}

@@ -488,6 +488,10 @@ export interface ExtensionSection {
   groups: ExtensionGroup[];
 }
 export interface ThemeExtensions {
+  /** Retired public paths cannot be reassigned to an unrelated channel. */
+  retiredChannels?: Record<string,string>
+  /** Optional lifecycle on the owning channel, keyed by its existing ID. */
+  channelLifecycle?:Record<string,{introduced?:number;deprecated?:number;replacement?:string;rationale?:string}>
   /** Sparse authoring metadata, scoped to a stable definition, never a display label. */
   facets?: Record<string,import('./visualStates').ArchetypeFacets>
   tables?: Record<string,import('./visualStates').ThemeTable>
