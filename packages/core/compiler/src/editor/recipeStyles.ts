@@ -28,6 +28,15 @@ export function isPixelOverride(property: string, value: unknown): value is stri
 export function recipeTokenProblem(property: string, source: string, slot?: string) {
   if (slot === 'placeholder' && (property !== 'color' || /\/(?:border|stroke|background)[^/]*$/i.test(source)))
     return 'Choose a placeholder foreground.';
+  if(slot==='input'||slot==='placeholder'){
+    if(source.startsWith('theme/default/archetypes/feedback/')&&source.endsWith('/foreground'))
+      return 'Use the message part for supporting feedback.'
+  }
+  const boundary=['borderColor','strokeColor'].includes(property)
+  if(boundary&&/\/foreground$/.test(source))return 'Choose a boundary token for the border.'
+  if(property==='color'&&/\/(?:border(?:Low|Medium|High)?|stroke)$/.test(source))return 'Choose a foreground for text.'
+  if(['input','placeholder'].includes(slot??'')&&/\/(description|supporting|message)\//.test(source))
+    return 'Supporting text must remain on its registered part.'
   const kind = propertyKind(property);
   if (kind === 'color' && !source.startsWith('theme/default/') && !source.startsWith('themes/extends/')) return 'Choose a theme color.';
   if (!kind) return 'This property does not accept token overrides.';

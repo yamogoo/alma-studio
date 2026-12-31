@@ -2,6 +2,7 @@ import {compatibleReference, dtcgMapping, tokenTypes, validTokenValue, type Toke
 import {resolvePackage, type PreparedPackage, type PackageSource} from './package'
 import {flatten, resolveGraph} from './graph'
 import {assertValid, expandGroups, validateDocument} from './validator'
+import {documentRelations} from '../recipeRelations'
 import {dependencyIndex} from './tokenClosure'
 import {ownedType} from './typeOwnership'
 import {EXTENSION, fail, isObject, type Document, type Registry, type SourceToken} from './types'
@@ -38,6 +39,7 @@ export function extendedDocument(model:PreparedPackage,context:Record<string,str
  document.$extensions={...isObject(document.$extensions)?document.$extensions:{},[manifestKey]:{
   version:1,core:model.registry.coreVersion,profile:model.registry.profile,
   context:Object.fromEntries(Object.entries(model.registry.axes).map(([axis,s])=>[axis,context[axis]??s.default])),
+  ...model.componentRecipes&&{relations:{version:1,rows:documentRelations(model.componentRecipes)}},
   resources:resources(model.registry,source),source
  }}
  assertValid(validateDocument(document))
@@ -108,7 +110,7 @@ export const tokenQueryTool={
 
 export function tokenQuery(model:PreparedPackage,context:Record<string,string>={}){
  const byId=new Map(model.tokens.map(t=>[t.metadata.id,t]))
- const graph=dependencyIndex(model.tokens)
+ const graph=dependencyIndex(model.tokens,undefined,documentRelations(model.componentRecipes))
  let values:ReturnType<typeof resolveGraph>|undefined
  let authored:ReturnType<typeof flatten>|undefined
  return (input:unknown)=>{
@@ -124,6 +126,7 @@ export function tokenQuery(model:PreparedPackage,context:Record<string,string>={
   const id=token.metadata.id,path=model.names.byId.get(id)!
   return structuredClone({path,metadata:token.metadata,semanticType:semantic(token),valueType:token.type,
    authored:authored!.get(path)!.$value,resolved:values.get(path)!.$value,
+   relations:[...graph.consumers?.get(id)??[]].map(key=>graph.relations!.get(key)!),
    dependencies:graph.forward.get(id)?.filter(key=>byId.has(key)),dependents:[...graph.reverse.get(id)??[]]})
  }
 }

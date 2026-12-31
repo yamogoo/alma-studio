@@ -1,3 +1,4 @@
+export * from './editor/recipeRelations'
 export type {RecipeCatalog} from './editor/recipeCatalog'
 export {reviewPlatformChange, type PlatformReview} from './editor/platformReview'
 export {platformEnabled} from './editor/platformScope'

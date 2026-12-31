@@ -1,3 +1,4 @@
+import type {RecipeRelation} from '../recipeRelations'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {resolveStates} from '../projectInteraction';
 import {elevationDepthPath} from '../elevation';
@@ -71,11 +72,13 @@ import {recipeDependencyIds} from './recipes'
 import {formatTokenPath} from '@alma-tokens/core-tokens'
 
 export interface DependencyIndex {
+ relations?:Map<string,RecipeRelation>
+ consumers?:Map<string,Set<string>>
  forward:Map<string,readonly string[]>
  reverse:Map<string,Set<string>>
 }
-export function dependencyIndex(tokens:readonly SourceToken[],previous?:DependencyIndex){
- const index=previous??{forward:new Map<string,readonly string[]>(),reverse:new Map<string,Set<string>>()}
+export function dependencyIndex(tokens:readonly SourceToken[],previous?:DependencyIndex,relations?:readonly RecipeRelation[]){
+ const index:DependencyIndex=previous??{forward:new Map<string,readonly string[]>(),reverse:new Map<string,Set<string>>()}
  const seen=new Set<string>()
  function detach(id:string){
   for(const target of index.forward.get(id)??[]){
@@ -100,6 +103,21 @@ export function dependencyIndex(tokens:readonly SourceToken[],previous?:Dependen
   }
  }
  for(const id of index.forward.keys())if(!seen.has(id))detach(id)
+ delete index.consumers
+ delete index.relations
+ if(relations){
+  index.relations=new Map()
+  index.consumers=new Map()
+  for(const row of relations){
+   if(row.sources.some(id=>!seen.has(id)))continue
+   if(index.relations.has(row.id))throw Error('Ambiguous binding '+row.id)
+   index.relations.set(row.id,row)
+   for(const source of row.sources){
+    if(!index.consumers.has(source))index.consumers.set(source,new Set())
+    index.consumers.get(source)!.add(row.id)
+   }
+  }
+ }
  return index
 }
 

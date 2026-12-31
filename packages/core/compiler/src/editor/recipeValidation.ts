@@ -34,7 +34,7 @@ export function validateRecipeRules(config:ThemeBuilderConfig,appearance:string,
       for(const [slot,properties] of Object.entries(set)){
         if(!recipe.slots.includes(slot))throw Error('Unknown override slot '+slot)
         for(const [property,value] of Object.entries(properties)){
-          if(condition && ![styles.base,...Object.values(styles.size),...Object.values(styles.states),
+          if((condition||config.themes.revision?.version===53) && ![styles.base,...Object.values(styles.size),...Object.values(styles.states),
             ...Object.values(styles.variants).flatMap(Object.values),...styles.compoundVariants.map(rule=>rule.set)]
             .some(slots=>Object.hasOwn(slots[slot]??{},property)))throw Error('Unavailable recipe property '+id+'.'+slot+'.'+property)
           const key=[id,slot,property,selector].join('.')
