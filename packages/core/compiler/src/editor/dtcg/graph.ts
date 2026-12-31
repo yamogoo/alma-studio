@@ -53,17 +53,23 @@ export function flatten(document:Document):Map<string,Token> {
  visit(document,[]);return output;
 }
 /** Resolves aliases after source composition. Whole-token types are checked before dereferencing. */
-export function resolveGraph(document:Document):Map<string,Token> {
+export function resolveGraph(document:Document,project?:(path:string,token:Token)=>Token):Map<string,Token> {
+ const trace:string[]=[]
+ function through<T>(at:string,callback:()=>T){
+  trace.push(at)
+  try{return callback()}finally{trace.pop()}
+ }
  const graph=flatten(document),cache=new Map<string,Token>(),active=new Set<string>(),activeProperties=new Set<string>(),activePointers=new Set<object>();
  const tokenId=(path:string)=>{const t=graph.get(path),m=t?.$extensions?.[EXTENSION];return isObject(m)&&typeof m.id==='string'?m.id:path;};
  function resolveToken(path:string):Token {
   if(cache.has(path))return cache.get(path)!;
   const token=graph.get(path);if(!token)fail('missing-target',path,'Missing alias target.','Include the referenced token in the package.');
-  if(active.has(path))fail('alias-cycle',tokenId(path),'Circular token reference.','Break the source dependency cycle.',path);
+  if(active.has(path))fail('alias-cycle',tokenId(path),'Circular token reference. '+[...trace,path].join(' → '),'Break the source dependency cycle.',path);
   active.add(path);
   const whole=typeof token.$value==='string'&&/^\{[^{}]+\}$/.test(token.$value)?token.$value.slice(1,-1):undefined;
   const rootPointer=isObject(token.$value)&&typeof token.$value.$ref==='string'?pointerParts(token.$value.$ref):undefined;
-  const target=whole?resolveToken(whole):rootPointer?.at(-1)==='$value'?resolveToken(rootPointer.slice(0,-1).join('.')):undefined;
+  const root=whole??(rootPointer?.at(-1)==='$value'?rootPointer.slice(0,-1).join('.'):undefined)
+  const target=root?through(path+'.$value',()=>resolveToken(root)):undefined;
   if(target&&token.$type&&token.$type!==target.$type)fail('alias-type',tokenId(path),`${token.$type} alias targets ${target.$type}.`,'Reference a token of the same type.',path);
   const from=token.$extensions?.[EXTENSION],to=target?.$extensions?.[EXTENSION];
   if(target&&isObject(from)&&isObject(to)&&typeof from.sourcePath==='string'&&typeof to.sourcePath==='string'&&
@@ -75,24 +81,26 @@ export function resolveGraph(document:Document):Map<string,Token> {
   }
   const result={...token,$type:token.$type??target?.$type,$value:target?target.$value:walk(token.$value,path)} as Token;
   if(!result.$type)fail('missing-type',tokenId(path),'Token has no explicit, inherited or referenced type.','Declare $type on the token or group.',path);
-  active.delete(path);cache.set(path,result);return result;
+  const output=project?project(path,result):result;active.delete(path);cache.set(path,output);return output;
  }
- function walk(v:unknown,source:string):unknown {
-  if(typeof v==='string'&&/^\{[^{}]+\}$/.test(v))return resolveToken(v.slice(1,-1)).$value;
-  if(Array.isArray(v))return v.map(item=>walk(item,source));
+ function walk(v:unknown,source:string,at=source+'.$value'):unknown {
+  if(typeof v==='string'&&/^\{[^{}]+\}$/.test(v))return through(at,()=>resolveToken(v.slice(1,-1)).$value);
+  if(Array.isArray(v))return v.map((item,i)=>walk(item,source,at+'['+i+']'));
   if(isObject(v)&&typeof v.$ref==='string'){
    if(Object.keys(v).length!==1)fail('reference-fields',tokenId(source),'Reference object contains extra properties.','Use a single $ref property.',source);
    const parts=pointerParts(v.$ref),index=parts.indexOf('$value');
    if(index<0)fail('pointer-value',tokenId(source),'A property reference must select a token value.','Include /$value and the property path.',source);
-   return readProperty(parts.slice(0,index).join('.'),parts.slice(index+1));
+   return through(at,()=>readProperty(parts.slice(0,index).join('.'),parts.slice(index+1)));
   }
-  if(isObject(v))return Object.fromEntries(Object.entries(v).map(([k,value])=>[k,walk(value,source)]));
+  if(isObject(v))return Object.fromEntries(Object.entries(v).map(([k,value])=>[k,walk(value,source,at+'.'+k)]));
   return v;
  }
  function readProperty(path:string,parts:string[]):unknown {
   if(!parts.length)return resolveToken(path).$value;
+  // Consumers of projected values must see the same effective field as whole aliases.
+  if(project&&!active.has(path))return lookup(resolveToken(path).$value,parts,path)
   const key=path+'\u0000'+JSON.stringify(parts);
-  if(activeProperties.has(key))return fail('alias-cycle',tokenId(path),'Circular property reference.','Break the property dependency cycle.',path);
+  if(activeProperties.has(key))return fail('alias-cycle',tokenId(path),'Circular property reference. '+[...trace,path].join(' → '),'Break the property dependency cycle.',path);
   const token=graph.get(path);if(!token)return fail('missing-target',path,'Missing property-reference token.','Include the referenced source token.');
   activeProperties.add(key);
   function descend(value:unknown,remaining:string[]):unknown {
@@ -103,7 +111,7 @@ export function resolveGraph(document:Document):Map<string,Token> {
     if(index<0)return fail('pointer-value',tokenId(path),'Property pointer must select a token value.','Include /$value in the reference.',path);
     const result=readProperty(target.slice(0,index).join('.'),[...target.slice(index+1),...remaining]);activePointers.delete(value);return result;
    }
-   if(!remaining.length)return walk(value,path);
+   if(!remaining.length)return walk(value,path,path+'.$value.'+parts.join('.'));
    const [part,...tail]=remaining;return descend(lookup(value,[part!],path),tail);
   }
   const result=descend(token.$value,parts);activeProperties.delete(key);return result;

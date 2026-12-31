@@ -22,13 +22,13 @@ export const tokenTypes = Object.freeze({
   borderWidth:length({min:0}), borderRadius:length({min:0}),
   aspectRatio:type('number','ratio',{positive:true,policy:'extension'}),
   angle:type('number','angle',{policy:'extension'}),
-  fontSize:length({positive:true}), letterSpacing:length(), lineHeight:type('number','lineHeight',{positive:true,policy:'context'}),
+  fontSize:length({min:0}), letterSpacing:length(), lineHeight:type('number','lineHeight',{min:0,policy:'context'}),
   textCase:type('text','select'), textDecoration:type('text','select'),
   opacity:type('number','opacity',{min:0,max:1}), strokeStyle:type('strokeStyle','strokeStyle'),
   borderPattern:type('text','select'),
   border:type('border','border',{properties:{color:'color',width:'borderWidth',style:'strokeStyle'}}),
-  gradient:type('gradient','gradient',{properties:{color:'color',position:'opacity'}}),
-  shadow:type('shadow','shadow',{properties:{color:'color',offsetX:'dimension',offsetY:'dimension',blur:'blur',spread:'dimension'}}),
+  gradient:type('gradient','gradient',{properties:{color:'color',position:'number'}}),
+  shadow:type('shadow','shadow',{properties:{color:'color',offsetX:'dimension',offsetY:'dimension',blur:'blur',spread:'dimension',inset:'boolean'}}),
   typography:type('typography','typography',{properties:{fontFamily:'fontFamily',fontSize:'fontSize',fontWeight:'fontWeight',letterSpacing:'letterSpacing',lineHeight:'lineHeight'}}),
   transition:type('transition','transition',{properties:{duration:'duration',delay:'duration',timingFunction:'cubicBezier'}}),
   assetReference:resource,materialReference:resource,effectReference:resource,shapeReference:resource,
@@ -44,6 +44,8 @@ export function dtcgMapping(id:TokenTypeId,value?:unknown):DtcgType | undefined 
 export interface TypeContext {
   units?:readonly string[]
   negativeSpacing?:boolean
+  textCases?:readonly string[]
+  decorations?:readonly string[]
   platform?:string
   resourceAvailable?:(id:string,type:TokenTypeId,platform?:string)=>boolean
 }
@@ -62,6 +64,26 @@ export function compatibleReference(target:ReferenceType,source:ReferenceType,co
   if(target.type==='lineHeight' && source.type==='dimension')return true
   return tokenTypes[target.type].valueType===source.type
 }
+export const fontWeightNames=['thin','hairline','extra-light','ultra-light','light','normal','regular','book','medium','semi-bold','demi-bold','bold','extra-bold','ultra-bold','black','heavy','extra-black','ultra-black']
+export const strokeStyles=['solid','dashed','dotted','double','groove','ridge','outset','inset']
+export const lineCaps=['round','butt','square']
+export const colorSpaces=['srgb','srgb-linear','hsl','hwb','lab','lch','oklab','oklch','display-p3','a98-rgb','prophoto-rgb','rec2020','xyz-d65','xyz-d50']
+export const textCases=['none','capitalize','uppercase','lowercase']
+export const decorations=['none','underline','overline','line-through']
+export const authoringLabels={
+ assetReference:'Asset',boolean:'Boolean',border:'Border',borderRadius:'Border Radius',borderWidth:'Border Width',
+ color:'Color',cubicBezier:'Cubic Bezier',dimension:'Dimension',duration:'Duration',fontFamily:'Font Family',
+ fontSize:'Font Size',fontWeight:'Font Weight',gradient:'Gradient',letterSpacing:'Letter Spacing',lineHeight:'Line Height',
+ number:'Number',opacity:'Opacity',shadow:'Shadow',sizing:'Size',spacing:'Space',strokeStyle:'Stroke Style',
+ text:'Text',textCase:'Text Case',textDecoration:'Text Decoration',transition:'Transition',typography:'Typography'
+} as const satisfies Partial<Record<TokenTypeId,string>>
+
+export function fieldType(parent:TokenTypeId,key:string):TokenTypeId|undefined{
+ if(parent==='strokeStyle'&&key==='dashArray')return 'dimension'
+ if(parent==='color'&&key==='alpha')return 'opacity'
+ if(parent==='color'&&key==='components'||parent==='cubicBezier')return 'number'
+ return tokenTypes[parent].properties?.[key] as TokenTypeId|undefined
+}
 const record=(v:unknown):v is Record<string,unknown>=>!!v && typeof v==='object'&&!Array.isArray(v)
 const numeric=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)
 const text=(v:unknown)=>typeof v==='string'&&!!v.trim()
@@ -75,22 +97,35 @@ export function validTokenValue(id:TokenTypeId,value:unknown,ctx:TypeContext={})
     case 'boolean':return typeof value==='boolean'
     case 'number':return range(value)&&(id!=='zIndex'||Number.isInteger(value))
     case 'dimension':case 'duration':
-      return record(value)&&range(value.value)&&typeof value.unit==='string'&&
+      return record(value)&&Object.keys(value).length===2&&range(value.value)&&typeof value.unit==='string'&&
         (kind==='duration'?['s','ms']:ctx.units??['px','rem']).includes(value.unit)
-    case 'text':return typeof value==='string'
+    case 'text':{
+      if(typeof value!=='string')return false
+      if(id==='textCase')return (ctx.textCases??textCases).includes(value)
+      if(id!=='textDecoration')return true
+      const parts=value.split(' ')
+      return new Set(parts).size===parts.length&&(!parts.includes('none')||parts.length===1)&&
+       parts.every(key=>(ctx.decorations??decorations).includes(key))
+    }
     case 'fontFamily':return Array.isArray(value)?value.length>0&&value.every(text):text(value)
-    case 'fontWeight':return numeric(value)?value>=1&&value<=1000:text(value)
-    case 'color':return record(value)&&text(value.colorSpace)&&Array.isArray(value.components)&&
-      value.components.length>=3&&value.components.every(c=>numeric(c)||c==='none')&&
+    case 'fontWeight':return numeric(value)?value>=1&&value<=1000:typeof value==='string'&&fontWeightNames.includes(value)
+    case 'color':return record(value)&&typeof value.colorSpace==='string'&&colorSpaces.includes(value.colorSpace)&&Array.isArray(value.components)&&
+      Object.keys(value).every(key=>['colorSpace','components','alpha','hex'].includes(key))&&
+      (value.hex===undefined||typeof value.hex==='string'&&/^#[a-f0-9]{6}$/i.test(value.hex))&&
+      value.components.length===3&&value.components.every(c=>numeric(c)||c==='none')&&
       (value.alpha===undefined||validTokenValue('opacity',value.alpha))
     case 'cubicBezier':return Array.isArray(value)&&value.length===4&&value.every(numeric)&&[value[0],value[2]].every(x=>x>=0&&x<=1)
     case 'resource':return typeof value==='string'&&!!ctx.resourceAvailable?.(value,id,ctx.platform)
-    case 'strokeStyle':return text(value)||record(value)&&Array.isArray(value.dashArray)&&
-      value.dashArray.every(v=>validTokenValue('dimension',v,ctx))&&['round','butt','square'].includes(String(value.lineCap))
+    case 'strokeStyle':return typeof value==='string'?strokeStyles.includes(value):record(value)&&Object.keys(value).length===2&&Array.isArray(value.dashArray)&&
+      value.dashArray.every(v=>validTokenValue('dimension',v,ctx))&&typeof value.lineCap==='string'&&lineCaps.includes(value.lineCap)
     default:{
-      const valid=(row:unknown)=>record(row)&&Object.entries(spec.properties!).every(([key,type])=>
+      const valid=(row:unknown)=>record(row)&&Object.keys(row).every(key=>Object.hasOwn(spec.properties!,key))&&
+        (kind!=='gradient'||validTokenValue('opacity',row.position))&&
+        (kind!=='typography'||typeof row.lineHeight==='number')&&
+        Object.entries(spec.properties!).every(([key,type])=>
+        kind==='shadow'&&key==='inset'&&!Object.hasOwn(row,key)||
         Object.hasOwn(row,key)&&validTokenValue(type as TokenTypeId,row[key],ctx))
-      if(kind==='gradient'||kind==='shadow'&&Array.isArray(value))return Array.isArray(value)&&value.length>0&&value.every(valid)
+      if(kind==='gradient'||kind==='shadow'&&Array.isArray(value))return Array.isArray(value)&&(kind==='gradient'||value.length>0)&&value.every(valid)
       return valid(value)
     }
   }

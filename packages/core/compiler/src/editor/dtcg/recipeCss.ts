@@ -1,3 +1,4 @@
+import {authoredStyles} from './authoredDelivery'
 import {cornerCss,cornerContract} from '@alma-tokens/tokens/corners'
 import {shapeCss} from '../shapeAssets'
 import { semanticAxes } from '../../semanticPath';
@@ -217,7 +218,15 @@ export function webFiles(registry: Registry, options: ExportOptions, selection: 
   }
   const filtered = selection.selected ? {...registry, componentRecipes:registry.componentRecipes?.filter(r=>selection.selected!.includes(r.id))} : registry;
   if (selection.foundations || selection.semantic || selection.themes) {
-    const global = renderTokens(registry, selection.semantic || selection.themes ? options : {...options,layers:['primitive']},selection.colorMode,selection.compositionIntents);
+    const tokenOptions:ExportOptions=selection.semantic||selection.themes?options:{...options,layers:['primitive']}
+    const global = renderTokens(registry,tokenOptions,selection.colorMode,selection.compositionIntents)
+    if(registry.authored){
+      global.base=authoredStyles(registry,tokenOptions,global.base,'base')
+      if(selection.themes){
+        global.themes=authoredStyles(registry,tokenOptions,global.themes,'themes')
+        global.css=authoredStyles(registry,tokenOptions,global.css)
+      }
+    }
     combined = selection.themes ? global.css : global.base;
     if (selection.colorMode === 'runtime' && (!colors || !selection.semantic && !selection.themes))
       throw Error('Runtime colors require semantic tokens.');

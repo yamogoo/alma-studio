@@ -107,6 +107,11 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  if(value.schemaVersion>50)throw new Error('Project config is newer than this Theme Builder; original config is preserved.');
  const input=snapshot(value);
  if (input.platform.enabled!==undefined) platformEnabled(input)
+ const authored=input.authoredTokens
+ if(authored!==undefined){
+  if(!authored||typeof authored!=='object'||Array.isArray(authored))throw Error('Invalid authored token document')
+  delete input.authoredTokens
+ }
  const recovery=input.platformRecovery
  if(recovery!==undefined){
    if(input.platform.enabled!==false||recovery?.version!==1||!Array.isArray(recovery.rows))
@@ -364,6 +369,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
    }
  }
  if(geometry && canonical.platform.context)canonical.platform.context.geometry=geometry;
+ if(authored)canonical.authoredTokens=authored;
  if(recovery)canonical.platformRecovery=recovery;
  canonical.opacity=withSurfaceRootOpacity(canonical.opacity,canonical.themes.revision?.version);
  normalizeAlmaPresetOrigins(canonical.themes);

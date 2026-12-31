@@ -211,6 +211,37 @@ export function migrateKeyColors(config:ThemeBuilderConfig) {
   }
 }
 
+// User documents reference the shared Meta library through DTCG aliases.
+// Do not rewrite display strings, third-party extensions or asset metadata.
+function authoredMetaLinks(config:ThemeBuilderConfig,update:(id:string,path:string)=>string){
+ function walk(value:unknown,path:string,inside=false){
+  if(!value||typeof value!=='object')return
+  for(const [key,child] of Object.entries(value)){
+   if(!inside&&key.startsWith('$')&&key!=='$value'&&key!=='$root'&&key!=='$extensions'&&key!=='$ref')continue
+   if(key==='$extensions'){
+    const info=child&&typeof child==='object'?Reflect.get(child,'org.alma'):undefined
+    if(info){walk(info.modes,path,true);walk(info.stopOpacities,path,true)}
+    continue
+   }
+   if(typeof child==='string'){
+    const ref=child.match(/^\{(theme\.default\.meta\.color\.[^.{}]+)\}$/)
+    if(ref&&(inside||key==='$value')){
+     const id=ref[1].replaceAll('.','/')
+     const next=update(id,path)
+     if(id!==next)Reflect.set(value,key,'{'+next.replaceAll('/','.')+'}')
+    }else if(key==='$ref'){
+     const pointer=child.match(/^#\/(theme\/default\/meta\/color\/[^/]+)\/\$value/)
+     if(pointer){
+      const next=update(pointer[1],path)
+      if(next!==pointer[1])Reflect.set(value,key,child.replace(pointer[1],next))
+     }
+    }
+   }else walk(child,path+'.'+key,inside||key==='$value')
+  }
+ }
+ walk(config.authoredTokens,'tokens')
+}
+
 function rewriteReferences(config:ThemeBuilderConfig, replace:(ref:string)=>string) {
   function visit(value:unknown) {
     if (!value || typeof value!=='object') return;
@@ -220,6 +251,7 @@ function rewriteReferences(config:ThemeBuilderConfig, replace:(ref:string)=>stri
       } else visit(child);
     }
   }
+  authoredMetaLinks(config,replace)
   const t=config.themes;
   for(const bag of [t.aliases,t.default?.bindings,t.componentOverrides,t.stateOverrides,t.surfaceBases?.branches,t.surfaceBases?.defaults,t.extended,config.components.recipeOverrides,config.products]) visit(bag);
   for (const mode of Object.values(config.axes?.appearance??{})) {
@@ -330,6 +362,7 @@ export function metaColorUses(config: ThemeBuilderConfig): Map<string, Set<strin
       for (const [key, child] of Object.entries(value)) visit(child, path ? path+'/'+key : key);
     }
   };
+  authoredMetaLinks(config,(id,path)=>{visit(id,path);return id})
   const {aliases, componentOverrides, stateOverrides, surfaceBases} = config.themes;
   for (const row of [...aliases,...(config.themes.default?.bindings??[]),...(componentOverrides ?? [])]) {
     for (const mode of ['light','dark'] as const) {
@@ -398,4 +431,15 @@ export function validateKeyBindings(config:ThemeBuilderConfig, roles:readonly {n
   for(const mode of ['light','dark'] as const) {
     validateKeyShifts(config,mode,Object.fromEntries(colors.filter(boundMeta).map(c=>[c.name,c[mode]])),available,mode);
   }
+}
+
+export function metaAppearances(config:ThemeBuilderConfig,row:MetaColor){
+ const path=metaColorPath(row.name)
+ return Object.values(config.axes!.appearance).map(mode=>{
+  const base=mode.inherits&&config.axes!.appearance[mode.inherits]
+  const source=mode.colorOverrides[path]??(base?base.colorOverrides[path]:undefined)??row[mode.colorMode]
+  const alpha=mode.opacityOverrides?.[path]??(base?base.opacityOverrides?.[path]:undefined)
+  const opacity=alpha?.startsWith('alpha/')?alpha.replace('alpha/','opacity/'):row[`${mode.colorMode}OpacityRef`]??'opacity/100'
+  return {id:mode.id,label:mode.label,source,opacity,local:!!(mode.colorOverrides[path]||mode.opacityOverrides?.[path]),from:mode.inherits??mode.colorMode}
+ })
 }

@@ -1,3 +1,4 @@
+import {authoredStyles} from './authoredDelivery'
 import {bindCompositionPaint} from './compositionPaint'
 import {runtimeDecisions} from '../runtimeDecisions'
 import {gradientId} from '../gradientRegistry'
@@ -238,7 +239,7 @@ export function renderTokens(registry:Registry,options:ExportOptions,mode: Color
 
 /** The live preview and naming audits need only the public token graph. */
 export function registryCss(registry:Registry,options:ExportOptions):string {
- return renderTokens(registry,options).css;
+ return authoredStyles(registry,options,renderTokens(registry,options).css);
 }
 
 export function registryStylesheet(registry:Registry,options:ExportOptions,format:'css'|'scss'):string {

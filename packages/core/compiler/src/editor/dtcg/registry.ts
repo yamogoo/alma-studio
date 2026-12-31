@@ -1,3 +1,4 @@
+import {authoredDelivery} from './authoredDelivery'
 import {nativeOklch} from '../referenceColors'
 import {compilationSource, platformEnabled} from '../platformScope'
 import {withoutPreset} from '../consumerScope'
@@ -301,6 +302,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  const corners=cornerGeometry(config)
  const registry:Registry={tokens,...(config.components.consumerScope&&{consumerScope:config.components.consumerScope}),...(corners?.enabled&&{cornerGeometry:corners}),...(shapes&&{shapes}),...(channels?.size?{channels:Object.fromEntries(channels)}:{}),...(config.themes.revision&&!withoutPreset(config)?{borderContracts:borderContracts(config.themes.revision),surfaceContracts:surfaceContracts(config)}:{}),interaction:config.settings?.interaction,...(hasAuthoredEffects(config)?{effects:first.effects}:{}),recipeOverrides:config.components.recipeOverrides,surfaceMaterials,...(backgrounds?{backgrounds}:{}),componentRecipes:first.componentRecipes,appearanceContexts:Object.fromEntries([...documents].map(([id,document])=>[id,document.appearanceContext])),axes:{appearance:{default:selected.appearance,contexts:[...documents.keys()].sort()},density:{default:selected.density,contexts:Object.keys(axes.density).sort()},...(platform&&{platform:{default:selected.platform,contexts:Object.keys(platform).sort()},viewport:{default:'desktop',contexts:['desktop','mobile']}})},coreVersion:first.semanticCoreVersion,profile:{id:profile.id,version:profile.version},breakpoints:Object.fromEntries(first.foundations.filter(t=>t.kind==='breakpoint').map(t=>[t.name,t.value])),diagnostics};
  carryDecisions(registry,documents.values());
+ if(config.authoredTokens)registry.authored=authoredDelivery(config,registry.axes.appearance.contexts)
  return registry;
 }
 export function hexColor(value:string):OklchColorValue{

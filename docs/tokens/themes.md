@@ -92,3 +92,32 @@ Choose one platform for each product build. **Platform → Geometry** stores loc
 ### Optional theme modules
 
 On Core 45, **Config → Theme modules** enables UI theme extensions independently of asset modules. Each supplies background and foreground references with Light and Dark bindings. Nested UI themes can override these references and reset to their parent. The Code module keeps its separate syntax domain.
+
+### Authored tokens
+
+Core 53 accepts an optional `authoredTokens` document. It uses DTCG groups and token values. No instances are added when this field is absent. Use the existing type registry for IDs and compatibility. For example, the authoring labels Size, Space and Asset map to `sizing`, `spacing` and `assetReference`.
+
+```ts
+import {
+  applyAuthored, editAuthored, projectTokenExport, reviewAuthored,
+} from '@alma-tokens/compiler'
+
+const draft = editAuthored(core.authoredTokens ?? {}, 'layout.gap', {
+  id: 'my-gap', layer: 'semantic', semanticType: 'spacing'
+}, { value: 8, unit: 'px' })
+const review = reviewAuthored(core, draft)
+if (review.diagnostics.length) throw Error(review.diagnostics.join('\n'))
+applyAuthored(core, review)
+const { text, warnings } = projectTokenExport(core, 'alma')
+```
+
+The `org.alma` token extension carries an ID, semantic type and level. The optional `modes` object holds complete overrides keyed by appearance ID. Omitted entries inherit the default, including false, zero or empty text. An alias can reference the same or a lower level. A universal dimension may supply a specialized length within its range. References to individual composite fields use same-document JSON Pointers such as `#/<gradient>/$value/0`. References to arrays occupy a single slot. The review validates the base value and all modes, including changes to sources. Apply rejects stale or invalid reviews.
+
+Use `projectTokenExport` for a selected appearance. The four formats have different preservation guarantees.
+
+- `alma` writes native values plus the complete editable document in `$extensions["org.alma"].authored`, version 1. Pass the parsed file to `readAuthoredDocument` for editing. This retains aliases, modes, additional typography data, gradient geometry, stop IDs and opacity sources. Asset IDs reference project resources. No asset content travels in this file.
+- `strict` checks the pinned DTCG 2025.10 schema. Asset IDs, Boolean, Text, Text Case and Text Decoration have no native token representation here. A Boolean used only for shadow inset is materialized with a warning. A gradient with zero stops remains editable in Alma and fails strict export. Geometry and extra typography fields are extension data. Standard typography requires a unitless line height. Absolute values remain separate Line Height tokens and are never silently divided by font size.
+- `css` writes resolved custom properties. Typography includes a separate letter spacing property. CSS approximates custom stroke sequences as dashed and reports this substitution. Gradients default to linear at 180 degrees. Radial and conic centers default to 50% on each axis. A single stop paints a solid color. Empty gradients paint none. The effective stop position is clamped to the unit interval. The stop opacity multiplier is applied to color alpha once.
+- `ts` writes a resolved read-only object keyed by the original paths.
+
+For project delivery the registry projects authored values by selected appearance and layer. Packages include `authored.json` and resolved documents expose `org.alma.authored` at the root. TypeScript exports `authoredTokens` and web styles use `--<prefix>-authored-<path>` with path separators rendered as hyphens. Use the editable Alma export to retain links across layers.

@@ -72,3 +72,5 @@ export {removeReferenceScale,colorConsumers,originalPath,scalePath,addOriginal,c
 export {reviewSurfaceRetirement,applySurfaceDecisions} from './editor/surfaceRetirement'
 export * from './editor/metaRoleReview'
 export * from './editor/paintSelection'
+export * from './editor/dtcg/authored'
+export * from './editor/dtcg/authoredExport'

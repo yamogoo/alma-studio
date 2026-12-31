@@ -134,6 +134,10 @@
         },
         "platformRecovery": {
           "$ref": "#/$defs/model368"
+        },
+        "authoredTokens": {
+          "$ref": "#/$defs/model370",
+          "description": "Optional user-owned DTCG groups. Absent on unchanged projects."
         }
       },
       "additionalProperties": false,
@@ -10028,6 +10032,11 @@
       "required": [
         "baseline"
       ]
+    },
+    "model370": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {}
     }
   }
 }

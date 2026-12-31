@@ -1,3 +1,4 @@
+import {reviewAuthored} from './dtcg/authored'
 import {withDeclaredColors,validatePresetChoices} from './selectionSources'
 import {referenceWarnings} from './referenceColors'
 import {withAppearanceBindings} from './themeAxes'
@@ -101,7 +102,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  const document={appearanceContext,backgroundEffects,effects:effectCollection(config,colorRoles),contrast,contrastRegistry:contrastRegistry(theme,contrastConfig,config.themes.revision?.version),semanticCoreVersion:config.themes.revision?.version??SEMANTIC_CORE_VERSION,foregroundPairingVersion:FOREGROUND_PAIRING_VERSION,componentAppearanceContractVersions:COMPONENT_APPEARANCE_CONTRACT_VERSIONS,componentGeometryContractVersions:COMPONENT_GEOMETRY_CONTRACT_VERSIONS,config,materialization:tokenMaterializationReport(theme,config),foundations:foundations.map(token=>token.kind==="opacity"?{...token,$type:"number"as const}:token),colors,colorRoles,opacity:config.opacity.map(token=>({...token,$type:"number"as const})),typography,theme:theme.map(themeRow),components,themeGeometry,componentRecipes:includeRecipes?componentRecipes:[],recipes,issues:[...referenceWarnings(config.colors,appearance.id),...validateCompositions(config,components,theme),...validateArchitecture(config,theme,components,foundations,alpha,resolved),...contrastIssues(contrast),...(config.migrationIssues??[])]};
  // Validate semantic paths independently of the opaque asset payload and its binding keys.
  const editable=canonicalExportConfig(config);
- const semantic={...editable,documentVariables:undefined,assets:undefined,assetFiles:undefined,themes:{...editable.themes,gradients:undefined,surfaceMaterials:undefined}};
+ const semantic={...editable,authoredTokens:undefined,documentVariables:undefined,assets:undefined,assetFiles:undefined,themes:{...editable.themes,gradients:undefined,surfaceMaterials:undefined}};
  semantic.axes={...editable.axes!,appearance:Object.fromEntries(Object.entries(editable.axes!.appearance).map(([id,mode])=>[id,{...mode,backgroundLayers:undefined}]))};
  assertCanonicalTokenGraph({...document,config:semantic,issues:undefined});
  if(hasRetiredNamespace({...document,config:semantic}))throw new Error("Retired layout namespace is migration input only; review unresolved migration mappings before exporting.");
@@ -159,6 +160,10 @@ export function exportTokenDocument(config:ThemeBuilderConfig,options:Appearance
  }));
  // Keep the editable project intact even when the exported default is a different theme.
  const editable=config.axes?.customThemes?canonicalExportConfig(config):{...document.config,axes:{...document.config.axes!,selection}};
+ if(config.authoredTokens){
+  const review=reviewAuthored(config,config.authoredTokens)
+  if(review.diagnostics.length)throw Error(review.diagnostics.join('\n'))
+ }
  const output={...document,config:editable,appearanceVariants};
  assertFiniteData(output);return JSON.stringify(output,null,2);
 }
@@ -185,6 +190,10 @@ export function importTokenDocument(raw:string,options:Parameters<typeof normali
  if(!object(candidate)||!object(candidate.platform)||!object(candidate.foundations)||!object(candidate.themes))throw new Error("Token document configuration is invalid.");
  assertCurrentCore(candidate);
  const config=normalizeConfig(candidate as unknown as ThemeBuilderConfig,options)
+ if(config.authoredTokens){
+  const {diagnostics}=reviewAuthored(config,config.authoredTokens)
+  if(diagnostics.length)throw Error(diagnostics.join('\n'))
+ }
  if(config.axes?.customThemes&&!config.axes.selection.appearance)return config
  const document=generateTokenDocument(config),errors=document.issues.filter(issue=>issue.severity==="error");if(errors.length)throw new Error(errors.map(issue=>`${formatTokenPath(issue.path)}: ${issue.message}`).join("\n"));return config;
 }

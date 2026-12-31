@@ -881,6 +881,8 @@ export interface ThemeBuilderConfig {
     readingProfile?: 'touch'|'hmi'|'desktop';
     rows: {previous?: ComponentToken; baseline: ComponentToken}[];
   };
+  /** Optional user-owned DTCG groups. Absent on unchanged projects. */
+  authoredTokens?: import('./dtcg/types').Document;
 }
 
 export function canonicalScaleReference(reference: string, availableSteps?: readonly number[]): string {

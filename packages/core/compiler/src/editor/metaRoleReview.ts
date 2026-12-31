@@ -22,16 +22,7 @@ export type MetaEdit=
  | {kind:'intent';id:string;owner:IntentOwner;intent:string}
 const clone=<T>(value:T):T=>JSON.parse(JSON.stringify(value))
 
-export function metaAppearances(config:Config,row:MetaColor){
- const path=metaColorPath(row.name)
- return Object.values(config.axes!.appearance).map(mode=>{
-  const base=mode.inherits&&config.axes!.appearance[mode.inherits]
-  const source=mode.colorOverrides[path]??(base?base.colorOverrides[path]:undefined)??row[mode.colorMode]
-  const alpha=mode.opacityOverrides?.[path]??(base?base.opacityOverrides?.[path]:undefined)
-  const opacity=alpha?.startsWith('alpha/')?alpha.replace('alpha/','opacity/'):row[`${mode.colorMode}OpacityRef`]??'opacity/100'
-  return {id:mode.id,label:mode.label,source,opacity,local:!!(mode.colorOverrides[path]||mode.opacityOverrides?.[path]),from:mode.inherits??mode.colorMode}
- })
-}
+export {metaAppearances} from './metaColors'
 
 function draftMeta(config:Config,edit:MetaEdit){
  const rows=metaColors(config)
