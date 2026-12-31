@@ -1,3 +1,6 @@
+import {metricSource,isDerived,recipeLength} from '../../../recipeLength'
+import {geometryResolver} from '../../../tokenArchitecture'
+import {CARD_DENSITIES} from '../../../cardGeometry'
 import {orderedPatches} from '../../../recipeStyles'
 import {resolvedPlatform} from '../../../platformContext'
 import {inputSelection} from '@alma-tokens/tokens/recipe-facets'
@@ -100,14 +103,31 @@ export function productRules(config: ThemeBuilderConfig, g: Generated, product: 
     for (const [appearance, entries] of Object.entries(config.components.recipeOverrides?.appearances ?? {})) {
       const source = entries[name] ?? []
       const {ordered} = planExceptions(styles,source)
+      const measured=new Set(Object.keys(bindings))
+      for(const rule of source)for(const [part,fields] of Object.entries(rule.set))
+        for(const [property,value] of Object.entries(fields))if(isDerived(value))measured.add(part+'.'+property)
       for (const {when,set,id,condition} of [...orderedPatches(source).filter(rule => !rule.condition), ...ordered]) {
         if(config.themes.revision && when.intent && !facets.intent?.includes(when.intent))
           throw Error('Unavailable '+name+' recipe intent '+when.intent);
         const patch: Record<string,string> = {};
-        for (const key of Object.keys(bindings)) {
+        const derived:NonNullable<typeof conditions[number]['derived']>={}
+        for(const [slot,fields] of Object.entries(set))for(const [field,value] of Object.entries(fields)){
+          if(!isDerived(value)||when.size&&when.size!=='md')continue
+          const geometryValue=geometryResolver(g.components,g.foundations)
+          const typography=generateTypography(resolveThemeAxes(config,{...axes,selection:{...axes.selection,appearance}},[]).typography)
+          const entry=derived[slot+'.'+field]={sources:[] as string[],values:{} as Partial<Record<typeof CARD_DENSITIES[number],number>>}
+          for(const density of data.platformContext?.manifest?.restrictions.density??CARD_DENSITIES){
+            if(when.density&&when.density!==density)continue
+            const result=recipeLength(value,path=>metricSource(path,typography,id=>geometryValue(id,density)),field)
+            entry.values[density]=result.value
+            entry.sources=result.inputs
+            for(const input of result.inputs)needed.add(input)
+          }
+        }
+        for (const key of measured) {
           const [slot,field] = key.split('.');
           const value = set[slot]?.[field];
-          if (value === undefined) continue;
+          if (value === undefined||isDerived(value)) continue;
           if (isPixelOverride(field, value)) {
             // The delivery format binds properties by ID. Keep fixed lengths local to this export.
             const id = 'overrides/' + name + '/' + key + '/' + value;
@@ -126,13 +146,14 @@ export function productRules(config: ThemeBuilderConfig, g: Generated, product: 
           }
         }
         const paints = Object.keys(color).length > 0;
-        if (condition && (Object.keys(patch).length || paints)) {
+        const hasGeometry=Object.keys(derived).length>0
+        if (condition && (Object.keys(patch).length || hasGeometry || paints)) {
           if (!config.themes.revision) throw Error('Compound states require a versioned ProductDS')
           data.version = 3
         }
-        if (Object.keys(patch).length || paints) conditions.push({
+        if (Object.keys(patch).length || hasGeometry || paints) conditions.push({
           ...(condition ? {id,condition} : {}),
-          when: { ...when, appearance }, bindings: patch, ...(paints ? { color } : {}),
+          when: { ...when, appearance }, bindings: patch,...hasGeometry&&{derived}, ...(paints ? { color } : {}),
         });
       }
     }

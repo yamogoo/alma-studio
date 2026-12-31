@@ -1,3 +1,4 @@
+import {styleSources} from '../recipeRelations'
 import {materialDocument} from '../materials';
 import {materialOwners} from '@alma-tokens/tokens/materials';
 import {projectStyles,validateRecipeBindings} from '../recipeStyles';
@@ -83,7 +84,7 @@ function overrideReferences(registry:Registry,recipes:ComponentRecipeRecord[]):s
   if(!entries)continue;
   for(const recipe of recipes)for(const {set} of entries[recipe.id]??[]){
    for(const slot of Object.values(set))for(const value of Object.values(slot)){
-    if(typeof value==='object'&&value&&'token' in value)refs.add(value.token);
+    for(const id of styleSources(value))refs.add(id);
    }
   }
  }

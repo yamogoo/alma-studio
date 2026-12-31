@@ -1,3 +1,9 @@
+import {assertCurrentCore,latestCoreRevision} from '@alma-tokens/tokens/recipe-facets'
+import {metricSource,isDerived,recipeLength} from './recipeLength'
+import {geometryResolver,type ComponentToken} from './tokenArchitecture'
+import {platformSettings} from '@alma-tokens/core-tokens/product'
+import {CARD_DENSITIES} from './cardGeometry'
+import type {FoundationToken,TypographyRow} from './domain'
 import type {ThemeBuilderConfig} from './domain'
 import type {ComponentRecipeRecord} from './componentRecipes'
 import {orderedPatches,planExceptions,selectRecipeStyles,validateRecipeBindings,type StyleValue,type Selection} from './recipeStyles'
@@ -10,7 +16,9 @@ function reference(value?:StyleValue){
 
 /** Inspect only changed recipes. A wildcard is checked against affected sparse
  * paint selectors, without creating a cartesian product of unrelated facets. */
-export function validateRecipeRules(config:ThemeBuilderConfig,appearance:string,recipes:ComponentRecipeRecord[],tokens:Set<string>){
+export function validateRecipeRules(config:ThemeBuilderConfig,appearance:string,recipes:ComponentRecipeRecord[],tokens:Set<string>,
+ metrics?:{components:ComponentToken[];foundations:FoundationToken[];typography:TypographyRow[]}){
+  let geometry:ReturnType<typeof geometryResolver>|undefined
   const overrides=config.components.recipeOverrides
   const entries=overrides?.appearances[appearance]
   const pairs=new Map<string,ContrastPair>()
@@ -34,12 +42,32 @@ export function validateRecipeRules(config:ThemeBuilderConfig,appearance:string,
       for(const [slot,properties] of Object.entries(set)){
         if(!recipe.slots.includes(slot))throw Error('Unknown override slot '+slot)
         for(const [property,value] of Object.entries(properties)){
-          if((condition||config.themes.revision?.version===53) && ![styles.base,...Object.values(styles.size),...Object.values(styles.states),
+          const relativeMinimum=slot==='root'&&property==='minWidth'&&Object.values(styles.size).some(slots=>slots.root?.height)
+          if(!relativeMinimum&&(condition||config.themes.revision?.version===latestCoreRevision) && ![styles.base,...Object.values(styles.size),...Object.values(styles.states),
             ...Object.values(styles.variants).flatMap(Object.values),...styles.compoundVariants.map(rule=>rule.set)]
             .some(slots=>Object.hasOwn(slots[slot]??{},property)))throw Error('Unavailable recipe property '+id+'.'+slot+'.'+property)
           const key=[id,slot,property,selector].join('.')
           if(config.themes.revision&&written.has(key))throw Error('Conflicting rule '+key)
           written.add(key)
+          if(isDerived(value)){
+            assertCurrentCore(config)
+            if(!metrics)throw Error('Missing context for relative geometry')
+            geometry??=geometryResolver(metrics.components,metrics.foundations)
+            const restrictions=config.platform.enabled!==false&&config.platform.context?platformSettings(config.platform.context).restrictions:undefined
+            for(const density of restrictions?.density??CARD_DENSITIES){
+              if(when.density&&when.density!==density)continue
+              const read=(path:string)=>metricSource(path,metrics.typography,id=>geometry!(id,density))
+              try{
+                const result=recipeLength(value,read,property)
+                for(const [size,slots] of Object.entries(styles.size)){
+                  if(when.size&&when.size!==size)continue
+                  const target=reference(slots[slot]?.[property])
+                  const floor=target&&restrictions?.minimumGeometry?.[target.replaceAll('/','.')]
+                  if(typeof floor==='number'&&result.value<floor)throw Error('Mandatory geometry minimum '+floor)
+                }
+              }catch(error){throw Error([key,appearance,density,error].join(' · '))}
+            }
+          }
           const path=reference(value)
           if(config.themes.revision&&path?.endsWith('/borderSeparator')&&
              (!['SplitButton','ButtonGroup'].includes(id)||slot!=='separator'||property!=='background'))

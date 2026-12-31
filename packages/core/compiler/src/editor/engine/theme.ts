@@ -195,7 +195,7 @@ export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string
     const effects=backgroundEffectTokens(mode,config.themes.revision)
     const recipeContrast=patches?validateRecipeRules(config,mode.id,
       componentRecipeRecords(config,components,source,themeGeometry,typography,foundations,effects,catalog),
-      new Set([...source.map(appearancePath),...components.map(t=>t.id),...themeGeometry.map(t=>t.id),...foundations.map(t=>t.name),...effects.map(t=>t.id)])):contrastConfig
+      new Set([...source.map(appearancePath),...components.map(t=>t.id),...themeGeometry.map(t=>t.id),...foundations.map(t=>t.name),...effects.map(t=>t.id)]),{components,foundations,typography:mode.id===previewAppearance?typography:generateTypography(resolveAxes(mode.id).typography)}):contrastConfig
     const checks=checkPaintContrast(evaluateContrast(
       { theme: source, colors: resolvedColors, foundations, opacity: config.opacity, coreVersion:config.themes.revision?.version, validator:config.themes.validator },
       recipeContrast,

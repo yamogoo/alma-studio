@@ -1,3 +1,4 @@
+import {recipeLength,isDerived} from './recipeLength'
 import { bindingProblem, propertyKind } from '@alma-tokens/tokens/recipe-token-kinds';
 import { logicalPadding, type RecipeRule, type RecipeOverrides, type Selection } from '@alma-tokens/tokens/recipe-styles';
 
@@ -86,6 +87,11 @@ export function validateRecipeBindings(overrides?: RecipeOverrides) {
       }
       for (const [slot, styles] of Object.entries(set)) for (const [property, value] of Object.entries(styles)) {
         if (isPixelOverride(property, value)) continue;
+        if(isDerived(value)){
+          if(component.includes('.'))throw Error('Derived geometry needs a registered component')
+          recipeLength(value,undefined,property)
+          continue
+        }
         if (typeof value !== 'object' || !value || !('token' in value) || typeof value.token !== 'string' || value.field)
           throw Error('Expected a token reference or valid geometry length for ' + component + '.' + slot + '.' + property);
         const problem = recipeTokenProblem(property, value.token, slot);

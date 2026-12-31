@@ -161,7 +161,7 @@ export interface ProductRules {
   minimum: Record<Platform, number>;
   recipes: Record<Pilot, {
     facets: Record<string, string[]>;
-    conditions: { id?: string; condition?: Condition; when: Record<string,string>; bindings: Record<string,string>; color?: Record<string,string> }[];
+    conditions: { id?: string; condition?: Condition; when: Record<string,string>; bindings: Record<string,string>; derived?:Record<string,{sources:string[];values:Partial<Record<Density,number>>}>; color?: Record<string,string> }[];
     stateBindings: Record<string,Record<string,string>>;
     bindings: Record<string, string>; defaults: Record<string,string>; states: string[];
     slots: string[]; actions: string[];
@@ -234,20 +234,29 @@ export function resolveProduct(data: ProductRules, env: Environment, trace = fal
       Object.entries(c.when).every(([key,value]) => selected[key] === value) &&
       (!c.condition || test(c.condition, key => flags.has(key))))
     const properties: Record<string, { token: string; raw: number; value: number; unit: 'px'; chain?: string[]; source?: string; overridden?: string[] }> = {};
-    for (const key of requiredProperties(name,data.version)) {
-      const edits = matches.filter(c => c.bindings[key]);
+    const requiredKeys=requiredProperties(name,data.version)
+    for (const key of new Set([...requiredKeys,...matches.flatMap(m=>Object.keys(m.derived??{}))])) {
+      const edits = matches.filter(c => c.bindings[key]||c.derived?.[key]);
+      const derived=edits.at(-1)?.derived?.[key]
+      const original=recipe.bindings[key]
+      const limit=original?limits?.minimumGeometry?.[original.replaceAll('/','.')]:undefined
+      if(derived){
+        const value=derived.values[density]
+        if(value===undefined||!Number.isFinite(value)||(value<0&&!key.endsWith('.outlineOffset'))||limit!==undefined&&value<limit)throw Error('Invalid derived geometry '+name+'.'+key)
+        for(const ref of derived.sources)read(ref)
+        properties[key]={token:derived.sources[0],value,raw:value,unit:'px',...trace&&{chain:derived.sources,source:'recipe expression'}}
+        continue
+      }
       const token = edits.at(-1)?.bindings[key] ?? recipe.bindings[key];
       if (!token) throw Error('Missing binding ' + name + '.md.' + key);
       const raw = read(token);
-      const original=recipe.bindings[key];
-      const limit=limits?.minimumGeometry?.[original.replaceAll('/','.')];
       if(limit!==undefined&&raw<limit)throw Error('Mandatory geometry '+name+'.'+key+' requires '+limit+'px');
       const value = /\.(fontSize|lineHeight)$/.test(key) ? raw * scale : raw;
       const chain = [token];
       if (trace) while (typeof dependencies[chain.at(-1)!] === 'string') chain.push(String(dependencies[chain.at(-1)!]));
       properties[key] = { token, raw, value, unit: 'px', ...(trace ? { chain,
         source: edits.length ? JSON.stringify(edits.at(-1)!.when) : name + '.md.' + key,
-        overridden: edits.length ? [recipe.bindings[key], ...edits.slice(0,-1).map(edit => edit.bindings[key])] : [],
+        overridden: edits.length ? [...original?[original]:[], ...edits.slice(0,-1).flatMap(edit => edit.derived?.[key]?.sources??[edit.bindings[key]])] : [],
       } : {}) };
     }
     const state = selected.state;

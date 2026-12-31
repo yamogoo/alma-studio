@@ -3,11 +3,12 @@ import {platformEnabled} from './platformScope'
 import {getAlmaFoundationProfile} from '@alma-tokens/foundations'
 import {minimum,platformInputs,platformProfile,platformTarget,type PlatformContext,type ResolvedPlatformContext} from '@alma-tokens/core-tokens/product'
 import {formatTokenPath} from '@alma-tokens/core-tokens/token-path'
-import {defaultThemeDimensions,generateFoundations,generateThemeContract,type ThemeBuilderConfig,type FoundationToken} from './domain'
-import {createThemeAxes} from './themeAxes'
+import {defaultThemeDimensions,generateTypography,generateFoundations,generateThemeContract,type ThemeBuilderConfig,type FoundationToken} from './domain'
+import {resolveThemeAxes,createThemeAxes} from './themeAxes'
 import {defaultCardGeometry,CARD_DENSITIES} from './cardGeometry'
 import {defaultCompositionConfig} from './composition'
 import {recipeGeometryReference} from './componentRecipes'
+import {metricSource,isDerived,recipeLength} from './recipeLength'
 import {isPixelOverride} from './recipeStyles'
 import {CONCRETE_COMPONENTS,RECIPES,generateComponentContracts,geometryResolver,type ComponentToken} from './tokenArchitecture'
 import {initialInteraction,projectContext,validateInteraction,problems} from './projectInteraction'
@@ -124,12 +125,17 @@ export function resolvedPlatform(config:ThemeBuilderConfig,tokens:ComponentToken
         for(const [size,slots] of Object.entries(recipe.styles.size)){
           for(const [slot,fields] of Object.entries(slots))for(const [field,binding] of Object.entries(fields)){
             if(typeof binding!=='object'||!('token' in binding)||binding.token!==id)continue
-            for(const entries of Object.values(config.components.recipeOverrides?.appearances??{})){
+            for(const [appearance,entries] of Object.entries(config.components.recipeOverrides?.appearances??{})){
               for(const rule of entries[recipe.id]??[]){
                 if(rule.when.size&&rule.when.size!==size||rule.when.density&&rule.when.density!==density)continue
                 const value=rule.set[slot]?.[field]
                 if(value===undefined)continue
-                const actual=isPixelOverride(field,value)?Number.parseFloat(value):
+                const actual=isDerived(value)?recipeLength(value,ref=>{
+                  if(!ref.endsWith('/line-height')&&!ref.endsWith('/font-size'))return resolve(ref,density)
+                  const axes=config.axes!
+                  const rows=generateTypography(resolveThemeAxes(config,{...axes,selection:{...axes.selection,appearance}},[]).typography)
+                  return metricSource(ref,rows,id=>resolve(id,density))
+                },field).value:isPixelOverride(field,value)?Number.parseFloat(value):
                   typeof value==='object'&&'token' in value?resolve(value.token,density):NaN
                 if(!(actual>=min))throw Error('Mandatory geometry '+[recipe.id,size,slot,field].join('.')+' requires '+min+'px')
               }

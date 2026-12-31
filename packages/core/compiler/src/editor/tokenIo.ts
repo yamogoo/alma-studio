@@ -77,7 +77,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
  const componentRecipes=includeRecipes||config.components.recipeOverrides?.appearances[appearance.id]?
     componentRecipeRecords(config,components,theme,themeGeometry,typography,foundations,backgroundEffects,catalog):[];
  const contrastConfig=config.components.recipeOverrides?.appearances[appearance.id]?
-    validateRecipeRules(config,appearance.id,componentRecipes,new Set([...theme.map(appearancePath),...components.map(t=>t.id),...themeGeometry.map(t=>t.id),...foundations.map(t=>t.name),...backgroundEffects.map(t=>t.id)])):config.themes.contrast;
+    validateRecipeRules(config,appearance.id,componentRecipes,new Set([...theme.map(appearancePath),...components.map(t=>t.id),...themeGeometry.map(t=>t.id),...foundations.map(t=>t.name),...backgroundEffects.map(t=>t.id)]),{components,foundations,typography}):config.themes.contrast;
  const contrast=checkPaintContrast(evaluateContrast({theme,coreVersion:config.themes.revision?.version,colors:resolved,foundations,opacity:config.opacity,validator:config.themes.validator},contrastConfig,level),appearance);
  const contextChecks=contrast.filter(result=>result.mode===appearance.colorMode);
  const appearanceContext={id:axis.context.appearance,label:appearance.label,colorMode:appearance.colorMode,contrastLevel:level,checks:checkCounts(contextChecks)};
@@ -169,8 +169,8 @@ export function exportTokenDocument(config:ThemeBuilderConfig,options:Appearance
  const output={...document,config:editable,appearanceVariants};
  assertFiniteData(output);return JSON.stringify(output,null,2);
 }
-export function exportComponentRecipes(config:ThemeBuilderConfig):string{
- const document=generateTokenDocument(config),errors=document.issues.filter(issue=>issue.severity==="error");
+export function exportComponentRecipes(config:ThemeBuilderConfig,catalog?:AppearanceExportOptions["recipeCatalog"]):string{
+ const document=generateTokenDocument(config,true,catalog),errors=document.issues.filter(issue=>issue.severity==="error");
  if(errors.length)throw new Error(errors.map(issue=>`${formatTokenPath(issue.path)}: ${issue.message}`).join("\n"));
  const backgrounds=backgroundCollection(config,Object.fromEntries(Object.entries(config.axes?.appearance??{}).map(([id,mode])=>[id,mode.backgroundLayers])));
  const materials=projectMaterials(config);

@@ -32,7 +32,13 @@ it('retains Material as a facet while materializing only applicable Card states 
   expect(()=>validateSurfacePath(card+'panel/treatment/solid/state/hover/background',config.themes.revision!)).not.toThrow()
   const registry=readRegistry(config)
   const ids=registry.tokens.map(row=>row.metadata.id).filter(path=>path.startsWith(card))
-  expect(ids).toHaveLength(9*3*6*8)
+  // Core 53 has six physical channels per Card state. Material stays a facet.
+  const channels=['background','foreground','foregroundLow','border','borderLow','borderHigh']
+  const expected=cardSurface.intents.flatMap(intent=>cardSurface.treatments.flatMap(treatment=>
+    cardSurface.statesByIntent![intent].flatMap(state=>channels.map(channel=>
+      card+intent+'/treatment/'+treatment+'/state/'+state+'/'+channel))))
+  expect(expected).toHaveLength(9*3*6*6)
+  expect([...ids].sort()).toEqual(expected.sort())
   expect(ids).toContain(card+'panel/treatment/transparent/state/disabled/borderHigh')
   expect(ids.every(path=>!path.includes('/material/')&&path.includes('/state/'))).toBe(true)
   const pkg=prepareRegistry(registry,{prefix:'alma'})
