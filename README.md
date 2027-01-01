@@ -27,6 +27,25 @@ node scripts/check-boundaries.mjs
 
 Use [the local CLI](docs/development/terminal.md) to create and build a portable project. Try the [headless compilation example](docs/tokens/themes.md#headless-compilation) or [export and transfer tokens](docs/development/token-delivery.md). For Studio, follow the [workspace instructions](docs/development/workspace.md).
 
+### First token export
+
+Choose a named import from the entry that owns your input.
+
+| Entry | Import | Start with |
+|---|---|---|
+| `@alma-tokens/compiler/authoring` | `blankProject` | No configuration. Create a Blank project and edit authored values. |
+| `@alma-tokens/compiler/tokens` | `tokenRegistry` | An existing current configuration for headless output. |
+| `@alma-tokens/compiler/scales` | `generateScale` | A provider and explicit mode, inputs and parameters. |
+| `@alma-tokens/compiler` | `initialize` | Starter options such as `{}` for a complete project. |
+
+These packages are local. After the quick start, run the following command to pack the dependencies, install the archives in a fresh ESM project and run [the Blank example](scripts/first-export.ts).
+
+```sh
+node scripts/verify-token-consumer.mjs
+```
+
+In the printed consumer directory, run the example again with `node node/authoring.js`. It saves and reopens the project after each edit. Strict DTCG retains `"{step}"`. CSS prints `--inset: 8px;` and then `--inset: 12px;`. See [local installation and troubleshooting](docs/tokens/exchange.md#local-typescript-consumer).
+
 ### Composing a sidebar
 
 Use the UIKit Sidebar, Panel, List and Item families in the component browser. In ProductDS, choose **Add Simple Sidebar**, **Add Grouped Sidebar** or **Add Panel Sidebar**. Each inserts an editable composition. Use Props to compare treatments, insets, density, control separators and arrangement on the same instance.

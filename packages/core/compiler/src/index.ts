@@ -94,3 +94,5 @@ export * from './editor/tokenGeneration'
 export {stageTokenImport} from './editor/tokenImport'
 export * from './editor/tokenPreset'
 export {reviewSystemInputs,type SystemInputs} from './editor/engine/systemInputs'
+// Inferred public projections reference this name in emitted declarations.
+export type {Document} from './editor/dtcg/types'

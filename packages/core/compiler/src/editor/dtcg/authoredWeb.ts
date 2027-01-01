@@ -1,3 +1,4 @@
+import {cssOutputNames,letterSpacingName} from './authoredNames'
 import {fieldType,tokenTypes,type TokenTypeId as Kind} from '@alma-tokens/core-tokens'
 import {scopeDeclarations,validateCssGraph,declarationBlock,references} from '@alma-tokens/core-tokens/css-scopes'
 import {functionRegistry,type FunctionStep} from '../functions'
@@ -77,7 +78,7 @@ export function compileAuthoredWeb(doc:Document,p:WebTransformations=webProfile(
  const paths=traceDependencies(new Set(roots),key=>dependencies.get(key)??[])
  const inputs=new Set<string>()
  const warnings:string[]=[]
- const names=new Map<string,string>(),used=new Set<string>()
+ const names=cssOutputNames(paths,path=>nameFor(path,p),path=>info(path).semanticType==='typography')
  for(const key of p.runtimeTokens){
   const path=ids.get(key)??key
   if(!paths.has(path)||!resolved.has(path)||path!==key&&resolved.has(key))throw Error('Unknown, ambiguous or pruned live input '+key)
@@ -87,10 +88,6 @@ export function compileAuthoredWeb(doc:Document,p:WebTransformations=webProfile(
  }
  for(const path of paths){
   if(!resolved.has(path))throw Error('Missing output '+path)
-  const name=nameFor(path,p)
-  if(used.has(name))throw Error(path+' · CSS name collision '+name)
-  names.set(path,name)
-  used.add(name)
   if(p.mode==='dynamic'&&!dependencies.get(path)?.size&&!calculations.has(path)&&['dimension','duration','number','color'].includes(tokenTypes[info(path).semanticType].valueType))
    inputs.add(path)
  }
@@ -152,8 +149,7 @@ export function compileAuthoredWeb(doc:Document,p:WebTransformations=webProfile(
   outputs.set(path,output)
   declarations.set(name,css)
   if(kind==='typography'&&isObject(baseline)){
-   const extra=name+'-letter-spacing'
-   if(used.has(extra))reject('CSS name collision '+extra)
+   const extra=letterSpacingName(name)
    declarations.set(extra,serialize('letterSpacing',baseline.letterSpacing,p))
   }
   if(kind==='strokeStyle'&&isObject(baseline)||kind==='border'&&isObject(baseline)&&isObject(baseline.style))
@@ -167,7 +163,7 @@ export function compileAuthoredWeb(doc:Document,p:WebTransformations=webProfile(
  const text=declarationBlock(':root',declarations)+'\n'+(boundary.size?declarationBlock('[data-alma-scope]',boundary)+'\n':'')
  const manifest=[...outputs.values()].map(row=>({...row,mode:p.mode,references:references(row.css)}))
  for(const row of outputs.values())if(row.kind==='typography'){
-  const name=row.name+'-letter-spacing'
+  const name=letterSpacingName(row.name)
   manifest.push({...row,mode:p.mode,name,css:declarations.get(name)!,references:[]})
  }
  return {text,manifest,warnings,declarations,boundary,mode:p.mode}

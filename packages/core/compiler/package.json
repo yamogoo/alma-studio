@@ -16,7 +16,7 @@
   },
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "types": "./dist/types/core/compiler/src/index.d.ts",
       "import": "./dist/index.js"
     },
     "./authoring": {
@@ -27,14 +27,25 @@
       "types": "./dist/types/core/compiler/src/tokens.d.ts",
       "import": "./dist/tokens.js"
     },
-    "./*": "./src/*.ts",
+    "./*": {
+      "types": "./dist/types/core/compiler/src/*.d.ts",
+      "import": "./dist/modules/*.js"
+    },
     "./scales": {
       "types": "./dist/types/core/compiler/src/scales.d.ts",
       "import": "./dist/scales.js"
+    },
+    "./editor/tokenProject": {
+      "types": "./dist/types/core/compiler/src/editor/tokenProject.d.ts",
+      "import": "./dist/modules/editor/tokenProject.js"
+    },
+    "./editor/dtcg/types": {
+      "types": "./dist/types/core/compiler/src/editor/dtcg/types.d.ts",
+      "import": "./dist/modules/editor/dtcg/types.js"
     }
   },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && esbuild src/scales.ts src/tokens.ts src/authoring.ts --conditions=alma-standalone --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && node scripts/tokenTypes.mjs",
+    "build": "esbuild src/index.ts --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && esbuild src/scales.ts src/tokens.ts src/authoring.ts --conditions=alma-standalone --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && node scripts/modules.mjs && node scripts/tokenTypes.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

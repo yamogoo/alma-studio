@@ -496,7 +496,7 @@ export function reviewTokens(project:TokenProject,commands:readonly TokenCommand
  return {before:stableJson(project),after:stableJson(next),commands:structuredClone(commands),affected:[...affected],discarded,next}
 }
 export function acceptTokens(project:TokenProject,plan:ReturnType<typeof reviewTokens>){
- if(plan.before!==stableJson(project))throw Error('Stale token plan · recalculate')
+ if(plan.before!==stableJson(project))throw Error('Stale token plan · recalculate. Project changed. Run Preview again before Apply.')
  const checked=reviewTokens(project,plan.commands)
  if(plan.after!==checked.after||stableJson(plan.next)!==checked.after||stableJson(plan.affected)!==stableJson(checked.affected)||stableJson(plan.discarded)!==stableJson(checked.discarded))throw Error('Changed token plan · recalculate')
  return checked.next

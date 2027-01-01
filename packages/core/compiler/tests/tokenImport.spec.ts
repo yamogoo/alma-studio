@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {blankProject,authoringIndex,stageTokenImport,reviewTokens,exportAuthored,resolveAuthored} from '../src'
+import {blankProject,tokenScope,authoringIndex,stageTokenImport,reviewTokens,exportAuthored,resolveAuthored} from '../src'
 const px=(value:number)=>({value,unit:'px'})
 const audit={'org.example.audit':{sequence:[3,1,2]}}
 const fixture={unit:{$type:'dimension',$root:{$value:px(4)},large:{$value:px(12)},$extensions:audit},
@@ -105,4 +105,33 @@ it('refuses every lossy v1 metadata path before producing a transfer',()=>{
  for(const key of ['tokens.$description','tokens.group.$description','tokens.group.x.$deprecated'])
   expect(()=>exportCoreTokens(p)).toThrow(key)
  expect(JSON.parse(exportAuthored(p.authoredTokens,'strict').text)).toEqual(input)
+})
+
+it('explains shared roots, conflicting keys and stale imports and keeps the source intact',()=>{
+ const input={accent:{base:{$type:'number',$value:1}}}
+ const stage=(doc:unknown)=>stageTokenImport(start,JSON.stringify(doc),target)
+ const a=stage(input),p=a.apply(start)
+ const snapshot=JSON.stringify(p)
+ const original={$description:'Portable root',extra:{$type:'number',$value:4}}
+ expect(()=>stageTokenImport(p,JSON.stringify(original),target)).toThrow(/layer.*separate Blank/)
+ expect(JSON.parse(exportAuthored(stage(original).apply(start).authoredTokens,'strict').text).$description).toBe('Portable root')
+ expect(()=>stageTokenImport(p,JSON.stringify(input),target)).toThrow(/accent.*separate Blank/)
+ expect(()=>a.apply(p)).toThrow(/Stale/)
+ expect(JSON.stringify(p)).toBe(snapshot)
+})
+it('reports both sources of a derived CSS name in either order, then accepts a rename',()=>{
+ const font={$type:'typography',$value:{fontFamily:['Inter','sans-serif'],fontWeight:400,fontSize:px(14),lineHeight:1.5,letterSpacing:px(0)}}
+ const extra={'font-letter-spacing':{$type:'dimension',$value:px(1)}}
+ for(const input of [{font,...extra},{...extra,font}]){
+  const plan=stageTokenImport(start,JSON.stringify(input),target)
+  const p=plan.apply(start)
+  for(const fn of [()=>exportAuthored(p.authoredTokens,'css'),()=>tokenScope(p,[...plan.ids.values()]).css()]){
+   expect(fn).toThrow('--font-letter-spacing')
+   expect(fn).toThrow('font.$value.letterSpacing')
+   expect(fn).toThrow(/ · font-letter-spacing and | and font-letter-spacing\./)
+  }
+  expect(JSON.parse(exportAuthored(p.authoredTokens,'strict').text)).toEqual(input)
+  const next=reviewTokens(p,[{action:'path',id:plan.ids.get('font-letter-spacing')!,path:'tracking'}]).next
+  expect(exportAuthored(next.authoredTokens,'css').text).toContain('--tracking: 1px')
+ }
 })

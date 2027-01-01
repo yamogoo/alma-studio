@@ -1,3 +1,4 @@
+import {cssOutputNames,letterSpacingName} from './authoredNames'
 import {webProfile,compileAuthoredWeb} from './authoredWeb'
 import {dtcgMapping,tokenTypes,type TokenTypeId as Kind} from '@alma-tokens/core-tokens'
 import {assertValid,validateDocument} from './validator'
@@ -93,25 +94,22 @@ export function exportAuthored(document:Document,format:AuthoringFormat,context:
  const {rows,graph,resolved,dependencies,calculations}=resolveAuthored(document,context)
  const warnings:string[]=[],css:string[]=[]
  const output:Document={},values:Record<string,unknown>=Object.create(null)
- const names=new Set<string>()
  const paths=new Set(rows.keys())
  for(const refs of dependencies.values())for(const path of refs)paths.add(path)
+ const names=format==='css'?cssOutputNames(paths,path=>'--'+path.replace(/[^a-zA-Z0-9_-]/g,'-'),
+  path=>tokenInfo(path,resolved.get(path)!).semanticType==='typography'):undefined
  for(const path of [...paths].sort()){
   const token=resolved.get(path)!,raw=graph.get(path)!
   const info=tokenInfo(path,token),kind=info.semanticType
   const type=dtcgMapping(kind,token.$value)
   values[path]=token.$value
   if(format==='css'){
-   const name='--'+path.replace(/[^a-zA-Z0-9_-]/g,'-')
-   if(names.has(name))throw Error(path+' · CSS name collision')
-   names.add(name)
+   const name=names!.get(path)!
    const style=kind==='border'&&isObject(token.$value)?token.$value.style:kind==='strokeStyle'?token.$value:undefined
    if(isObject(style))warnings.push(path+' · CSS approximates custom dashes as dashed')
    css.push('  '+name+': '+authoredCssValue(kind,token.$value,info.geometry)+';')
    if(kind==='typography'&&isObject(token.$value)){
-    if(names.has(name+'-letter-spacing'))throw Error(path+' · CSS name collision')
-    names.add(name+'-letter-spacing')
-    css.push('  '+name+'-letter-spacing: '+length(token.$value.letterSpacing as Length)+';')
+    css.push('  '+letterSpacingName(name)+': '+length(token.$value.letterSpacing as Length)+';')
    }
    continue
   }

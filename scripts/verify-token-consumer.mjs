@@ -1,3 +1,4 @@
+import {verifyEntries} from './verify-compiler-entries.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
@@ -36,6 +37,7 @@ assert.ok(realpathSync(join(cwd, 'node_modules', compiler.name)).startsWith(real
 write('graph.json', graph)
 const project = initialize({}).config
 write('project.json', JSON.stringify(project))
+verifyEntries(cwd,process.env.ALMA_MEASURE_TYPES==='1'?4:1)
 write('expected.json', JSON.stringify(tokenRegistry(project).tokens))
 write('compile.ts', `
 import {exportCoreTokens, stageCoreTokens, tokenRegistry, registryStylesheet, registryTypeScript, prepareRegistry, resolvePackage,

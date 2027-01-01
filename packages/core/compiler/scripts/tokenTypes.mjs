@@ -20,7 +20,7 @@ function portableImports(context) {
     const visit = (node, parent, owner) => {
       if (ts.isStringLiteral(node) && (parent?.moduleSpecifier === node || ts.isLiteralTypeNode(parent) && parent.literal === node && ts.isImportTypeNode(owner ?? file))) {
         const specifier = node.text
-        if (specifier.startsWith('.') || specifier.startsWith('@alma-tokens/')) {
+        if (specifier.startsWith('#') || specifier.startsWith('.') || specifier.startsWith('@alma-tokens/')) {
           const target = ts.resolveModuleName(specifier, file.fileName, options, ts.sys, cache).resolvedModule
           if (target && local.has(target.resolvedFileName)) {
             const path = relative(dirname(file.fileName), target.resolvedFileName).split(sep).join('/').replace(/\.ts$/, '.js')
