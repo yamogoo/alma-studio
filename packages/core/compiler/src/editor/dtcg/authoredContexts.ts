@@ -9,7 +9,8 @@ interface Choice {id:string;label:string}
 export type AuthoringAxis=Choice & (
  | {kind:'appearance';options:(Choice & Required<Pick<AppearanceMode,'owner'|'sections'>>)[]}
  | {kind:'platform';options:(Choice & {settings:PlatformContext;units:string[]})[]}
- | {kind:'density'|'custom'|'foundation';options:Choice[]}
+ | {kind:'density'|'custom';options:Choice[]}
+ | {kind:'foundation';options:Choice[];roles?:string[]}
 )
 export function tokenAxes(doc:Document):AuthoringAxis[]{
  return [...declaredAxes(doc),...archetypeAxes(doc)]

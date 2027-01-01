@@ -3,7 +3,7 @@ import {tokenTypes,type TokenTypeId} from '@alma-tokens/core-tokens'
 import {setTokenArchetype,validateTokenArchetypes,type TokenArchetype} from './dtcg/authoredTables'
 import {declaredAxes,writeAxes,axisMembers,reviewContexts,type AuthoringAxis} from './dtcg/authoredContexts'
 import {validateMembership} from './themeTree'
-import {authoredConsumers,editAuthored,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authored'
+import {bindingIssue,authoredConsumers,editAuthored,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authored'
 import {flatten,lookup,put,stableJson} from './dtcg/graph'
 import {EXTENSION,isObject,type Document,type Token} from './dtcg/types'
 import {compileAuthoredWeb,webProfile} from './dtcg/transformations'
@@ -145,6 +145,50 @@ export function authoringIndex(project:TokenProject){
  return {byId,layers,tokens,parents,ancestors,name}
 }
 
+type Index=ReturnType<typeof authoringIndex>
+type Foundation=Extract<AuthoringAxis,{kind:'foundation'}>
+
+/** Explicit role IDs only. Values are ordinary authored aliases in the profile scope. */
+function validateFoundation(axis:Foundation,index:Index){
+ const roles=axis.roles??[]
+ if(!Array.isArray(roles)||new Set(roles).size!==roles.length)throw Error('Invalid Foundation roles')
+ const paths=new Map([...index.tokens.values()].map(entry=>[entry.path,entry.info]))
+ for(const id of roles){
+  const role=index.tokens.get(id)
+  if(role?.info.layer!=='semantic')throw Error('Expected semantic role '+id)
+  for(const profile of axis.options){
+   const ref=referenceAt(role.info.modes?.[profile.id])
+   if(!ref||ref.parts.length||paths.get(ref.path)?.layer!=='primitive')
+    throw Error(role.path+' · '+profile.label+' requires a primitive binding')
+  }
+ }
+}
+
+export function foundationOptions(project:TokenProject,roleId:string){
+ const tokens=authoringIndex(project).tokens
+ const role=tokens.get(roleId)
+ if(role?.info.layer!=='semantic')throw Error('Expected semantic role '+roleId)
+ const {resolved}=resolveAuthored(project.authoredTokens)
+ return [...tokens.values()].filter(item=>item.info.layer==='primitive'&&
+  !bindingIssue(role.info,[],item.info,[],resolved.get(item.path)!.$value))
+  .map(({info,path})=>({id:info.id,path,value:resolved.get(path)!.$value}))
+}
+
+export function foundationCommands(project:TokenProject,axis:Foundation,bindings:ReadonlyMap<string,ReadonlyMap<string,string>>){
+ const commands:TokenCommand[]=[{action:'axis',axis}]
+ for(const id of axis.roles??[]){
+  const candidates=foundationOptions(project,id)
+  for(const option of axis.options){
+   const selected=bindings.get(option.id)?.get(id)
+   const entry=candidates.find(c=>c.id===selected)
+   if(!entry)throw Error(id+' · '+option.label+' · '+(!selected&&candidates.length>1?'Ambiguous':'Missing or incompatible')+
+    ' primitive. Select one of '+candidates.map(c=>c.path).join(', '))
+   commands.push({action:'override',id,mode:option.id,value:'{'+entry.path+'}'})
+  }
+ }
+ return commands
+}
+
 export function validateTokenProject(p:TokenProject){
  assertCurrentCore(p)
  if(!isTokenProject(p)||p.organization?.version!==1||!Array.isArray(p.organization.groups)||
@@ -155,6 +199,7 @@ export function validateTokenProject(p:TokenProject){
   throw Error('A token project cannot contain implicit consumers or a preset')
  const index=authoringIndex(p)
  validateTokenArchetypes(p.authoredTokens,index.tokens)
+ for(const axis of declaredAxes(p.authoredTokens))if(axis.kind==='foundation')validateFoundation(axis,index)
  const names=new Map<string,string>()
  const collisions:string[]=[]
  for(const {path} of index.tokens.values()){
@@ -225,7 +270,8 @@ function erase(doc:Document,path:string){
  }
 }
 
-function perform(p:TokenProject,command:TokenCommand,affected:Set<string>){
+interface DiscardedOverride {path:string;mode:string;value:unknown}
+function perform(p:TokenProject,command:TokenCommand,affected:Set<string>,discarded:DiscardedOverride[]){
  const {groups}=p.organization
  const doc=p.authoredTokens
  const {byId,tokens,parents,layers,ancestors}=authoringIndex(p)
@@ -259,8 +305,10 @@ function perform(p:TokenProject,command:TokenCommand,affected:Set<string>){
   for(const [tokenId,{path,info}] of tokens){
    for(const mode of Object.keys(info.modes??{}))if(axisMembers(mode).some(k=>options.has(k))){
     affected.add(tokenId)
+    discarded.push({path,mode,value:info.modes![mode]})
     losses.push(path+' · '+mode+' = '+JSON.stringify(info.modes![mode]))
     delete info.modes![mode]
+    if(!Object.keys(info.modes!).length)delete (tokens.get(tokenId)!.row.$extensions![EXTENSION] as AuthoringInfo).modes
    }
   }
   if(losses.length&&(command.action!=='removeAxis'||!command.discard))throw Error('Review overrides before removal · '+losses.join(', '))
@@ -411,12 +459,13 @@ export function reviewTokens(project:TokenProject,commands:readonly TokenCommand
  assertCurrentCore(project)
  const next=structuredClone(project)
  const affected=new Set<string>()
- for(const command of structuredClone(commands))perform(next,command,affected)
+ const discarded:DiscardedOverride[]=[]
+ for(const command of structuredClone(commands))perform(next,command,affected,discarded)
  // A reviewed navigation change on a valid project cannot affect the value graph.
  if(commands.every(c=>c.action==='layer'||c.action==='group'||c.action==='rename'||c.action==='ungroup'||
     c.action==='move'&&!next.organization.groups.some(g=>g.rule)))authoringIndex(next)
  else validateTokenProject(next)
- return {before:stableJson(project),after:stableJson(next),commands:structuredClone(commands),affected:[...affected],next}
+ return {before:stableJson(project),after:stableJson(next),commands:structuredClone(commands),affected:[...affected],discarded,next}
 }
 export function acceptTokens(project:TokenProject,plan:ReturnType<typeof reviewTokens>){
  if(plan.before!==stableJson(project))throw Error('Stale token plan · recalculate')

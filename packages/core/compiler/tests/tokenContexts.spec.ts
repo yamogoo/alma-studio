@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {authoringTarget,acceptTokens,reviewTokens,initialize,resolveAuthored,exportAuthored,reviewContexts,axisKey,tokenAxes,authoringIndex,
+import {foundationCommands,authoringTarget,acceptTokens,reviewTokens,initialize,resolveAuthored,exportAuthored,reviewContexts,axisKey,tokenAxes,authoringIndex,
  type AuthoringAxis,type TokenProject,type TokenCommand} from '../src'
 const run=(p:TokenProject,...actions:TokenCommand[])=>acceptTokens(p,reviewTokens(p,actions))
 const base=()=>initialize({starter:'blank'}).config
@@ -77,4 +77,36 @@ it('resolves each platform separately and retains dormant overrides without chan
   expect(()=>read(saved,'visual','desk','touch')).toThrow(/Conflicting/)
  }
  expect(()=>run(project,override('visual','touch',{value:2,unit:'rem'}))).toThrow(/visual/)
+})
+
+it('requires explicit Foundation role bindings across ambiguous primitive vocabularies',()=>{
+ const p=run(setup(),number('none',0),{action:'token',path:'semantic.radius',parent:'mixed',
+  info:{id:'radius',semanticType:'number',layer:'semantic'},value:'{unit}'})
+ const axis={kind:'foundation' as const,id:'scale',label:'Scale',roles:['radius'],
+  options:[{id:'flat',label:'Flat'},{id:'round',label:'Round'}]}
+ const bindings=new Map([['flat',new Map([['radius','none']])]])
+ expect(()=>foundationCommands(p,axis,bindings)).toThrow(/Round.*Ambiguous.*unit.*none/)
+ expect(()=>run(p,{action:'axis',axis})).toThrow(/semantic.radius.*Flat/)
+ bindings.set('round',new Map([['radius','unit']]))
+ const next=run(p,...foundationCommands(p,axis,bindings))
+ expect(read(next,'semantic.radius','flat')).toBe(0)
+ expect(read(next,'semantic.radius','round')).toBe(4)
+ const moved=run(next,{action:'path',id:'none',path:'shape.square'})
+ expect(read(moved,'semantic.radius','flat')).toBe(0)
+ expect(()=>run(next,{action:'reset',mode:'flat',id:'radius'})).toThrow(/Flat/)
+ expect(reviewTokens(moved,[{action:'removeAxis',id:'scale',discard:true}]).discarded).toEqual([
+  {path:'semantic.radius',mode:'flat',value:'{shape.square}'},
+  {path:'semantic.radius',mode:'round',value:'{unit}'},
+ ])
+})
+it('lists the exact dormant and combined values before discarding optional platform settings',()=>{
+ const platform:AuthoringAxis={kind:'platform',label:'Device',id:'device',options:[
+  {id:'touch',label:'Touch',units:['px'],settings:{name:'mobile',interaction:{minTargetSize:48}}}]}
+ const both=axisKey(['touch','dawn'])
+ const p=run(setup(),{action:'axis',axis:platform},override('unit','touch',0),override('unit',both,3))
+ expect(p.platform.enabled).toBe(false)
+ const plan=reviewTokens(p,[{action:'removeAxis',id:'device',discard:true}])
+ expect(plan.discarded).toEqual([{path:'unit',mode:'touch',value:0},{path:'unit',mode:both,value:3}])
+ expect(read(p,'unit','touch','dawn')).toBe(3)
+ expect(read(acceptTokens(p,plan),'unit','dawn')).toBe(4)
 })
