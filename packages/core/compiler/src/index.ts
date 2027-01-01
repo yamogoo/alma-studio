@@ -93,3 +93,4 @@ export {tokenArchetypes,emptyTokenArchetype,addTokenVariant,type TokenArchetype}
 export * from './editor/tokenGeneration'
 export {stageTokenImport} from './editor/tokenImport'
 export * from './editor/tokenPreset'
+export {reviewSystemInputs,type SystemInputs} from './editor/engine/systemInputs'

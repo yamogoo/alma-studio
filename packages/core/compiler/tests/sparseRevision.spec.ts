@@ -1,3 +1,4 @@
+import {upgradeSurfaces} from '../src/editor/sparseMigration'
 import {expect,it} from 'vitest'
 import {extendedDocument,stageDocument,tokenQuery,initialize,surfaceContracts,generateTokenDocument,readRegistry,
   resolvePackage,prepareRegistry,productArtifact,exportTokenDocument,importTokenDocument} from '../src'
@@ -91,3 +92,19 @@ it('resolves inherited and manual Action inverse and checks typed channel depend
   revision.relative[page]={light:basedOn('missing')}
   expect(()=>generateTokenDocument(config)).toThrow(/Invalid channel/)
 },90000)
+
+it('keeps the underlying opacity of a retained slot when its old semantic owner retires',()=>{
+ const {config}=initialize({revision:46})
+ const id='theme/default/control/button/trigger/treatment/solid/state/pressed/foreground'
+ const source=config.themes.default!.bindings!.find(row=>row.id===id)!
+ const role=config.opacity.find(row=>row.id==='opacity/surface/treatment/subtle/state/pressed/foreground')!
+ source.lightOpacityRef=role.id
+ const patches=config.themes.revision!.appearanceBindings??={}
+ ;(patches['alma-frost-light']??={})[id]={colorRef:source.light,opacityRef:role.id}
+ const before=structuredClone(config)
+ const result=upgradeSurfaces(config,'new')
+ expect(config).toEqual(before)
+ expect(result.opacity.some(row=>row.id===role.id)).toBe(false)
+ expect(result.themes.default!.bindings!.find(row=>row.id===id)?.lightOpacityRef).toBe(role.reference)
+ expect(result.themes.revision!.appearanceBindings!['alma-frost-light'][id].opacityRef).toBe(role.reference)
+},60000)

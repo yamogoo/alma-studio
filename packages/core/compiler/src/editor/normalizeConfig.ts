@@ -102,7 +102,7 @@ function migrateThemeModules({themes}:ThemeBuilderConfig) {
 import {projectMaterials} from './materialAssets'
 import {validateAssetFiles} from './assetPacks'
 import {modulePlatform,moduleRegistry,resolveModules} from './moduleRegistry'
-export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFoundationProfile?:boolean}={}):ThemeBuilderConfig{
+export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFoundationProfile?:boolean;inferPresetOrigins?:boolean}={}):ThemeBuilderConfig{
  assertSafeEditableConfig(value);
  if(value.schemaVersion>50)throw new Error('Project config is newer than this Theme Builder; original config is preserved.');
  const input=snapshot(value);
@@ -378,7 +378,7 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
  if(authored)canonical.authoredTokens=authored;
  if(recovery)canonical.platformRecovery=recovery;
  canonical.opacity=withSurfaceRootOpacity(canonical.opacity,canonical.themes.revision?.version);
- normalizeAlmaPresetOrigins(canonical.themes);
+ if(options.inferPresetOrigins!==false)normalizeAlmaPresetOrigins(canonical.themes);
  if(surfaceBases)canonical.themes.surfaceBases={...surfaceBases,branches:Object.fromEntries(Object.entries(surfaceBases.branches).map(([path,modes])=>[canonicalSemanticPath(path),modes]))};
  if(recoveredColors)canonical.colors.recovery=recoveredColors;
  if(documentVariables){canonical.documentVariables=documentVariables;repairRecoveredAlphaReferences(canonical,documentVariables);}
@@ -420,8 +420,8 @@ export function normalizeConfig(value:ThemeBuilderConfig,options:{preserveFounda
 
 }
 /** The editor generates Default only. Document namespaces remain opaque Figma data. */
-export function normalizeEditorConfig(value:ThemeBuilderConfig,seedDefaults=true):ThemeBuilderConfig {
- const config=normalizeConfig(value);
+export function normalizeEditorConfig(value:ThemeBuilderConfig,seedDefaults=true,options:{inferPresetOrigins?:boolean}={}):ThemeBuilderConfig {
+ const config=normalizeConfig(value,options);
  validatePattern(config);
  if(seedDefaults && config.platform.adapter==='alma' && !config.themes.surfaceBases?.defaults) {
   if(!value.themes.default?.meta?.color || Object.keys(value.themes.default.meta.color).length)seedSurfaceColors(config);

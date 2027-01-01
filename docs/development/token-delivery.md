@@ -65,3 +65,21 @@ const dtcg = exportAuthored(reopened.authoredTokens, 'strict').text
 The CSS property `--measure-space` resolves to `12px`. A formula addresses its source by stable ID. Moving a group or changing its label preserves the formula and public key. Use the path command to rename a public key explicitly.
 
 Keep the saved project for editing. Strict DTCG is a portable projection. To export one context, pass `{mode: axisKey(optionIds)}` as the third argument to `exportAuthored`. To reuse the architecture with new local IDs, call `createTokenPreset(project, name)` and review it with `reviewTokenPreset(destination, preset)` before applying the plan to the unchanged destination.
+
+### Generate a system from input parameters
+
+Use the full compiler when the author chooses the built-in surface, typography and geometry algorithms. Start with an empty project. Any existing layers, axes or authored values must be preserved in their original project.
+
+```ts
+import { blankProject, reviewSystemInputs, type SystemInputs } from '@alma-tokens/compiler'
+
+function prepare(parameters: SystemInputs) {
+  const project = blankProject(false)
+  const review = reviewSystemInputs(project, parameters)
+  return { summary: review.summary, apply: () => review.apply(project) }
+}
+```
+
+Version 1 accepts a platform with the Alma adapter, foundation calibration, typography, source colors, geometry and appearance parameters. See [the typed contract](../../packages/core/compiler/src/editor/engine/systemInputs.ts) and [a complete example](../../packages/core/compiler/tests/systemInputs.spec.ts). Geometry patches use a path such as `icon.md.size`, a foundation reference such as `sizing/2` and an optional density. Omit the density to set the starting value before generating compact and comfortable sizes. Explicit color inputs default to user ownership. Mark a state source as automatic to keep it responsive to later palette changes.
+
+Show the summary before applying. Applying to a changed project is rejected. The result is a custom editable system. Save it as a version 2 configuration draft. The host selects the consumer projection from the fixed project identity using the optional third argument. The default projection excludes component consumers. Platform activation comes from the destination project.

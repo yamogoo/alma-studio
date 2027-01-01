@@ -1,4 +1,4 @@
-import {readingProfile} from '../typographyMigration'
+import {initialPlatform} from '../typographyMigration'
 import {assertCurrentCore,isSparseVersion,latestCoreRevision} from '@alma-tokens/tokens/recipe-facets'
 import {tokenInputs} from '../consumerScope';
 import {newThemeRevision} from '../themeMigration';
@@ -96,11 +96,7 @@ function initializeProfile({draft,revision=latestCoreRevision,starter,platformEn
   if (platformEnabled !== undefined && (draft || revision !== latestCoreRevision || typeof platformEnabled !== 'boolean'))
     throw Error('Platform choice requires a new current project. Review changes to saved drafts first.')
   function created(config:ThemeBuilderConfig) {
-    if (platformEnabled === false) {
-      config.platformRecovery = {version:1,rows:[],readingProfile:config.typography.readingProfile}
-      config.typography.readingProfile = readingProfile(config)
-      config.platform.enabled = false
-    } else if (platformEnabled) config.platform.enabled = true
+    initialPlatform(config,platformEnabled)
     return {config,presets,migrated:false}
   }
   if(starter!==undefined){

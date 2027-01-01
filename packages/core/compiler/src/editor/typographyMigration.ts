@@ -52,3 +52,12 @@ export function readingProfile(config:ThemeBuilderConfig){
   const carrier=config.platform.carrier
   return carrier==='hmi'?'hmi' as const:carrier==='mobile'||config.foundations.profile==='ios'?'touch' as const:'desktop' as const
 }
+
+/** Capture the same reading profile for every newly assembled system. */
+export function initialPlatform(config:ThemeBuilderConfig,platformEnabled?:boolean){
+    if (platformEnabled === false) {
+      config.platformRecovery = {version:1,rows:[],readingProfile:config.typography.readingProfile}
+      config.typography.readingProfile = readingProfile(config)
+      config.platform.enabled = false
+    } else if (platformEnabled) config.platform.enabled = true
+}

@@ -134,11 +134,24 @@ export function upgradeSurfaces(input:ThemeBuilderConfig,origin:'new'|'migration
       local.push({...row,id,exportId:id,semantic:resolveSemanticIdentity(id)})
     }
   }
+  // A retained slot can refer to an opacity owner which does not survive
+  // projection. Preserve its direct foundation source before retiring the role.
+  function retainedOpacity(id:string){
+    if(!id.startsWith('opacity/surface/treatment/subtle/'))return id
+    const source=opacity.get(id)
+    if(!source)throw Error('Missing opacity source · '+id)
+    return source
+  }
   function bindings(rows:typeof t.aliases){
     return rows.filter(row=>!retired(row.id)&&!subtle(row.id)).map(row=>{
       row.id=successorPath(row.id)
       if(row.exportId)row.exportId=successorPath(row.exportId)
-      for(const mode of ['light','dark'] as const)row[mode]=successorPath(row[mode])
+      for(const mode of ['light','dark'] as const){
+        row[mode]=successorPath(row[mode])
+        const key=`${mode}OpacityRef` as const
+        const ref=row[key]
+        if(ref)row[key]=retainedOpacity(ref)
+      }
       return row
     })
   }
@@ -148,7 +161,10 @@ export function upgradeSurfaces(input:ThemeBuilderConfig,origin:'new'|'migration
   revision.convertedSlots=revision.convertedSlots?.filter(id=>!retired(id)&&!subtle(id)).map(successorPath)
   for(const [id,values] of Object.entries(revision.appearanceBindings??{})){
     revision.appearanceBindings![id]=project(values)
-    for(const value of Object.values(values))value.colorRef=successorPath(value.colorRef)
+    for(const value of Object.values(revision.appearanceBindings![id])){
+      value.colorRef=successorPath(value.colorRef)
+      if(value.opacityRef)value.opacityRef=retainedOpacity(value.opacityRef)
+    }
   }
   if(t.default!.surfaceEffects)t.default!.surfaceEffects=project(t.default!.surfaceEffects)
   if(t.stateOverrides)t.stateOverrides=project(t.stateOverrides)
