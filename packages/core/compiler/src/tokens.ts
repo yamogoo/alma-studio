@@ -17,3 +17,8 @@ export function tokenRegistry(
 ) {
   return readRegistry(tokenInputs(config), colorSpace, {...options, includeRecipes: false,recipeCatalog:undefined})
 }
+
+export {resolveAuthored,makeAuthoredToken,editAuthored} from './editor/dtcg/authored'
+export {compileAuthoredWeb,withWebProfile,webProfile} from './editor/dtcg/transformations'
+export {setCalculationPattern} from './editor/dtcg/patterns'
+export {exportAuthored,readAuthoredDocument} from './editor/dtcg/authoredExport'

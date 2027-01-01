@@ -1,3 +1,4 @@
+import {validateLibraries,type FunctionLibrary} from './functions.js'
 import {validateProviders,type ColorScaleProvider} from './colorScaleProvider.js'
 type Platform=typeof assetPack.platforms[number]
 type Scope = 'core' | 'product'
@@ -63,12 +64,13 @@ export function resolveModules<Id extends string>(
   return {settings,active:[...active]}
 }
 
-export type HostModules=ModuleSettings&{colorScaleProviders?:readonly ColorScaleProvider[]}
+export type HostModules=ModuleSettings&{functions?:readonly FunctionLibrary[];colorScaleProviders?:readonly ColorScaleProvider[]}
 /** Executable modules are local capabilities. Only feature settings enter a project. */
 export function moduleSettings(modules?:HostModules){
-  if(!modules||!Object.hasOwn(modules,'colorScaleProviders'))return modules
-  const {colorScaleProviders,...flags}=modules
-  validateProviders(colorScaleProviders!)
+  if(!modules)return modules
+  const {colorScaleProviders,functions,...flags}=modules
+  if(Object.hasOwn(modules,'functions'))validateLibraries(functions!)
+  if(Object.hasOwn(modules,'colorScaleProviders'))validateProviders(colorScaleProviders!)
   return flags
 }
 export function defineConfig<T extends {modules?:HostModules;platform?:{name:Platform}}>(input:T):T {

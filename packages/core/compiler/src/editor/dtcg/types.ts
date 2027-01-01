@@ -26,6 +26,7 @@ export interface Registry {
  }
  channelLifecycle?:import('../domain').ThemeExtensions['channelLifecycle']
  target?:{platform:string;foundation:string;adapter:string;classicRevision?:number;modes:string[];profile?:import('@alma-tokens/core-tokens/product').ResolvedPlatformContext['manifest']}
+ authoredWeb?:Record<string,ReturnType<typeof import('./transformations').compileAuthoredWeb>['manifest']>
  authored?:import('./authoredDelivery').AuthoredDelivery
  consumerScope?:import('../domain').ThemeBuilderConfig['components']['consumerScope']
  responsive?:Record<string,import('./recipes').ResponsiveRecipe>

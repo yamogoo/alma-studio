@@ -122,6 +122,8 @@ export function dependencyIndex(tokens:readonly SourceToken[],previous?:Dependen
 }
 
 export interface ProductUsage {
+ /** Closed list of authored output identities. Omission keeps the historical open scope. */
+ authored?:readonly string[]
  mode:'full'|'optimized'
  retain?:readonly string[]
  bindings?:readonly string[]
@@ -191,7 +193,26 @@ export function productArtifact(registry:Registry,usage:ProductUsage,previous?:D
   if(full||reasons.has(m.id))row.retained++
  }
  const count=(kind:TokenReason['kind'])=>[...reasons.values()].filter(r=>r.kind===kind).length
- return {registry:{...registry,tokens},index,report:{
+ const projected={...registry,tokens}
+ if(!full&&usage.authored&&registry.authored){
+  const required=new Set(usage.authored)
+  if(!registry.authoredWeb)throw Error('Scoped formula delivery requires a Web profile')
+  const retained:NonNullable<Registry['authored']>={}
+  const plans:NonNullable<Registry['authoredWeb']>={}
+  for(const [mode,entries] of Object.entries(registry.authored)){
+   const plan=registry.authoredWeb[mode]
+   const byName=new Map(plan.map(row=>[row.name,row]))
+   for(const id of required)if(!plan.some(row=>row.id===id))throw Error('Unknown authored output '+id)
+   const roots=new Set(plan.filter(row=>required.has(row.id)||row.input).map(row=>row.name))
+   const names=traceDependencies(roots,key=>byName.get(key)?.references??[])
+   plans[mode]=plan.filter(row=>names.has(row.name))
+   const paths=new Set(plans[mode].map(row=>row.path))
+   retained[mode]=Object.fromEntries(Object.entries(entries).filter(([path])=>paths.has(path)))
+  }
+  projected.authored=retained
+  projected.authoredWeb=plans
+ }
+ return {registry:projected,index,report:{
   available:byId.size,exported:tokens.length,direct:count('recipe')+count('binding'),
   transitive:count('dependency'),conservative:count('runtime'),unused:byId.size-reasons.size,
   namespaces,reasons:Object.fromEntries(reasons)

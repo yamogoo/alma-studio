@@ -1,3 +1,4 @@
+import {arithmetic} from '@alma-tokens/core-tokens/scale-contract'
 import type {TypographyRow} from './domain'
 import {tokenKind,propertyKind} from '@alma-tokens/tokens/recipe-token-kinds'
 import type {StyleValue} from '@alma-tokens/tokens/recipe-styles'
@@ -45,9 +46,7 @@ export function recipeLength(root:StyleValue,resolve?:(id:string)=>number,proper
   const op=node.op
   if(property&&(a.unit!=='px'||b.unit!==(op==='multiply'||op==='divide'?'ratio':'px')))
    throw Error('Incompatible units · '+a.unit+' '+op+' '+b.unit)
-  if(op==='divide'&&b.value===0)throw Error('Geometry division by zero')
-  const value=op==='multiply'?a.value*b.value:op==='divide'?a.value/b.value:op==='add'?a.value+b.value:
-    op==='subtract'?a.value-b.value:op==='min'?Math.min(a.value,b.value):Math.max(a.value,b.value)
+  const value=arithmetic[op](a.value,b.value)
   if(!Number.isFinite(value))throw Error('Non-finite geometry result')
   return {unit:a.unit,value,path:a.path||b.path,detail:'('+a.detail+' '+symbols[op]+' '+b.detail+')'}
  }

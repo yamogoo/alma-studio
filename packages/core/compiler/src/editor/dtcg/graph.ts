@@ -53,13 +53,13 @@ export function flatten(document:Document):Map<string,Token> {
  visit(document,[]);return output;
 }
 /** Resolves aliases after source composition. Whole-token types are checked before dereferencing. */
-export function resolveGraph(document:Document,project?:(path:string,token:Token)=>Token):Map<string,Token> {
+export function resolveGraph(document:Document,project?:(path:string,token:Token,read:(path:string,at:string)=>Token)=>Token,unchanged?:ReadonlyMap<string,Token>):Map<string,Token> {
  const trace:string[]=[]
  function through<T>(at:string,callback:()=>T){
   trace.push(at)
   try{return callback()}finally{trace.pop()}
  }
- const graph=flatten(document),cache=new Map<string,Token>(),active=new Set<string>(),activeProperties=new Set<string>(),activePointers=new Set<object>();
+ const graph=flatten(document),cache=new Map<string,Token>(unchanged),active=new Set<string>(),activeProperties=new Set<string>(),activePointers=new Set<object>();
  const tokenId=(path:string)=>{const t=graph.get(path),m=t?.$extensions?.[EXTENSION];return isObject(m)&&typeof m.id==='string'?m.id:path;};
  function resolveToken(path:string):Token {
   if(cache.has(path))return cache.get(path)!;
@@ -81,7 +81,7 @@ export function resolveGraph(document:Document,project?:(path:string,token:Token
   }
   const result={...token,$type:token.$type??target?.$type,$value:target?target.$value:walk(token.$value,path)} as Token;
   if(!result.$type)fail('missing-type',tokenId(path),'Token has no explicit, inherited or referenced type.','Declare $type on the token or group.',path);
-  const output=project?project(path,result):result;active.delete(path);cache.set(path,output);return output;
+  const output=project?project(path,result,(key,at)=>through(at,()=>resolveToken(key))):result;active.delete(path);cache.set(path,output);return output;
  }
  function walk(v:unknown,source:string,at=source+'.$value'):unknown {
   if(typeof v==='string'&&/^\{[^{}]+\}$/.test(v))return through(at,()=>resolveToken(v.slice(1,-1)).$value);

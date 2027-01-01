@@ -175,3 +175,31 @@ Use `projectTokenExport` for a selected appearance. The four formats have differ
 - `ts` writes a resolved read-only object keyed by the original paths.
 
 For project delivery the registry projects authored values by selected appearance and layer. Packages include `authored.json` and resolved documents expose `org.alma.authored` at the root. TypeScript exports `authoredTokens` and web styles use `--<prefix>-authored-<path>` with path separators rendered as hyphens. Use the editable Alma export to retain links across layers.
+
+### Calculated tokens
+
+Run `node packages/core/compiler/examples/calculations.ts` after building Core. The [example](../../packages/core/compiler/examples/calculations.ts) declares a local inset, a shared radius rule, two instances and a Web profile. The two height inputs have IDs `sm` and `lg`. Renaming a label does not change the ID. Use a public dot path for a declaration key and a stable token ID for a stored argument.
+
+In Studio open **Foundations → Tokens**, choose a value and open **Compute**. Select an argument to search for a function or source. Choose **Help** to run a disposable example. **Use calculation** stages the result for review. **Apply changes** commits it. A shared rule affects every linked instance. Detach the rule to keep its input links or explicitly replace the expression with the current value to remove them.
+
+Use `functionRegistry()` to inspect localized labels, ordered parameters, ranges, version, examples and native lowering. Each call has the shape `{op:'alma.multiply', version:1, args:[{token:'sm'}, 0.5]}`. Parameter IDs belong to the pinned signature. Raw code and expression strings are unsupported. An expression can contain up to 63 nodes at up to 12 nested levels. Named rules cannot call named rules.
+
+| Operations | Arguments and result |
+| --- | --- |
+| add, subtract, min, max | Two compatible numbers, dimensions or durations. Preserve the kind. |
+| multiply, divide | Value and unitless factor. Reject zero divisors and nonfinite results. |
+| clamp | Value, lower bound, upper bound. Reject reversed bounds. |
+| roundToStep | Value, positive step and optional nearest, floor or ceil. Nearest ties go away from zero. |
+| setAlpha, multiplyAlpha | Color and fraction in [0, 1]. Replace or multiply alpha once, respectively. |
+| shiftTone | In-gamut sRGB and signed HCT points. The Material solver uses 8-bit sRGB. A zero shift preserves the exact input. Inspect requested and achieved tone on the step. |
+| mix | Two in-gamut sRGB colors followed by the second color's weight. Use premultiplied linear sRGB. At zero combined alpha the interior result is transparent black. Endpoints are exact. |
+
+Host libraries are trusted build inputs. Pass the result of `defineConfig({modules:{functions:[accessibility()]}}).modules` as the resolution context. The optional contrast function needs an opaque background. An empty array leaves the built-ins available. Keep callbacks outside project JSON. Restore the pinned library to recover an unavailable function. Review replacement explicitly.
+
+### Web delivery
+
+Choose **CSS → Transformations** in the token export controls. Historical projects retain their previous settings. New profiles start in hybrid mode. Supply IDs in `runtimeTokens`. Static mode accepts no runtime inputs. Rebuild a snapshot when its sources change. Dynamic mode retains eligible primitives and native arithmetic. Hybrid mode retains selected live paths and folds static branches. The conservative browser profile rejects required live HCT, color operations, step rounding, variable divisors, variable clamp bounds and unsupported field extraction. No consumer script is required.
+
+Inspect `compileAuthoredWeb(...).manifest` for emitted names, baseline and references. The combined registry adds the configured prefix and authored namespace. Set writable variables on the root or on an element bearing `data-alma-scope`. Each declared boundary recomputes inherited formulas and aliases. An arbitrary descendant without this attribute has no such guarantee. The [radius example](../../packages/core/compiler/src/editor/dtcg/radiusExample.ts) is opt-in. With scale 1.5, the panel is 21 px and the button is 12 px.
+
+Convert lengths with a positive root size. Set `keepPx: ['borderWidth']` to exempt strokes. The exporter serializes typed children before composing shadows, borders and transitions. Strict references reject a lossy fallback. RGB preserves fractional alpha. HEX requires an exactly representable alpha byte. Portable DTCG 2025.10 carries a selected typed snapshot and supported references. Reopen the extended document to restore the editable tree. If the fallback changed externally, choose the original source or the portable values. Sass and Style Dictionary are reference consumers only.

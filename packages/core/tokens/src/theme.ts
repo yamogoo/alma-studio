@@ -63,6 +63,11 @@ export interface ButtonPaint extends ChannelPaint {
   when:{intent:string;treatment:string;state:string;prominence?:string}
 }
 export interface ClassicTheme extends ThemeScope {
+  calculations?:Record<string,{
+    id:string
+    kind:'dimension'|'number'|'duration'|'color'|'sizing'|'spacing'|'borderRadius'|'borderWidth'|'opacity'|'lineHeight'|'letterSpacing'|'fontSize'
+    value:import('./functions.js').CalculationSource
+  }>
   name?:string
   preset?:'alma-default'
   prefix?:string

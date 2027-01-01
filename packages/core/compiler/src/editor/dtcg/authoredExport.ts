@@ -1,8 +1,9 @@
+import {webProfile,compileAuthoredWeb} from './transformations'
 import {dtcgMapping,tokenTypes,type TokenTypeId as Kind} from '@alma-tokens/core-tokens'
 import {assertCurrentCore} from '@alma-tokens/tokens/recipe-facets'
 import type {ThemeBuilderConfig as Config} from '../domain'
 import {assertValid,validateDocument} from './validator'
-import {lookup,put,stableJson} from './graph'
+import {flatten,lookup,put,stableJson} from './graph'
 import {EXTENSION,isObject,type Document,type Token} from './types'
 import {authoredContext,reviewAuthored,referenceAt,resolveAuthored,tokenInfo,type GradientGeometry,type AuthoringContext} from './authored'
 
@@ -15,33 +16,42 @@ const cssWeights:Record<string,number>={
 }
 const length=(value:Length)=>String(value.value)+value.unit
 const families=(value:string|string[])=>(Array.isArray(value)?value:[value]).map(f=>JSON.stringify(f)).join(', ')
-function paint(c:Color){
+type PaintFormat='preserve'|'rgb'|'hex'
+function paint(c:Color,format?:PaintFormat){
+ if(format==='rgb'||format==='hex'){
+  if(c.colorSpace!=='srgb'||c.components.some(x=>typeof x!=='number'||x<0||x>1))throw Error('Cannot convert color without gamut loss')
+  const alpha=c.alpha??1
+  const rgb=c.components.map(n=>Number(n)*255)
+  if(format==='rgb')return 'rgb('+rgb.join(' ')+' / '+alpha+')'
+  if(alpha!==1&&Math.abs(alpha*255-Math.round(alpha*255))>1e-9)throw Error('Cannot represent alpha exactly in HEX. Use RGB')
+  return '#'+[...rgb,...alpha===1?[]:[alpha*255]].map(n=>Math.round(n).toString(16).padStart(2,'0')).join('')
+ }
  const values=c.components.map((value,i)=>['hsl','hwb'].includes(c.colorSpace)&&i>0&&value!=='none'?value+'%':value).join(' ')
  const fn=['hsl','hwb','lch','lab','oklch','oklab'].includes(c.colorSpace)
  return (fn?c.colorSpace+'(':'color('+c.colorSpace+' ')+values+' / '+(c.alpha??1)+')'
 }
-export function gradientCss(stops:Stop[],g:GradientGeometry={kind:'linear'}){
+export function gradientCss(stops:Stop[],g:GradientGeometry={kind:'linear'},format?:PaintFormat){
  if(!stops.length)return 'none'
- if(stops.length===1)return paint(stops[0].color)
+ if(stops.length===1)return paint(stops[0].color,format)
  const center=(g.center??[.5,.5]).map(n=>n*100+'%').join(' ')
  const angle=(g.angle??(g.kind==='linear'?180:0))+'deg'
  const size=g.radii?'ellipse '+g.radii.map(n=>n*100+'%').join(' '):'ellipse'
  const direction=g.kind==='linear'?angle:g.kind==='conic'?'from '+angle+' at '+center:size+' at '+center
  const space=g.interpolation?' in '+g.interpolation:''
- return (g.repeat?'repeating-':'')+g.kind+'-gradient('+direction+space+', '+stops.map(s=>paint(s.color)+' '+(s.position*100)+'%').join(', ')+')'
+ return (g.repeat?'repeating-':'')+g.kind+'-gradient('+direction+space+', '+stops.map(s=>paint(s.color,format)+' '+(s.position*100)+'%').join(', ')+')'
 }
 export function strokePattern(dashes:Length[]){
  return dashes.length%2?[...dashes,...dashes]:[...dashes]
 }
-export function authoredCssValue(type:Kind,value:unknown,geometry?:GradientGeometry):string{
+export function authoredCssValue(type:Kind,value:unknown,geometry?:GradientGeometry,format?:PaintFormat):string{
  if(type==='lineHeight'&&typeof value==='number')return String(value)
  const kind=type==='lineHeight'?'dimension':tokenTypes[type].valueType
  switch(kind){
   case 'dimension':case 'duration':return length(value as Length)
-  case 'color':return paint(value as Color)
-  case 'gradient':return gradientCss(value as Stop[],geometry)
+  case 'color':return paint(value as Color,format)
+  case 'gradient':return gradientCss(value as Stop[],geometry,format)
   case 'shadow':return (Array.isArray(value)?value:[value]).map(row=>
-    [row.inset?'inset':'',length(row.offsetX),length(row.offsetY),length(row.blur),length(row.spread),paint(row.color)].filter(Boolean).join(' ')).join(', ')
+    [row.inset?'inset':'',length(row.offsetX),length(row.offsetY),length(row.blur),length(row.spread),paint(row.color,format)].filter(Boolean).join(' ')).join(', ')
   case 'fontWeight':return String(typeof value==='string'?cssWeights[value]:value)
   case 'fontFamily':return families(value as string|string[])
   case 'cubicBezier':return 'cubic-bezier('+(value as number[]).join(', ')+')'
@@ -49,7 +59,7 @@ export function authoredCssValue(type:Kind,value:unknown,geometry?:GradientGeome
   case 'strokeStyle':return typeof value==='string'?value:'dashed'
   case 'border':case 'typography':case 'transition':{
    if(!isObject(value))throw Error('Expected '+kind)
-   const part=(type:Kind,field:string)=>authoredCssValue(type,value[field])
+   const part=(type:Kind,field:string)=>authoredCssValue(type,value[field],undefined,format)
    if(kind==='border')return [part('borderWidth','width'),part('strokeStyle','style'),part('color','color')].join(' ')
    if(kind==='transition')return [part('duration','duration'),part('cubicBezier','timingFunction'),part('duration','delay')].join(' ')
    return part('fontWeight','fontWeight')+' '+part('fontSize','fontSize')+'/'+value.lineHeight+' '+part('fontFamily','fontFamily')
@@ -58,16 +68,31 @@ export function authoredCssValue(type:Kind,value:unknown,geometry?:GradientGeome
   default:return String(value)
  }
 }
-export function readAuthoredDocument(doc:Document){
+export function readAuthoredDocument(doc:Document,choice?:'source'|'portable'){
  const data=doc.$extensions
  const library=isObject(data)?data[EXTENSION]:undefined
  if(!isObject(library)||!Object.hasOwn(library,'authored'))return structuredClone(doc)
  if(library.version!==1||!isObject(library.authored))throw Error('Unsupported Alma token document')
+ if(isObject(library.baseline)){
+  const { $extensions:_,...portable }=doc
+  if(stableJson(portable)!==stableJson(library.baseline)){
+   if(!choice)throw Error('Stale computed fallback. Choose source or portable values')
+   if(choice==='portable'){
+    const plain=structuredClone(portable)
+    for(const token of flatten(plain).values()){
+     if(token.$extensions)delete token.$extensions[EXTENSION]
+    }
+    return plain
+   }
+  }
+ }
  return structuredClone(library.authored)
 }
 export type AuthoringFormat='alma'|'strict'|'css'|'ts'
 export function exportAuthored(document:Document,format:AuthoringFormat,context:AuthoringContext={}){
- const {rows,graph,resolved,dependencies}=resolveAuthored(document,context)
+ const profile=webProfile(document)
+ if(format==='css'&&profile)return compileAuthoredWeb(document,profile,context)
+ const {rows,graph,resolved,dependencies,calculations}=resolveAuthored(document,context)
  const warnings:string[]=[],css:string[]=[]
  const output:Document={},values:Record<string,unknown>=Object.create(null)
  const names=new Set<string>()
@@ -111,7 +136,8 @@ export function exportAuthored(document:Document,format:AuthoringFormat,context:
   if(format==='strict'&&(info.modes||info.stopOpacities||Object.keys(raw.$extensions??{}).some(k=>k!==EXTENSION)))
    warnings.push(path+' · Strict DTCG projects the selected mode and omits extension metadata')
   if(format==='strict'&&(info.geometry||info.typography))warnings.push(path+' · Strict DTCG omits Alma geometry or additional typography fields')
-  let value=raw.$value
+  let value=calculations.has(path)?token.$value:raw.$value
+  if(calculations.has(path))warnings.push(path+' · Computation resolved for this context. Rebuild after input changes')
   if(kind==='shadow'){
    const layer=(v:unknown,r:unknown)=>isObject(v)&&isObject(r)&&referenceAt(v.inset)?{...v,inset:r.inset}:v
    const result=token.$value
@@ -132,7 +158,7 @@ export function exportAuthored(document:Document,format:AuthoringFormat,context:
   if(format==='alma')native.$extensions={...raw.$extensions,[EXTENSION]:info}
   put(output,path,native)
  }
- if(format==='alma')output.$extensions={[EXTENSION]:{version:1,authored:document}}
+ if(format==='alma')output.$extensions={[EXTENSION]:{version:1,authored:document,...calculations.size&&{baseline:{...output}}}}
  if(format==='strict'||format==='alma')assertValid(validateDocument(output))
  const text=format==='css'?':root {\n'+css.join('\n')+'\n}\n':format==='ts'?'export const tokens = '+stableJson(values).trimEnd()+' as const\n':stableJson(output)
  return {text,warnings}

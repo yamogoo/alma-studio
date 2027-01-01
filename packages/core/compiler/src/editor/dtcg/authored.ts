@@ -1,3 +1,8 @@
+import {prepareRegistry} from './package'
+import {tokenQuery} from './interoperability'
+import {readRegistry} from './registry'
+import {functionRegistry,evaluateCalculation,isCalculation,type FunctionLibrary,type FunctionStep} from '../functions'
+import {expandCalculation,calculationPatterns,validatePatternSlots} from './patterns'
 import {compatibleReference,dtcgMapping,fieldType,tokenTypes,validTokenValue,type TokenTypeId as Kind,type TypeContext} from '@alma-tokens/core-tokens'
 import {assertCurrentCore} from '@alma-tokens/tokens/recipe-facets'
 import {assertFiniteData,finiteHexColor} from '../../colorMaterialization'
@@ -6,7 +11,7 @@ import {metaColors,metaAppearances,metaColorPath,boundMeta} from '../metaColors'
 import {flatten,lookup,pointerParts,put,resolveGraph,stableJson} from './graph'
 import {traceDependencies} from './tokenClosure'
 import {expandGroups} from './validator'
-import {EXTENSION,isObject,type Document,type Token} from './types'
+import {EXTENSION,isObject,type Document,type Token,type Registry} from './types'
 
 export type TokenLevel='primitive'|'semantic'|'component'
 export interface GradientGeometry {
@@ -28,7 +33,7 @@ export interface AuthoringInfo {
  typography?:Record<string,unknown>
  negativeSpacing?:boolean
 }
-export type AuthoringContext=TypeContext & {mode?:string; sources?:Document}
+export type AuthoringContext=TypeContext & {mode?:string; sources?:Document; functions?:readonly FunctionLibrary[]; registry?:()=>Registry; density?:string}
 export function tokenInfo(path:string,token:Token):AuthoringInfo{
  const data=token.$extensions?.[EXTENSION]
  const meta=isObject(data)?data:{}
@@ -127,7 +132,30 @@ export function authoringModes(doc:Document){
  }
  return [...modes]
 }
+interface Projection {
+ rows:Map<string,Token>
+ graph:Map<string,Token>
+ resolved:Map<string,Token>
+ dependencies:Map<string,Set<string>>
+ calculations:Map<string,FunctionStep>
+}
+interface Previous {result:Projection;signatures:Map<string,string>}
 export function resolveAuthored(document:Document,context:AuthoringContext={}){
+ return projectAuthored(document,context)
+}
+
+/** Private to one editing surface. Never reuse a previous snapshot after a failed edit. */
+export function authoredSession(context:AuthoringContext={}){
+ let previous:Previous|undefined
+ const fixed={...context,sources:structuredClone(context.sources??{})}
+ return (document:Document)=>{
+  const signatures=new Map<string,string>()
+  const result=projectAuthored(document,fixed,previous,signatures)
+  previous={result,signatures}
+  return result
+ }
+}
+function projectAuthored(document:Document,context:AuthoringContext,previous?:Previous,signatures?:Map<string,string>):Projection{
  assertFiniteData(document)
  function checkKeys(node:unknown,path:string){
   if(!isObject(node))throw Error(path+' · Expected a group or token')
@@ -163,8 +191,72 @@ export function resolveAuthored(document:Document,context:AuthoringContext={}){
   }else put(scoped,path,{...token,$value:value})
  }
  for(const [path,row] of flatten(context.sources??{}))put(scoped,path,row)
+ // Resolve explicit external IDs only. Project files never contain executable lookups.
+ if(context.registry){
+  const local=flatten(scoped)
+  const known=new Set([...local].map(([path,row])=>tokenInfo(path,row).id))
+  const external=new Set<string>()
+  function collect(node:unknown){
+   if(!isObject(node))return
+   if(typeof node.token==='string'&&!known.has(node.token))external.add(node.token)
+   if(Array.isArray(node.args))node.args.forEach(collect)
+  }
+  for(const [path,row] of local)if(isCalculation(row.$value))collect(expandCalculation(document,row.$value,tokenInfo(path,row).semanticType))
+  if(external.size){
+   const registry=context.registry()
+   const query=tokenQuery(prepareRegistry({...registry,authored:undefined,authoredWeb:undefined},{prefix:'alma'}),{
+    ...context.mode&&{appearance:context.mode},...context.density&&{density:context.density}
+   })
+   for(const id of external){
+    let row
+    try{row=query({canonicalId:id})}catch(e){throw Error('Unavailable computation source '+id+' · '+String(e))}
+    if(!('canonicalId' in row)||!['dimension','duration','color','number'].includes(row.valueType))
+     throw Error('Unsupported computation input '+id)
+    const layer=row.layer==='primitive'?'primitive':row.layer==='semantic'?'semantic':'component'
+    put(scoped,row.path,makeAuthoredToken({id:row.canonicalId,semanticType:row.semanticType,layer},row.resolved))
+   }
+  }
+ }
  const graph=flatten(scoped)
+ const operations=functionRegistry(context.functions)
+ const calculations=new Map<string,FunctionStep>()
+ const paths=new Map<string,string>()
+ for(const [path,token] of graph){
+  const id=tokenInfo(path,token).id
+  if(identities.has(id))throw Error(path+' · Duplicate identity '+id)
+  identities.add(id)
+  paths.set(id,path)
+ }
  const dependencies=new Map<string,Set<string>>()
+ const definitions=calculationPatterns(document)
+ for(const pattern of definitions)if([...graph.values()].some(row=>isObject(row.$value)&&row.$value.pattern===pattern.id))
+  validatePatternSlots(pattern,operations)
+ const unchanged=new Map<string,Token>()
+ if(signatures){
+  for(const [path,row] of graph){
+   const value=row.$value
+   const rule=isObject(value)&&value.pattern?definitions.find(p=>p.id===value.pattern):undefined
+   signatures.set(path,JSON.stringify([row,rule]))
+  }
+  if(previous){
+   const reverse=new Map<string,Set<string>>()
+   for(const [path,inputs] of previous.result.dependencies)for(const source of inputs){
+    if(!reverse.has(source))reverse.set(source,new Set())
+    reverse.get(source)!.add(path)
+   }
+   const changed=new Set([...previous.signatures.keys()].filter(path=>signatures.get(path)!==previous.signatures.get(path)))
+   const affected=traceDependencies(changed,path=>reverse.get(path)??[])
+   for(const [path,token] of previous.result.resolved){
+    if(affected.has(path))continue
+    unchanged.set(path,token)
+    const tree=previous.result.calculations.get(path)
+    if(tree){
+     calculations.set(path,tree)
+     dependencies.set(path,new Set(previous.result.dependencies.get(path)))
+    }
+   }
+  }
+ }
  function inspect(path:string,raw:unknown,parts:string[],resolved:Map<string,Token>){
   const ref=referenceAt(raw)
   if(ref){
@@ -180,11 +272,38 @@ export function resolveAuthored(document:Document,context:AuthoringContext={}){
    for(const [key,value] of Object.entries(raw))inspect(path,value,[...parts,key],resolved)
   }
  }
- const resolved=resolveGraph(scoped,(path,token)=>{
+ const resolved=resolveGraph(scoped,(path,token,read)=>{
   const info=tokenInfo(path,token)
-  if(identities.has(info.id))throw Error(path+' · Duplicate identity '+info.id)
-  identities.add(info.id)
   const kind=info.semanticType
+  const raw=graph.get(path)!.$value
+  if(isCalculation(raw)){
+   const sourceValue=(id:string,expected:Kind,parts:string[],at:string)=>{
+    const source=paths.get(id)
+    if(!source)throw Error(at+' · Missing source '+id)
+    const input=read(source,at)
+    const value=lookup(input.$value,parts,at)
+    const issue=bindingIssue({...info,semanticType:expected},[],tokenInfo(source,input),parts,value,context)
+    if(issue)throw Error(at+' → '+source+' · '+issue)
+    if(!dependencies.has(path))dependencies.set(path,new Set())
+    dependencies.get(path)!.add(source)
+    return {source,value}
+   }
+   const body=expandCalculation(document,raw,kind)
+   if(raw.pattern&&isObject(raw.arguments)){
+    const def=definitions.find(p=>p.id===raw.pattern)!
+    for(const p of def.parameters){
+     const arg=Object.hasOwn(raw.arguments,p.id)?raw.arguments[p.id]:p.default
+     if(isObject(arg)&&typeof arg.token==='string'){
+      const source=paths.get(arg.token)
+      if(source&&!compatibleReference({type:p.kind,owner:info.id},{type:tokenInfo(source,graph.get(source)!).semanticType,owner:arg.token})&&!arg.parts)
+       throw Error(path+'.'+p.id+' · Incompatible parameter type')
+     }
+    }
+   }
+   const tree=evaluateCalculation(body,kind,path+'.$value',operations,sourceValue)
+   calculations.set(path,tree)
+   token={...token,$value:tree.value}
+  }
   if(info.stopIds!==undefined&&(kind!=='gradient'||!Array.isArray(info.stopIds)||info.stopIds.some(id=>typeof id!=='string'||!id)||new Set(info.stopIds).size!==info.stopIds.length))
    throw Error(path+' · Invalid gradient stop IDs')
   if(info.stopOpacities!==undefined&&(kind!=='gradient'||!Array.isArray(info.stopOpacities)))
@@ -212,22 +331,22 @@ export function resolveAuthored(document:Document,context:AuthoringContext={}){
    return {...token,$value:stops}
   }
   return token
- })
+ },unchanged)
  for(const [path,row] of graph){
   if(!rows.has(path))continue
   const token=resolved.get(path)!
   const info=tokenInfo(path,token)
-  dependencies.set(path,new Set())
-  inspect(path,row.$value,[],resolved)
+  if(!dependencies.has(path))dependencies.set(path,new Set())
+  if(!calculations.has(path))inspect(path,row.$value,[],resolved)
   const expected=dtcgMapping(info.semanticType,token.$value)
   if(expected&&expected!==token.$type&&String(token.$type)!==info.semanticType)throw Error(path+' · Inconsistent type and representation')
   validateValue(info.semanticType,token.$value,path+'.$value',{...context,negativeSpacing:info.negativeSpacing===true})
  }
- return {rows,graph,resolved,dependencies}
+ return {rows,graph,resolved,dependencies,calculations}
 }
 
 // Existing Meta bindings are supplied as read-only sources for the current appearance.
-export function authoredContext(config:Config,mode:string):AuthoringContext{
+export function authoredContext(config:Config,mode:string,registry?:Registry):AuthoringContext{
  const resources=config.assets??{}
  const sources:Document={}
  const appearance=config.axes?.appearance[mode]
@@ -246,31 +365,68 @@ export function authoredContext(config:Config,mode:string):AuthoringContext{
    }))
   }
  }
- return {mode,sources,resourceAvailable:(id,type)=>type==='assetReference'&&Object.hasOwn(resources,id)}
+ return {mode,sources,density:config.axes?.selection.density,registry:()=>registry??readRegistry({...config,authoredTokens:undefined,
+   themeDefinition:config.themeDefinition?{...config.themeDefinition,calculations:undefined}:undefined}),
+  resourceAvailable:(id,type)=>type==='assetReference'&&Object.hasOwn(resources,id)}
 }
 
-export function reviewAuthored(config:Config,document:Document){
+// Missing modules are preserved as opaque source. Never use a placeholder value in a build.
+export function editableSubset(document:Document,functions:readonly FunctionLibrary[]=[]){
+ const supported=functionRegistry(functions)
+ const unavailable=new Map<string,string>()
+ const rows=flatten(document)
+ const rules=calculationPatterns(document)
+ function inspect(value:unknown,path:string){
+  if(Array.isArray(value)){for(const child of value)inspect(child,path);return}
+  if(!isObject(value))return
+  if(typeof value.op==='string'&&!supported.some(fn=>fn.id===value.op&&fn.version===value.version))
+   unavailable.set(path,path+' · Missing '+value.op+'@'+value.version+' · Restore the matching library or replace the call')
+  if(typeof value.pattern==='string')inspect(rules.find(p=>p.id===value.pattern)?.body,path)
+  for(const child of Object.values(value))inspect(child,path)
+ }
+ for(const [path,row] of rows){
+  const info=row.$extensions?.[EXTENSION]
+  inspect(row.$value,path)
+  if(isObject(info))inspect(info.modes,path)
+ }
+ if(!unavailable.size)return {document,unavailable}
+ for(const [path,reason] of [...unavailable])for(const target of authoredConsumers(document,path))
+  if(!unavailable.has(target))unavailable.set(target,target+' ← '+reason)
+ const filtered:Document={...document.$extensions?{$extensions:document.$extensions}:{}}
+ for(const [path,row] of rows)if(!unavailable.has(path))put(filtered,path,row)
+ return {document:filtered,unavailable}
+}
+
+export function reviewAuthored(config:Config,document:Document,functions:readonly FunctionLibrary[]=[],registry?:Registry){
  assertCurrentCore(config)
  const modes=new Set([...Object.keys(config.axes?.appearance??{}),...authoringModes(document)])
  const diagnostics:string[]=[]
  const consumers=new Map<string,Set<string>>()
+ const current=editableSubset(document,functions)
+ if(current.unavailable.size){
+  const old=config.authoredTokens??{}
+  const previous=editableSubset(old,functions)
+  const a=flatten(old),b=flatten(document)
+  for(const [path,reason] of current.unavailable)if(previous.unavailable.get(path)!==reason||
+    stableJson(a.get(path))!==stableJson(b.get(path))||stableJson(calculationPatterns(old))!==stableJson(calculationPatterns(document)))diagnostics.push(reason)
+ }
  for(const mode of modes){
   try{
-   const {dependencies}=resolveAuthored(document,{...authoredContext(config,mode||config.axes?.selection.appearance||''),mode})
+   const {dependencies}=resolveAuthored(current.document,{functions,...authoredContext(config,mode||config.axes?.selection.appearance||'',registry),mode})
    for(const [path,refs] of dependencies)for(const ref of refs){
     if(!consumers.has(ref))consumers.set(ref,new Set())
     consumers.get(ref)!.add(path)
    }
   }catch(error){diagnostics.push((mode||'Default')+' · '+(error instanceof Error?error.message:String(error)))}
  }
- return {before:stableJson(config.authoredTokens??{}),after:stableJson(document),diagnostics,consumers}
+ return {before:stableJson(config.authoredTokens??{}),after:stableJson(document),diagnostics,consumers,unavailable:current.unavailable}
 }
-export function applyAuthored(config:Config,review:ReturnType<typeof reviewAuthored>){
+export function applyAuthored(config:Config,review:ReturnType<typeof reviewAuthored>,functions:readonly FunctionLibrary[]=[]){
  assertCurrentCore(config)
  if(review.before!==stableJson(config.authoredTokens??{}))throw Error('Stale token review')
  if(review.diagnostics.length)throw Error(review.diagnostics.join('\n'))
  const next=JSON.parse(review.after)
- const current=reviewAuthored(config,next)
+ const current=reviewAuthored(config,next,functions)
  if(current.diagnostics.length)throw Error(current.diagnostics.join('\n'))
  config.authoredTokens=next
 }
@@ -293,9 +449,14 @@ export function editAuthored(document:Document,path:string,info:AuthoringInfo,va
  return next
 }
 export function authoredConsumers(document:Document,target:string){
+ const ids=new Map([...flatten(document)].map(([path,row])=>[tokenInfo(path,row).id,path]))
  const reverse=new Map<string,Set<string>>()
  function visit(value:unknown,at:string){
-  const ref=referenceAt(value)
+  if(isObject(value)&&typeof value.pattern==='string'){
+   const pattern=calculationPatterns(document).find(p=>p.id===value.pattern)
+   if(pattern)return visit(expandCalculation(document,value,pattern.result),at)
+  }
+  const ref=isObject(value)&&typeof value.token==='string'?{path:ids.get(value.token)??value.token}:referenceAt(value)
   if(ref){
    if(!reverse.has(ref.path))reverse.set(ref.path,new Set())
    reverse.get(ref.path)!.add(at)

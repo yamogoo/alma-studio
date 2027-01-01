@@ -1,3 +1,4 @@
+import {editAuthored} from './dtcg/authored'
 import {buttonPaints} from './channelPaint'
 import {readRegistry} from './dtcg/registry'
 import {lowerCompositions} from './dtcg/themeKeys'
@@ -28,7 +29,7 @@ export function themeInputs(parent:ThemeBuilderConfig){
  if(source===undefined)return parent
  assertCurrentCore(parent)
  assertSafeEditableConfig(source)
- keys(source,'defineTheme',[...scopeKeys,'name','modes','prefix','preset','recipes'])
+ keys(source,'defineTheme',[...scopeKeys,'calculations','name','modes','prefix','preset','recipes'])
  keys(source.modes,'modes',['light','dark'])
  keys(source.recipes,'recipes',['input','button'])
  if(source.recipes?.button!==undefined&&!Array.isArray(source.recipes.button))throw Error('Expected recipes.button array')
@@ -36,6 +37,13 @@ export function themeInputs(parent:ThemeBuilderConfig){
  checkScope(source)
  const config={...parent,colors:JSON.parse(JSON.stringify(parent.colors)) as typeof parent.colors,
   themes:JSON.parse(JSON.stringify(parent.themes)) as typeof parent.themes}
+ if(source.calculations!==undefined){
+  if(!source.calculations||typeof source.calculations!=='object'||Array.isArray(source.calculations))throw Error('Expected calculation map')
+  for(const [path,row] of Object.entries(source.calculations)){
+   keys(row,'calculations.'+path,['id','kind','value'])
+   config.authoredTokens=editAuthored(config.authoredTokens??{},path,{id:row.id,semanticType:row.kind,layer:'primitive'},row.value)
+  }
+ }
  if(source.recipes?.button?.length){
    const overrides=structuredClone(parent.components.recipeOverrides??{version:1 as const,appearances:{}})
    config.components={...parent.components,recipeOverrides:overrides}
@@ -120,7 +128,7 @@ export function themeInputs(parent:ThemeBuilderConfig){
   validatePattern(config)
  }
  // Later compilation stages still need state rules and public overrides.
- const {meta,recipes,modes,...rest}=source
+ const {meta,recipes,modes,calculations,...rest}=source
  const scoped:ClassicTheme['modes']={}
  for(const mode of ['light','dark'] as const)if(modes?.[mode]){
   const {meta,...fields}=modes[mode]

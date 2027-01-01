@@ -3,6 +3,8 @@ import {validateRecipeBindings} from '../recipeStyles'
 import {themeInputs} from '../themeInputs'
 import {bindThemeKeys} from './themeKeys'
 import {resolvedPlatform} from '../platformContext'
+import {webProfile,compileAuthoredWeb} from './transformations'
+import {authoredContext} from './authored'
 import {authoredDelivery} from './authoredDelivery'
 import {nativeOklch} from '../referenceColors'
 import {compilationSource, platformEnabled} from '../platformScope'
@@ -119,6 +121,7 @@ export function colorScaleTokens(colors:readonly ColorToken[],roles:readonly Col
 
 /** Only the native Figma projection materializes colors before serialization. */
 export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|'srgb-linked'='oklch',options:AppearanceExportOptions & {
+  functions?:readonly import('../functions').FunctionLibrary[]
   onThemeIdentity?:(path:string,id:string)=>void
   onMaterial?:(appearance:string,material:ReturnType<typeof createColorMaterializer>,mode:'light'|'dark')=>void
  }={}):Registry {
@@ -316,8 +319,17 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
      modes:registry.axes.appearance.contexts,...context.manifest&&{profile:context.manifest}}
    if(context.manifest?.restrictions.density)registry.axes.density.contexts=[...context.manifest.restrictions.density]
  }
- if(config.authoredTokens)registry.authored=authoredDelivery(config,registry.axes.appearance.contexts)
  bindThemeKeys(config,registry,colorLiteral,colorSpace,options.onThemeIdentity)
+ if(config.authoredTokens){
+  const doc=config.authoredTokens
+  registry.authored=authoredDelivery(config,registry.axes.appearance.contexts,options.functions,registry)
+  const web=webProfile(doc)
+  if(web)registry.authoredWeb=Object.fromEntries(registry.axes.appearance.contexts.map(mode=>{
+   const plan=compileAuthoredWeb(doc,web,{...authoredContext(config,mode,registry),functions:options.functions})
+   for(const message of plan.warnings)registry.diagnostics.push({severity:'warning',code:'formula-snapshot',id:mode,message,correction:'Rebuild when static sources change'})
+   return [mode,plan.manifest]
+  }))
+ }
  for(const [appearance,entries] of Object.entries(registry.recipeOverrides?.appearances??{})){
    if(!Object.values(entries).some(rules=>rules.some(r=>r.paint!==undefined)))continue
    validateRecipeBindings(registry.recipeOverrides)
