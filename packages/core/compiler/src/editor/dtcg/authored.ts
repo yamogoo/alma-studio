@@ -457,6 +457,9 @@ export function editAuthored(document:Document,path:string,info:AuthoringInfo,va
  return next
 }
 export function authoredConsumers(document:Document,target:string){
+ return authoredConsumerLookup(document)(target)
+}
+export function authoredConsumerLookup(document:Document){
  const ids=new Map([...flatten(document)].map(([path,row])=>[tokenInfo(path,row).id,path]))
  const reverse=new Map<string,Set<string>>()
  function visit(value:unknown,at:string){
@@ -475,7 +478,7 @@ export function authoredConsumers(document:Document,target:string){
   const info=row.$extensions?.[EXTENSION]
   if(isObject(info)){visit(info.modes,path);visit(info.stopOpacities,path)}
  }
- return [...traceDependencies(new Set([target]),path=>reverse.get(path)??[])].filter(path=>path!==target)
+ return (target:string)=>[...traceDependencies(new Set([target]),path=>reverse.get(path)??[])].filter(path=>path!==target)
 }
 export {flatten as authoredRows} from './graph'
 export type {Document as AuthoredDocument,Token as AuthoredToken} from './types'

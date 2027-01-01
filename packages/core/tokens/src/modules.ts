@@ -1,3 +1,5 @@
+import {validateTokenProviders,type TokenProvider} from './tokenProvider.js'
+export type {TokenProvider} from './tokenProvider.js'
 import {validateLibraries,type FunctionLibrary} from './functions.js'
 import {validateProviders,type ColorScaleProvider} from './colorScaleProvider.js'
 type Platform=typeof assetPack.platforms[number]
@@ -6,7 +8,7 @@ export interface ModuleContract<Id extends string = string> {
   readonly label: string
   readonly platforms: readonly Platform[]
   readonly scopes: readonly Scope[]
-  readonly capabilities: readonly ('image' | 'dataset' | 'material' | 'shape' | 'icon' | 'animation' | 'colorScaleProvider')[]
+  readonly capabilities: readonly ('image' | 'dataset' | 'material' | 'shape' | 'icon' | 'animation' | 'colorScaleProvider' | 'tokenProvider')[]
   readonly license?:{license:string;version:string;source:string;copyright:string}
   readonly requires: readonly Id[]
 }
@@ -64,11 +66,12 @@ export function resolveModules<Id extends string>(
   return {settings,active:[...active]}
 }
 
-export type HostModules=ModuleSettings&{functions?:readonly FunctionLibrary[];colorScaleProviders?:readonly ColorScaleProvider[]}
+export type HostModules=ModuleSettings&{tokenProviders?:readonly TokenProvider[];functions?:readonly FunctionLibrary[];colorScaleProviders?:readonly ColorScaleProvider[]}
 /** Executable modules are local capabilities. Only feature settings enter a project. */
 export function moduleSettings(modules?:HostModules){
   if(!modules)return modules
-  const {colorScaleProviders,functions,...flags}=modules
+  const {colorScaleProviders,tokenProviders,functions,...flags}=modules
+  if(Object.hasOwn(modules,'tokenProviders'))validateTokenProviders(tokenProviders!)
   if(Object.hasOwn(modules,'functions'))validateLibraries(functions!)
   if(Object.hasOwn(modules,'colorScaleProviders'))validateProviders(colorScaleProviders!)
   return flags

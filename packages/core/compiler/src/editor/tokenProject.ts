@@ -2,6 +2,7 @@ import {assertCurrentCore,latestCoreRevision} from '@alma-tokens/tokens/recipe-f
 import {tokenTypes,type TokenTypeId} from '@alma-tokens/core-tokens'
 import {setTokenArchetype,validateTokenArchetypes,type TokenArchetype} from './dtcg/authoredTables'
 import {declaredAxes,writeAxes,axisMembers,reviewContexts,type AuthoringAxis} from './dtcg/authoredContexts'
+import {checkGeneration} from './dtcg/generation'
 import {validateMembership} from './themeTree'
 import {bindingIssue,authoredConsumers,editAuthored,makeAuthoredToken,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authored'
 import {flatten,lookup,put,stableJson} from './dtcg/graph'
@@ -211,6 +212,7 @@ export function validateTokenProject(p:TokenProject){
  const profile=webProfile(p.authoredTokens)
  for(const mode of reviewContexts(p.authoredTokens).modes){
   const result=resolveAuthored(p.authoredTokens,{mode})
+  checkGeneration(p.authoredTokens,index,result)
   for(const [id,{path,info}] of index.tokens){
    for(const group of index.ancestors(id))if(group.rule)checkValue(group,info,result.resolved.get(path)!.$value,path+' '+mode)
   }
