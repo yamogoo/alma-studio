@@ -91,3 +91,15 @@ describe('Blank authoring',()=>{
   expect(read(changed)).toEqual(px(12))
  })
 })
+
+it('uses one isolated candidate for scale insertion, edits, collisions and aliases',()=>{
+ const source=run(blankProject(),layer('scale'))
+ const steps=Array.from({length:500},(_,i)=>token('scale','s'+i,'length.t'+i,px(i)))
+ const final=token('scale','s0','length.t0','{length.t499}')
+ const next=run(source,...steps,final)
+ expect(read(next,'length.t0')).toEqual(px(499))
+ expect(authoringIndex(next).tokens.size).toBe(500)
+ expect(()=>reviewTokens(source,[...steps,token('scale','bad','length.t1',px(0))])).toThrow(/Duplicate/)
+ expect(()=>reviewTokens(source,[...steps,token('scale','scale','extra',px(1))])).toThrow(/Duplicate/)
+ expect(source.authoredTokens).toEqual({})
+})

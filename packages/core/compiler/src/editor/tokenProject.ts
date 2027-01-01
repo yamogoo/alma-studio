@@ -3,7 +3,7 @@ import {tokenTypes,type TokenTypeId} from '@alma-tokens/core-tokens'
 import {setTokenArchetype,validateTokenArchetypes,type TokenArchetype} from './dtcg/authoredTables'
 import {declaredAxes,writeAxes,axisMembers,reviewContexts,type AuthoringAxis} from './dtcg/authoredContexts'
 import {validateMembership} from './themeTree'
-import {bindingIssue,authoredConsumers,editAuthored,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authored'
+import {bindingIssue,authoredConsumers,editAuthored,makeAuthoredToken,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authored'
 import {flatten,lookup,put,stableJson} from './dtcg/graph'
 import {EXTENSION,isObject,type Document,type Token} from './dtcg/types'
 import {compileAuthoredWeb,webProfile} from './dtcg/transformations'
@@ -322,8 +322,7 @@ function perform(p:TokenProject,command:TokenCommand,affected:Set<string>,discar
  if(command.action==='token'){
   const {info,path,value,parent}=command
   outputPath(path)
-  if(!tokens.has(info.id))folder(parent).tokens.push(fresh(info.id))
-  else if(tokens.get(info.id)!.path!==path||parents.get(info.id)!==parent)throw Error('Use a separate move or public path change')
+  if(tokens.get(info.id)?.path!==path||parents.get(info.id)!==parent)throw Error('Use a separate move or public path change')
   p.authoredTokens=editAuthored(doc,path,info,value)
   affected.add(info.id)
   return
@@ -460,7 +459,30 @@ export function reviewTokens(project:TokenProject,commands:readonly TokenCommand
  const next=structuredClone(project)
  const affected=new Set<string>()
  const discarded:DiscardedOverride[]=[]
- for(const command of structuredClone(commands))perform(next,command,affected,discarded)
+ // Creating a scale may add thousands of tokens. Index a contiguous run once,
+ // write into the isolated candidate and validate the entire graph before review.
+ let batch:Index|undefined
+ for(const command of structuredClone(commands)){
+  if(command.action==='token'){
+   batch??=authoringIndex(next)
+   const {info,path,parent,value}=command
+   const id=key(info.id)
+   if(!batch.tokens.has(id)){
+    outputPath(path)
+    const folder=batch.byId.get(parent)
+    if(!folder)throw Error('Unknown destination '+parent)
+    if(batch.byId.has(id))throw Error('Duplicate ID '+id)
+    const row=makeAuthoredToken(info,value)
+    put(next.authoredTokens,path,row)
+    folder.tokens.push(id)
+    batch.tokens.set(id,{path,info,row})
+    affected.add(id)
+    continue
+   }
+  }
+  batch=undefined
+  perform(next,command,affected,discarded)
+ }
  // A reviewed navigation change on a valid project cannot affect the value graph.
  if(commands.every(c=>c.action==='layer'||c.action==='group'||c.action==='rename'||c.action==='ungroup'||
     c.action==='move'&&!next.organization.groups.some(g=>g.rule)))authoringIndex(next)
