@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {blankProject,tokenScope,authoringIndex,stageTokenImport,reviewTokens,exportAuthored,resolveAuthored} from '../src'
+import {blankProject,tokenScope,authoringIndex,stageTokenImport,previewTokenImport,reviewTokens,exportAuthored,resolveAuthored} from '../src'
 const px=(value:number)=>({value,unit:'px'})
 const audit={'org.example.audit':{sequence:[3,1,2]}}
 const fixture={unit:{$type:'dimension',$root:{$value:px(4)},large:{$value:px(12)},$extensions:audit},
@@ -134,4 +134,44 @@ it('reports both sources of a derived CSS name in either order, then accepts a r
   const next=reviewTokens(p,[{action:'path',id:plan.ids.get('font-letter-spacing')!,path:'tracking'}]).next
   expect(exportAuthored(next.authoredTokens,'css').text).toContain('--tracking: 1px')
  }
+})
+
+it('requires explicit disjoint merge and protects every existing definition',()=>{
+ const num=($value:number)=>({$value,$type:'number'})
+ const base={accent:{base:num(1),nested:{$type:'number',$description:'keep',$extensions:audit,$root:num(5)}}}
+ const p=stageTokenImport(start,JSON.stringify(base),target).apply(start)
+ const snapshot=structuredClone(p)
+ const add={accent:{alt:num(2)}}
+ const merge={layer:'Extra',merge:true}
+ const preview=previewTokenImport(p,JSON.stringify(add),target)
+ expect(preview.shared).toEqual(['accent'])
+ expect(preview.additions).toContain('accent.alt')
+ expect(preview.protectedPaths).toContain('accent.base')
+ expect(()=>stageTokenImport(p,JSON.stringify(add),target)).toThrow(/occupied/)
+ const [parent,accent]=p.organization.groups
+ const inside=stageTokenImport(p,JSON.stringify(add),{parent:parent.id,merge:true})
+ expect(inside.ids.get('accent')).toBe(accent.id)
+ expect(authoringIndex(inside.apply(p)).parents.get(inside.ids.get('accent.alt')!)).toBe(accent.id)
+ const plan=stageTokenImport(p,JSON.stringify(add),merge)
+ const next=plan.apply(p)
+ expect(next.authoredTokens).toMatchObject({...p.authoredTokens,accent:{...p.authoredTokens.accent as object,...add.accent}})
+ expect(()=>plan.apply(next)).toThrow(/Stale/)
+ for(const [patch,part] of [
+  [base,'accent.base'],[{accent:num(2)},'token/group'],[{accent:{base:{nested:num(2)}}},'token/group'],
+  [{accent:{nested:{$type:'number',$root:num(7)}}},'accent.nested.$root'],
+  [{accent:{nested:{$type:'number',$description:'overwrite'}}},'accent.nested.$description'],
+  [{accent:{nested:{$type:'number',$extensions:{'org.example.audit':{sequence:[1]}}}}},'accent.nested.$extensions.org.example.audit'],
+  [{accent:{nested:{$type:'dimension',extra:{$value:px(4)}}}},'accent.nested.$type'],
+ ] as const)expect(()=>stageTokenImport(p,JSON.stringify(patch),merge)).toThrow(part)
+ expect(p).toEqual(snapshot)
+})
+it('maps only explicit subtrees and checks level dependencies before applying',()=>{
+ const raw=JSON.stringify({reference:{base:{$type:'number',$value:'{component.a}'}},component:{a:{$type:'number',$value:3}}})
+ const levels=(layers:Record<string,'semantic'|'component'|'primitive'>)=>[...authoringIndex(stageTokenImport(start,raw,{...target,layers}).apply(start)).tokens.values()].map(t=>t.info.layer)
+ expect(levels({})).toEqual(['primitive','primitive'])
+ expect(levels({reference:'component',component:'semantic'})).toEqual(['component','semantic'])
+ expect(()=>levels({component:'component'})).toThrow(/reference.base.*component.a.*higher/)
+ expect(()=>levels({missing:'component'})).toThrow(/missing/)
+ expect(()=>levels({component:'invalid' as 'primitive'})).toThrow(/component/)
+ expect(start.authoredTokens).toEqual({})
 })

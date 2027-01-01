@@ -24,3 +24,9 @@ Use the four documented entries in applications. Deep paths such as `editor/toke
 - If an incoming `accent` overlaps the destination, review the public paths or keep the source in another Blank. Never overwrite a token based on its display label.
 - If `font.$value.letterSpacing` and `font-letter-spacing` both generate `--font-letter-spacing`, keep the previous CSS file. Rename the separate token to `tracking` with a reviewed path edit and regenerate. Strict DTCG remains available.
 - A preview belongs to the configuration that produced it. After another edit, discard the stale plan and run Preview again on the latest saved state before applying.
+
+### Review a portable import
+
+`previewTokenImport(project, raw, {layer: 'Incoming'})` compares public paths and proposes additions. A shared group requires explicit consent. Inspect `shared`, `protectedPaths`, `additions` and `conflicts`. Recalculate with `merge: true` for compatible additions. Matching organizational groups in the selected container keep their IDs. A token at the same path, a token/group mismatch, incompatible inherited type or unresolved metadata prevents Apply. Cancel or use a separate Blank for an independent document.
+
+To assign levels, include an explicit mapping such as `layers: {palette: 'primitive', roles: 'semantic', controls: 'component'}`. Use exact public group paths. A nested selection overrides its parent. Unassigned tokens retain the neutral primitive default. A lower level cannot depend on a higher one. Review the proposed counts and any edge errors before calling `preview.plan.apply(currentProject)`. Only a ready preview supplies a plan. Apply once to the same project, and repeat Preview after any edit or project switch.

@@ -91,7 +91,7 @@ export * from './editor/tokenProject'
 export {tokenAxes,authoringTarget,axisChoices,axisKey,axisMembers,reviewContexts,type AuthoringAxis} from './editor/dtcg/authoredContexts'
 export {tokenArchetypes,emptyTokenArchetype,addTokenVariant,type TokenArchetype} from './editor/dtcg/authoredTables'
 export * from './editor/tokenGeneration'
-export {stageTokenImport} from './editor/tokenImport'
+export {stageTokenImport,previewTokenImport,type ImportTarget} from './editor/tokenImport'
 export * from './editor/tokenPreset'
 export {reviewSystemInputs,type SystemInputs} from './editor/engine/systemInputs'
 // Inferred public projections reference this name in emitted declarations.
