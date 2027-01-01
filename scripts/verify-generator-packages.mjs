@@ -21,6 +21,8 @@ const materialRoot=join(consumer,'node_modules','@material');mkdirSync(materialR
 symlinkSync(resolve(root,'generators/colors/node_modules/@material/material-color-utilities'),join(materialRoot,'material-color-utilities'),'dir');
 const program=`
 import assert from 'node:assert/strict';
+import {shiftHctTone} from '@alma-tokens/colors/tone';
+assert.deepEqual(shiftHctTone([0.1,0.2,0.3],0).components,[0.1,0.2,0.3]);
 import {createColorRuntime,colorEngineVersion} from '@alma-tokens/colors/runtime';
 const runtime=createColorRuntime({manifest:{schemaVersion:1,engineVersion:colorEngineVersion,gamut:'srgb',prefix:'test',
   seeds:{source:{name:'source',hex:'#000000',algorithm:'oklch'}},
@@ -58,6 +60,8 @@ import {createFoundationSystemConfig,generateFoundations} from '@alma-tokens/fou
 import {createTypographyConfig,generateTypography} from '@alma-tokens/typography';
 import {generateMaterialTheme,materialThemeToDtcg, type MaterialTheme} from '@alma-tokens/md3';
 import {createColorRuntime,type ColorManifest} from '@alma-tokens/colors/runtime';
+import {shiftHctTone} from '@alma-tokens/colors/tone';
+const tone:number=shiftHctTone([0,0,0],0).achieved;
 declare const manifest: ColorManifest;
 const runtime=createColorRuntime({manifest,target:document.documentElement});
 runtime.set('brand','#8B5CF6',{algorithm:'hct'});
@@ -83,6 +87,20 @@ for (const dir of ['packages/core/tokens','packages/tokens','packages/core/compi
 writeFileSync(join(consumer,'headless.mjs'),`
 import assert from 'node:assert/strict';
 import * as api from '@alma-tokens/compiler';
+import * as manual from '@alma-tokens/compiler/authoring';
+const start=manual.blankProject();
+assert.deepEqual(start.authoredTokens,{});
+assert.equal('initialize' in manual,false);
+const draft=manual.reviewTokens(start,[
+  {action:'layer',id:'layer',label:'My measures'},
+  {action:'token',parent:'layer',path:'measure.step',info:{id:'step',layer:'primitive',semanticType:'dimension'},value:{value:4,unit:'px'}},
+  {action:'token',parent:'layer',path:'measure.space',info:{id:'space',layer:'semantic',semanticType:'dimension'},
+    value:{op:'alma.multiply',version:1,args:[{token:'step'},3]}},
+]);
+const reopened=manual.openTokenProject(JSON.parse(JSON.stringify(manual.acceptTokens(start,draft))));
+assert.equal(manual.exportAuthored(reopened.authoredTokens,'css').text,api.exportAuthored(reopened.authoredTokens,'css').text);
+assert.match(manual.exportAuthored(reopened.authoredTokens,'css').text,/--measure-space: 12px/);
+
 const empty=api.initialize({starter:'empty',platformEnabled:false}).config;
 const standalone=api.readRegistry(empty);
 assert.equal(standalone.coreVersion,api.latestCoreRevision);

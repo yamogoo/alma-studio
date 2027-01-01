@@ -1,3 +1,5 @@
+import {traceDependencies} from './graph'
+export {traceDependencies} from './graph'
 import type {RecipeRelation} from '../recipeRelations'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import {resolveStates} from '../projectInteraction';
@@ -55,17 +57,6 @@ function closeTokens(byId:Map<string,SourceToken>,selected:Set<string>,index?:De
   return index?.forward.get(id)??tokenDependencies(token)
  },parents)
  return [...selected].sort().map(id=>byId.get(id)!);
-}
-/** Close an entry's root set over referenced identifiers. Preserve first-consumer provenance. */
-export function traceDependencies(selected:Set<string>,references:(id:string)=>Iterable<string>,parents?:Map<string,string>){
- // Set iteration also visits newly included IDs.
- for(const id of selected){
-  for(const target of references(id)){
-    if(!selected.has(target))parents?.set(target,id)
-    selected.add(target)
-  }
- }
- return selected
 }
 import {publicName} from './naming'
 import {recipeDependencyIds} from './recipes'

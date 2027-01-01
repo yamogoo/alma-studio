@@ -1,6 +1,6 @@
 import {tokenTypes,validTokenValue,type TokenTypeId as Kind} from '@alma-tokens/core-tokens'
 import {arithmetic,validateLibraries,type FunctionSpec,type FunctionParameter,type FunctionLibrary} from '@alma-tokens/core-tokens/scale-contract'
-import {shiftHctTone} from '@alma-tokens/colors'
+import {shiftHctTone} from '@alma-tokens/colors/tone'
 import Color from 'colorjs.io'
 import {isObject} from './dtcg/types'
 export type {FunctionLibrary,Calculation,CalculationSource} from '@alma-tokens/core-tokens/scale-contract'

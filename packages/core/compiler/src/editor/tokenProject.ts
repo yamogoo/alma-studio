@@ -4,10 +4,10 @@ import {setTokenArchetype,validateTokenArchetypes,type TokenArchetype} from './d
 import {declaredAxes,writeAxes,axisMembers,reviewContexts,type AuthoringAxis} from './dtcg/authoredContexts'
 import {checkGeneration} from './dtcg/generation'
 import {validateMembership} from './themeTree'
-import {bindingIssue,authoredConsumers,editAuthored,makeAuthoredToken,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authored'
+import {bindingIssue,authoredConsumers,editAuthored,makeAuthoredToken,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authoredModel'
 import {flatten,lookup,put,stableJson} from './dtcg/graph'
 import {EXTENSION,isObject,type Document,type Token} from './dtcg/types'
-import {compileAuthoredWeb,webProfile} from './dtcg/transformations'
+import {compileAuthoredWeb,webProfile} from './dtcg/authoredWeb'
 
 export interface AuthoringRule {
  types?:TokenTypeId[]

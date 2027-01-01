@@ -119,3 +119,15 @@ export function resolveGraph(document:Document,project?:(path:string,token:Token
  for(const path of graph.keys())resolveToken(path);return cache;
 }
 export function resolvedDocument(document:Document):Document {const output:Document={};for(const [path,token]of resolveGraph(document))put(output,path,token);return output;}
+
+/** Close an entry's root set over referenced identifiers. Preserve first-consumer provenance. */
+export function traceDependencies(selected:Set<string>,references:(id:string)=>Iterable<string>,parents?:Map<string,string>){
+ // Set iteration also visits newly included IDs.
+ for(const id of selected){
+  for(const target of references(id)){
+    if(!selected.has(target))parents?.set(target,id)
+    selected.add(target)
+  }
+ }
+ return selected
+}

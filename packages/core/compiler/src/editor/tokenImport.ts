@@ -1,6 +1,6 @@
 import {assertSafeEditableConfig,parseTokenJson} from './importSafety'
 import {authoringIndex,validateTokenProject,type TokenProject} from './tokenProject'
-import {readAuthoredDocument} from './dtcg/authoredExport'
+import {readAuthoredDocument} from './dtcg/manualExport'
 import {assertValid,expandGroups,validateDocument} from './dtcg/validator'
 import {flatten,resolveGraph,stableJson} from './dtcg/graph'
 import {EXTENSION,isObject,type Document} from './dtcg/types'

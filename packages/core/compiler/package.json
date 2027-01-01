@@ -19,6 +19,10 @@
       "types": "./src/index.ts",
       "import": "./dist/index.js"
     },
+    "./authoring": {
+      "types": "./dist/types/core/compiler/src/authoring.d.ts",
+      "import": "./dist/authoring.js"
+    },
     "./tokens": {
       "types": "./dist/types/core/compiler/src/tokens.d.ts",
       "import": "./dist/tokens.js"
@@ -30,7 +34,7 @@
     }
   },
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && esbuild src/scales.ts src/tokens.ts --conditions=alma-standalone --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && node scripts/tokenTypes.mjs",
+    "build": "esbuild src/index.ts --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && esbuild src/scales.ts src/tokens.ts src/authoring.ts --conditions=alma-standalone --bundle --platform=neutral --main-fields=module,main --format=esm --packages=bundle --outdir=dist && node scripts/tokenTypes.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

@@ -35,3 +35,33 @@ const proposal = stageCoreTokens(file, { platformEnabled: true })
 ```
 
 Review `proposal.count` and `proposal.config` before creating a project. Discarding the proposal cancels the import. The compiler remaps document-local variable, collection and mode IDs together with alias references. It checks the resulting tokens against the source values and reports unsupported fields or unavailable dependencies before persistence. Store the resulting configuration only in a fresh project. Keep the original project for recovery.
+
+## Authoring from a blank document
+
+Use `@alma-tokens/compiler/authoring` for manual layers, groups, typed tokens, calculations, local presets and export. The entry point contains the document validators, arithmetic and color operations. It loads no system preset, project registry, UIKit or scale provider. The full compiler uses the same resolver. A configured host can also supply registry sources to the full compiler.
+
+```ts
+import {
+  blankProject, reviewTokens, acceptTokens, openTokenProject, exportAuthored,
+} from '@alma-tokens/compiler/authoring'
+
+const empty = blankProject()
+const plan = reviewTokens(empty, [
+  { action: 'layer', id: 'sizes', label: 'Measures' },
+  { action: 'token', parent: 'sizes', path: 'measure.step',
+    info: { id: 'step', layer: 'primitive', semanticType: 'dimension' },
+    value: { value: 4, unit: 'px' } },
+  { action: 'token', parent: 'sizes', path: 'measure.space',
+    info: { id: 'space', layer: 'semantic', semanticType: 'dimension' },
+    value: { op: 'alma.multiply', version: 1, args: [{ token: 'step' }, 3] } },
+])
+const project = acceptTokens(empty, plan)
+const saved = JSON.stringify(project)
+const reopened = openTokenProject(JSON.parse(saved))
+const css = exportAuthored(reopened.authoredTokens, 'css').text
+const dtcg = exportAuthored(reopened.authoredTokens, 'strict').text
+```
+
+The CSS property `--measure-space` resolves to `12px`. A formula addresses its source by stable ID. Moving a group or changing its label preserves the formula and public key. Use the path command to rename a public key explicitly.
+
+Keep the saved project for editing. Strict DTCG is a portable projection. To export one context, pass `{mode: axisKey(optionIds)}` as the third argument to `exportAuthored`. To reuse the architecture with new local IDs, call `createTokenPreset(project, name)` and review it with `reviewTokenPreset(destination, preset)` before applying the plan to the unchanged destination.

@@ -21,6 +21,13 @@ execFileSync(process.execPath, [resolve(workspaceRoot, 'node_modules/typescript/
 
 // The Web ZIP can run offline without a package manager or Vue.
 if (packageRoot === resolve(workspaceRoot,'generators/colors')) {
+  // The computation registry needs the HCT operation without any palette profiles.
+  await build({
+    entryPoints: [resolve(packageRoot,'src/tone.ts')],
+    outfile: resolve(packageRoot,'dist/tone.js'),
+    bundle: true, platform: 'neutral', format: 'esm', target: 'es2022',
+    external: ['@material/material-color-utilities'],
+  });
   await build({
     entryPoints: [resolve(packageRoot,'src/runtime.ts')],
     outfile: resolve(packageRoot,'dist/runtime.js'),
