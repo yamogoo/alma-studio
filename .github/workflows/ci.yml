@@ -33,6 +33,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: node scripts/check-boundaries.mjs
+      - run: node scripts/check-boundaries.test.mjs
       - run: pnpm -r --workspace-concurrency=1 run build
       - name: Verify generated runtime is up to date
         run: git diff --exit-code -- packages/tokens/css/alma.css packages/tokens/scss/runtime/vueProfile.scss packages/tokens/prefix.ts

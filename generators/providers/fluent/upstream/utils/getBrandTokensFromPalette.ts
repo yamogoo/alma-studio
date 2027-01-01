@@ -1,4 +1,4 @@
-import type { BrandVariants } from '@fluentui/react-theme';
+type BrandVariants = Record<10|20|30|40|50|60|70|80|90|100|110|120|130|140|150|160, string>;
 import type { Palette } from '../colors';
 import { hexColorsFromPalette, hex_to_LCH } from '../colors';
 

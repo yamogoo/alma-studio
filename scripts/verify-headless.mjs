@@ -11,6 +11,7 @@ if (/alma-studio-editor|alma-tokens-builder|@alma-tokens\/alma-ui|(?:^|[ '"@/])(
 const run = (command,...args) => execFileSync(command,args,{cwd,stdio:'inherit',env:{...process.env,VITEST_MAX_WORKERS:'2'}})
 run('pnpm','install','--frozen-lockfile')
 run(process.execPath,'scripts/check-boundaries.mjs')
+run(process.execPath,'scripts/check-boundaries.test.mjs')
 for (const task of ['build','typecheck','test']) run('pnpm','-r','--workspace-concurrency=1','run',task)
 run('pnpm','verify:generators')
 run(process.execPath,'scripts/verify-token-consumer.mjs')

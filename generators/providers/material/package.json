@@ -19,6 +19,9 @@
   "scripts": {
     "build": "node ../build.mjs"
   },
+  "dependencies": {
+    "@alma-tokens/core-tokens": "workspace:*"
+  },
   "devDependencies": {
     "esbuild": "0.25.12",
     "@material/material-color-utilities": "0.4.0"

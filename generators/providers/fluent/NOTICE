@@ -15,3 +15,5 @@ https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a44
 4ee619699f97edf36a1eca9ab1d19775e489f894404740a5d904e763389871df
 https://raw.githubusercontent.com/microsoft/fluentui/95441fe3a9da5aab6a6bdf21a4418885a20d8818/packages/react-components/theme-designer/src/utils/getBrandTokensFromPalette.ts
 4d24a470105239af5714567dc2bc990eda6dd6ef9682ffb405afa8c091639594
+
+Local adaptation in utils/getBrandTokensFromPalette.ts replaces the React theme type-only import with the structural type of the 16 returned steps. The upstream digest above refers to the original file. Runtime calculations are unchanged.
