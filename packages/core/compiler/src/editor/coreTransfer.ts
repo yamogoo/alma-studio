@@ -131,7 +131,7 @@ const privateFields=new Set([
   'convertedSlots','componentOverrides','iconProvider','iconPack','productPins','projectHistory',
   'componentRecipes','recipeOverrides','renderer','history','snapshots','assetFiles','glyph','glyphId',
 ])
-function checkPortable(value:unknown,path:string,authored=false){
+export function checkPortable(value:unknown,path:string,authored=false){
   if(typeof value==='string'&&/^theme[/.]default[/.](?:control|composed)[/.]/.test(value))
     throw Error('Component dependency at '+path+' · '+value)
   if(typeof value==='string'&&/^\s*(?:(?:url\(\s*['"]?)?(?:https?|assets?|module|file|blob|data):|<svg\b)/i.test(value))

@@ -36,7 +36,7 @@ export function authoredTransfer(p:TokenProject){
  return inventory(p)
 }
 
-export function stageAuthoredTransfer(file:File,enabled:boolean){
+export function stageAuthoredTransfer(file:File,enabled:boolean,ids=new Map<string,string>()){
  if(file.format!=='core.tokens'||file.version!==1||file.schemaVersion!==1||file.semanticCoreVersion!==latestCoreRevision)
   throw Error('Expected core.tokens v1 for Core '+latestCoreRevision)
  fields(file,['format','version','schemaVersion','semanticCoreVersion','definitions','tokens'],'file')
@@ -46,7 +46,6 @@ export function stageAuthoredTransfer(file:File,enabled:boolean){
  if(organization.version!==1||!Array.isArray(organization.groups)||!Array.isArray(file.tokens)||!Array.isArray(axes)||!Array.isArray(archetypes))
   throw Error('Invalid authored definitions')
  const config=blankProject(enabled)
- const ids=new Map<string,string>()
  function fresh(id:string){
   if(typeof id!=='string'||!id.trim()||ids.has(id))throw Error('Duplicate or invalid transfer identity '+id)
   const next=crypto.randomUUID()
