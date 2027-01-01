@@ -167,9 +167,13 @@ export function exportAuthored(document:Document,format:AuthoringFormat,context:
     if(Object.keys(external).length)target.$extensions=structuredClone(external)
    }
    if('$value' in source||'$ref' in source)return
+   if(source.$type!==undefined)target.$type=source.$type
    for(const [key,item] of Object.entries(source)){
     if(key.startsWith('$')&&key!=='$root'||!isObject(item))continue
-    if(isObject(target[key]))annotate(item,target[key])
+    // The input document defines the scope. Never synthesize an omitted token.
+    if(!Object.hasOwn(target,key)&&!('$value' in item||'$ref' in item))
+     Object.defineProperty(target,key,{value:{},enumerable:true,configurable:true,writable:true})
+    if(Object.hasOwn(target,key)&&isObject(target[key]))annotate(item,target[key])
    }
   }
   annotate(document,output)

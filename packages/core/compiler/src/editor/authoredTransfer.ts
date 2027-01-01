@@ -10,14 +10,33 @@ import {generationRecords} from './dtcg/generation'
 function fields(value:object,keys:string[],path:string){
  for(const key of Object.keys(value))if(!keys.includes(key))throw Error('Unsupported transfer field '+path+'.'+key)
 }
-function inspectExtensions(node:Document,path='tokens'){
- if(isObject(node.$extensions)){
-  fields(node.$extensions,[EXTENSION],path)
-  if(!('$value' in node)&&isObject(node.$extensions[EXTENSION]))fields(node.$extensions[EXTENSION] as object,path==='tokens'?['axes','archetypes','generation']:[],path)
+// v1 stores token descriptions and organization, but no group metadata or
+// empty public paths. List all unsupported paths before handing out any bytes.
+function checkTransferMetadata(document:Document){
+ const losses:string[]=[]
+ function visit(node:Document,path:string){
+  const token='$value' in node||'$ref' in node
+  if(node.$deprecated!==undefined)losses.push(path+'.$deprecated')
+  if(!token){
+   for(const key of ['$description','$type'])if(node[key]!==undefined)losses.push(path+'.'+key)
+  }
+  if(isObject(node.$extensions)){
+   for(const [key,data] of Object.entries(node.$extensions)){
+    if(key!==EXTENSION)losses.push(path+'.$extensions.'+key)
+    else if(!token&&isObject(data))for(const field of Object.keys(data))
+     if(path!=='tokens'||!['axes','archetypes','generation'].includes(field))losses.push(path+'.$extensions.'+key+'.'+field)
+   }
+  }
+  if(token)return
+  let empty=true
+  for(const [name,child] of Object.entries(node))if((!name.startsWith('$')||name==='$root')&&isObject(child)){
+   empty=false
+   visit(child,path+'.'+name)
+  }
+  if(empty&&path!=='tokens')losses.push(path+' (empty group)')
  }
- if('$value' in node)return
- for(const [name,child] of Object.entries(node))if((!name.startsWith('$')||name==='$root')&&isObject(child))
-  inspectExtensions(child,path+'.'+name)
+ visit(document,'tokens')
+ if(losses.length)throw Error('Unsupported transfer fields · '+losses.join(', ')+'. These would be lost in core.tokens v1. Save the project or use editable Alma DTCG.')
 }
 function inventory(p:TokenProject){
  const {tokens}=authoringIndex(p)
@@ -28,7 +47,7 @@ function inventory(p:TokenProject){
 type File=ReturnType<typeof inventory>
 export function authoredTransfer(p:TokenProject){
  validateTokenProject(p)
- inspectExtensions(p.authoredTokens)
+ checkTransferMetadata(p.authoredTokens)
  // Parameters and generator ownership are private to the authoring document.
  // Transfer their accepted outputs and explicit overrides as ordinary tokens.
  for(const record of generationRecords(p.authoredTokens))if(record.keep&&!record.outputs.length&&!record.detached.length)

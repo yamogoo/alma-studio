@@ -84,3 +84,25 @@ it('takes only token definitions across projects, remapping stable formula, vari
  expect(JSON.stringify(p)).toBe(before)
  expect(()=>exportCoreTokens(stageTokenImport(start,JSON.stringify(fixture),target).apply(start))).toThrow(/org.example.audit/)
 })
+
+it('round trips explicit empty groups without exporting reserved identities',()=>{
+ const pending={$description:'Reserved',$deprecated:false,$extensions:audit}
+ const input={pending,unit:{$type:'number',$root:{$value:2},nested:{empty:{},pending},'s/~':{$value:3}},
+  linked:{$type:'number',$value:{$ref:'#/unit/s~1~0/$value'}}}
+ const p=stageTokenImport(start,JSON.stringify(input),target).apply(start)
+ const original=structuredClone(p)
+ const text=exportAuthored(p.authoredTokens,'strict').text
+ expect(JSON.parse(text)).toMatchObject(input)
+ expect(text).not.toContain('org.alma')
+ expect(p).toEqual(original)
+ const restored=stageTokenImport(start,text,target).apply(start)
+ expect(resolveAuthored(restored.authoredTokens).resolved.get('linked')?.$value).toBe(3)
+ expect(exportAuthored(restored.authoredTokens,'strict').text).toBe(text)
+})
+it('refuses every lossy v1 metadata path before producing a transfer',()=>{
+ const input={$description:'root',group:{$description:'group',x:{$type:'number',$description:'keep',$deprecated:false,$value:1}}}
+ const p=stageTokenImport(start,JSON.stringify(input),target).apply(start)
+ for(const key of ['tokens.$description','tokens.group.$description','tokens.group.x.$deprecated'])
+  expect(()=>exportCoreTokens(p)).toThrow(key)
+ expect(JSON.parse(exportAuthored(p.authoredTokens,'strict').text)).toEqual(input)
+})
