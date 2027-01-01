@@ -15,6 +15,8 @@ Define a component once, vary its presentation through facets and resolve its pr
 
 ## Quick start
 
+[Open and inspect a portable project folder](docs/development/project-folders.md).
+
 Use Node.js 22.18+ and pnpm 10.34.10 in the public checkout.
 
 ```sh
