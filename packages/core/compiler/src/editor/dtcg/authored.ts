@@ -1,3 +1,4 @@
+import {authoringTarget,matchingModes,selectedValue} from './authoredContexts'
 import {prepareRegistry} from './package'
 import {tokenQuery} from './interoperability'
 import {readRegistry} from './registry'
@@ -172,13 +173,16 @@ function projectAuthored(document:Document,context:AuthoringContext,previous?:Pr
   }
  }
  checkKeys(document,'')
+ const selection=matchingModes(document,context.mode)
+ const target=authoringTarget(document,context.mode)
+ if(target)context={...context,platform:target.platform,units:target.units}
  const scoped:Document={}
  const rows=flatten(expandGroups(document))
  const identities=new Set<string>()
  for(const [path,token] of rows){
   const info=token.$extensions?.[EXTENSION]
   const modes=isObject(info)&&isObject(info.modes)?info.modes:{}
-  const value=context.mode&&Object.hasOwn(modes,context.mode)?modes[context.mode]:token.$value
+  const value=selectedValue(token.$value,modes,selection)
   if(isObject(info)&&info.semanticType==='lineHeight'&&referenceAt(value)&&!referenceAt(value)?.parts.length){
    // A line height can be a length or a multiplier. Inherit the actual wire type.
    Reflect.deleteProperty(token,'$type')

@@ -35,12 +35,12 @@ function portableImports(context) {
 }
 const diagnostics = [...config.errors, ...ts.getPreEmitDiagnostics(program)]
 if (diagnostics.length) {
-  throw Error(ts.formatDiagnostics(diagnostics, {...ts.sys, getCanonicalFileName: path => path}))
+  throw Error(ts.formatDiagnostics(diagnostics, {...ts.sys, getNewLine:()=>ts.sys.newLine, getCanonicalFileName: path => path}))
 }
 for (const path of local) {
   const result = program.emit(program.getSourceFile(path), undefined, undefined, true, {afterDeclarations: [portableImports]})
   if (result.emitSkipped || result.diagnostics.length) {
     throw Error('Cannot emit declarations for ' + path + '\n' +
-      ts.formatDiagnostics(result.diagnostics, {...ts.sys, getCanonicalFileName: value => value}))
+      ts.formatDiagnostics(result.diagnostics, {...ts.sys, getNewLine:()=>ts.sys.newLine, getCanonicalFileName: value => value}))
   }
 }

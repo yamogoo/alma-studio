@@ -1,7 +1,8 @@
 import {assertCurrentCore,latestCoreRevision} from '@alma-tokens/tokens/recipe-facets'
 import {tokenTypes,type TokenTypeId} from '@alma-tokens/core-tokens'
+import {tokenAxes,writeAxes,axisMembers,reviewContexts,type AuthoringAxis} from './dtcg/authoredContexts'
 import {validateMembership} from './themeTree'
-import {authoredConsumers,authoringModes,editAuthored,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authored'
+import {authoredConsumers,editAuthored,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authored'
 import {flatten,lookup,put,stableJson} from './dtcg/graph'
 import {EXTENSION,isObject,type Document,type Token} from './dtcg/types'
 import {compileAuthoredWeb,webProfile} from './dtcg/transformations'
@@ -161,7 +162,7 @@ export function validateTokenProject(p:TokenProject){
  }
  if(collisions.length)throw Error('CSS / SCSS name collision · '+collisions.join(', '))
  const profile=webProfile(p.authoredTokens)
- for(const mode of authoringModes(p.authoredTokens)){
+ for(const mode of reviewContexts(p.authoredTokens).modes){
   const result=resolveAuthored(p.authoredTokens,{mode})
   for(const [id,{path,info}] of index.tokens){
    for(const group of index.ancestors(id))if(group.rule)checkValue(group,info,result.resolved.get(path)!.$value,path+' '+mode)
@@ -177,6 +178,10 @@ export function openTokenProject(input:unknown){
 }
 
 export type TokenCommand=
+ | {action:'axis';axis:AuthoringAxis}
+ | {action:'removeAxis';id:string;discard?:boolean}
+ | {action:'override';id:string;mode:string;value:unknown}
+ | {action:'reset';id:string;mode:string}
  | {action:'layer';id:string;label:string}
  | {action:'group';id:string;parent:string;label:string}
  | {action:'token';parent:string;path:string;info:AuthoringInfo;value:unknown}
@@ -230,6 +235,33 @@ function perform(p:TokenProject,command:TokenCommand,affected:Set<string>){
   if(byId.has(key(id))||tokens.has(id))throw Error('Duplicate ID '+id)
   return id
  }
+ if(command.action==='axis'||command.action==='removeAxis'){
+  const axes=tokenAxes(doc)
+  const id=command.action==='axis'?command.axis.id:command.id
+  const index=axes.findIndex(row=>row.id===id)
+  if(command.action==='removeAxis'&&index<0)throw Error('Unknown axis '+id)
+  const old=axes[index]
+  const options=new Set(old?.options.map(o=>o.id))
+  if(command.action==='axis'){
+   if(old&&old.kind!==command.axis.kind)throw Error('Cannot replace an axis contract')
+   for(const o of command.axis.options)options.delete(o.id)
+  }
+  const losses:string[]=[]
+  for(const [tokenId,{path,info}] of tokens){
+   for(const mode of Object.keys(info.modes??{}))if(axisMembers(mode).some(k=>options.has(k))){
+    affected.add(tokenId)
+    losses.push(path+' · '+mode+' = '+JSON.stringify(info.modes![mode]))
+    delete info.modes![mode]
+   }
+  }
+  if(losses.length&&(command.action!=='removeAxis'||!command.discard))throw Error('Review overrides before removal · '+losses.join(', '))
+  const next=axes.slice()
+  if(command.action==='removeAxis')next.splice(index,1)
+  else next[index<0?next.length:index]=command.axis
+  writeAxes(doc,next)
+  affected.add(id)
+  return
+ }
  if(command.action==='token'){
   const {info,path,value,parent}=command
   outputPath(path)
@@ -255,6 +287,19 @@ function perform(p:TokenProject,command:TokenCommand,affected:Set<string>){
  for(const member of members)members.push(...byId.get(member)?.tokens??[])
  for(const member of members)affected.add(member)
  switch(action){
+ case 'override':
+ case 'reset':{
+  if(!token||!command.mode)throw Error('Select a token and context')
+  const info=token.row.$extensions![EXTENSION] as AuthoringInfo
+  if(action==='reset'){
+   delete info.modes?.[command.mode]
+   if(!Object.keys(info.modes??{}).length)delete info.modes
+  }else{
+   if(command.value===undefined||command.mode in Object.prototype)throw Error('Invalid override')
+   ;(info.modes??={})[command.mode]=command.value
+  }
+  break
+ }
  case 'rename':
   if(group)group.label=label(command.label)
   else (token!.row.$extensions![EXTENSION] as AuthoringInfo).label=label(command.label)
@@ -292,7 +337,7 @@ function perform(p:TokenProject,command:TokenCommand,affected:Set<string>){
   parent?.tokens.splice(at,1)
   p.organization.groups=groups.filter(g=>!removed.has(g.id))
   const paths=new Set([...removed].flatMap(k=>tokens.has(k)?[tokens.get(k)!.path]:[]))
-  if(paths.size&&paths.size!==tokens.size)for(const mode of authoringModes(doc)){
+  if(paths.size&&paths.size!==tokens.size)for(const mode of reviewContexts(doc).modes){
    const {dependencies}=resolveAuthored(doc,{mode})
    const conflicts:string[]=[]
    for(const [path,refs] of dependencies)if(!paths.has(path)){
