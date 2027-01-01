@@ -68,8 +68,24 @@ function almaStarter(config: ThemeBuilderConfig) {
   return config;
 }
 
-export function initialize({ draft, revision = latestCoreRevision, starter, platformEnabled }: { platformEnabled?:boolean; starter?: "empty"|"tokens"; revision?:45|46|47|48|49|50|53; draft?: { version: 1 | 2; config: unknown } }) {
-  const presets = systemPresets.map(({ id, name, description, typography, colors, foundations }) => ({
+import {blankProject,openTokenProject,isTokenProject,type TokenProject} from '../tokenProject'
+
+type ProjectOptions={platformEnabled?:boolean; starter?:'empty'|'tokens'; revision?:45|46|47|48|49|50|53; draft?:{version:1|2;config:unknown}}
+type BlankOptions={starter:'blank';revision?:typeof latestCoreRevision;platformEnabled?:boolean;draft?:never}
+type SavedTokens={draft:{version:2;config:TokenProject};revision?:typeof latestCoreRevision;platformEnabled?:never;starter?:never}
+export function initialize(options:BlankOptions|SavedTokens):{config:TokenProject;presets:never[];migrated:false}
+export function initialize(options:ProjectOptions):ReturnType<typeof initializeProfile>
+export function initialize(options:ProjectOptions|BlankOptions|SavedTokens){
+ const {starter,draft,revision=latestCoreRevision,platformEnabled}=options
+ if(starter==='blank'||isTokenProject(draft?.config)){
+  if(draft&&(starter!==undefined||platformEnabled!==undefined||draft.version!==2))throw Error('Cannot replace saved token architecture')
+  if(revision!==latestCoreRevision)throw Error('Unsupported Core '+revision)
+  return {config:draft?openTokenProject(draft.config):blankProject(platformEnabled),presets:[],migrated:false as const}
+ }
+ return initializeProfile(options as ProjectOptions)
+}
+function initializeProfile({draft,revision=latestCoreRevision,starter,platformEnabled}:ProjectOptions){
+ const presets = systemPresets.map(({ id, name, description, typography, colors, foundations }) => ({
     id,
     name,
     description,

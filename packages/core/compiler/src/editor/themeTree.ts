@@ -27,9 +27,16 @@ export function defaultDirectory(groups:readonly {standalone:boolean;items:TreeI
 }
 export function validateDirectory(directory:ThemeDirectory){
  if(!Array.isArray(directory)||directory[0]?.id!==treeRoot)throw Error('Missing archetype root')
+ validateMembership(directory,id=>id.startsWith('group/'),id=>{
+  if(!/^(archetypes|themes\/extends)\/[^/]+$/.test(id))throw Error('Invalid archetype ID '+id)
+ })
+}
+
+/** Root and leaf vocabularies belong to the caller. Membership is always ordered. */
+export function validateMembership(directory:ThemeDirectory,isGroup:(id:string)=>boolean,leaf:(id:string)=>void){
  const index=new Map(directory.map(group=>[group.id,group]))
  if(index.size!==directory.length)throw Error('Duplicate group ID')
- const seen=new Set<string>([treeRoot])
+ const seen=new Set<string>([directory[0].id])
  const stack=[directory[0]]
  while(stack.length){
   const group=stack.pop()!
@@ -37,11 +44,11 @@ export function validateDirectory(directory:ThemeDirectory){
   for(const id of group.tokens){
     if(typeof id!=='string'||seen.has(id))throw Error('Duplicate or cyclic member '+id)
     seen.add(id)
-    if(id.startsWith('group/')){
+    if(isGroup(id)){
       const child=index.get(id)
       if(!child)throw Error('Missing group '+id)
       stack.push(child)
-    }else if(!/^(archetypes|themes\/extends)\/[^/]+$/.test(id))throw Error('Invalid archetype ID '+id)
+    }else leaf(id)
   }
  }
  for(const id of index.keys())if(!seen.has(id))throw Error('Unreachable or cyclic group '+id)

@@ -23,6 +23,7 @@ export interface GradientGeometry {
  interpolation?:string
 }
 export interface AuthoringInfo {
+ label?:string
  id:string
  semanticType:Kind
  layer:TokenLevel
@@ -349,6 +350,7 @@ function projectAuthored(document:Document,context:AuthoringContext,previous?:Pr
 export function authoredContext(config:Config,mode:string,registry?:Registry):AuthoringContext{
  const resources=config.assets??{}
  const sources:Document={}
+ if('starter' in config&&config.starter==='blank')return {mode}
  const appearance=config.axes?.appearance[mode]
  if(appearance){
   const colors=generateColors(config.colors,mode)
