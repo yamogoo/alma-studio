@@ -4,7 +4,7 @@ import {setTokenArchetype,validateTokenArchetypes,type TokenArchetype} from './d
 import {declaredAxes,writeAxes,axisMembers,reviewContexts,type AuthoringAxis} from './dtcg/authoredContexts'
 import {checkGeneration} from './dtcg/generation'
 import {validateMembership} from './themeTree'
-import {bindingIssue,authoredConsumers,editAuthored,makeAuthoredToken,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authoredModel'
+import {bindingIssue,authoredConsumerLookup,editAuthored,makeAuthoredToken,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authoredModel'
 import {flatten,lookup,put,stableJson,traceDependencies} from './dtcg/graph'
 import {EXTENSION,isObject,type Document,type Token} from './dtcg/types'
 import {compileAuthoredWeb,webProfile} from './dtcg/authoredWeb'
@@ -410,14 +410,18 @@ function perform(p:TokenProject,command:TokenCommand,affected:Set<string>,discar
   if(!token)throw Error('Select a token')
   outputPath(command.path)
   const paths=new Map([[token.path,command.path]])
-  const users=new Set(authoredConsumers(doc,token.path))
-  for(const [member,entry] of tokens){
-   if(!users.has(entry.path)&&member!==id)continue
-   affected.add(member)
-   const row=mapTokenRow(entry.row,paths,new Map())
-   erase(doc,entry.path)
-   put(doc,paths.get(entry.path)??entry.path,row)
+  const consumers=authoredConsumerLookup(doc)
+  const users=new Set(consumers(token.path))
+  for(const [member,entry] of tokens)if(users.has(entry.path))affected.add(member)
+  if(token.path===command.path)break
+  // Only the source changes location. Rows in the index are flattened copies.
+  // Edit the actual candidate for path references, leaving stable ID operands alone.
+  const ids=new Map<string,string>()
+  for(const path of consumers.direct(token.path)){
+   mapTokenRow(lookup(doc,path.split('.'),path) as Token,paths,ids)
   }
+  erase(doc,token.path)
+  put(doc,command.path,token.row)
   break
  }
  case 'duplicate':{
@@ -494,7 +498,7 @@ export function reviewTokens(project:TokenProject,commands:readonly TokenCommand
 export function acceptTokens(project:TokenProject,plan:ReturnType<typeof reviewTokens>){
  if(plan.before!==stableJson(project))throw Error('Stale token plan · recalculate')
  const checked=reviewTokens(project,plan.commands)
- if(plan.after!==checked.after)throw Error('Changed token plan · recalculate')
+ if(plan.after!==checked.after||stableJson(plan.next)!==checked.after||stableJson(plan.affected)!==stableJson(checked.affected)||stableJson(plan.discarded)!==stableJson(checked.discarded))throw Error('Changed token plan · recalculate')
  return checked.next
 }
 

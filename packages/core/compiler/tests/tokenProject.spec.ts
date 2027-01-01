@@ -120,3 +120,39 @@ it('uses stable consumer IDs for a read-only scoped build with direct reasons',(
  expect(tokenScope(moved,['alias']).rows[0]).toMatchObject({path:'card.pad',value:px(12)})
  expect(tokenScope(project,['alias']).rows[0].path).toBe('ui.pad')
 })
+
+it('does not repeatedly enumerate a wide parent during public path cleanup',()=>{
+ function measure(width:number){
+  const commands=[layer('raw'),token('raw','unit','wide.unit',px(4))]
+  for(let i=0;i<width;i++)commands.push(token('raw','t'+i,'wide.t'+i,'{wide.unit}'))
+  const source=run(blankProject(),...commands)
+  let count=0
+  const keys=Object.keys
+  // Count full scans of the common parent, including unrelated validation.
+  Object.keys=((o:object)=>{
+   if(Object.hasOwn(o,'t0')||Object.hasOwn(o,'t1'))count++
+   return keys(o)
+  }) as typeof Object.keys
+  try{
+   const plan=reviewTokens(source,[{action:'path',id:'unit',path:'wide.deep'}])
+   expect(plan.affected).toHaveLength(width+1)
+   return count
+  }finally{Object.keys=keys}
+ }
+ const small=measure(4)
+ expect(small).toBeGreaterThan(0)
+ expect(measure(128)).toBe(small)
+})
+it('moves only the source and direct path references and rejects changed plans',()=>{
+ const p=setup()
+ const preview=reviewTokens(p,[{action:'path',id:'unit.id',path:'other.source'}])
+ expect(new Set(preview.affected)).toEqual(new Set(['unit.id','space','alias']))
+ const moved=acceptTokens(p,preview)
+ expect(read(moved,'ui.inset')).toEqual(px(12))
+ expect(authoringIndex(moved).tokens.get('space')?.row.$value).toEqual(authoringIndex(p).tokens.get('space')?.row.$value)
+ expect(()=>acceptTokens(moved,preview)).toThrow(/Stale/)
+ expect(()=>acceptTokens(p,{...preview,commands:[{action:'path',id:'unit.id',path:'another'}]})).toThrow(/Changed/)
+ expect(()=>acceptTokens(p,{...preview,next:blankProject()})).toThrow(/Changed/)
+ for(const path of ['ui','ui.pad','ui.pad.nested'])expect(()=>reviewTokens(p,[{action:'path',id:'unit.id',path}])).toThrow()
+ expect(openTokenProject(moved)).toEqual(moved)
+})

@@ -380,7 +380,9 @@ export function authoredConsumers(document:Document,target:string){
  return authoredConsumerLookup(document)(target)
 }
 export function authoredConsumerLookup(document:Document){
- const ids=new Map([...flatten(document)].map(([path,row])=>[tokenInfo(path,row).id,path]))
+ const rows=flatten(document)
+ const ids=new Map([...rows].map(([path,row])=>[tokenInfo(path,row).id,path]))
+ const directPaths=new Map<string,Set<string>>()
  const reverse=new Map<string,Set<string>>()
  function visit(value:unknown,at:string){
   if(isObject(value)&&typeof value.pattern==='string'){
@@ -389,16 +391,21 @@ export function authoredConsumerLookup(document:Document){
   }
   const ref=isObject(value)&&typeof value.token==='string'?{path:ids.get(value.token)??value.token}:referenceAt(value)
   if(ref){
+   if(!(isObject(value)&&typeof value.token==='string')){
+    if(!directPaths.has(ref.path))directPaths.set(ref.path,new Set())
+    directPaths.get(ref.path)!.add(at)
+   }
    if(!reverse.has(ref.path))reverse.set(ref.path,new Set())
    reverse.get(ref.path)!.add(at)
   }else if(isObject(value)||Array.isArray(value))for(const child of Object.values(value))visit(child,at)
  }
- for(const [path,row] of flatten(document)){
+ for(const [path,row] of rows){
   visit(row.$value,path)
   const info=row.$extensions?.[EXTENSION]
-  if(isObject(info)){visit(info.modes,path);visit(info.stopOpacities,path)}
+  if(isObject(info)){visit(info.modes,path);visit(info.stopOpacities,path);visit(info.typography,path)}
  }
- return (target:string)=>[...traceDependencies(new Set([target]),path=>reverse.get(path)??[])].filter(path=>path!==target)
+ const consumers=(target:string)=>[...traceDependencies(new Set([target]),path=>reverse.get(path)??[])].filter(path=>path!==target)
+ return Object.assign(consumers,{direct:(path:string):ReadonlySet<string>=>directPaths.get(path)??new Set<string>()})
 }
 export {flatten as authoredRows} from './graph'
 export type {Document as AuthoredDocument,Token as AuthoredToken} from './types'
