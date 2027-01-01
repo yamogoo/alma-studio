@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest'
-import {acceptTokens,authoringIndex,blankProject,exportAuthored,initialize,latestCoreRevision,openTokenProject,resolveAuthored,reviewTokens,type TokenCommand,type TokenProject} from '../src'
+import {tokenScope,acceptTokens,authoringIndex,blankProject,exportAuthored,initialize,latestCoreRevision,openTokenProject,resolveAuthored,reviewTokens,type TokenCommand,type TokenProject} from '../src'
 const px=(value:number)=>({value,unit:'px'})
 const layer=(id:string,label=id):TokenCommand=>({action:'layer',id,label})
 const group=(id:string,parent:string,label=id):TokenCommand=>({action:'group',parent,id,label})
@@ -102,4 +102,21 @@ it('uses one isolated candidate for scale insertion, edits, collisions and alias
  expect(()=>reviewTokens(source,[...steps,token('scale','bad','length.t1',px(0))])).toThrow(/Duplicate/)
  expect(()=>reviewTokens(source,[...steps,token('scale','scale','extra',px(1))])).toThrow(/Duplicate/)
  expect(source.authoredTokens).toEqual({})
+})
+
+it('uses stable consumer IDs for a read-only scoped build with direct reasons',()=>{
+ const project=run(setup(),token('steps','extra','raw.other',px(99)))
+ const saved=JSON.stringify(project)
+ const output=tokenScope(project,['alias'])
+ expect(output.rows.map(row=>[row.path,row.sources])).toEqual([
+  ['ui.pad',['ui.inset']],['ui.inset',['raw.unit']],['raw.unit',[]]
+ ])
+ expect(output.css().text).toContain('--ui-pad:')
+ expect(output.css().text).not.toContain('raw-other')
+ expect(JSON.stringify(project)).toBe(saved)
+ expect(()=>tokenScope(project,['ui.pad'])).toThrow(/Missing pinned token/)
+ expect(()=>tokenScope(project,['alias','alias'])).toThrow(/distinct/)
+ const moved=run(project,{action:'path',id:'alias',path:'card.pad'})
+ expect(tokenScope(moved,['alias']).rows[0]).toMatchObject({path:'card.pad',value:px(12)})
+ expect(tokenScope(project,['alias']).rows[0].path).toBe('ui.pad')
 })

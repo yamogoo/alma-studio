@@ -5,7 +5,7 @@ import {declaredAxes,writeAxes,axisMembers,reviewContexts,type AuthoringAxis} fr
 import {checkGeneration} from './dtcg/generation'
 import {validateMembership} from './themeTree'
 import {bindingIssue,authoredConsumers,editAuthored,makeAuthoredToken,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authoredModel'
-import {flatten,lookup,put,stableJson} from './dtcg/graph'
+import {flatten,lookup,put,stableJson,traceDependencies} from './dtcg/graph'
 import {EXTENSION,isObject,type Document,type Token} from './dtcg/types'
 import {compileAuthoredWeb,webProfile} from './dtcg/authoredWeb'
 
@@ -496,4 +496,32 @@ export function acceptTokens(project:TokenProject,plan:ReturnType<typeof reviewT
  const checked=reviewTokens(project,plan.commands)
  if(plan.after!==checked.after)throw Error('Changed token plan · recalculate')
  return checked.next
+}
+
+/** Resolve a consumer selection against one immutable project revision.
+ * Keep direct causes in the selected context and compile only its closure. */
+export function tokenScope(project:TokenProject,ids:readonly string[],mode=''){
+ assertCurrentCore(project)
+ if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)throw Error('Choose distinct token IDs')
+ const {tokens}=authoringIndex(project)
+ const roots=ids.map(id=>{
+  const token=tokens.get(id)
+  if(!token)throw Error('Missing pinned token · '+id)
+  return token.path
+ })
+ const doc=project.authoredTokens
+ const {dependencies,resolved}=resolveAuthored(doc,{mode})
+ const paths=traceDependencies(new Set(roots),path=>dependencies.get(path)??[])
+ const rows=[...paths].map(path=>{
+  const value=resolved.get(path)
+  if(!value)throw Error('Missing scoped dependency · '+path)
+  const info=tokenInfo(path,value)
+  return {id:info.id,path,type:info.semanticType,value:value.$value,sources:[...dependencies.get(path)??[]]}
+ })
+ function css(){
+  const profile=webProfile(doc)
+  const runtimeTokens=profile?.runtimeTokens.filter(key=>paths.has(tokens.get(key)?.path??key))
+  return compileAuthoredWeb(doc,profile&&runtimeTokens?{...profile,runtimeTokens}:undefined,{mode},roots)
+ }
+ return {rows,css}
 }
