@@ -43,7 +43,14 @@ it.each(['controlSurface','cardSurface'] as const)('materializes only an explici
   expect(config.themes.extended.archetypes).toBeUndefined()
   const registry=readRegistry(candidate!)
   const added=registry.tokens.filter(row=>row.metadata.id.includes('/intent/featured/'))
-  expect(added).toHaveLength(owner==='controlSurface'?2*5*3:3*6*8)
+  // Core 53 owns derived control borders and owner-specific state sets.
+  // Assert the entire neutral projection rather than a dense Cartesian product.
+  expect(registry.coreVersion).toBe(53)
+  const from='/'+owner+'/intent/neutral/'
+  const expected=registry.tokens.map(row=>row.metadata.id).filter(id=>id.includes(from))
+    .map(id=>id.replace(from,'/'+owner+'/intent/featured/'))
+  expect(expected).toHaveLength(owner==='controlSurface'?70:108)
+  expect(added.map(row=>row.metadata.id).sort()).toEqual(expected.sort())
   expect(added.every(row=>row.metadata.owner===owner)).toBe(true)
   expect(intentDefinitions(candidate!,owner).find(row=>row.name==='featured')).toMatchObject({roleRef:'accent',sourceId:base})
 },120000)

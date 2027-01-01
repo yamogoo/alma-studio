@@ -69,7 +69,9 @@ export function resolveModules<Id extends string>(
 export type HostModules=ModuleSettings&{tokenProviders?:readonly TokenProvider[];functions?:readonly FunctionLibrary[];colorScaleProviders?:readonly ColorScaleProvider[]}
 /** Executable modules are local capabilities. Only feature settings enter a project. */
 export function moduleSettings(modules?:HostModules){
-  if(!modules)return modules
+  if(modules===undefined)return
+  // Rest destructuring would turn an empty list into valid empty settings.
+  if(!modules||typeof modules!=='object'||Array.isArray(modules))throw Error('Expected modules object')
   const {colorScaleProviders,tokenProviders,functions,...flags}=modules
   if(Object.hasOwn(modules,'tokenProviders'))validateTokenProviders(tokenProviders!)
   if(Object.hasOwn(modules,'functions'))validateLibraries(functions!)

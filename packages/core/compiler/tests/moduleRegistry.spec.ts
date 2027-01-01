@@ -17,7 +17,8 @@ it('keeps pinned theme modules and resolves sparse activation independently',()=
   expect(normalizeEditorConfig(local).modules).toEqual(local.modules)
   expect(availableFiles(local.modules).some(file=>file.owner==='userAvatars')).toBe(false)
   expect(base.modules.userAvatars).toBe(true)
-  for(const modules of [null,[],{unknown:true},{userAvatars:1}]){
+  for(const modules of [null,[],false,0,'',{unknown:true},{userAvatars:1}]){
+    expect(()=>defineConfig({modules} as never)).toThrow(/modules/)
     expect(()=>applyConfiguration(base,{modules} as never)).toThrow(/modules/)
   }
 })
