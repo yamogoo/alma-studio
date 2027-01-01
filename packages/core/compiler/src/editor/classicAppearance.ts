@@ -1,3 +1,4 @@
+import {applySteps} from './themeSteps'
 import {withoutPreset} from './consumerScope'
 import {addVisualStates} from './visualStates'
 import {resolveSemanticIdentity,semanticAxes,CARD_SURFACE_ROOT} from '../semanticPath'
@@ -158,6 +159,7 @@ export function classicAppearance(config:ThemeBuilderConfig,graph:ContrastGraph)
 
 function finishAppearance(config:ThemeBuilderConfig,graph:ContrastGraph,result:ResolvedAlias[]){
   applyChannelMappings(config,{...graph,theme:result},'classic')
+  applySteps(config,result)
   addVisualStates(config,{...graph,theme:result},alias)
   if(config.themes.revision?.version===53){
     // Use the owning state's ink until the author supplies a local separator.

@@ -7,6 +7,10 @@
   "main": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./theme": {
+      "types": "./src/theme.ts",
+      "import": "./dist/theme.js"
+    },
     "./token-path": "./src/tokenPath.ts",
     "./public-naming": "./src/publicNaming.ts",
     "./recipe-snapshot": "./src/recipeSnapshot.ts",
@@ -22,7 +26,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "build": "tsc --target es2022 --module esnext --moduleResolution bundler --strict --skipLibCheck --declaration --outDir dist src/scales.ts",
+    "build": "tsc --target es2022 --module esnext --moduleResolution bundler --strict --skipLibCheck --declaration --outDir dist src/scales.ts src/theme.ts",
     "prepack": "pnpm build"
   },
   "license": "MIT",

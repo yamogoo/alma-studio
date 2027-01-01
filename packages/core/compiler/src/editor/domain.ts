@@ -887,6 +887,8 @@ export interface ThemeBuilderConfig {
   };
   /** Optional user-owned DTCG groups. Absent on unchanged projects. */
   authoredTokens?: import('./dtcg/types').Document;
+  themeDefinition?: import('@alma-tokens/core-tokens/theme').ClassicTheme
+  themeIdentities?: Record<string,string>
 }
 
 export function canonicalScaleReference(reference: string, availableSteps?: readonly number[]): string {

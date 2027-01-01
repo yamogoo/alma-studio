@@ -23,7 +23,7 @@ function identify(row:ResolvedAlias,id:string):ResolvedAlias {
   return {...row,id,exportId:id,canonicalIdentity:id,semanticAxes:semanticAxes(id),semantic:resolveSemanticIdentity(id)}
 }
 const modes=['light','dark'] as const
-function bind(row:ResolvedAlias,mode:typeof modes[number],colorRef:string,opacityRef?:string){
+export function bind(row:ResolvedAlias,mode:typeof modes[number],colorRef:string,opacityRef?:string){
   row[mode]=colorRef
   delete row[`${mode}Hex`]
   row[`${mode}ColorValue`]=opacityRef?{colorRef,opacityRef}:undefined

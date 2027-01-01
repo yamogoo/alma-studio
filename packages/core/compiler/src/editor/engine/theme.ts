@@ -1,3 +1,4 @@
+import {themeInputs} from '../themeInputs'
 import {validatePresetChoices,withDeclaredColors} from '../selectionSources'
 import {referenceWarnings} from '../referenceColors'
 import {withAppearanceBindings} from '../themeAxes'
@@ -60,7 +61,7 @@ import {
 
 export function buildTheme(config: ThemeBuilderConfig, previewAppearance: string,
   observe?: (appearance: string, checks: import('../contrast').ContrastResult[]) => void, catalog?:import('../recipeCatalog').RecipeCatalog) {
-  config=themeSource(config,previewAppearance,false)
+  config=themeSource(themeInputs(config),previewAppearance,false)
   if (!platformEnabled(config)) config = JSON.parse(JSON.stringify(compilationSource(config)))
   if (!config.axes || !Object.hasOwn(config.axes.appearance, previewAppearance)) {
     throw new Error('Unknown preview appearance.');

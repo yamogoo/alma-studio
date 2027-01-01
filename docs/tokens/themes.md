@@ -1,5 +1,31 @@
 # Themes, tokens and geometry
 
+### Code-first Classic themes
+
+Use the [TypeScript declaration](../../packages/core/compiler/examples/classic.ts) and [build script](../../packages/core/compiler/examples/buildClassic.ts) after building the workspace. Run `node packages/core/compiler/examples/buildClassic.ts > classic.css` from the repository root on Node 22.18 or newer. The build script uses a project with independent Focused paint. Deliver the CSS to a precompiled consumer. Keep the project, source JSON and compiler in the build environment.
+
+```ts
+import {defineTheme} from '@alma-tokens/core-tokens/theme'
+import {initialize, reviewTheme} from '@alma-tokens/compiler'
+
+const {config} = initialize({})
+const source = defineTheme({
+  preset: 'alma-default',
+  archetype: {control: {action: {solid: {background: {hover: 'action.700'}}}}},
+  tokens: {'color.text.primary.fg': {path: 'color.role.action.900'}},
+  modes: {dark: {tokens: {'color.text.primary.fg': {path: 'color.role.action.100'}}}},
+})
+const {config: candidate, changed, css} = reviewTheme(config, source)
+```
+
+The standalone helper returns its argument. `reviewTheme` validates both appearances, records canonical identities and lists changed IDs. Adopt the candidate after review. Keep the whole config for a project checkpoint. Transfer the sparse declaration with `JSON.stringify(source)` when intentionally rebinding against a different project. In Studio use **Config → Classic theme JSON → Preview changes → Apply theme**. Only JSON is accepted. Reset one field by removing it and previewing again. Reset theme removes the declaration. Existing Vue calls with a name and resolved parent retain their current behavior. The explicit Classic preset selects the serializable form through the Vue entry.
+
+- `meta.color.ref` names source colors. `meta.color.roles` binds them through `baseColor: 'ref.primary'`. Per-mode roles select among shared sources. `meta.color.patterns.validation` holds sparse overrides for Error, Warning, Success and Info.
+- `recipes.input.assignments` selects an intent, treatment and status. Use `'shared'` for every feedback part, `'off'` to opt out or specify fill, boundary, value and message separately. Local rows retain the existing paired Light and Dark references. `source: 'fill'` links a boundary to its fill.
+- Supply `statePattern` at theme, archetype, intent or treatment level. Tone and alpha each use the nearest complete tuple. An explicit state wins. Offsets index the ordered scale from Default once. An all-zero tuple cancels inherited shifts. The Core 53 scale begins 0, 25, 50, 100, 200, 300. Index 5 shifted by −2 selects 100. Alpha uses the active Foundation scale, including zero.
+- Control uses Default, Hover, Pressed, Focused, Selected. Input omits Selected. Both keep shared Disabled. A linked Focused paint requires an explicit independent row in the parent for a full five-column rule. For example, shifting from `action.0` by −1 fails. Choose a base with headroom or specify the affected state directly.
+- `tokens` and `modes.dark.tokens` accept public paths, including the configured prefix. Use `{path: 'color.role.neutral.0', alpha: 100}` for a composed color binding. Supply an explicit mapping when a key is retired or refers to a different identity. Build settings stay in the project configuration.
+
 ### Headless compilation
 
 Build the compiler and its workspace dependencies with `pnpm --filter @alma-tokens/compiler... build`. Use the ESM entry in a Node process without Studio or a DOM.

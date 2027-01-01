@@ -1,3 +1,5 @@
+import {themeInputs} from '../themeInputs'
+import {bindThemeKeys} from './themeKeys'
 import {resolvedPlatform} from '../platformContext'
 import {authoredDelivery} from './authoredDelivery'
 import {nativeOklch} from '../referenceColors'
@@ -115,12 +117,13 @@ export function colorScaleTokens(colors:readonly ColorToken[],roles:readonly Col
 
 /** Only the native Figma projection materializes colors before serialization. */
 export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|'srgb-linked'='oklch',options:AppearanceExportOptions & {
+  onThemeIdentity?:(path:string,id:string)=>void
   onMaterial?:(appearance:string,material:ReturnType<typeof createColorMaterializer>,mode:'light'|'dark')=>void
  }={}):Registry {
  const source=compilationSource(input);
  assertFiniteData(source,'config');
  // Vue drafts may be proxies. Clone the JSON configuration without retaining reactivity.
- const config=JSON.parse(JSON.stringify(source)) as ThemeBuilderConfig;config.settings={...config.settings!,includeSemanticAxis:true};
+ const config=themeInputs(JSON.parse(JSON.stringify(source)) as ThemeBuilderConfig);config.settings={...config.settings!,includeSemanticAxis:true};
  config.axes=normalizeThemeAppearances(config.axes??createThemeAxes(config.components.dimensions,config.foundations.profile));
  projectContext(config);
  const axes=config.axes,selected={...axes.selection},profile=getAlmaFoundationProfile(config.foundations.profile==='ios'?'mobile':config.foundations.profile??'web');
@@ -312,6 +315,7 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
    if(context.manifest?.restrictions.density)registry.axes.density.contexts=[...context.manifest.restrictions.density]
  }
  if(config.authoredTokens)registry.authored=authoredDelivery(config,registry.axes.appearance.contexts)
+ bindThemeKeys(config,registry,colorLiteral,colorSpace,options.onThemeIdentity)
  return registry;
 }
 export function hexColor(value:string):OklchColorValue{

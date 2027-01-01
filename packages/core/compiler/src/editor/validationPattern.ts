@@ -1,3 +1,4 @@
+import {offset,scopes,signatures,winningSteps} from './themeSteps'
 import {withoutPreset} from './consumerScope'
 import {isClassicVersion} from '@alma-tokens/tokens/recipe-facets'
 import type {ThemeBuilderConfig,ThemeMode} from './domain'
@@ -156,8 +157,26 @@ export function appliedField(config:ThemeBuilderConfig,intent:string,treatment:s
     if(!fill.id)throw Error('Unresolved feedback fill '+[intent,treatment,status,state].join('.'))
     return {...fill,origin:'fill'}
   }
-  const shift=state==='default'?undefined:row?.shifts?.[state]
+  let shift=state==='default'?undefined:row?.shifts?.[state]
   let local=override??row?.local?.[state]??row?.local?.default
+  const source=config.themeDefinition
+  if(source&&!override&&row?.source==='local'&&local&&!row.local?.[state]&&shift===undefined){
+    const at=['recipes.input',intent,treatment,status,part,state].join('.')
+    const order=signatures.input,index=order.indexOf(state)
+    const generated={...local}
+    const opacity=new Set<string|undefined>()
+    for(const mode of ['light','dark'] as const){
+      const levels=scopes(source,source.modes?.[mode],'input',intent,treatment)
+      const tone=winningSteps(levels,fieldChannel[part],'tone',order)
+      const alpha=winningSteps(levels,fieldChannel[part],'alpha',order)
+      if(tone||alpha)shift=0
+      if(tone)generated[mode]=offset(resolveColorSteps(config.colors),local[mode],tone[index],at+'.'+mode)
+      opacity.add(alpha?offset(config.foundations.alphaSteps,local.opacityRef??'opacity/100',alpha[index],at+'.alpha'):local.opacityRef)
+    }
+    if(opacity.size>1)throw Error(at+' requires a shared opacity step for both appearances')
+    generated.opacityRef=[...opacity][0]
+    local=generated
+  }
   if(!override&&row?.source==='local'&&local&&!row.local?.[state]&&shift!==undefined){
     const steps=resolveColorSteps(config.colors)
     const shifted=(reference:string,amount:number)=>{

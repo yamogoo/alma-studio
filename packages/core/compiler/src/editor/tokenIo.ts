@@ -1,3 +1,4 @@
+import {themeInputs} from './themeInputs'
 import {resolvedPlatform} from './platformContext'
 import {reviewAuthored} from './dtcg/authored'
 import {withDeclaredColors,validatePresetChoices} from './selectionSources'
@@ -49,7 +50,7 @@ function checkCounts(checks:ReturnType<typeof evaluateContrast>){
 
 /** Adapter-neutral export. Compositions and aliases remain references in JSON. */
 export function generateTokenDocument(config:ThemeBuilderConfig,includeRecipes=true,catalog?:AppearanceExportOptions["recipeCatalog"]){
- return appearanceDocuments(themeSource(config,config.axes?.selection.appearance??"light",true), false, includeRecipes,catalog)[0];
+ return appearanceDocuments(themeSource(themeInputs(config),config.axes?.selection.appearance??"light",true), false, includeRecipes,catalog)[0];
 }
 
 function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,includeRecipes=true,catalog?:AppearanceExportOptions["recipeCatalog"]){
@@ -127,6 +128,7 @@ function appearanceDocuments(config:ThemeBuilderConfig, includeContrast:boolean,
 /** Generate each source once. Export-only appearances never enter editable axes or presets. */
 export function exportAppearances(config:ThemeBuilderConfig,options:AppearanceExportOptions={},order:'authored'|'sorted'='authored'){
  const axes=normalizeThemeAppearances(config.axes??createThemeAxes(config.components.dimensions,config.foundations.profile));
+ if(config.themeDefinition?.meta||config.themeDefinition?.recipes||config.themeDefinition?.modes?.dark?.meta||config.themeDefinition?.modes?.light?.meta)config=themeInputs(config)
  const selectedId=axes.selection.appearance||(axes.customThemes&&options.appearanceIds?.[0])
  if(!selectedId&&axes.customThemes)throw Error('Select a theme appearance before building')
  const current=axes.appearance[selectedId||''];
