@@ -1,6 +1,7 @@
 import {assertCurrentCore,latestCoreRevision} from '@alma-tokens/tokens/recipe-facets'
 import {tokenTypes,type TokenTypeId} from '@alma-tokens/core-tokens'
-import {tokenAxes,writeAxes,axisMembers,reviewContexts,type AuthoringAxis} from './dtcg/authoredContexts'
+import {setTokenArchetype,validateTokenArchetypes,type TokenArchetype} from './dtcg/authoredTables'
+import {declaredAxes,writeAxes,axisMembers,reviewContexts,type AuthoringAxis} from './dtcg/authoredContexts'
 import {validateMembership} from './themeTree'
 import {authoredConsumers,editAuthored,referenceAt,resolveAuthored,tokenInfo,type AuthoringInfo} from './dtcg/authored'
 import {flatten,lookup,put,stableJson} from './dtcg/graph'
@@ -153,6 +154,7 @@ export function validateTokenProject(p:TokenProject){
  if(Object.keys(p.components).length!==1||Object.keys(p.themes).length!==1||Object.keys(p.themes.revision).length!==1)
   throw Error('A token project cannot contain implicit consumers or a preset')
  const index=authoringIndex(p)
+ validateTokenArchetypes(p.authoredTokens,index.tokens)
  const names=new Map<string,string>()
  const collisions:string[]=[]
  for(const {path} of index.tokens.values()){
@@ -178,6 +180,7 @@ export function openTokenProject(input:unknown){
 }
 
 export type TokenCommand=
+ | {action:'archetype';definition:TokenArchetype}
  | {action:'axis';axis:AuthoringAxis}
  | {action:'removeAxis';id:string;discard?:boolean}
  | {action:'override';id:string;mode:string;value:unknown}
@@ -235,8 +238,14 @@ function perform(p:TokenProject,command:TokenCommand,affected:Set<string>){
   if(byId.has(key(id))||tokens.has(id))throw Error('Duplicate ID '+id)
   return id
  }
+ if(command.action==='archetype'){
+  setTokenArchetype(doc,command.definition)
+  affected.add(command.definition.id)
+  for(const element of Object.values(command.definition.elements))for(const token of Object.values(element.channels))affected.add(token)
+  return
+ }
  if(command.action==='axis'||command.action==='removeAxis'){
-  const axes=tokenAxes(doc)
+  const axes=declaredAxes(doc)
   const id=command.action==='axis'?command.axis.id:command.id
   const index=axes.findIndex(row=>row.id===id)
   if(command.action==='removeAxis'&&index<0)throw Error('Unknown axis '+id)

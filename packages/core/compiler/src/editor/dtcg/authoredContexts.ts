@@ -3,6 +3,7 @@ import {latestCoreRevision} from '@alma-tokens/tokens/recipe-facets'
 import type {AppearanceMode} from '../themeAxes'
 import {EXTENSION,isObject,type Document} from './types'
 import {flatten} from './graph'
+import {archetypeAxes} from './authoredTables'
 
 interface Choice {id:string;label:string}
 export type AuthoringAxis=Choice & (
@@ -11,6 +12,9 @@ export type AuthoringAxis=Choice & (
  | {kind:'density'|'custom'|'foundation';options:Choice[]}
 )
 export function tokenAxes(doc:Document):AuthoringAxis[]{
+ return [...declaredAxes(doc),...archetypeAxes(doc)]
+}
+export function declaredAxes(doc:Document):AuthoringAxis[]{
  const ext=doc.$extensions
  const data=isObject(ext)?ext[EXTENSION]:undefined
  const axes=isObject(data)?data.axes:undefined
@@ -47,15 +51,20 @@ export function matchingModes(doc:Document,mode=''){
   throw Error('Unknown or repeated context '+mode)
  return ordered
 }
-export function selectedValue(base:unknown,modes:Record<string,unknown>,selection:readonly string[]){
+export function selectedValue(base:unknown,modes:Record<string,unknown>,selection:readonly string[],parents:Map<string,string[]>){
  if(!selection.length)return base
- if(selection.length===1)return Object.hasOwn(modes,selection[0])?modes[selection[0]]:base
- let best=0,order=-1,value=base
+ if(selection.length===1&&!parents.size)return Object.hasOwn(modes,selection[0])?modes[selection[0]]:base
+ let best=0,order=-1,distance=Infinity,value=base
  for(const [key,override] of Object.entries(modes)){
   const parts=axisMembers(key)
-  if(!parts.length||parts.length<best||!parts.every(id=>selection.includes(id)))continue
-  const priority=parts.reduce((n,id)=>n+2**selection.indexOf(id),0)
-  if(parts.length>best||priority>order){best=parts.length;order=priority;value=override}
+  if(!parts.length||parts.length<best)continue
+  const positions=parts.map(id=>selection.findIndex(item=>id===item||parents.get(item)?.includes(id)))
+  if(positions.includes(-1))continue
+  const priority=positions.reduce((n,i)=>n+2**i,0)
+  const steps=positions.reduce((n,i,k)=>n+(selection[i]===parts[k]?0:1+parents.get(selection[i])!.indexOf(parts[k])),0)
+  if(parts.length>best||priority>order||priority===order&&steps<distance){
+   best=parts.length;order=priority;distance=steps;value=override
+  }
  }
  return value
 }
