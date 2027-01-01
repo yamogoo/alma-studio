@@ -25,7 +25,7 @@ pnpm --filter @alma-tokens/compiler... build
 node scripts/check-boundaries.mjs
 ```
 
-Try the [headless compilation example](docs/tokens/themes.md#headless-compilation) or [export and transfer tokens](docs/development/token-delivery.md). For Studio, follow the [workspace instructions](docs/development/workspace.md).
+Use [the local CLI](docs/development/terminal.md) to create and build a portable project. Try the [headless compilation example](docs/tokens/themes.md#headless-compilation) or [export and transfer tokens](docs/development/token-delivery.md). For Studio, follow the [workspace instructions](docs/development/workspace.md).
 
 ### Composing a sidebar
 

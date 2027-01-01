@@ -210,7 +210,59 @@ export function recoverWorkspace(root){
   sync(root)
   return verified.stamp
 }
+// The desktop journal and headless builds share a short, synchronous
+// commit section. Expensive preparation runs against an optimistic snapshot.
+// Publish a nonempty directory atomically. Recovery can only unlink the
+// specific dead owner's marker. A successor always has a different nonce.
+function recoverWriter(lock){
+  const info=fs.lstatSync(lock,{throwIfNoEntry:false})
+  if(!info)return
+  requireValid(info.isDirectory(),'Unsafe workspace writer')
+  const markers=fs.readdirSync(lock)
+  if(markers.length){
+    const match=/^([1-9]\d{0,9})-([a-f0-9-]{36})$/.exec(markers[0])
+    requireValid(markers.length===1&&match&&Number(match[1])<=2147483647,'Unsafe workspace writer')
+    try{process.kill(Number(match[1]),0)}
+    catch(error){
+      if(error.code!=='ESRCH')throw Error('Workspace writer is busy')
+      fs.unlinkSync(join(lock,markers[0]))
+      fs.rmdirSync(lock)
+      return
+    }
+    throw Error('Workspace writer is busy')
+  }
+  fs.rmdirSync(lock)
+}
+export function withWorkspaceWriter(root,commit){
+  directory(root)
+  const lock=join(root,'.alma-writer')
+  const name=process.pid+'-'+randomUUID()
+  const stage=fs.mkdtempSync(join(root,'.alma-lock-'))
+  try{
+    fs.writeFileSync(join(stage,name),'',{flag:'wx',mode:0o600})
+    recoverWriter(lock)
+    try{fs.renameSync(stage,lock)}
+    catch(error){
+      if(exists(lock))throw Error('Workspace writer is busy')
+      throw error
+    }
+  }catch(error){
+    fs.rmSync(stage,{recursive:true,force:true})
+    throw error
+  }
+  try{return commit()}
+  finally{
+    fs.unlinkSync(join(lock,name))
+    // A contender can acquire the path once the callback has returned.
+    try{fs.rmdirSync(lock)}catch(error){
+      if(!['ENOENT','ENOTEMPTY','EEXIST'].includes(error.code))throw error
+    }
+  }
+}
 export function commitWorkspace(root,plan,expected,failpoint){
+  return withWorkspaceWriter(root,()=>commitSnapshot(root,plan,expected,failpoint))
+}
+function commitSnapshot(root,plan,expected,failpoint){
   const check=()=>{
     const disk=readWorkspace(root,{external:!!expected.change})
     requireValid(disk.stamp===expected.stamp&&(!expected.change||disk.change===expected.change),'Workspace changed')

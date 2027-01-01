@@ -1,10 +1,11 @@
+import {spawnSync} from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {mkdtempSync,readFileSync,writeFileSync,renameSync,realpathSync,rmSync,symlinkSync,statSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {initializeWorkspace,readWorkspace,planWorkspace,commitWorkspace,recoverWorkspace,manifestName} from '../workspace.mjs'
+import {initializeWorkspace,readWorkspace,planWorkspace,commitWorkspace,recoverWorkspace,withWorkspaceWriter,manifestName} from '../workspace.mjs'
 
 function setup(t){
   const base=realpathSync(mkdtempSync(join(tmpdir(),'alma-folder-')))
@@ -91,4 +92,28 @@ test('optional local history shares identical config files and rejects modified 
   assert.throws(()=>readWorkspace(root,{external:true}),/damaged/)
   history.project=randomUUID()
   assert.throws(()=>planWorkspace(document),/history/)
+})
+
+test('a competing writer cannot commit and releasing a failed writer preserves the snapshot',t=>{
+  const {root,document}=setup(t)
+  const stamp=initializeWorkspace(root,document)
+  const before=readWorkspace(root)
+  const plan=planWorkspace(document)
+  assert.throws(()=>withWorkspaceWriter(root,()=>{
+    assert.throws(()=>commitWorkspace(root,plan,{stamp}),/busy/)
+    throw Error('Interrupted')
+  }),/Interrupted/)
+  assert.deepEqual(readWorkspace(root),before)
+  assert.equal(commitWorkspace(root,plan,{stamp}),stamp)
+})
+
+test('a writer killed during a commit does not prevent recovery',t=>{
+  const {root,document}=setup(t)
+  const stamp=initializeWorkspace(root,document)
+  const url=new URL('../workspace.mjs',import.meta.url).href
+  const code=`import {withWorkspaceWriter} from ${JSON.stringify(url)}
+    withWorkspaceWriter(process.argv[1],()=>process.exit(42))`
+  const child=spawnSync(process.execPath,['--input-type=module','-e',code,root])
+  assert.equal(child.status,42)
+  assert.equal(commitWorkspace(root,planWorkspace(document),{stamp}),stamp)
 })
