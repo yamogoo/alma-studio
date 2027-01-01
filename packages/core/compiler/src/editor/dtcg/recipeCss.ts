@@ -43,7 +43,7 @@ function scope(axis: string, value: string, fallback: boolean, css: string) {
 }
 
 // The renderer knows the DOM aliases for native controls. Recipes only name parts.
-function webParts(prefix: string): Record<string, WebOptions['parts']> {
+export function webParts(prefix: string): Record<string, WebOptions['parts']> {
   return {
     Button: { leading: [' > [data-slot=leading]'], trailing: [' > [data-slot=trailing]'] },
     Input: {
@@ -310,6 +310,14 @@ export function profileProperty(rule:ProfileRule, name:string) {
   if(supportsRecipeProperty(property) && propertyKind(property))return property;
 }
 
+/** Only for trusted profile selectors and declarations produced by the recipe writer. */
+export function profileRuleCss(rule:ProfileRule,prefix:string,body:string){
+  // Match Vue's extra scoped attribute specificity without depending on generated IDs.
+  const selector=rule.selector.replace(/\.alma-[\w-]+/g,'$&$&')
+  let css=selector.replaceAll('alma-',prefix+'-')+'{'+body+'}';
+  for(const [name,params] of [...rule.context??[]].reverse())css='@'+name+' '+params+'{'+css+'}';
+  return css;
+}
 export function profileSheets(profile:RecipeProfile,registry:Registry,options:ExportOptions,selection?:WebSelection) {
   const patches=registry.recipeOverrides;
   if(!patches)return [];
@@ -350,11 +358,7 @@ export function profileSheets(profile:RecipeProfile,registry:Registry,options:Ex
           }
           if(!rule.colorVariables)body+=compileRecipePart(id,part,values,{prefix,resolve:token=>names.has(token)?'var('+names.get(token)+')':undefined})+';';
         }
-        // Match Vue's extra scoped attribute specificity without depending on generated IDs.
-        const selector=rule.selector.replace(/\.alma-[\w-]+/g,'$&$&')
-        let css=selector.replaceAll('alma-',prefix+'-')+'{'+body+'}';
-        for(const [name,params] of [...rule.context??[]].reverse())css='@'+name+' '+params+'{'+css+'}';
-        return css;
+        return profileRuleCss(rule,prefix,body);
       }).join('\n');
       sheets.set(key,(sheets.get(key)??'')+scope('appearance',appearance,appearance===registry.axes.appearance.default,declarations));
     }
