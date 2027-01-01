@@ -100,3 +100,27 @@ export function recipeRelations(recipe:RecipeDefinition,overrides?:ComponentReci
 export function documentRelations(doc?:ComponentRecipeDocument){
  return doc?.recipes.flatMap(recipe=>recipeRelations(recipe,doc.recipeOverrides))??[]
 }
+
+import {paintFields,layerSource} from './recipeStyles'
+import {gradientVariant} from '@alma-tokens/tokens/backgrounds'
+import type {Registry} from './dtcg/types'
+
+/** Keep preset IDs in the library namespace, separate from public token IDs. */
+export function paintRelations(registry:Registry){
+ const links=[]
+ for(const [appearance,rows] of Object.entries(registry.recipeOverrides?.appearances??{})){
+  for(const {when,paint} of rows.Button??[]){
+   if(!paint)continue
+   for(const layer of paint.layers){
+    const source=layerSource(layer.source)
+    const preset=layer.source.kind==='gradient'?registry.backgrounds?.gradients?.[layer.source.presetId]:undefined
+    const images=preset&&(gradientVariant(preset,when.state)?.layers??preset.layers)
+    const stops=images?.flatMap(image=>image.stops.map(stop=>'colors/roles/'+stop.color))??[]
+    const property=paintFields[paint.channel]
+    links.push({id:JSON.stringify(['Button',appearance,Object.entries(when).sort(),property,layer.id]),
+      appearance,when,property,layer,source,preset,stops:[...new Set(stops)]})
+   }
+  }
+ }
+ return links
+}

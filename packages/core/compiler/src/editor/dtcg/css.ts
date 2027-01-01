@@ -59,10 +59,10 @@ export function colorScalesCss(colors:readonly ColorToken[],roles:readonly Color
 }
 
 export type ColorOutput = 'static' | 'referenced' | 'runtime' | 'preview';
-export function renderTokens(registry:Registry,options:ExportOptions,mode: ColorOutput = 'referenced', compositionIntents = false) {
+export function renderTokens(registry:Registry,options:ExportOptions,mode: ColorOutput = 'referenced', compositionIntents = false,dependencies:readonly string[] = []) {
  assertValid(registry.diagnostics);
  const globalLayers = (options.layers ?? ['primitive','semantic','archetype','product'] as const).filter(layer=>layer!=='component');
- const selected=new Set(tokenClosure(registry,{...options,layers:globalLayers}).map(token=>token.metadata.id));
+ const selected=new Set(tokenClosure(registry,{...options,layers:globalLayers},dependencies).map(token=>token.metadata.id));
  const tokens=registry.tokens.filter(token=>selected.has(token.metadata.id)),naming=resolveNames(tokens,options),names=new Map<string,string>(),owners=new Map<string,string>();
  for(const [id,publicPath] of naming.byId){
   const name=cssName(publicPath);

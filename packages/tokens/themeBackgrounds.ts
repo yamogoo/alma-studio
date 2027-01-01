@@ -90,7 +90,7 @@ export type BackgroundBindings = Partial<Record<BackgroundTarget, BackgroundLaye
 export interface BackgroundCollection extends PaintLibrary { appearances: Record<string, BackgroundBindings> }
 
 const percent = (n: number) => Number.isFinite(n) && n >= 0 && n <= 100
-export function gradientCss(gradient: ThemeGradient, prefix = 'alma') {
+export function gradientCss(gradient: ThemeGradient, prefix = 'alma', opacityVariable?: string) {
   if (!Array.isArray(gradient.layers) || !gradient.layers.length) throw Error('A gradient needs at least one layer.')
   const images: string[] = []
   for (const layer of gradient.layers) {
@@ -108,7 +108,8 @@ export function gradientCss(gradient: ThemeGradient, prefix = 'alma') {
       const effective = opacity * (layer.opacity ?? 100) / 100
       const role = 'var(' + roleVariable(color, prefix) + ')'
       const paint = effective === 100 ? role : 'color-mix(in srgb, ' + role + ' ' + effective + '%, transparent)'
-      return paint + ' ' + position + '%'
+      const scaled = opacityVariable ? 'color-mix(in srgb, ' + role + ' calc(' + effective + '% * var(' + opacityVariable + ')), transparent)' : paint
+      return scaled + ' ' + position + '%'
     })
     if (!layer.hidden) images.push(`${type}-gradient(${direction}, ${colors.join(', ')})`)
   }

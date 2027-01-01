@@ -9,6 +9,7 @@ export interface VisualRecipe {
   responsive?: Record<string, unknown>
 }
 export interface WebOptions {
+  patch?: boolean
   conditionalHover?: boolean
   prefix: string
   resolve: (id: string, field?: string) => string | undefined
@@ -267,7 +268,7 @@ export function compileRecipe(recipe: VisualRecipe, options: WebOptions): string
       emit(rule.set,rule.when,'compound',conditionSelector(rule.condition,options.conditionalHover))
   const scope = '@scope (' + root + ') to (' + root + ')'
   for (const key of ['stroke','border','radius']) {
-    if (rules.some(rule => rule.body.includes(local + key + ':'))) params.add(local + key)
+    if (!options.patch && rules.some(rule => rule.body.includes(local + key + ':'))) params.add(local + key)
   }
   const reset = [...params].map(key => key + ':initial').join(';')
   const output: string[] = [...keyframes]

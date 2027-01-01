@@ -1,3 +1,4 @@
+import {buttonPaints} from './channelPaint'
 import {gradientsOf,gradientId,gradientRoot,backgroundSource} from './gradientRegistry'
 import {
   assetKinds, backgroundStyle, gradientVariant, roleVariable, checkBackgrounds, effectiveLayers, libraryDeclarations,
@@ -85,8 +86,10 @@ export function previewLayers(config: ThemeBuilderConfig, appearance: string, ta
 }
 
 export function backgroundUses(config: ThemeBuilderConfig, channel: 'gradient' | 'image', id: string) {
-  return Object.values(config.axes?.appearance ?? {}).flatMap(mode =>
-    [...Object.entries(mode.backgroundSources??{}).flatMap(([key,value])=>channel==='gradient'&&value.type==='gradient'&&value.ref===gradientRoot+id?[mode.label+' · '+key]:[]),
+  return Object.entries(config.axes?.appearance ?? {}).flatMap(([appearance,mode]) =>
+    [...(channel==='gradient'?buttonPaints(config,appearance,true).flatMap(({when,paint})=>paint?.layers.flatMap(layer=>
+      layer.source.kind==='gradient'&&layer.source.presetId===id?[mode.label+' · Button · '+Object.values(when).join(' / ')+' · '+layer.id]:[])??[]):[]),
+    ...Object.entries(mode.backgroundSources??{}).flatMap(([key,value])=>channel==='gradient'&&value.type==='gradient'&&value.ref===gradientRoot+id?[mode.label+' · '+key]:[]),
     ...Object.entries(mode.backgroundLayers ?? {}).flatMap(([key, value]) =>
       value[channel] === id ? [mode.label + ' · ' + key] : [])]);
 }

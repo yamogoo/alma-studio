@@ -1,3 +1,4 @@
+import {paintPatches,scopedPaints,layerDependencies} from '../channelPaint'
 import {authoredStyles} from './authoredDelivery'
 import {cornerCss,cornerContract} from '@alma-tokens/tokens/corners'
 import {shapeCss} from '../shapeAssets'
@@ -57,7 +58,7 @@ function webParts(prefix: string): Record<string, WebOptions['parts']> {
 }
 
 export type ComponentCache = Map<string, { key: string; css: string; overrides:string }>;
-export function componentSheets(registry: Registry, options: ExportOptions, cache?: ComponentCache, target: 'export' | 'preview' = 'export', splitButton = true) {
+export function componentSheets(registry: Registry, options: ExportOptions, cache?: ComponentCache, target: 'export' | 'preview' = 'export', splitButton = true, inlinePaint = false) {
   validateRecipeBindings(registry.recipeOverrides);
   const tokens = selectTokens(registry, options);
   const recipes = projectedRecipes(registry, options, tokens, false);
@@ -156,7 +157,7 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
     const patches = Object.entries(registry.recipeOverrides?.appearances ?? {})
       .filter(([appearance, entries]) => registry.axes.appearance.contexts.includes(appearance) && entries[recipe.id]?.length)
       .map(([appearance, entries]) => [appearance, entries[recipe.id]] as const);
-    const key = cache && JSON.stringify([prefix,adapter.conditionalHover,recipe.contract?.id,recipe.styles,recipe.responsive,patches,[...targets],own.length && library,typed&&recipe.tokenRefs.appearance.concat(recipe.tokenRefs.materialized).filter(id=>byId.get(id)?.extensions?.['org.alma.background']),
+    const key = cache && !patches.some(([,rules])=>rules.some(r=>r.paint)) && JSON.stringify([prefix,adapter.conditionalHover,recipe.contract?.id,recipe.styles,recipe.responsive,patches,[...targets],own.length && library,typed&&recipe.tokenRefs.appearance.concat(recipe.tokenRefs.materialized).filter(id=>byId.get(id)?.extensions?.['org.alma.background']),
       registry.axes.appearance.default,registry.axes.density.default,patches.length && [...byId.values()].filter(t=>t.metadata.component).map(t=>t.variants),
       Object.values(recipe.tokenRefs).flat().map(id => [names.get(id),byId.get(id)?.metadata.component && byId.get(id)?.variants])]);
     const hit = cache?.get(recipe.id);
@@ -166,11 +167,13 @@ export function componentSheets(registry: Registry, options: ExportOptions, cach
     const overrides = patches.map(([appearance, compoundVariants]) => {
       for (const {set} of compoundVariants) for (const slot of Object.keys(set))
         if (!recipe.slots.includes(slot)) throw Error('Unknown override slot ' + slot);
-      const styles = { ...recipe.styles, base:{}, states:{}, compoundVariants:orderedPatches(compoundVariants) };
+      const styles = { ...recipe.styles, base:{}, states:{}, compoundVariants:compoundVariants.some(rule=>rule.paint)
+        ? paintPatches(compoundVariants,{registry,appearance,prefix,styles:recipe.styles,tokens:byId,names,inline:inlinePaint})
+        : orderedPatches(compoundVariants) };
       const blank = (values: Record<string, unknown>) => Object.fromEntries(Object.keys(values).map(key => [key, {}]));
       styles.size = blank(styles.size);
       styles.variants = Object.fromEntries(Object.entries(styles.variants).map(([axis,values]) => [axis,blank(values)]));
-      const patch = compileRecipe({...recipe, styles}, adapter);
+      const patch = compileRecipe({...recipe, styles}, compoundVariants.some(r=>r.paint)?{...adapter,patch:true}:adapter);
       return scope('appearance', appearance, registry.axes.appearance.default === appearance, patch);
     }).join('');
     if(sourcePaint){
@@ -219,7 +222,10 @@ export function webFiles(registry: Registry, options: ExportOptions, selection: 
   const filtered = selection.selected ? {...registry, componentRecipes:registry.componentRecipes?.filter(r=>selection.selected!.includes(r.id))} : registry;
   if (selection.foundations || selection.semantic || selection.themes) {
     const tokenOptions:ExportOptions=selection.semantic||selection.themes?options:{...options,layers:['primitive']}
-    const global = renderTokens(registry,tokenOptions,selection.colorMode,selection.compositionIntents)
+    const paints=selection.selected&&selection.overrides&&filtered.componentRecipes?.some(r=>r.id==='Button')?
+      Object.values(registry.recipeOverrides?.appearances??{}).flatMap(rows=>rows.Button?.filter(r=>r.paint)??[]):[]
+    const deps=paints.flatMap(rule=>layerDependencies(rule.paint!,registry.backgrounds,rule.when.state))
+    const global = renderTokens(paints.length?scopedPaints(registry):registry,tokenOptions,selection.colorMode,selection.compositionIntents,deps)
     if(registry.authored){
       global.base=authoredStyles(registry,tokenOptions,global.base,'base')
       if(selection.themes){
@@ -262,7 +268,7 @@ export function webFiles(registry: Registry, options: ExportOptions, selection: 
     files['recipes/index.json'] = JSON.stringify({...manifest,recipes:index});
   }
   if (selection.components || selection.overrides) {
-    const sheets = componentSheets(filtered,options,undefined,'export',selection.splitButton);
+    const sheets = componentSheets(filtered,options,undefined,'export',selection.splitButton,!!selection.selected||!selection.themes);
     for(const sheet of extra)sheets.push({...sheet,file:sheet.id.replace('.','-').toLowerCase()});
     if (!sheets.length) throw Error('Select at least one component.');
     for (const sheet of sheets) {

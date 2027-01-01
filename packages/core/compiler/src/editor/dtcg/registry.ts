@@ -1,3 +1,5 @@
+import {paintPatches} from '../channelPaint'
+import {validateRecipeBindings} from '../recipeStyles'
 import {themeInputs} from '../themeInputs'
 import {bindThemeKeys} from './themeKeys'
 import {resolvedPlatform} from '../platformContext'
@@ -316,6 +318,16 @@ export function readRegistry(input:ThemeBuilderConfig,colorSpace:'oklch'|'srgb'|
  }
  if(config.authoredTokens)registry.authored=authoredDelivery(config,registry.axes.appearance.contexts)
  bindThemeKeys(config,registry,colorLiteral,colorSpace,options.onThemeIdentity)
+ for(const [appearance,entries] of Object.entries(registry.recipeOverrides?.appearances??{})){
+   if(!Object.values(entries).some(rules=>rules.some(r=>r.paint!==undefined)))continue
+   validateRecipeBindings(registry.recipeOverrides)
+   if(!Object.hasOwn(axes.appearance,appearance))throw Error('Missing Button appearance '+appearance)
+   if(!registry.axes.appearance.contexts.includes(appearance)||options.includeRecipes===false)continue
+   const button=registry.componentRecipes?.find(row=>row.id==='Button')
+   if(!button)throw Error('Channel layers require the connected Button recipe')
+   paintPatches(entries.Button,{registry,appearance,styles:button.styles,prefix:'alma',inline:true,
+     tokens:new Map(tokens.map(t=>[t.metadata.id,t])),names:new Map(tokens.map(t=>[t.metadata.id,t.metadata.id]))})
+ }
  return registry;
 }
 export function hexColor(value:string):OklchColorValue{

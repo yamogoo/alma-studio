@@ -1,3 +1,4 @@
+import {scopedPaints} from '../channelPaint'
 import {semanticChanges} from './semanticDiff'
 import {selectAuthored,type AuthoredDelivery} from './authoredDelivery'
 import packageInfo from '../../../package.json';
@@ -20,7 +21,8 @@ function fileSegment(value:string):string{return Array.from(new TextEncoder().en
 import {tokenClosure} from './tokenClosure';
 export function selectTokens(registry:Registry,options:ExportOptions):SourceToken[]{
  const available=registry.tokens.filter(token=>!token.metadata.product||!options.product||options.product==='all'||token.metadata.product===options.product);
- return tokenClosure(registry,options,recipeDependencyIds(registry,options,available));
+ const prune=options.layers&&Object.values(registry.recipeOverrides?.appearances??{}).some(e=>e.Button?.some(r=>r.paint))
+ return tokenClosure(prune?scopedPaints(registry):registry,options,recipeDependencyIds(registry,options,available));
 }
 function valueAt(t:SourceToken,context:Record<string,string>,axes:Registry['axes']):unknown {
  let value=t.value;for(const axis of ['density','platform','viewport','appearance']){const selected=context[axis]??axes[axis]?.default;const variants=t.variants?.[axis];if(variants&&selected!==undefined){if(!Object.hasOwn(variants,selected))fail('token-context',t.metadata.id,`Missing ${axis}:${selected} value.`,'Provide every declared source context.');value=variants[selected];}}return value;

@@ -48,12 +48,26 @@ export interface ThemeScope {
     patterns?:{validation?:Validation}
   }}
 }
+export interface ChannelLayer {
+  id:string
+  source:{kind:'base'}|{kind:'color';token:string}|{kind:'gradient';presetId:string}
+  hidden?:boolean
+  opacityRef?:string
+}
+export interface ChannelPaint {
+  channel:'background'|'foreground'|'border'
+  layers:ChannelLayer[]
+}
+export interface ButtonPaint extends ChannelPaint {
+  appearance:string
+  when:{intent:string;treatment:string;state:string;prominence?:string}
+}
 export interface ClassicTheme extends ThemeScope {
   name?:string
   preset?:'alma-default'
   prefix?:string
   modes?:Partial<Record<'light'|'dark',ThemeScope>>
-  recipes?:{input?:ClassicInput}
+  recipes?:{input?:ClassicInput;button?:ButtonPaint[]}
 }
 
 /** Serializable data only. Validation and palette generation belong to the build. */

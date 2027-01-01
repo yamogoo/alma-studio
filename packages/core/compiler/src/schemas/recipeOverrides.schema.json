@@ -48,6 +48,9 @@
         "set": {
           "$ref": "#/$defs/recipe5"
         },
+        "paint": {
+          "$ref": "#/$defs/recipe10"
+        },
         "locked": {
           "enum": [
             true
@@ -59,16 +62,16 @@
         "condition": {
           "anyOf": [
             {
-              "$ref": "#/$defs/recipe10"
+              "$ref": "#/$defs/recipe15"
             },
             {
-              "$ref": "#/$defs/recipe11"
+              "$ref": "#/$defs/recipe16"
             },
             {
-              "$ref": "#/$defs/recipe12"
+              "$ref": "#/$defs/recipe17"
             },
             {
-              "$ref": "#/$defs/recipe13"
+              "$ref": "#/$defs/recipe18"
             }
           ]
         }
@@ -189,6 +192,108 @@
     "recipe10": {
       "type": "object",
       "properties": {
+        "channel": {
+          "enum": [
+            "background",
+            "foreground",
+            "border"
+          ]
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/recipe11"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "channel",
+        "layers"
+      ]
+    },
+    "recipe11": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/recipe12"
+            },
+            {
+              "$ref": "#/$defs/recipe13"
+            },
+            {
+              "$ref": "#/$defs/recipe14"
+            }
+          ]
+        },
+        "hidden": {
+          "enum": [
+            false,
+            true
+          ]
+        },
+        "opacityRef": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source"
+      ]
+    },
+    "recipe12": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "base"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ]
+    },
+    "recipe13": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "color"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "token"
+      ]
+    },
+    "recipe14": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "gradient"
+        },
+        "presetId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "presetId"
+      ]
+    },
+    "recipe15": {
+      "type": "object",
+      "properties": {
         "equals": {
           "type": "array",
           "prefixItems": [
@@ -211,7 +316,7 @@
         "equals"
       ]
     },
-    "recipe11": {
+    "recipe16": {
       "type": "object",
       "properties": {
         "all": {
@@ -219,16 +324,16 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "#/$defs/recipe10"
+                "$ref": "#/$defs/recipe15"
               },
               {
-                "$ref": "#/$defs/recipe11"
+                "$ref": "#/$defs/recipe16"
               },
               {
-                "$ref": "#/$defs/recipe12"
+                "$ref": "#/$defs/recipe17"
               },
               {
-                "$ref": "#/$defs/recipe13"
+                "$ref": "#/$defs/recipe18"
               }
             ]
           }
@@ -239,7 +344,7 @@
         "all"
       ]
     },
-    "recipe12": {
+    "recipe17": {
       "type": "object",
       "properties": {
         "any": {
@@ -247,16 +352,16 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "#/$defs/recipe10"
+                "$ref": "#/$defs/recipe15"
               },
               {
-                "$ref": "#/$defs/recipe11"
+                "$ref": "#/$defs/recipe16"
               },
               {
-                "$ref": "#/$defs/recipe12"
+                "$ref": "#/$defs/recipe17"
               },
               {
-                "$ref": "#/$defs/recipe13"
+                "$ref": "#/$defs/recipe18"
               }
             ]
           }
@@ -267,22 +372,22 @@
         "any"
       ]
     },
-    "recipe13": {
+    "recipe18": {
       "type": "object",
       "properties": {
         "not": {
           "anyOf": [
             {
-              "$ref": "#/$defs/recipe10"
+              "$ref": "#/$defs/recipe15"
             },
             {
-              "$ref": "#/$defs/recipe11"
+              "$ref": "#/$defs/recipe16"
             },
             {
-              "$ref": "#/$defs/recipe12"
+              "$ref": "#/$defs/recipe17"
             },
             {
-              "$ref": "#/$defs/recipe13"
+              "$ref": "#/$defs/recipe18"
             }
           ]
         }

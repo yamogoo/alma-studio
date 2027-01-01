@@ -1,3 +1,4 @@
+import {buttonPaints} from './channelPaint'
 import {readRegistry} from './dtcg/registry'
 import {lowerCompositions} from './dtcg/themeKeys'
 import type {ClassicTheme,ThemeScope} from '@alma-tokens/core-tokens/theme'
@@ -29,11 +30,22 @@ export function themeInputs(parent:ThemeBuilderConfig){
  assertSafeEditableConfig(source)
  keys(source,'defineTheme',[...scopeKeys,'name','modes','prefix','preset','recipes'])
  keys(source.modes,'modes',['light','dark'])
- keys(source.recipes,'recipes',['input'])
+ keys(source.recipes,'recipes',['input','button'])
+ if(source.recipes?.button!==undefined&&!Array.isArray(source.recipes.button))throw Error('Expected recipes.button array')
  if(source.preset!==undefined&&source.preset!=='alma-default')throw Error('Unknown Classic preset '+source.preset)
  checkScope(source)
  const config={...parent,colors:JSON.parse(JSON.stringify(parent.colors)) as typeof parent.colors,
   themes:JSON.parse(JSON.stringify(parent.themes)) as typeof parent.themes}
+ if(source.recipes?.button?.length){
+   const overrides=structuredClone(parent.components.recipeOverrides??{version:1 as const,appearances:{}})
+   config.components={...parent.components,recipeOverrides:overrides}
+   for(const row of source.recipes.button){
+     keys(row,'recipes.button',['appearance','when','channel','layers'])
+     if(!Object.hasOwn(config.axes?.appearance??{},row.appearance))throw Error('Unknown Button appearance '+row.appearance)
+     const entries=overrides.appearances[row.appearance]??={}
+     entries.Button=buttonPaints(parent,row.appearance)
+   }
+ }
  const colors=config.colors
  const names=new Map(colors.sources.map(s=>[colorPrimitiveName(s.name),s]))
  function references(scope:ThemeScope){

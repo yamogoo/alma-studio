@@ -1,3 +1,5 @@
+import type {ChannelLayer} from '@alma-tokens/core-tokens/theme'
+import {gradientRoot} from './gradientRegistry'
 import {recipeLength,isDerived} from './recipeLength'
 import { bindingProblem, propertyKind } from '@alma-tokens/tokens/recipe-token-kinds';
 import { logicalPadding, type RecipeRule, type RecipeOverrides, type Selection } from '@alma-tokens/tokens/recipe-styles';
@@ -71,10 +73,53 @@ export function orderedPatches(rules:RecipeRule[]){
   return [...plain.sort((a,b)=>Object.keys(a.when).length-Object.keys(b.when).length),...rules.filter(r=>r.condition)]
 }
 
+export const paintFields={background:'background',foreground:'color',border:'strokeColor'} as const
+export function layerSource(source:ChannelLayer['source']){
+  return source.kind==='gradient'?gradientRoot+source.presetId:source.kind==='color'?source.token:undefined
+}
+
+export function checkStack(owner:string,rule:RecipeRule){
+  const {paint,when}=rule
+  if(paint===undefined)return
+  const path=owner+'.'+when.state+'.'+paint?.channel
+  if(!paint||!Object.hasOwn(paintFields,paint.channel)||!Array.isArray(paint.layers)||
+     Object.keys(paint).some(k=>k!=='channel'&&k!=='layers')||Object.keys(rule.set).length||rule.condition||rule.id)
+    throw Error(path+' expected a single channel patch')
+  if(!when.intent||!when.treatment||!when.state||Object.keys(when).some(k=>!['intent','treatment','state','prominence'].includes(k)))
+    throw Error(path+' expected an exact variant and state')
+  const ids=new Set<string>()
+  let bases=0
+  for(const layer of paint.layers){
+    const at=path+'.'+layer?.id
+    if(!layer||typeof layer.id!=='string'||!layer.id.trim()||ids.has(layer.id)||
+      Object.keys(layer).some(k=>!['source','hidden','id','opacityRef'].includes(k))||
+      (layer.hidden!==undefined&&typeof layer.hidden!=='boolean')||
+      (layer.opacityRef!==undefined&&(typeof layer.opacityRef!=='string'||!layer.opacityRef.startsWith('opacity/'))))
+      throw Error(at+' invalid layer, duplicate ID or opacity '+layer?.opacityRef)
+    ids.add(layer.id)
+    const src=layer.source
+    if(!src||typeof src!=='object'||!['base','color','gradient'].includes(src.kind))throw Error(at+' invalid source')
+    if(src.kind==='color'&&typeof src.token!=='string')throw Error(at+' invalid token')
+    const ref=layerSource(src)
+    if(src.kind==='base'){
+      if(layer.hidden||Object.keys(src).length!==1)throw Error(at+' required scalar base')
+      bases++
+    }else if(Object.keys(src).length!==2||!ref||typeof ref!=='string'||
+      (src.kind==='gradient'?(paint.channel!=='background'||typeof src.presetId!=='string'||!/^[a-z0-9][a-z0-9_-]*$/i.test(src.presetId)):
+       recipeTokenProblem(paintFields[paint.channel],ref,'root')))
+      throw Error(at+' unsupported source '+ref)
+  }
+  if(bases!==1&&!(paint.channel==='border'&&!paint.layers.length))throw Error(path+' requires one scalar base')
+}
+
 export function validateRecipeBindings(overrides?: RecipeOverrides) {
   if (overrides && overrides.version !== 1 && overrides.version !== 2) throw Error('Unsupported component override version')
   for (const entries of Object.values(overrides?.appearances ?? {})) {
     for (const [component, rules] of Object.entries(entries)) for (const [index,{when,set}] of rules.entries()) {
+      if(rules[index].paint!==undefined){
+        if(component!=='Button')throw Error('Unsupported channel paint owner '+component)
+        checkStack(component,rules[index])
+      }
       const compound = rules[index].condition !== undefined || rules[index].id !== undefined
       if (compound && (overrides?.version !== 2 || component.includes('.')))
         throw Error('Compound states require a version 2 component recipe')

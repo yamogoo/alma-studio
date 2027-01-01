@@ -204,7 +204,7 @@ export function seedForeground(hex: string): string {
 }
 
 // Use the existing composited pair. APCA is signed and takes background first.
-function lightnessContrast(background:RGBA, ink:RGBA) {
+export function lightnessContrast(background:RGBA, ink:RGBA) {
   if (!ColorSpace.registry.srgb) ColorSpace.register(sRGB)
   const rgb = ({r,g,b}:RGBA) => ({space:sRGB,coords:[r,g,b] as [number,number,number],alpha:1})
   return contrastAPCA(rgb(background),rgb(ink))

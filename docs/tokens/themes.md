@@ -26,6 +26,34 @@ The standalone helper returns its argument. `reviewTheme` validates both appeara
 - Control uses Default, Hover, Pressed, Focused, Selected. Input omits Selected. Both keep shared Disabled. A linked Focused paint requires an explicit independent row in the parent for a full five-column rule. For example, shifting from `action.0` by −1 fails. Choose a base with headroom or specify the affected state directly.
 - `tokens` and `modes.dark.tokens` accept public paths, including the configured prefix. Use `{path: 'color.role.neutral.0', alpha: 100}` for a composed color binding. Supply an explicit mapping when a key is retired or refers to a different identity. Build settings stay in the project configuration.
 
+### Layering Button paint
+
+With the connected Classic recipe on Core 53, use the same facet names as the Button recipe. This example uses the starter project's Meadow preset and keeps the scalar channel as the bottom layer.
+
+```ts
+const layered = defineTheme({
+  recipes: {
+    button: [{
+      appearance: 'light',
+      when: { intent: 'action', treatment: 'solid', state: 'hover' },
+      channel: 'background',
+      layers: [
+        { id: 'wash', source: { kind: 'gradient', presetId: 'meadow' }, opacityRef: 'opacity/40' },
+        { id: 'base', source: { kind: 'base' } },
+      ],
+    }],
+  },
+})
+const reviewed = reviewTheme(config, layered)
+```
+
+Deliver the returned CSS including the component and override sheets. The regular Button responds to native interaction. Keep the preset in the project when transferring this declaration. A preset ID is a library key, independent of its display name. Changing its stops updates every linked use. A private variation needs a new preset ID.
+
+- Put the nearest layer first. Each layer has a unique local ID. Omit `opacityRef` for full strength. Set `hidden: true` on an overlay to keep its source without painting it.
+- Use `{ kind: 'color', token: 'theme/default/archetypes/controlSurface/intent/action/treatment/solid/state/hover/background' }` for a color source. Background, foreground and border support colors. Only backgrounds support gradients. Group opacity on a preset with multiple visible images is unsupported.
+- Include one visible base for required channels. An empty border stack clears the optional border color. Supply `prominence` when enabled. Keep focus outlines separate.
+- Local recipe patches take precedence over declarations at the same appearance and selector. Resetting the patch restores the inherited stack. Deleting the declaration restores scalar paint. Existing special background paints must be detached before layering that channel.
+
 ### Headless compilation
 
 Build the compiler and its workspace dependencies with `pnpm --filter @alma-tokens/compiler... build`. Use the ESM entry in a Node process without Studio or a DOM.

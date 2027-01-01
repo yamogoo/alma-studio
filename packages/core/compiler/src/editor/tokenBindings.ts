@@ -1,3 +1,5 @@
+import {buttonPaints,layerDependencies} from './channelPaint'
+import {gradientsOf} from './gradientRegistry'
 import {disconnected} from './consumerScope'
 import { assertBinding, propertyKind } from '@alma-tokens/tokens/recipe-token-kinds';
 import type { ThemeBuilderConfig } from './domain';
@@ -16,6 +18,13 @@ export function validateTokenBindings(config: ThemeBuilderConfig) {
   disconnected(config)
   const { components, composition } = config;
   validateRecipeBindings(components.recipeOverrides);
+  for(const appearance of Object.keys(config.axes?.appearance??{})){
+    for(const rule of buttonPaints(config,appearance,true)){
+      if(!rule.paint)continue
+      validateRecipeBindings({version:1,appearances:{[appearance]:{Button:[rule]}}})
+      layerDependencies(rule.paint,{gradients:gradientsOf(config.themes)},rule.when.state,true)
+    }
+  }
   calibration('dimensions', components.dimensions);
   if (config.axes) calibration('density', config.axes.density);
   if (config.relationships) calibration('relationships/layout', config.relationships.layout);

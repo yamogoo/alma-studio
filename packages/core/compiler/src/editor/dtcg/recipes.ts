@@ -1,3 +1,4 @@
+import {layerDependencies,scopedPaints} from '../channelPaint'
 import {styleSources} from '../recipeRelations'
 import {materialDocument} from '../materials';
 import {materialOwners} from '@alma-tokens/tokens/materials';
@@ -82,7 +83,8 @@ function overrideReferences(registry:Registry,recipes:ComponentRecipeRecord[]):s
  for(const appearance of registry.axes.appearance.contexts){
   const entries=registry.recipeOverrides?.appearances[appearance];
   if(!entries)continue;
-  for(const recipe of recipes)for(const {set} of entries[recipe.id]??[]){
+  for(const recipe of recipes)for(const {set,paint,when} of entries[recipe.id]??[]){
+   if(paint)for(const id of layerDependencies(paint,registry.backgrounds,when.state))refs.add(id)
    for(const slot of Object.values(set))for(const value of Object.values(slot)){
     for(const id of styleSources(value))refs.add(id);
    }

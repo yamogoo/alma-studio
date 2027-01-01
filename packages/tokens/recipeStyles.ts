@@ -14,6 +14,7 @@ export type Selection = Record<string, string>;
 export interface RecipeRule {
   when: Selection
   set: SlotStyles
+  paint?: import('@alma-tokens/core-tokens/theme').ChannelPaint
   locked?: true
   id?: string
   condition?: RecipeCondition
