@@ -80,10 +80,10 @@ assert.deepEqual(compile(transfer(project), expected), output, 'Standalone trans
 const {css,typed,dtcg,count} = output
 if (!count || !css || !typed || !Object.keys(dtcg).length) throw Error('Empty export')
 writeFileSync('tokens.css',css)
-writeFileSync('tokens.ts',typed)
+writeFileSync('generatedTokens.ts',typed)
 writeFileSync('tokens.json',JSON.stringify(dtcg))
 console.log(count, 'tokens')
 `)
 execFileSync(process.execPath, ['run.mjs'], {cwd, stdio:'inherit'})
-check('tokens.ts')
+check('generatedTokens.ts')
 console.log('Packed Core consumer passed', cwd)

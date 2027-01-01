@@ -6,7 +6,7 @@ import {build} from 'esbuild'
 const entryPoints=readdirSync('src',{recursive:true})
  .filter(path=>path.endsWith('.ts')&&!path.endsWith('.d.ts'))
  .map(path=>'src/'+path)
-const result=await build({entryPoints,metafile:true,bundle:true,splitting:true,platform:'neutral',mainFields:['module','main'],
+const result=await build({entryPoints,minifyWhitespace:true,metafile:true,bundle:true,splitting:true,platform:'neutral',mainFields:['module','main'],
  format:'esm',outbase:'src',outdir:'dist/modules',chunkNames:'chunks/[hash]'})
 
 // Content hashes change with source edits. Do not pack obsolete generated chunks.
