@@ -1,0 +1,86 @@
+import {it,expect} from 'vitest'
+import {blankProject,authoringIndex,stageTokenImport,reviewTokens,exportAuthored,resolveAuthored} from '../src'
+const px=(value:number)=>({value,unit:'px'})
+const audit={'org.example.audit':{sequence:[3,1,2]}}
+const fixture={unit:{$type:'dimension',$root:{$value:px(4)},large:{$value:px(12)},$extensions:audit},
+ panel:{inset:{$type:'dimension',$value:'{unit.$root}'}}}
+const target={layer:'Длины'}
+const start=blankProject()
+it('preserves root aliases and unknown group extensions through movement, repathing and reimport',()=>{
+ const plan=stageTokenImport(start,JSON.stringify(fixture),target)
+ expect(plan.count).toBe(3)
+ expect(start.authoredTokens).toEqual({})
+ const next=plan.apply(start)
+ const changed=reviewTokens(next,[{action:'layer',id:'other',label:'Other'},
+  {action:'move',id:plan.ids.get('unit')!,parent:'other'}]).next
+ expect(resolveAuthored(changed.authoredTokens).resolved.get('panel.inset')?.$value).toEqual(px(4))
+ const root=plan.ids.get('unit.$root')!
+ const path=reviewTokens(changed,[{action:'path',id:root,path:'base.size'}]).next
+ const raw=exportAuthored(path.authoredTokens,'strict').text
+ expect(plan.warnings[0]).toContain('JSON Pointer')
+ expect(decodeURIComponent(JSON.parse(raw).panel.inset.$value.$ref)).toBe('#/base/size/$value')
+ expect(resolveAuthored(path.authoredTokens).resolved.get('panel.inset')?.$value).toEqual(px(4))
+ const again=stageTokenImport(start,raw,target).apply(start)
+ expect(JSON.parse(exportAuthored(again.authoredTokens,'strict').text).unit.$extensions).toEqual(audit)
+ expect(()=>plan.apply(next)).toThrow(/Stale/)
+ expect(()=>stageTokenImport(next,raw,target)).toThrow(/occupied/)
+})
+it('stages nested extends and escaped pointers without interpreting opaque metadata',()=>{
+ const raw=JSON.stringify({a:{$type:'dimension','s/~':{$value:px(3),$deprecated:true,$description:'Native'}},
+  b:{$extends:'{a}'},c:{nested:{$extends:'{b}'}},linked:{$type:'dimension',$value:{$ref:'#/c/nested/s~1~0/$value'}}})
+ const plan=stageTokenImport(start,raw,target)
+ expect(plan.warnings.length).toBe(1)
+ const p=plan.apply(start)
+ expect(authoringIndex(p).tokens.size).toBe(4)
+ expect(resolveAuthored(p.authoredTokens).resolved.get('linked')?.$value).toEqual(px(3))
+ expect(JSON.parse(exportAuthored(p.authoredTokens,'strict').text).a['s/~'].$deprecated).toBe(true)
+})
+it('refuses unsafe keys, unsupported projects, untrusted IDs, group references, cycles and missing values',()=>{
+ for(const raw of ['{"__proto__":{}}','{"starter":"blank"}',...[
+  {x:{$type:'number',$value:0,$extensions:{'org.alma':{id:'hijack'}}}},
+  {x:{$type:'number',$value:'{x}'}},{x:{$type:'number',$value:'{absent}'}},
+  {unit:fixture.unit,bad:{$type:'dimension',$value:'{unit}'}},{'x.y':{$type:'number',$value:2}},
+  {z:{$type:'number',$value:{$ref:'https://example.test/token'}}}
+ ].map(v=>JSON.stringify(v))])expect(()=>stageTokenImport(start,raw,target)).toThrow()
+ expect(start).toEqual(blankProject())
+})
+
+import {exportCoreTokens,stageCoreTokens} from '../src/tokens'
+import {addTokenVariant,emptyTokenArchetype,tokenAxes,tokenArchetypes,axisKey} from '../src'
+it('takes only token definitions across projects, remapping stable formula, variant and platform operands together',()=>{
+ const table=emptyTokenArchetype('tile','geometry','Tile')
+ table.elements.part={label:'Part',channels:{width:'out'}}
+ const p=reviewTokens(start,[
+  {action:'layer',id:'original',label:'Button'},
+  {action:'token',parent:'original',path:'Button.width',info:{id:'basis',semanticType:'dimension',layer:'primitive'},value:px(6)},
+  {action:'token',parent:'original',path:'Button.height',info:{id:'out',semanticType:'dimension',layer:'primitive'},
+   value:{op:'alma.add',version:1,args:[{token:'basis'},{token:'basis'}]}},
+  {action:'axis',axis:{id:'device',kind:'platform',label:'Device',options:[
+   {id:'pad',label:'Pad',units:['px'],settings:{name:'mobile',interaction:{minTargetSize:44}}}]}},
+  {action:'archetype',definition:addTokenVariant(table,'variant-size','large','Large','lg')},
+  {action:'override',id:'basis',mode:axisKey(['pad','lg']),value:px(0)}
+ ]).next
+ const before=JSON.stringify(p)
+ const raw=exportCoreTokens(p)
+ expect(raw).not.toMatch(/consumerScope|uiKit|projectId|recipeOverrides|\$extensions/)
+ for(const platformEnabled of [true,false]){
+  const {config,count}=stageCoreTokens(raw,{platformEnabled})
+  if(!('starter' in config))throw Error('Unexpected preset')
+  expect(count).toBe(2)
+  expect(config.platform.enabled).toBe(platformEnabled)
+  const ids=authoringIndex(config)
+  expect(ids.layers).not.toContain('original')
+  const table=tokenArchetypes(config.authoredTokens)[0]
+  expect(ids.tokens.get(Object.values(table.elements)[0].channels.width)?.path).toBe('Button.height')
+  const choices=tokenAxes(config.authoredTokens).map(axis=>axis.options[0].id)
+  expect(choices).not.toContain('lg')
+  expect(choices).not.toContain('pad')
+  for(const mode of ['',axisKey(choices)])
+   expect(resolveAuthored(config.authoredTokens,{mode}).resolved.get('Button.height')?.$value).toEqual(px(mode?0:12))
+ }
+ const forged=JSON.parse(raw)
+ forged.tokens[0].info.uiKitBindings={}
+ expect(()=>stageCoreTokens(JSON.stringify(forged),{platformEnabled:true})).toThrow(/transfer field/)
+ expect(JSON.stringify(p)).toBe(before)
+ expect(()=>exportCoreTokens(stageTokenImport(start,JSON.stringify(fixture),target).apply(start))).toThrow(/org.example.audit/)
+})

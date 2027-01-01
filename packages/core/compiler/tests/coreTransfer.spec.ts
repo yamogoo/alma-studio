@@ -51,6 +51,7 @@ it('round trips a typed token system without carrying the consumer, history or p
   expect(raw).not.toMatch(/secret-product|private-widget|private-source|local-day|collection-a|"recipeOverrides"|"consumerScope"|"products"|"settings"|"uiKit"|"assetFiles"|"libraryId"/)
   expect(raw).not.toMatch(/theme[./]default[./](control|composed)[./]|"convertedSlots"|"componentOverrides"/)
   const result=stageCoreTokens(raw,target)
+  if('starter' in result.config)throw Error('Expected Classic')
   expect(result.count).toBeGreaterThan(2000)
   expect(result.config.components.enabled).toEqual([])
   expect(result.config.components.consumerScope).toBe('disconnected')
@@ -82,6 +83,7 @@ it('rejects external dependencies before download and accepts a blank standalone
   const source=initialize({starter:'empty',platformEnabled:false}).config
   const raw=exportCoreTokens(source)
   const {config}=stageCoreTokens(raw,{platformEnabled:false})
+  if('starter' in config)throw Error('Expected Classic')
   expect(config.platform.enabled).toBe(false)
   expect(config.themes.aliases).toEqual([])
   source.documentVariables=variables()

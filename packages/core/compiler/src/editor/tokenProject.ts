@@ -254,7 +254,7 @@ function remap(value:unknown,paths:Map<string,string>,ids:Map<string,string>):un
   [k,k==='token'&&typeof v==='string'?ids.get(v)??v:remap(v,paths,ids)]))
  return value
 }
-function mapped(row:Token,paths:Map<string,string>,ids:Map<string,string>){
+export function mapTokenRow(row:Token,paths:Map<string,string>,ids:Map<string,string>){
  const info=row.$extensions?.[EXTENSION]
  if(isObject(info)){
   for(const k of ['modes','stopOpacities','typography'])if(k in info)info[k]=remap(info[k],paths,ids)
@@ -414,7 +414,7 @@ function perform(p:TokenProject,command:TokenCommand,affected:Set<string>,discar
   for(const [member,entry] of tokens){
    if(!users.has(entry.path)&&member!==id)continue
    affected.add(member)
-   const row=mapped(entry.row,paths,new Map())
+   const row=mapTokenRow(entry.row,paths,new Map())
    erase(doc,entry.path)
    put(doc,paths.get(entry.path)??entry.path,row)
   }
@@ -441,7 +441,7 @@ function perform(p:TokenProject,command:TokenCommand,affected:Set<string>,discar
    affected.add(copy)
    if(original)groups.push({...structuredClone(original),id:copy,label:member===id?label(command.label):original.label,tokens:original.tokens.map(k=>ids.get(k)!)})
    if(entry){
-    const row=mapped(structuredClone(entry.row),paths,ids)
+    const row=mapTokenRow(structuredClone(entry.row),paths,ids)
     const info=row.$extensions![EXTENSION] as AuthoringInfo
     info.id=copy
     if(member===id)info.label=label(command.label)

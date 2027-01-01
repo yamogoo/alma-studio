@@ -133,8 +133,8 @@ export function exportAuthored(document:Document,format:AuthoringFormat,context:
    if(format==='strict')throw Error(path+' · No native DTCG 2025.10 representation for '+kind)
    continue
   }
-  if(format==='strict'&&(info.modes||info.stopOpacities||Object.keys(raw.$extensions??{}).some(k=>k!==EXTENSION)))
-   warnings.push(path+' · Strict DTCG projects the selected mode and omits extension metadata')
+  if(format==='strict'&&(info.modes||info.stopOpacities))
+   warnings.push(path+' · Strict DTCG projects the selected mode and omits Alma authoring metadata')
   if(format==='strict'&&(info.geometry||info.typography))warnings.push(path+' · Strict DTCG omits Alma geometry or additional typography fields')
   let value=calculations.has(path)?token.$value:raw.$value
   if(calculations.has(path))warnings.push(path+' · Computation resolved for this context. Rebuild after input changes')
@@ -159,6 +159,23 @@ export function exportAuthored(document:Document,format:AuthoringFormat,context:
   put(output,path,native)
  }
  if(format==='alma')output.$extensions={[EXTENSION]:{version:1,authored:document,...calculations.size&&{baseline:{...output}}}}
+ if(format==='strict'){
+  // Keep opaque third-party extensions at their original group or token.
+  // Only the reserved authoring data is private to the editable projection.
+  function annotate(source:Document,target:Document){
+   for(const key of ['$description','$deprecated'])if(source[key]!==undefined)target[key]=source[key]
+   if(isObject(source.$extensions)){
+    const {[EXTENSION]:_,...external}=source.$extensions
+    if(Object.keys(external).length)target.$extensions=structuredClone(external)
+   }
+   if('$value' in source||'$ref' in source)return
+   for(const [key,item] of Object.entries(source)){
+    if(key.startsWith('$')&&key!=='$root'||!isObject(item))continue
+    if(isObject(target[key]))annotate(item,target[key])
+   }
+  }
+  annotate(document,output)
+ }
  if(format==='strict'||format==='alma')assertValid(validateDocument(output))
  const text=format==='css'?':root {\n'+css.join('\n')+'\n}\n':format==='ts'?'export const tokens = '+stableJson(values).trimEnd()+' as const\n':stableJson(output)
  return {text,warnings}

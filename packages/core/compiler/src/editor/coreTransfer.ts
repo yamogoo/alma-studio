@@ -1,6 +1,8 @@
 import {canonicalTreatments,latestCoreRevision} from '@alma-tokens/tokens/recipe-facets'
 import {remapDocumentVariables} from '../documentVariables'
 import {sameValue} from '../valueEquality'
+import {authoredTransfer,stageAuthoredTransfer} from './authoredTransfer'
+import {isTokenProject,type TokenProject} from './tokenProject'
 import {tokenInputs} from './consumerScope'
 import {initialize} from './engine/project'
 import {internalSlot,inputRoot} from './controlSlots'
@@ -129,7 +131,7 @@ const privateFields=new Set([
   'convertedSlots','componentOverrides','iconProvider','iconPack','productPins','projectHistory',
   'componentRecipes','recipeOverrides','renderer','history','snapshots','assetFiles','glyph','glyphId',
 ])
-function checkPortable(value:unknown,path:string){
+function checkPortable(value:unknown,path:string,authored=false){
   if(typeof value==='string'&&/^theme[/.]default[/.](?:control|composed)[/.]/.test(value))
     throw Error('Component dependency at '+path+' · '+value)
   if(typeof value==='string'&&/^\s*(?:(?:url\(\s*['"]?)?(?:https?|assets?|module|file|blob|data):|<svg\b)/i.test(value))
@@ -138,8 +140,8 @@ function checkPortable(value:unknown,path:string){
   if('type' in value&&value.type==='VARIABLE_ALIAS'&&(!('id' in value)||typeof value.id!=='string'))
     throw Error('Invalid variable alias at '+path)
   for(const [key,item] of Object.entries(value)){
-    if(privateFields.has(key)||/^theme[/.]default[/.](?:control|composed)[/.]/.test(key))throw Error('Unsupported transfer field '+path+'.'+key)
-    checkPortable(item,path+'.'+key)
+    if(privateFields.has(key)&&!(authored&&key==='settings'&&/^definitions\.axes\.\d+\.options\.\d+$/.test(path))||/^theme[/.]default[/.](?:control|composed)[/.]/.test(key))throw Error('Unsupported transfer field '+path+'.'+key)
+    checkPortable(item,path+'.'+key,authored)
   }
 }
 
@@ -173,8 +175,14 @@ function project(source:Definitions,destination:Config):Config{
   }
 }
 
-export function exportCoreTokens(config:Config):string{
+export function exportCoreTokens(config:Config|TokenProject):string{
   assertSafeEditableConfig(config)
+  if(isTokenProject(config)){
+    const source=authoredTransfer(config)
+    const raw=JSON.stringify(source)
+    stageCoreTokens(raw,{platformEnabled:config.platform.enabled})
+    return raw
+  }
   const source=definitions(config)
   assertSafeEditableConfig(source)
   checkPortable(source,'definitions')
@@ -194,7 +202,15 @@ export function exportCoreTokens(config:Config):string{
 export function stageCoreTokens(raw:string,options:{platformEnabled:boolean}){
   if(typeof options?.platformEnabled!=='boolean'||Object.keys(options).length!==1)
     throw Error('Import requires a new empty token system')
-  const file=parseTokenJson(raw) as CoreTokens
+  const input=parseTokenJson(raw)
+  if(input&&typeof input==='object'&&'definitions' in input&&input.definitions&&typeof input.definitions==='object'&&'organization' in input.definitions){
+    assertSafeEditableConfig(input)
+    checkPortable(input.definitions,'definitions',true)
+    const transfer=input as ReturnType<typeof authoredTransfer>
+    checkPortable(transfer.tokens,'tokens',true)
+    return stageAuthoredTransfer(transfer,options.platformEnabled)
+  }
+  const file=input as CoreTokens
   const destination=initialize({starter:'empty',platformEnabled:options.platformEnabled}).config
   if(file?.format!=='core.tokens'||file.version!==1||file.semanticCoreVersion!==latestCoreRevision||
     file.schemaVersion!==destination.schemaVersion||!file.definitions||!Array.isArray(file.tokens))
