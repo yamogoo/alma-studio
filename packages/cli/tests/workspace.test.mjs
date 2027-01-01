@@ -75,3 +75,20 @@ test('rejects wrong schema, symlink, missing pin, path traversal, local metadata
   assert.throws(()=>initializeWorkspace(root,document),/empty/)
   assert.equal(readFileSync(manifest,'utf8'),original)
 })
+test('optional local history shares identical config files and rejects modified history',t=>{
+  const {root,document}=setup(t)
+  const head=randomUUID(),main=randomUUID(),branch=randomUUID()
+  const history={schema:1,project:document.project.id,main,active:branch,
+    commits:{[head]:{inputs:{config:document.config}}},drafts:{},releases:[],
+    branches:{[main]:{head},[branch]:{head}}}
+  document.versioning=history
+  const plan=planWorkspace(document)
+  const paths=[...plan.files.keys()]
+  assert.equal(paths.filter(p=>p.startsWith('source/core/')).length,1)
+  initializeWorkspace(root,document)
+  assert.deepEqual(readWorkspace(root).document,document)
+  writeFileSync(join(root,JSON.parse(plan.manifest).versioning.path),'{}')
+  assert.throws(()=>readWorkspace(root,{external:true}),/damaged/)
+  history.project=randomUUID()
+  assert.throws(()=>planWorkspace(document),/history/)
+})

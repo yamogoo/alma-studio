@@ -62,7 +62,7 @@ function bodyPath(root,path,create=false){
 }
 function validate(document){
   const {project,versions,config}=document
-  requireValid(Object.keys(document).every(k=>['project','versions','config','settings','version','format'].includes(k)))
+  requireValid(Object.keys(document).every(k=>['project','versions','versioning','config','settings','version','format'].includes(k)))
   requireValid(Object.keys(project).every(k=>['id','name','description','archived','created','updated','revision','schema'].includes(k)))
   requireValid(document.format==='alma.project'&&document.version===1&&config&&document.settings)
   requireValid(project?.schema===1&&key(project.id)&&Number.isSafeInteger(project.revision)&&project.revision>0)
@@ -97,6 +97,18 @@ function projectParts(document,part,loading){
     })
   }
   document.config=part('core',document.config)
+  // Optional Studio history. Keep the CLI independent of authoring and
+  // intern identical Core payloads through the existing content store.
+  if(document.versioning!==undefined){
+    if(loading)document.versioning=json(part('history',document.versioning,true))
+    const store=document.versioning
+    requireValid(store?.project===document.project.id&&store.commits&&store.drafts,'Invalid local history')
+    for(const inputs of [...Object.values(store.commits).map(row=>row.inputs),...Object.values(store.drafts)]){
+      requireValid(inputs?.config,'Missing revision source')
+      inputs.config=part('core',inputs.config)
+    }
+    if(!loading)document.versioning=part('history',JSON.stringify(store),true)
+  }
   sheets(document.settings.brand)
   for(const [id,product] of Object.entries(history.products)){
     const category='products/'+key(id)
